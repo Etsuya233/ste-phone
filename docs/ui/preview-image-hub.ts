@@ -1,6 +1,6 @@
 import type { ImageHub, ImageRecord } from "../../src/core/image-hub/public.ts";
 
-function previewImage(index: number, prompt: string): ImageRecord {
+export function previewImage(index: number, prompt: string): ImageRecord {
   const colors = ["#788fa0", "#a58c81", "#7c9a8b"];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="${colors[index % 3]}"/><circle cx="440" cy="155" r="65" fill="#f8dfaa"/><path d="M0 480 180 230 350 410 470 290 600 460V600H0Z" fill="#344d55"/><path d="M0 540 240 400 410 500 600 380V600H0Z" fill="#b8c5bd"/></svg>`;
   return {

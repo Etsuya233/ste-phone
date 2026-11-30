@@ -1,5 +1,4 @@
-import { useLayoutEffect, useState } from "react";
-import type { RefObject } from "react";
+import { useMemo, useState } from "react";
 import { wechatMemoryBoundaries } from "../wechat-memory.ts";
 import { pendingWechatMessages } from "../wechat.ts";
 import type { WechatMessageEdit } from "../wechat-message-edit.ts";
@@ -8,6 +7,8 @@ import type { WechatPageProps } from "./wechat-page.tsx";
 
 import { WechatMemoryMenu } from "./wechat-memory-menu.tsx";
 import type { MemoryMenu } from "./wechat-memory-menu.tsx";
+export type WechatTimelineFocus = "chat-menu" | { readonly barrierId: string };
+
 export function useWechatMemory({
   wechat,
   state,
@@ -15,12 +16,10 @@ export function useWechatMemory({
   id,
   active,
   conversation,
-  end,
 }: WechatPageProps & {
   id: string;
   active: boolean;
   conversation: WechatConversation | undefined;
-  end: RefObject<HTMLDivElement | null>;
 }) {
   const [selection, setMenu] = useState<MemoryMenu | null>(null);
   // 保存期间仍可阅读旧消息，提交后关闭已失去目标的菜单。
@@ -29,87 +28,42 @@ export function useWechatMemory({
     !conversation?.messages.some((message) => message.id === selection.id)
       ? null
       : selection;
-  const [position, setPosition] = useState<{ top: number; target?: string } | null>(null);
-  let boundaries: ReturnType<typeof wechatMemoryBoundaries> = [];
-  let effective: ReturnType<typeof wechatMemoryBoundaries>[number] | undefined;
-  let skippedPending = 0;
-  let error: string | null = null;
-  try {
-    if (conversation) {
-      boundaries = wechatMemoryBoundaries(conversation);
-      effective = boundaries.findLast((item) => item.barrier.enabled);
-      if (effective && effective.position > 0 && state.data.account) {
-        const before = new Set(
-          conversation.messages.slice(0, effective.position).map((message) => message.id),
-        );
-        skippedPending = pendingWechatMessages(conversation, state.data.account.id).filter(
-          (message) => before.has(message.id),
-        ).length;
-      }
-    }
-  } catch (failure) {
-    error = (failure as Error).message;
-  }
+  const [focus, setFocus] = useState<WechatTimelineFocus | null>(null);
+  const accountId = state.data.account?.id;
+  const { boundaries, effective, skippedPending, error } = useMemo(
+    () => readMemoryMenuContext(conversation, accountId),
+    [conversation, accountId],
+  );
   const lockReason = memoryLockReason(state);
-  const disabled = !!lockReason || !!error || !state.data.account || state.loading || !!state.error;
-  const container = () => end.current?.closest<HTMLElement>(".ios-page-content");
-  useLayoutEffect(() => {
-    if (!active || menu || !position) {
-      return;
-    }
-    const content = container();
-    if (!content) {
-      return;
-    }
-    content.scrollTop = position.top;
-    const row =
-      position.target === "chat-menu"
-        ? content.closest(".ios-page")?.querySelector<HTMLElement>("[aria-label='聊天菜单']")
-        : position.target
-          ? content.querySelector<HTMLElement>(`[data-barrier-id="${position.target}"]`)
-          : null;
-    if (row) {
-      if (position.target !== "chat-menu") {
-        row.scrollIntoView({ block: "nearest" });
-      }
-      row.focus({ preventScroll: true });
-    }
-    setPosition(null);
-  }, [active, menu, position]);
+  const disabled = !!lockReason || !!error || !accountId || state.loading || !!state.error;
+
   async function insert(after: string | null) {
-    const top = container()?.scrollTop ?? 0;
-    const inserted = await wechat.memory.insert(id, after);
-    setPosition({ top, target: inserted ?? undefined });
-  }
-  async function toggle(barrierId: string, enabled: boolean) {
-    const top = container()?.scrollTop ?? 0;
-    await wechat.memory.setEnabled(id, barrierId, enabled);
-    setPosition({ top });
+    const barrierId = await wechat.memory.insert(id, after);
+    if (barrierId) {
+      setFocus({ barrierId });
+    }
   }
   async function remove(barrierId: string) {
-    const top = container()?.scrollTop ?? 0;
     await wechat.memory.delete(id, barrierId);
-    setPosition({ top, target: "chat-menu" });
+    setFocus("chat-menu");
   }
   async function editMessage(messageId: string, action: WechatMessageEdit) {
-    const top = container()?.scrollTop ?? 0;
     await wechat.editMessage(id, messageId, action);
     if (action === "delete") {
-      setPosition({ top, target: "chat-menu" });
+      setFocus("chat-menu");
     }
   }
   return {
     boundaries,
     effectiveId: effective?.barrier.id,
     error,
-    disabled,
-    lockReason,
+    focus,
+    setFocus,
     menuOpen: !!menu,
     openChat: () => setMenu({ type: "chat" }),
     openMessage: (messageId: string) => setMenu({ type: "message", id: messageId }),
     openBarrier: (barrierId: string, position: number) =>
       setMenu({ type: "barrier", id: barrierId, position }),
-    toggle,
     sheet: menu ? (
       <WechatMemoryMenu
         key={menu.type}
@@ -130,7 +84,7 @@ export function useWechatMemory({
             : undefined
         }
         onInsert={(after) => void insert(after)}
-        onToggle={(barrierId, enabled) => void toggle(barrierId, enabled)}
+        onToggle={(barrierId, enabled) => void wechat.memory.setEnabled(id, barrierId, enabled)}
         onDelete={(barrierId) => void remove(barrierId)}
         onEdit={(messageId, action) => void editMessage(messageId, action)}
         onConfirmDelete={(messageId) => setMenu({ type: "confirm-delete", id: messageId })}
@@ -138,6 +92,31 @@ export function useWechatMemory({
       />
     ) : null,
   };
+}
+
+function readMemoryMenuContext(
+  conversation: WechatConversation | undefined,
+  accountId: string | undefined,
+) {
+  let boundaries: ReturnType<typeof wechatMemoryBoundaries> = [];
+  let effective: (typeof boundaries)[number] | undefined;
+  let skippedPending = 0;
+  let error: string | null = null;
+  try {
+    if (conversation) {
+      boundaries = wechatMemoryBoundaries(conversation);
+      effective = boundaries.findLast(({ barrier }) => barrier.enabled);
+      if (effective && effective.position > 0 && accountId) {
+        const pending = new Set(pendingWechatMessages(conversation, accountId));
+        for (let index = 0; index < effective.position; index += 1) {
+          skippedPending += Number(pending.has(conversation.messages[index]!));
+        }
+      }
+    }
+  } catch (failure) {
+    error = (failure as Error).message;
+  }
+  return { boundaries, effective, skippedPending, error };
 }
 
 /** 屏障编辑与回复、消息保存共用写入互斥，就地说明当前不能修改的原因。 */

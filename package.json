@@ -29,6 +29,7 @@
   "dependencies": {
     "@earendil-works/pi-agent-core": "0.83.0",
     "@earendil-works/pi-ai": "0.83.0",
+    "@tanstack/react-virtual": "3.14.28",
     "jszip": "3.10.1",
     "ol": "10.11.0",
     "prosemirror-commands": "1.7.2",

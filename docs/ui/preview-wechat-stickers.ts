@@ -1,7 +1,15 @@
 import type { WechatStickerStorage } from "../../src/apps/wechat/wechat-stickers.ts";
 
+import { longWechatStickerPack } from "./preview-wechat-long.ts";
+
 /** 本地预览用 IndexedDB 保存图片字节，配置只保存稳定路径，刷新后重建 URL。 */
-export async function createPreviewWechatStickerStorage(): Promise<WechatStickerStorage> {
+export async function createPreviewWechatStickerStorage(
+  mode?: string | null,
+): Promise<WechatStickerStorage> {
+  const sample = mode === "long" ? longWechatStickerPack : null;
+  const settingsKey = sample
+    ? "ste-phone-preview-stickers-long-v1"
+    : "ste-phone-preview-stickers-v1";
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("ste-phone-preview-stickers", 1);
     request.onupgradeneeded = () =>
@@ -31,12 +39,12 @@ export async function createPreviewWechatStickerStorage(): Promise<WechatSticker
   });
   return {
     read() {
-      const text = localStorage.getItem("ste-phone-preview-stickers-v1");
-      return text ? JSON.parse(text) : [];
+      const text = localStorage.getItem(settingsKey);
+      return text ? JSON.parse(text) : sample ? [sample] : [];
     },
-    save: (packs) => localStorage.setItem("ste-phone-preview-stickers-v1", JSON.stringify(packs)),
+    save: (packs) => localStorage.setItem(settingsKey, JSON.stringify(packs)),
     imageUrl: (path) => {
-      if (/^https?:\/\//iu.test(path)) {
+      if (/^https?:\/\//iu.test(path) || path === sample?.stickers[0]?.image) {
         return path;
       }
       const url = images.get(path);

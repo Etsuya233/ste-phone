@@ -1,4 +1,3 @@
-import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
@@ -50,12 +49,11 @@ export function WechatChatTimeline({
       setDraft(wechat.getDraft(id));
     }
   }, [active, id, wechat]);
-  const end = useRef<HTMLDivElement>(null);
-  const memory = useWechatMemory({ ...props, conversation, end });
+  const chatMenu = useRef<HTMLButtonElement>(null);
+  const memory = useWechatMemory({ ...props, conversation });
   const reply =
     state.reply.status !== "idle" && state.reply.conversationId === currentId ? state.reply : null;
   const available = canSend && !state.error && !state.loading && !memory.error;
-  useMessageScroll(end, conversation?.messages.length, active, composerHeight);
   return (
     <>
       <Page
@@ -72,7 +70,7 @@ export function WechatChatTimeline({
             }
             back={{ label: "微信", onClick: navigation.pop }}
             right={
-              <Button aria-label="聊天菜单" onClick={memory.openChat}>
+              <Button ref={chatMenu} aria-label="聊天菜单" onClick={memory.openChat}>
                 ···
               </Button>
             }
@@ -92,7 +90,9 @@ export function WechatChatTimeline({
         }
       >
         <WechatMessages
+          key={currentId}
           memory={memory}
+          chatMenu={chatMenu}
           active={active}
           conversation={conversation}
           accountId={state.data.account?.id}
@@ -125,33 +125,8 @@ export function WechatChatTimeline({
             )}
           </div>
         )}
-        <div ref={end} />
       </Page>
       {memory.sheet}
     </>
   );
-}
-
-/** 用户向上阅读时保留位置，仅在靠近底部时自动跟随新消息。 */
-function useMessageScroll(
-  end: RefObject<HTMLDivElement | null>,
-  count: number | undefined,
-  active: boolean,
-  composerHeight: number,
-) {
-  const follow = useRef(true);
-  useEffect(() => {
-    const content = end.current?.closest(".ios-page-content");
-    if (!content || !active) {
-      return;
-    }
-    if (follow.current) {
-      content.scrollTop = content.scrollHeight;
-    }
-    const scroll = () => {
-      follow.current = content.scrollHeight - content.scrollTop - content.clientHeight < 60;
-    };
-    content.addEventListener("scroll", scroll);
-    return () => content.removeEventListener("scroll", scroll);
-  }, [count, active, composerHeight, end]);
 }

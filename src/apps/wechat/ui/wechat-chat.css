@@ -10,13 +10,23 @@
 :host .wechat-chat > .ios-page-content {
   /* 消息菜单随内容滚动，层级留在固定导航栏和底栏之下。 */
   isolation: isolate;
+  /* 虚拟列表已按行补偿高度变化，禁用浏览器的第二次滚动补偿。 */
+  overflow-anchor: none;
 }
 
 :host .wechat-messages {
+  --wechat-timeline-inset: 12px;
+  --wechat-timeline-gap: 14px;
+  position: relative;
+}
+
+:host .wechat-timeline-row {
+  position: absolute;
+  inset-inline: var(--wechat-timeline-inset);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 12px 18px;
+  gap: var(--wechat-timeline-gap);
+  padding-bottom: var(--wechat-timeline-gap);
 }
 
 :host .wechat-message {
@@ -337,8 +347,8 @@
 
 @container (max-width: 340px) {
   :host .wechat-chat .wechat-messages {
-    gap: 12px;
-    padding: 12px 10px 16px;
+    --wechat-timeline-gap: 12px;
+    --wechat-timeline-inset: 10px;
   }
 
   :host .wechat-chat .wechat-message-bubble {

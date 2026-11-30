@@ -1,5 +1,6 @@
 import type { WechatStorage } from "../../src/apps/wechat/ports/wechat-storage.ts";
 import { readWechatData, validateWechatData } from "../../src/apps/wechat/wechat-migrations.ts";
+import { previewWechatLongHistory } from "./preview-wechat-long.ts";
 import { previewWechatMoments } from "./preview-wechat-moments.ts";
 
 /** 预览消息独立保存，刷新仍可回看，绝不接触宿主聊天。 */
@@ -7,11 +8,17 @@ export function createPreviewWechatStorage(
   mode: string | null,
   momentsMode?: string | null,
 ): WechatStorage {
+  const key = (chatId: string) =>
+    `ste-phone-preview-wechat:${mode === "long" ? "long:" : ""}${chatId}`;
   return {
     read(chatId) {
-      const text = localStorage.getItem(`ste-phone-preview-wechat:${chatId}`);
+      const text = localStorage.getItem(key(chatId));
       if (!text) {
-        return momentsMode === "demo" ? previewWechatMoments() : null;
+        return mode === "long"
+          ? previewWechatLongHistory()
+          : momentsMode === "demo"
+            ? previewWechatMoments()
+            : null;
       }
       return readWechatData(JSON.parse(text));
     },
@@ -34,7 +41,7 @@ export function createPreviewWechatStorage(
       if (mode === "slow-save" || momentsMode === "slow-save") {
         await new Promise<void>((resolve) => setTimeout(resolve, 2500));
       }
-      localStorage.setItem(`ste-phone-preview-wechat:${chatId}`, JSON.stringify(data));
+      localStorage.setItem(key(chatId), JSON.stringify(data));
     },
   };
 }

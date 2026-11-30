@@ -74,7 +74,7 @@ if (options.get("voice-playground") === "1") {
 const campusPreview = options.get("twitter") === "1" || options.get("campus-community") === "1";
 const notesPreview = options.get("notes") === "1";
 const browserPreview = options.get("browser") === "1";
-const wechatPreview = options.get("wechat-test") === "group";
+const wechatPreview = ["group", "long"].includes(options.get("wechat-test") ?? "");
 if (
   options.get("map") === "1" ||
   campusPreview ||
@@ -135,7 +135,7 @@ const phone = createPhone({
     options.get("wechat-test"),
     options.get("moments-test"),
   ),
-  wechatStickerStorage: await createPreviewWechatStickerStorage(),
+  wechatStickerStorage: await createPreviewWechatStickerStorage(options.get("wechat-test")),
   phoneContextStorage: intentStores.context,
   wechatIntentStorage: intentStores.intents,
   logs,
