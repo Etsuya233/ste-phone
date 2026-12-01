@@ -55,6 +55,7 @@ const phone = createPhone({
   characterOverrides: createStCharacterOverrideStorage(chatMetadata),
   matchesMemoryChat: chat.matchesMemoryChat,
   settingsStorage: createStSettingsStorage(),
+  chatBackupStorage: chatMetadata,
   aiTransport: createStAiTransport(() => window.SillyTavern.getContext().getRequestHeaders(), {
     log: (entry) => {
       const level = entry.event === "error" ? "error" : entry.event === "aborted" ? "warn" : "info";

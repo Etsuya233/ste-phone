@@ -1,4 +1,4 @@
-import type { ChatContext } from "../../core/chat/public.ts";
+import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
 import type { StChatContext } from "./chat-context.ts";
 
 export interface StChatSaveContext extends StChatContext {
@@ -26,12 +26,15 @@ type MetadataWrite = MetadataWriteOptions &
       }
   );
 
+type MetadataRestore = MetadataWriteOptions & { readonly replacement: Record<string, unknown> };
+
 export function createStChatMetadataStorage(
   getContext: () => StChatSaveContext,
   chat: ChatContext,
   request: typeof fetch = fetch,
 ) {
   const pending = new Map<string, Promise<void>>();
+  let restoring = false;
 
   function current(chatId: string, label: string): StChatSaveContext {
     if (chat.getSnapshot()?.id !== chatId) {
@@ -40,11 +43,14 @@ export function createStChatMetadataStorage(
     return getContext();
   }
 
-  async function submit(write: MetadataWrite): Promise<void> {
+  async function submit(write: MetadataWrite | MetadataRestore): Promise<void> {
     write.beforeSubmit?.();
     const context = current(write.chatId, write.label);
     const target = context.chatMetadata;
     const updatePhone = (metadata: Record<string, unknown>) => {
+      if ("replacement" in write) {
+        return write.replacement;
+      }
       const phone = (metadata.ste_phone ?? {}) as Record<string, unknown>;
       const blocks =
         "updateBlocks" in write
@@ -86,6 +92,11 @@ export function createStChatMetadataStorage(
     if (!response.ok) {
       throw new Error(`${write.label}保存失败（HTTP ${response.status}）`);
     }
+    if ("replacement" in write) {
+      // 恢复成功后即将刷新，只更新发送请求时捕获的聊天头。
+      target.ste_phone = savedPhone;
+      return;
+    }
     const live = chat.getSnapshot()?.id === write.chatId ? getContext().chatMetadata : null;
     if (live) {
       live.ste_phone = updatePhone(live);
@@ -101,7 +112,48 @@ export function createStChatMetadataStorage(
         Record<string, unknown> | undefined;
       return phone?.[key];
     },
+    readSavedPhone(target: PhoneChat): unknown {
+      if (chat.getSnapshot() !== target) {
+        throw new Error("当前聊天已变化，请重新导出");
+      }
+      const saved = getContext().chatMetadata.ste_phone;
+      return saved === undefined ? {} : saved;
+    },
+    async replaceSavedPhone(
+      target: PhoneChat,
+      replacement: Record<string, unknown>,
+      assertCanRestore?: () => void,
+    ) {
+      function assertRestoreReady() {
+        // 即使来回切换到同一个文件，旧确认也已失效。
+        if (chat.getSnapshot() !== target) {
+          throw new Error("当前聊天已变化，请重新选择备份文件");
+        }
+        assertCanRestore?.();
+      }
+      if (restoring) {
+        throw new Error("正在恢复聊天数据");
+      }
+      assertRestoreReady();
+      restoring = true;
+      try {
+        // 让已提交的保存完成，并阻止后台应用在恢复期间及刷新前写回旧状态。
+        await Promise.all(pending.values());
+        await submit({
+          chatId: target.id,
+          label: "聊天数据",
+          replacement,
+          beforeSubmit: assertRestoreReady,
+        });
+      } catch (failure) {
+        restoring = false;
+        throw failure;
+      }
+    },
     write(write: MetadataWrite): Promise<void> {
+      if (restoring) {
+        return Promise.reject(new Error("正在恢复聊天数据，暂时无法保存"));
+      }
       const previous = pending.get(write.chatId);
       // ST 保存完整聊天头。前一个请求确认后才读取最新头，保留其他 App 已提交的字段。
       const saving = previous ? previous.then(() => submit(write)) : submit(write);

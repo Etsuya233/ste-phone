@@ -16,6 +16,8 @@ import type { SpeechTransport } from "../core/speech/public.ts";
 import type { ImageHub } from "../core/image-hub/public.ts";
 import { PhoneSettingsService } from "../apps/settings/settings-service.ts";
 import type { SettingsStorage } from "../apps/settings/ports/settings-storage.ts";
+import type { ChatBackupStorage } from "../apps/settings/chat-backup.ts";
+import { guardChatDataRestore } from "./chat-data-restore.ts";
 import { createModelConnectionTest } from "../apps/settings/model-connection-test.ts";
 import { SettingsApp } from "../apps/settings/ui/settings-app.tsx";
 import { PhoneDataService } from "../apps/data-source/data-service.ts";
@@ -81,6 +83,7 @@ export interface PhoneRuntime {
 /** 生产和预览共享组装；页面、后台消费者始终使用同一数据所有者。 */
 export function createPhone(dependencies: {
   settingsStorage: SettingsStorage;
+  chatBackupStorage?: ChatBackupStorage;
   dataProvider: DatabaseProvider;
   characterOverrides: CharacterOverrideStorage;
   matchesMemoryChat: (identity: string | null) => boolean;
@@ -172,6 +175,13 @@ export function createPhone(dependencies: {
     connections: settings.modelConnections,
     modelPreference: settings.mapModelPreference,
     transport: dependencies.aiTransport,
+  });
+  const chatBackupStorage = guardChatDataRestore(dependencies.chatBackupStorage, {
+    wechat,
+    map,
+    diary,
+    browser,
+    campus,
   });
   const apps: Record<AppId, AppDefinition> = {
     map: {
@@ -296,6 +306,8 @@ export function createPhone(dependencies: {
           renderPhoneContext={(props) => <PhoneContextSettings service={phoneContext} {...props} />}
           active={active}
           settings={settings}
+          chat={dependencies.chat}
+          chatBackupStorage={chatBackupStorage}
           testModelConnection={testModelConnection}
           speech={dependencies.speech}
           onHome={onHome}

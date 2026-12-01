@@ -6,6 +6,15 @@ import { createPreviewImageHub } from "./preview-image-hub.ts";
 import { createPreviewSettingsStorage } from "./preview-wallpapers.ts";
 import { createPreviewAiTransport } from "./preview-ai-transport.ts";
 import { createPreviewChatContext } from "./preview-chat-context.ts";
+import { createPreviewChatData } from "./preview-chat-data.ts";
+import { createStBrowserStorage } from "../../src/infrastructure/host/browser-storage.ts";
+import { createStCampusStorage } from "../../src/infrastructure/host/campus-storage.ts";
+import { createStCharacterOverrideStorage } from "../../src/infrastructure/host/character-override-storage.ts";
+import { createStDiaryStorage } from "../../src/infrastructure/host/diary-storage.ts";
+import { createStMapStorage } from "../../src/infrastructure/host/map-storage.ts";
+import { createStPhoneContextStorage } from "../../src/infrastructure/host/phone-context-storage.ts";
+import { createStWechatIntentStorage } from "../../src/infrastructure/host/wechat-intent-storage.ts";
+import { createStWechatStorage } from "../../src/infrastructure/host/wechat-storage.ts";
 import { createPreviewCharacterOverrideStorage } from "./preview-character-overrides.ts";
 import { createPreviewCampusStorage } from "./preview-campus.ts";
 import { createPreviewBrowserStorage } from "./preview-browser.ts";
@@ -102,6 +111,8 @@ if (
     );
   }
 }
+const chat = createPreviewChatContext();
+const chatData = options.get("chat-data-test") === "demo" ? createPreviewChatData(chat) : undefined;
 const phone = createPhone({
   speech: previewSpeech,
   photoStorage: await createPreviewPhotoStorage(options.get("photo-test")),
@@ -118,26 +129,36 @@ const phone = createPhone({
       options.get("model-test"),
     logs,
   ),
-  chat: createPreviewChatContext(),
+  chat,
+  chatBackupStorage: chatData,
   dataProvider: new MemoryDatabaseProvider(),
-  characterOverrides: createPreviewCharacterOverrideStorage(options.get("character-override-test")),
+  characterOverrides: chatData
+    ? createStCharacterOverrideStorage(chatData)
+    : createPreviewCharacterOverrideStorage(options.get("character-override-test")),
   matchesMemoryChat: (identity) => identity === previewMemoryChatIdentity,
   mapConversations: createMapConversationStorage(
     localStorage,
     "ste-phone-preview-map-conversation-v1:",
   ),
-  mapStorage: createPreviewMapStorage(options.get("map-test")),
-  campusStorage: createPreviewCampusStorage(options.get("campus-test")),
-  browserStorage: createPreviewBrowserStorage(options.get("browser-test")),
-  diaryStorage: createPreviewDiaryStorage(options.get("diary-test")),
+  mapStorage: chatData
+    ? createStMapStorage(chatData)
+    : createPreviewMapStorage(options.get("map-test")),
+  campusStorage: chatData
+    ? createStCampusStorage(chatData)
+    : createPreviewCampusStorage(options.get("campus-test")),
+  browserStorage: chatData
+    ? createStBrowserStorage(chatData)
+    : createPreviewBrowserStorage(options.get("browser-test")),
+  diaryStorage: chatData
+    ? createStDiaryStorage(chatData)
+    : createPreviewDiaryStorage(options.get("diary-test")),
   notesStorage: createPreviewNotesStorage(options.get("notes-test")),
-  wechatStorage: createPreviewWechatStorage(
-    options.get("wechat-test"),
-    options.get("moments-test"),
-  ),
+  wechatStorage: chatData
+    ? createStWechatStorage(chatData)
+    : createPreviewWechatStorage(options.get("wechat-test"), options.get("moments-test")),
   wechatStickerStorage: await createPreviewWechatStickerStorage(options.get("wechat-test")),
-  phoneContextStorage: intentStores.context,
-  wechatIntentStorage: intentStores.intents,
+  phoneContextStorage: chatData ? createStPhoneContextStorage(chatData) : intentStores.context,
+  wechatIntentStorage: chatData ? createStWechatIntentStorage(chatData) : intentStores.intents,
   logs,
 });
 const shortcut = browserPreview

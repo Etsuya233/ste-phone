@@ -17,6 +17,9 @@ import { AppearancePage } from "./appearance-page.tsx";
 import { PerformancePage } from "./performance-page.tsx";
 import { SpeechSettingsPage } from "../../voice-playground/public.ts";
 import type { SpeechTransport } from "../../../core/speech/public.ts";
+import type { ChatContext } from "../../../core/chat/public.ts";
+import type { ChatBackupStorage } from "../chat-backup.ts";
+import { ChatDataPage } from "./chat-data-page.tsx";
 
 type SettingsRoute =
   | { page: "root" }
@@ -27,12 +30,15 @@ type SettingsRoute =
   | { page: "connections" }
   | { page: "speech" }
   | { page: "phone-context" }
+  | { page: "chat-data"; storage: ChatBackupStorage }
   | { page: "connection-editor"; connection: ModelConnection | null };
 export function SettingsApp({
   settings,
   testModelConnection,
   speech,
   renderPhoneContext,
+  chat,
+  chatBackupStorage,
   active,
   onHome,
 }: {
@@ -40,6 +46,8 @@ export function SettingsApp({
   testModelConnection: TestModelConnection;
   speech: SpeechTransport;
   renderPhoneContext: (props: { active: boolean; onBack: () => void }) => ReactNode;
+  chat: ChatContext;
+  chatBackupStorage?: ChatBackupStorage;
   active: boolean;
   onHome: () => void;
 }) {
@@ -61,8 +69,16 @@ export function SettingsApp({
                 title="ST 接入"
                 onClick={() => navigation.push({ page: "phone-context" })}
               />
+              {chatBackupStorage && (
+                <ListCell
+                  title="聊天数据"
+                  onClick={() => navigation.push({ page: "chat-data", storage: chatBackupStorage })}
+                />
+              )}
             </GroupedList>
           </Page>
+        ) : route.page === "chat-data" ? (
+          <ChatDataPage chat={chat} storage={route.storage} onBack={navigation.pop} />
         ) : route.page === "phone-context" ? (
           renderPhoneContext({ active: active && navigation.current, onBack: navigation.pop })
         ) : route.page === "appearance" ? (
