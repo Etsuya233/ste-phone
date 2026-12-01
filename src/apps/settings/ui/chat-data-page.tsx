@@ -144,7 +144,7 @@ function RestoreConfirmation({
       <ListCell title="恢复到" subtitle={preview.target.name} />
       <ListCell
         title="覆盖确认"
-        subtitle="恢复会覆盖目标聊天现有的小手机数据，随后刷新整个页面。未保存的草稿会丢失。"
+        subtitle="如果 ST 正在生成回复或保存聊天，请等它完成后再恢复。恢复会覆盖目标聊天的小手机数据并刷新整个页面，未保存的草稿会丢失。"
       />
       <ListCell title={busy ? "正在恢复…" : "覆盖并刷新"} disabled={busy} onClick={onConfirm} />
       <ListCell title="取消恢复" disabled={busy} onClick={onCancel} />
