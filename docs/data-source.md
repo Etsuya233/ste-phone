@@ -83,7 +83,7 @@ SELECT * FROM phone_capabilities WHERE status = 'unsupported';
 
 `DataAppPublic.getSnapshot()` 与 `subscribe()` 提供稳定只读来源快照，包含当前上下文、来源 ID、背景资料、过期与错误状态及更新修订号。`readBackground({ chatIdentity, scopeId, force? })` 读取背景资料；`describe({ chatIdentity, scopeId }, { force? })` 读取查询结构；`query({ chatIdentity, scopeId, sql, params? })` 转发查询给 Memory，命名绑定使用 `:name`。请求和返回均校验发起时的聊天及范围，切换后的旧请求明确失败；已有背景快照保持固定，查询结果以只读副本交付。Memory 执行单条只读 SQL，默认 200 行、750 ms，返回 `columns/rows/elapsedMs/truncated/maxRows`；截断和失败由页面明确显示。只允许公开业务表及当前 namespace 的视图，写入、内部 schema、危险函数、PRAGMA 和多语句由 Memory 拒绝，超时后可继续查询。
 
-SQL 草稿、结果、错误、对象选择、搜索和滚动位置按聊天与范围保留在插件内存，退出 App 或关闭手机后恢复，刷新 ST 清空。来源更新后结果显示过期，检查视图结构不将旧结果伪装成新结果，重新执行后更新。联系人备注、好友关系、消息和日记属于 Phone 独立拥有的业务数据，后续按聊天保存；semantic 接入后置。
+SQL 草稿、对象选择、搜索和滚动位置按聊天与范围保留在插件内存，刷新 ST 清空。当前范围的查询结果和错误在退出 App 或关闭手机后仍可查看，切换聊天或资料范围时释放。当前范围的来源更新后，查询结果会标为过期，重新执行后更新。联系人备注、好友关系、消息和日记属于 Phone 独立拥有的业务数据，后续按聊天保存；semantic 接入后置。
 
 日记作者现有 `scopeId/id` 字段分别保存稳定空间与人物身份，数据版本和持久化形状保持 v1。作者读取先检查 `stableScopeId`，再通过 `stable_record_id` 找到当前人物实例，以本次查询的 `record_id` 读取关联纪要。旧快照稳定身份由原 ID 初始化，因此 Phone 不批量迁移日记，也不按姓名自动匹配。完整身份约定见 [ADR 0008](adr/0008-stable-memory-identity.md)。
 

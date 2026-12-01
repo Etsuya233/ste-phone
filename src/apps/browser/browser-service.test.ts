@@ -41,8 +41,12 @@ function setup() {
     readCharacters: async () => [{ ...author, profileText: "文学社成员" }],
   } as unknown as DataAppPublic;
   const saved = new Map<string, BrowserData>();
+  const workReads: string[] = [];
   const storage: BrowserStorage = {
-    read: (id) => saved.get(id) ?? null,
+    read(id) {
+      workReads.push(id);
+      return saved.get(id) ?? null;
+    },
     async write(id, value) {
       saved.set(id, value);
     },
@@ -172,9 +176,15 @@ function setup() {
     },
   };
   const local = new Map<string, string>();
+  const conversationReads: string[] = [];
+  const conversationWrites: string[] = [];
   const conversations = new BrowserConversations({
-    getItem: (key) => local.get(key) ?? null,
+    getItem(key) {
+      conversationReads.push(key);
+      return local.get(key) ?? null;
+    },
     setItem: (key, value) => {
+      conversationWrites.push(key);
       local.set(key, value);
     },
   });
@@ -190,12 +200,25 @@ function setup() {
   return {
     service,
     conversations,
-    reload: () =>
-      new BrowserService({ chat: chats, data, storage, transport, connections, conversations }),
+    reload() {
+      const restored = new BrowserService({
+        chat: chats,
+        data,
+        storage,
+        transport,
+        connections,
+        conversations,
+      });
+      restored.open();
+      return restored;
+    },
     create,
     saved,
     storage,
     requests,
+    workReads,
+    conversationReads,
+    conversationWrites,
     switchChat(id: string) {
       chat = { id, name: id };
       chatChanged();
@@ -211,6 +234,66 @@ function setup() {
 }
 
 const nextTick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+test("源码编辑与流式过程不重写本机对话，结束时仅写一次", async () => {
+  const { service, create, requests, conversations, conversationReads, conversationWrites } =
+    setup();
+  const first = create();
+  const second = create();
+  service.edit(first, { source });
+  service.edit(first, { title: "手改标题" });
+  service.setInstruction(first, "更新网页");
+  const task = service.generate(first, "browser");
+  await nextTick();
+  requests[0]!.think("检查");
+  await nextTick();
+  requests[0]!.think("继续检查");
+  await nextTick();
+  assert.equal(conversationReads.length, 1);
+  assert.equal(conversationWrites.length, 0);
+  requests[0]!.finish();
+  assert.equal(await task, true);
+  assert.equal(conversationWrites.length, 1);
+  await service.save(first);
+  assert.equal(conversationWrites.length, 1);
+
+  service.setInstruction(second, "临时作品");
+  const unsaved = service.generate(second, "browser");
+  await nextTick();
+  requests[1]!.finish();
+  assert.equal(await unsaved, true);
+  service.discard(second);
+  const history = conversations.read("a");
+  assert.deepEqual([...history.keys()], [first]);
+  assert.equal(history.get(first)?.turns[0]?.instruction, "更新网页");
+});
+
+test("未打开浏览器的聊天不提前读，离开干净聊天后重读并保留未提交编辑", async () => {
+  const { service, create, switchChat, workReads, conversationReads, conversationWrites } = setup();
+  switchChat("unused");
+  assert.deepEqual(workReads, []);
+  assert.deepEqual(conversationReads, []);
+  switchChat("a");
+  const id = create();
+  await service.save(id);
+  service.setInstruction(id, "尚未发送");
+  switchChat("b");
+  const draftId = create();
+  service.edit(draftId, { source });
+  switchChat("a");
+  service.open();
+  assert.equal(service.getSnapshot().instructions.get(id), "尚未发送");
+  service.setInstruction(id, "");
+  switchChat("b");
+  service.open();
+  assert.deepEqual(service.getSnapshot().drafts.get(draftId)?.source, source);
+  switchChat("a");
+  assert.deepEqual(workReads, ["a", "b"]);
+  service.open();
+  assert.deepEqual(workReads, ["a", "b", "a"]);
+  assert.equal(service.getSnapshot().saved.works[0]?.id, id);
+  assert.deepEqual(conversationWrites, []);
+});
 
 test("生成固定连接快照且无工具也可回复，仅显式保存确认一个版本", async () => {
   const { service, create, changeModel, requests, saved } = setup();
@@ -265,7 +348,7 @@ test("截断、资料空间切换与停止保留保存内容及输入，丢弃�
 });
 
 test("保存失败可重试，切聊天后待确认写入仍归发起时的聊天", async () => {
-  const { service, create, storage, switchChat, saved } = setup();
+  const { service, create, storage, switchChat, saved, workReads } = setup();
   const id = create();
   storage.write = async () => {
     throw new Error("保存失败");
@@ -286,8 +369,10 @@ test("保存失败可重试，切聊天后待确认写入仍归发起时的聊�
   assert.deepEqual(service.getSnapshot().saved.works, []);
   assert.equal(saved.get("a")!.works[0]!.id, id);
   switchChat("a");
+  service.open();
   assert.equal(service.getSnapshot().drafts.size, 0);
   assert.equal(service.getSnapshot().saved.works[0]!.id, id);
+  assert.deepEqual(workReads, ["a", "a"]);
 });
 
 test("损坏的作品数据和读取失败的工作区不允许写入", () => {
@@ -297,6 +382,7 @@ test("损坏的作品数据和读取失败的工作区不允许写入", () => {
     throw new Error("元数据不可用");
   };
   switchChat("broken");
+  service.open();
   assert.equal(service.getSnapshot().readError, "元数据不可用");
   assert.throws(create, /元数据不可用/);
 });

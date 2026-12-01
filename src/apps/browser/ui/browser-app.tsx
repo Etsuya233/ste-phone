@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { NavigationStack } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserService } from "../browser-service.ts";
 import { BrowserLibrary } from "./browser-library.tsx";
@@ -27,6 +27,11 @@ export function BrowserApp({
   onHome: () => void;
 }) {
   const snapshot = useSyncExternalStore(service.subscribe, service.getSnapshot);
+  useEffect(() => {
+    if (active) {
+      service.open();
+    }
+  }, [active, service, snapshot.chatId]);
   return (
     <div className="browser-app">
       <NavigationStack<BrowserRoute>

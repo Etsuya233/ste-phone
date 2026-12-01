@@ -31,33 +31,41 @@ export class BrowserConversations {
     );
   }
 
-  write(
-    chatId: string,
-    works: readonly WebsiteWork[],
-    activities: ReadonlyMap<string, BrowserActivity>,
-  ): void {
+  write(chatId: string, work: WebsiteWork, activity?: BrowserActivity): void {
     const conversations = this.read(chatId);
-    for (const work of works) {
-      conversations.set(work.id, { turns: work.turns, activity: activities.get(work.id) });
-    }
+    conversations.set(work.id, { turns: work.turns, activity });
     this.#storage.setItem(this.key(chatId), JSON.stringify([...conversations]));
+  }
+
+  discard(chatId: string, workId: string): void {
+    const conversations = this.read(chatId);
+    if (conversations.delete(workId)) {
+      this.#storage.setItem(this.key(chatId), JSON.stringify([...conversations]));
+    }
   }
 
   restore(chatId: string, data: BrowserData) {
     const conversations = this.read(chatId);
-    const works = data.works.map((work) => ({
-      ...work,
-      turns: conversations.get(work.id)?.turns ?? work.turns,
-    }));
     const activities = new Map<string, BrowserActivity>();
-    for (const work of works) {
-      const activity = conversations.get(work.id)?.activity;
-      if (activity) {
-        activities.set(work.id, activity);
+    let migrated = false;
+    const works = data.works.map((work) => {
+      const conversation = conversations.get(work.id);
+      if (conversation) {
+        if (conversation.activity) {
+          activities.set(work.id, conversation.activity);
+        }
+        return { ...work, turns: conversation.turns };
       }
-    }
+      if (work.turns.length) {
+        conversations.set(work.id, { turns: work.turns });
+        migrated = true;
+      }
+      return work;
+    });
     // 首次打开时将旧作品内的对话迁移到本机；作品下次保存时移除宿主副本。
-    this.write(chatId, works, activities);
+    if (migrated) {
+      this.#storage.setItem(this.key(chatId), JSON.stringify([...conversations]));
+    }
     return { saved: { ...data, works }, activities };
   }
 

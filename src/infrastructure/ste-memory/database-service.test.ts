@@ -123,12 +123,36 @@ test("late query responses are discarded across chats sharing a scope and editor
     f.memory.change({ chatIdentity: "chat-a", chatName: "A" });
     assert.equal(f.database.getState().editor.search, "人物");
     assert.equal(f.database.getState().editor.scroll.sql, 42);
+    assert.equal(f.database.getState().editor.sql, "SELECT name FROM phone_characters");
     assert.equal(f.database.getState().editor.running, false);
   } finally {
     f.dispose();
   }
 });
 
+test("switching chats releases query rows while keeping SQL drafts and editor navigation", async () => {
+  const f = fixture();
+  try {
+    f.database.edit({ tab: "sql", sql: "SELECT 42", scroll: { sql: 24 } });
+    await f.database.execute();
+    assert.deepEqual(f.database.getState().editor.result?.rows, [[42]]);
+    f.memory.change({ chatIdentity: "chat-b" });
+    assert.equal(f.database.getState().editor.result, null);
+    f.database.edit({ sql: "SELECT 7" });
+    f.memory.change({ chatIdentity: "chat-a" });
+    const editor = f.database.getState().editor;
+    assert.equal(editor.sql, "SELECT 42");
+    assert.equal(editor.tab, "sql");
+    assert.equal(editor.scroll.sql, 24);
+    assert.equal(editor.result, null);
+    assert.equal(editor.resultStale, false);
+    assert.equal(editor.running, false);
+    await f.database.execute();
+    assert.deepEqual(f.database.getState().editor.result?.rows, [[42]]);
+  } finally {
+    f.dispose();
+  }
+});
 test("background queries paginate complete required data and never query custom-table records", async () => {
   const f = fixture();
   try {

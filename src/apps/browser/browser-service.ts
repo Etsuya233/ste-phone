@@ -97,6 +97,23 @@ export class BrowserService {
 
   readAuthors = () => readBrowserAuthors(this.#dependencies.data);
 
+  open = (): void => {
+    const { chatId } = this.#snapshot;
+    if (!chatId || this.#workspaces.has(chatId)) {
+      return;
+    }
+    try {
+      const saved = this.#dependencies.storage.read(chatId) ?? emptyBrowserData;
+      this.#workspaces.set(chatId, {
+        ...emptyWorkspace,
+        ...this.#dependencies.conversations.restore(chatId, saved),
+      });
+    } catch (cause) {
+      this.#workspaces.set(chatId, { ...emptyWorkspace, readError: (cause as Error).message });
+    }
+    this.#publish(chatId);
+  };
+
   create(author: WebsiteAuthor, authorRevision: number): string {
     const chatId = this.#activeChat();
     if (this.#snapshot.saving) {
@@ -118,6 +135,11 @@ export class BrowserService {
   discard(workId: string): void {
     const chatId = this.#activeChat();
     const work = this.#editableWork(workId);
+    if (!this.#snapshot.saved.works.some((item) => item.id === workId)) {
+      this.#dependencies.conversations.discard(chatId, workId);
+    } else if (this.#snapshot.activities.has(workId)) {
+      this.#dependencies.conversations.write(chatId, work);
+    }
     const saved = {
       ...this.#snapshot.saved,
       works: this.#snapshot.saved.works.map((item) =>
@@ -136,6 +158,7 @@ export class BrowserService {
   clearConversation(workId: string): void {
     const chatId = this.#activeChat();
     const work = this.#editableWork(workId);
+    this.#dependencies.conversations.write(chatId, { ...work, turns: [] });
     const drafts = new Map(this.#snapshot.drafts);
     if (drafts.has(workId)) {
       drafts.set(workId, { ...work, turns: [] });
@@ -204,16 +227,7 @@ export class BrowserService {
         author,
         instruction,
         signal: task.controller.signal,
-        onStep: (step) => {
-          if (this.#generation === task) {
-            const { steps } = this.#snapshot.activities.get(workId)!;
-            this.#activity(task, {
-              steps: steps.some(({ id }) => id === step.id)
-                ? steps.map((item) => (item.id === step.id ? step : item))
-                : [...steps, step],
-            });
-          }
-        },
+        onStep: (step) => this.#recordStep(task, step),
       });
       if (this.#generation !== task) {
         return false;
@@ -222,13 +236,15 @@ export class BrowserService {
       const turns = result.turns.map((turn, index) =>
         index === result.turns.length - 1 ? { ...turn, steps } : turn,
       );
-      this.#editDraft(chatId, { ...work, ...result, turns });
-      this.setInstruction(workId, "");
-      this.#activity(task, { status: "done" });
+      const draft = { ...work, ...result, turns };
+      const drafts = new Map(this.#snapshot.drafts).set(workId, draft);
+      const instructions = new Map(this.#snapshot.instructions);
+      instructions.delete(workId);
+      this.#finishActivity(task, draft, "done", { drafts, instructions });
       return true;
     } catch (cause) {
       if (this.#generation === task) {
-        this.#activity(task, { status: "failed" }, (cause as Error).message);
+        this.#finishActivity(task, work, "failed", { error: (cause as Error).message });
       }
       return false;
     } finally {
@@ -247,18 +263,41 @@ export class BrowserService {
     // 先解除任务归属，忽略停止后仍返回的模型输出。
     this.#generation = null;
     task.controller.abort();
-    this.#activity(task, { status: "stopped" });
+    const work =
+      this.#snapshot.drafts.get(task.workId) ??
+      this.#snapshot.saved.works.find((item) => item.id === task.workId)!;
+    this.#finishActivity(task, work, "stopped");
   };
 
-  #activity(
+  #recordStep(task: Generation, step: BrowserStep): void {
+    if (this.#generation !== task) {
+      return;
+    }
+    const activity = this.#snapshot.activities.get(task.workId)!;
+    const steps = activity.steps.some(({ id }) => id === step.id)
+      ? activity.steps.map((item) => (item.id === step.id ? step : item))
+      : [...activity.steps, step];
+    const activities = new Map(this.#snapshot.activities).set(task.workId, { ...activity, steps });
+    this.#update(task.chatId, { activities });
+  }
+
+  #finishActivity(
     task: Generation,
-    changes: Partial<Omit<BrowserActivity, "runId">>,
-    error = this.#snapshot.error,
+    work: WebsiteWork,
+    status: Exclude<BrowserActivity["status"], "running">,
+    changes: Partial<Workspace> = {},
   ): void {
-    const activities = new Map(this.#snapshot.activities);
-    const current = activities.get(task.workId)!;
-    activities.set(task.workId, { ...current, ...changes });
-    this.#update(task.chatId, { activities, error });
+    const activity = { ...this.#snapshot.activities.get(task.workId)!, status };
+    const activities = new Map(this.#snapshot.activities).set(task.workId, activity);
+    let error = changes.error ?? null;
+    // 流式步骤只更新界面。结束后保存原聊天的一条作品记录，成功轮次与过程一起落盘。
+    try {
+      this.#dependencies.conversations.write(task.chatId, work, activity);
+    } catch (cause) {
+      const message = `保存创作对话失败：${(cause as Error).message}`;
+      error = error ? `${error}\n${message}` : message;
+    }
+    this.#update(task.chatId, { ...changes, activities, error });
   }
 
   async save(workId: string): Promise<void> {
@@ -304,6 +343,7 @@ export class BrowserService {
     if (!chatId) {
       throw new Error("请先打开一个 ST 聊天");
     }
+    this.open();
     if (this.#snapshot.readError) {
       throw new Error(this.#snapshot.readError);
     }
@@ -347,42 +387,37 @@ export class BrowserService {
 
   #chatChanged = (): void => {
     const chatId = this.#dependencies.chat.getSnapshot()?.id ?? null;
-    if (chatId === this.#snapshot.chatId) {
+    const previous = this.#snapshot.chatId;
+    if (chatId === previous) {
       return;
     }
     this.stop();
-    if (chatId && !this.#workspaces.has(chatId)) {
-      try {
-        const saved = this.#dependencies.storage.read(chatId) ?? emptyBrowserData;
-        this.#workspaces.set(chatId, {
-          ...emptyWorkspace,
-          ...this.#dependencies.conversations.restore(chatId, saved),
-        });
-      } catch (cause) {
-        this.#workspaces.set(chatId, { ...emptyWorkspace, readError: (cause as Error).message });
-      }
+    if (previous) {
+      this.#releaseWorkspace(previous);
     }
     this.#publish(chatId);
   };
 
+  #releaseWorkspace(chatId: string): void {
+    const workspace = this.#workspaces.get(chatId);
+    if (workspace && !workspace.saving && !workspace.drafts.size && !workspace.instructions.size) {
+      this.#workspaces.delete(chatId);
+    }
+  }
+
   #update(chatId: string, changes: Partial<Workspace>): void {
     const workspace = { ...this.#workspaces.get(chatId)!, ...changes };
-    if (changes.drafts || changes.activities || changes.saved) {
-      const works = new Map(workspace.saved.works.map((work) => [work.id, work]));
-      for (const [id, work] of workspace.drafts) {
-        works.set(id, work);
-      }
-      this.#dependencies.conversations.write(chatId, [...works.values()], workspace.activities);
-    }
     this.#workspaces.set(chatId, workspace);
     if (this.#snapshot.chatId === chatId) {
       this.#publish(chatId);
+    } else {
+      this.#releaseWorkspace(chatId);
     }
   }
 
   #publish(chatId: string | null): void {
     this.#snapshot = {
-      ...(chatId ? this.#workspaces.get(chatId)! : emptyWorkspace),
+      ...((chatId && this.#workspaces.get(chatId)) || emptyWorkspace),
       chatId,
       generation: this.#generation,
       authorRevision: this.#authorRevision,

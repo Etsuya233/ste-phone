@@ -16,6 +16,7 @@ export interface DatabaseEditor {
   readonly running: boolean;
   readonly scroll: Readonly<Record<string, number>>;
 }
+type EditorSession = Pick<DatabaseEditor, "tab" | "search" | "selected" | "sql" | "scroll">;
 export interface DatabaseState {
   readonly context: SourceContext;
   readonly schema: DatabaseSchema | null;
@@ -38,11 +39,11 @@ const emptyEditor = (): DatabaseEditor => ({
 });
 const binding = (context: SourceContext) => JSON.stringify([context.chatIdentity, context.scopeId]);
 
-/** SQL drafts, results, navigation and scroll belong exclusively to this workspace. */
+/** SQL 草稿与导航按范围保留，查询结果只在当前范围可用。 */
 export class DatabaseWorkspace {
   readonly #data: DataAppPublic;
   readonly #listeners = new Set<() => void>();
-  readonly #editors = new Map<string, DatabaseEditor>();
+  readonly #sessions = new Map<string, EditorSession>();
   readonly #unsubscribe: () => void;
   #state: DatabaseState;
   #generation = 0;
@@ -102,18 +103,19 @@ export class DatabaseWorkspace {
   }
   edit(patch: Partial<DatabaseEditor>): void {
     const editor = { ...this.#state.editor, ...patch };
-    this.#editors.set(binding(this.#state.context), editor);
     this.#publish({ ...this.#state, editor });
   }
   async execute(): Promise<void> {
-    const chat = binding(this.#state.context);
+    if (this.#state.editor.running) {
+      return;
+    }
     const generation = this.#generation;
     const revision = this.#revision;
     const sql = this.#state.editor.sql;
     this.edit({ running: true, queryError: null });
     try {
       const result = await this.query(sql);
-      if (chat !== binding(this.#state.context) || generation !== this.#generation) {
+      if (generation !== this.#generation) {
         return;
       }
       this.edit({
@@ -124,20 +126,11 @@ export class DatabaseWorkspace {
       });
       this.#publish({ ...this.#state, stale: this.#state.editor.resultStale });
     } catch (error) {
-      if (chat === binding(this.#state.context) && generation === this.#generation) {
+      if (generation === this.#generation) {
         this.edit({
           running: false,
           queryError: error instanceof Error ? error.message : String(error),
         });
-      }
-    } finally {
-      const editor = this.#editors.get(chat);
-      if (editor?.running) {
-        if (chat === binding(this.#state.context)) {
-          this.edit({ running: false });
-        } else {
-          this.#editors.set(chat, { ...editor, running: false });
-        }
       }
     }
   }
@@ -154,28 +147,42 @@ export class DatabaseWorkspace {
   #changed = (): void => {
     const snapshot = this.#data.getSnapshot();
     const context = snapshot.context;
-    const changed = binding(context) !== binding(this.#state.context) || !context.available;
+    const previous = binding(this.#state.context);
+    const next = binding(context);
+    const changed = previous !== next || context.available !== this.#state.context.available;
     if (!changed && snapshot.revision === this.#revision) {
       return;
     }
     this.#revision = snapshot.revision;
     if (changed) {
+      // 切换范围时让迟到的执行结果失效，只留下可继续编辑的内容。
       this.#generation++;
-      const editor = this.#editors.get(binding(context)) ?? emptyEditor();
-      const restored = { ...editor, resultStale: editor.result !== null };
-      this.#editors.set(binding(context), restored);
+      const { tab, search, selected, sql, scroll } = this.#state.editor;
+      const defaults = emptyEditor();
+      if (
+        tab !== defaults.tab ||
+        search ||
+        selected ||
+        sql !== defaults.sql ||
+        Object.keys(scroll).length
+      ) {
+        this.#sessions.set(previous, { tab, search, selected, sql, scroll });
+      } else {
+        this.#sessions.delete(previous);
+      }
+      const editor = { ...defaults, ...this.#sessions.get(next) };
+      this.#sessions.delete(next);
       this.#publish({
         context,
         schema: null,
         status: context.available ? "idle" : "unavailable",
-        stale: restored.resultStale,
+        stale: false,
         error: null,
         loadedAt: null,
-        editor: restored,
+        editor,
       });
     } else {
       const editor = { ...this.#state.editor, resultStale: this.#state.editor.result !== null };
-      this.#editors.set(binding(context), editor);
       this.#publish({
         ...this.#state,
         context,
