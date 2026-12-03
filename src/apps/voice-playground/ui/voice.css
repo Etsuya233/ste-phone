@@ -1,8 +1,3 @@
-:host .voice-app-icon {
-  color: #d5f8fa;
-  background: #17586a;
-}
-
 :host :is(.voice-text-field, .voice-range) {
   display: block;
 }

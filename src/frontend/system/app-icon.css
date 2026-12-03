@@ -164,6 +164,12 @@
 :host .playground-app-icon {
   background: var(--playground-icon-fill);
 }
+:host .voice-app-icon {
+  background: var(--voice-icon-fill);
+}
+:host .voice-app-icon .voice-icon-wave {
+  fill: var(--voice-icon-wave);
+}
 :host .gallery-app-icon .image-icon-cutout {
   fill: var(--image-icon-cutout);
 }

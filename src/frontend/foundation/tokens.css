@@ -42,6 +42,8 @@
   --ios-page-dot-size: 6px;
   --gallery-icon-fill: linear-gradient(#eba76e, #db765a);
   --playground-icon-fill: linear-gradient(#a78ae0, #7156b4);
+  --voice-icon-fill: linear-gradient(155deg, #168b98, #114f73);
+  --voice-icon-wave: #b9f7f1;
   --image-icon-cutout: #df8c66;
   --wechat-icon-fill: linear-gradient(#28dc69, #06b94e);
   --wechat-icon-mark: #0aa74b;

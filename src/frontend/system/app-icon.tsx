@@ -59,14 +59,13 @@ export function AppIcon({ app }: { app: AppId }) {
   if (app === "voice-playground") {
     return (
       <Icon appearance="app" className="voice-app-icon">
-        <svg
-          viewBox="0 0 60 60"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinecap="round"
-        >
-          <path d="M12 26v8m9-14v20m9-29v38m9-29v20m9-14v8" />
+        <svg viewBox="0 0 60 60">
+          <rect x="24" y="9" width="12" height="26" rx="6" />
+          <path d="M17 28a2 2 0 0 1 4 0v1a9 9 0 0 0 18 0v-1a2 2 0 0 1 4 0v1c0 6.5-4.8 11.9-11 12.8V47h5a2 2 0 0 1 0 4H23a2 2 0 0 1 0-4h5v-5.2c-6.2-.9-11-6.3-11-12.8Z" />
+          <g className="voice-icon-wave">
+            <rect x="9" y="22" width="4" height="14" rx="2" />
+            <rect x="47" y="22" width="4" height="14" rx="2" />
+          </g>
         </svg>
       </Icon>
     );
