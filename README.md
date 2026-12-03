@@ -22,9 +22,11 @@
 
 独立预览 `/?wechat=1&phone-context-test=demo&responsive=1` 提供四位人物的单聊和一个群聊样例，已有预览微信数据不会被覆盖。将 `wechat=1` 改为 `settings=1` 可进入全局设置。`phone-context-test=save-error` 模拟首次保存失败后重试，`slow-save` 模拟慢保存。方案与绑定使用独立 localStorage，样例时间只在首次创建时固定，刷新后自然经过时间窗口。
 
-「声乐园」可以输入台词、生成配音、试听和下载 MP3。在「设置 → 语音连接」填写完整的 OpenAI Compatible Speech 地址、模型和音色列表，设定默认音色、合成语速、播放速度、音量及变速时是否保留音高。应用内可覆盖这些声音参数并恢复默认。音色和合成语速用于下一次生成，播放选项即时应用于试听。现有桌面从 App Store 安装，新桌面默认提供入口。
+「声乐园」可以输入台词、生成配音、试听和下载 MP3。在「设置 → 语音连接」选择 OpenAI 兼容或 ElevenLabs。两套连接分别保存，「测试并试听」使用当前表单，「保存」才切换声乐园使用的服务。已有的语音连接继续按 OpenAI 兼容使用。现有桌面从 App Store 安装，新桌面默认提供入口。
 
-声乐园从浏览器直连 Speech 接口，跨域时由接口网关允许 CORS。使用 Realtime 适配器时填入 HTTPS Speech 地址、`gpt-realtime-2.1-mini` 和独立的 `BRIDGE_TOKEN`。默认与临时朗读风格通过 `instructions` 发送，由支持该字段的服务应用。独立预览 `/?voice-playground=1` 使用模拟音频。
+OpenAI 兼容连接需要完整的 Speech 地址、模型和音色列表。使用 Realtime 适配器时填入 HTTPS Speech 地址、`gpt-realtime-2.1-mini` 和独立的 `BRIDGE_TOKEN`。朗读风格通过 `instructions` 发送，由支持该字段的服务应用。浏览器直连地址时由接口网关允许 CORS。
+
+ElevenLabs 使用在语音连接中单独填写的 API Key，直接调用官方接口。可以读取音色列表，也可以手动填写音色 ID。Eleven v3 和 v4 支持把音频标签直接写入台词，Multilingual v2 和 Flash v2.5 支持 0.7–1.2 倍合成语速。应用内可临时调整音色和当前模型支持的合成参数，播放速度、音量和保留音高即时应用于试听。独立预览 `/?voice-playground=1` 使用模拟音色和音频。
 
 「设置 → 外观」可分别选择手机外形（iPhone 6s / iPhone 17）与系统风格（经典 iOS / iOS 26 / Material 3），支持六种自由组合，选择后立即应用并跨聊天保存。旧配置升级后保留经典 iPhone 6s；切换外观保留应用页面、草稿和后台任务。iPhone 17 使用全面屏、灵动岛与底部 Home 条；从条快速上滑松手返回主屏，上滑减速定住后松手或按住停留约 240ms 查看后台，锁屏时上滑解锁。iPhone 6s 亮起锁屏后长按 Home 600ms 解锁。交互跟随手机外形，iOS 26 风格提供大圆角分组、胶囊控件、顶部渐隐导航、无边框模糊 Dock。Material 3 使用薄荷色表面、森林绿强调色、胶囊控件、圆角弹窗和实色 Dock。
 

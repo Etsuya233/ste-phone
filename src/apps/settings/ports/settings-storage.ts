@@ -1,7 +1,11 @@
 import type { AppearanceSnapshot, PerformanceSnapshot, WechatSendMode } from "../public.ts";
 import type { ModelConnection } from "../model-connections.ts";
 import type { HomeLayout } from "../../../core/launcher/catalog.ts";
-import type { SpeechConnection } from "../../../core/speech/public.ts";
+import type {
+  ElevenLabsSpeechConnection,
+  OpenAiSpeechConnection,
+  SpeechProvider,
+} from "../../../core/speech/public.ts";
 export type Wallpaper = { kind: "gradient" } | { kind: "image"; path: string };
 export interface PhoneSettings {
   version: 9;
@@ -16,7 +20,9 @@ export interface PhoneSettings {
   mapModelConnectionId: string | null;
   browserModelConnectionId?: string;
   homeLayout: HomeLayout;
-  speechConnection?: SpeechConnection;
+  speechConnection?: OpenAiSpeechConnection;
+  elevenLabsSpeechConnection?: ElevenLabsSpeechConnection;
+  speechProvider?: SpeechProvider;
 }
 export interface PhoneSettingsV8 extends Omit<PhoneSettings, "version" | "performance"> {
   version: 8;

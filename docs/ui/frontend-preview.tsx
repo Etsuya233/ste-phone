@@ -72,7 +72,7 @@ if (options.get("logs-test") === "demo") {
 const settingsStorage = await createPreviewSettingsStorage();
 if (options.get("voice-playground") === "1") {
   const settings = new PhoneSettingsService(settingsStorage);
-  if (!settings.getState().speechConnection) {
+  if (!settings.getSpeechConnection()) {
     settings.saveSpeechConnection({
       ...defaultSpeechConnection,
       endpoint: "https://preview.invalid/v1/audio/speech",

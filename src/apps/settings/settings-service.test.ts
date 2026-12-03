@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {
+  defaultElevenLabsSpeechConnection,
+  defaultSpeechConnection,
+} from "../../core/speech/public.ts";
 import { defaultSettings, PhoneSettingsService } from "./settings-service.ts";
 import type {
   LegacyPhoneSettings,
@@ -32,6 +36,35 @@ const legacyHomeLayout = {
   ],
   dock: ["stopwatch"],
 };
+
+test("switching the active speech service preserves both connections including legacy OpenAI settings", () => {
+  const openAi = {
+    ...defaultSpeechConnection,
+    endpoint: "https://example.test/speech",
+    apiKey: "openai-test-key",
+  };
+  const elevenLabs = {
+    ...defaultElevenLabsSpeechConnection,
+    apiKey: "eleven-test-key",
+    voice: "saved-voice",
+  };
+  let stored: PhoneSettings = { ...defaultSettings, speechConnection: openAi };
+  const storage: SettingsStorage = {
+    ...library,
+    read: () => structuredClone(stored),
+    save: (value) => {
+      stored = structuredClone(value);
+    },
+  };
+  const service = new PhoneSettingsService(storage);
+  assert.deepEqual(service.getSpeechConnection(), openAi);
+  service.saveSpeechConnection(elevenLabs);
+  assert.deepEqual(new PhoneSettingsService(storage).getSpeechConnection(), elevenLabs);
+  assert.deepEqual(stored.speechConnection, openAi);
+  service.saveSpeechConnection(openAi);
+  assert.deepEqual(new PhoneSettingsService(storage).getSpeechConnection(), openAi);
+  assert.deepEqual(stored.elevenLabsSpeechConnection, elevenLabs);
+});
 test("setting an uploaded wallpaper saves only the selected path and blur, and reconstructs a session", () => {
   let stored: PhoneSettings | undefined;
   let notifications = 0;

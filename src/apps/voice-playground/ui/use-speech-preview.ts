@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { SpeechConnection, SpeechTransport } from "../../../core/speech/public.ts";
+import {
+  speechVoices,
+  synthesisSpeedRange,
+  type SpeechConnection,
+  type SpeechTransport,
+} from "../../../core/speech/public.ts";
 
 type SpeechPreview =
   | { status: "idle" | "pending" }
   | { status: "error"; message: string }
-  | { status: "ready"; url: string; voice: string; speed: number; format: "mp3" | "wav" };
+  | { status: "ready"; url: string; voice: string; speed?: number; format: "mp3" | "wav" };
 
 export function useSpeechPreview(transport: SpeechTransport) {
   const [preview, setPreview] = useState<SpeechPreview>({ status: "idle" });
@@ -43,8 +48,10 @@ export function useSpeechPreview(transport: SpeechTransport) {
       setPreview({
         status: "ready",
         url,
-        voice: connection.voice,
-        speed: connection.speed,
+        voice:
+          speechVoices(connection).find(({ id }) => id === connection.voice)?.name ??
+          connection.voice,
+        speed: synthesisSpeedRange(connection) ? connection.speed : undefined,
         format: blob.type === "audio/wav" ? "wav" : "mp3",
       });
     } catch (error) {
@@ -65,6 +72,10 @@ export function useSpeechPreview(transport: SpeechTransport) {
   function cancel() {
     request.current?.abort();
     request.current = null;
+    if (audioUrl.current) {
+      URL.revokeObjectURL(audioUrl.current);
+      audioUrl.current = null;
+    }
     setPreview({ status: "idle" });
   }
 

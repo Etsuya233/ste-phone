@@ -3,64 +3,65 @@
   background: #17586a;
 }
 
-:host .voice-studio,
-:host .voice-fields,
-:host .voice-result {
-  display: grid;
-  gap: 12px;
+:host :is(.voice-text-field, .voice-range) {
+  display: block;
 }
 
-:host .voice-studio {
-  padding: 14px 16px 20px;
+:host .voice-script-label,
+:host .voice-range .ios-text-field-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ios-space-small);
 }
 
-:host .voice-reel {
-  display: grid;
-  place-items: center;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 12px;
-  color: #d5f8fa;
-  background: #153944;
-  font-variant-numeric: tabular-nums;
-}
-
-:host .voice-reel svg {
-  width: 100px;
-  fill: none;
-  stroke: #79e0db;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-:host .voice-fields > label,
-:host .voice-script {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 5px;
-}
-
-:host .voice-fields > label > :is(input, select, textarea),
-:host .voice-script textarea {
-  grid-column: 1 / -1;
+:host .voice-text-field textarea {
+  display: block;
   width: 100%;
   min-width: 0;
+  padding: var(--ios-space-small) 0;
+  border: 0;
+  background: transparent;
+  color: var(--ios-ink);
   font: inherit;
-}
-
-:host .voice-script textarea {
+  font-size: var(--ios-body-size);
   resize: vertical;
 }
 
-:host .voice-studio :is(audio, textarea) {
+:host :is(.voice-text-field textarea, .voice-range input):focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: var(--ios-focus-offset);
+}
+
+:host .voice-range input {
+  width: 100%;
+  margin: var(--ios-space-small) 0 0;
+  background: transparent;
+  accent-color: var(--ios-blue);
+  appearance: auto;
+}
+
+:host .voice-audio {
+  display: grid;
+  gap: var(--ios-space-small);
+  padding: var(--ios-space-small) var(--ios-space-large);
+}
+
+:host .voice-audio audio {
   width: 100%;
 }
 
-:host .voice-studio p {
-  margin: 0;
+:host .voice-audio a {
+  justify-self: start;
+  color: var(--ios-blue);
+}
+
+:host .voice-message {
+  margin: var(--ios-space-small) var(--ios-space-large);
+  color: var(--ios-secondary-ink);
+  font-size: var(--ios-caption-size);
   overflow-wrap: anywhere;
 }
 
-:host .voice-studio details > summary {
-  margin-bottom: 8px;
+:host .voice-message[role="alert"] {
+  color: var(--ios-red);
 }

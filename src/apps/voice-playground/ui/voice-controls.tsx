@@ -1,72 +1,117 @@
+import { useId } from "react";
+import {
+  speechVoices,
+  synthesisSpeedRange,
+  type SpeechConnection,
+  type VoiceOptions,
+} from "../../../core/speech/public.ts";
+import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
-import type { VoiceOptions } from "../../../core/speech/public.ts";
 
 export function VoiceControls({
   options,
-  voices,
   onChange,
 }: {
-  options: VoiceOptions;
-  voices: string[];
+  options: SpeechConnection;
   onChange: (change: Partial<VoiceOptions>) => void;
 }) {
+  const voices = speechVoices(options);
+  const speed = synthesisSpeedRange(options);
   return (
-    <div className="voice-fields">
-      <label>
-        朗读风格
-        <textarea
-          rows={2}
-          maxLength={1000}
-          value={options.instructions ?? ""}
-          placeholder="例如：压低声音，放慢停顿"
-          onChange={(event) => onChange({ instructions: event.target.value })}
-        />
-      </label>
-      <label>
-        音色
-        <select value={options.voice} onChange={(event) => onChange({ voice: event.target.value })}>
-          {voices.map((voice) => (
-            <option key={voice}>{voice}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        合成语速 <output>{options.speed.toFixed(2)}×</output>
-        <input
-          type="range"
-          min="0.25"
-          max="4"
-          step="0.05"
+    <>
+      <SelectField
+        label="音色"
+        value={options.voice}
+        onChange={(event) => onChange({ voice: event.target.value })}
+      >
+        {options.voice ? null : <option value="">选择音色</option>}
+        {voices.map(({ id, name }) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </SelectField>
+      {options.provider !== "elevenlabs" ? (
+        <label className="ios-text-field voice-text-field">
+          <span className="ios-text-field-label">朗读风格</span>
+          <textarea
+            rows={2}
+            maxLength={1000}
+            value={options.instructions ?? ""}
+            placeholder="例如：压低声音，放慢停顿"
+            onChange={(event) => onChange({ instructions: event.target.value })}
+          />
+        </label>
+      ) : null}
+      {speed ? (
+        <VoiceRange
+          label="合成语速"
+          display={`${options.speed.toFixed(2)}×`}
+          {...speed}
+          step={0.05}
           value={options.speed}
-          onChange={(event) => onChange({ speed: event.target.valueAsNumber })}
+          onChange={(value) => onChange({ speed: value })}
         />
-      </label>
-      <label>
-        播放速度 <output>{options.playbackRate.toFixed(2)}×</output>
-        <input
-          type="range"
-          min="0.5"
-          max="2"
-          step="0.05"
-          value={options.playbackRate}
-          onChange={(event) => onChange({ playbackRate: event.target.valueAsNumber })}
-        />
-      </label>
-      <label>
-        音量 <output>{Math.round(options.volume * 100)}%</output>
-        <input
-          type="range"
-          min="0"
-          max="1"
-          step="0.01"
-          value={options.volume}
-          onChange={(event) => onChange({ volume: event.target.valueAsNumber })}
-        />
-      </label>
-      <Switch
-        label="变速时保留音高"
-        checked={options.preservePitch}
-        onCheckedChange={(preservePitch) => onChange({ preservePitch })}
+      ) : null}
+      <VoiceRange
+        label="播放速度"
+        display={`${options.playbackRate.toFixed(2)}×`}
+        min={0.5}
+        max={2}
+        step={0.05}
+        value={options.playbackRate}
+        onChange={(value) => onChange({ playbackRate: value })}
+      />
+      <VoiceRange
+        label="音量"
+        display={`${Math.round(options.volume * 100)}%`}
+        min={0}
+        max={1}
+        step={0.01}
+        value={options.volume}
+        onChange={(value) => onChange({ volume: value })}
+      />
+      <ListCell
+        title={
+          <Switch
+            label="变速时保留音高"
+            checked={options.preservePitch}
+            onCheckedChange={(preservePitch) => onChange({ preservePitch })}
+          />
+        }
+      />
+    </>
+  );
+}
+
+function VoiceRange({
+  label,
+  display,
+  onChange,
+  ...range
+}: {
+  label: string;
+  display: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="ios-text-field voice-range">
+      <div className="ios-text-field-label">
+        <label htmlFor={id}>{label}</label>
+        <output htmlFor={id}>{display}</output>
+      </div>
+      <input
+        {...range}
+        id={id}
+        type="range"
+        aria-valuetext={display}
+        onChange={(event) => onChange(event.target.valueAsNumber)}
       />
     </div>
   );

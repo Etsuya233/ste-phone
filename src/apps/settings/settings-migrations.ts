@@ -1,7 +1,10 @@
 import { isSystemStyle } from "./public.ts";
 import type { MigrationPlan } from "../../core/storage/migrations.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
-import { validateSpeechConnection } from "../../core/speech/public.ts";
+import {
+  validateElevenLabsSpeechConnection,
+  validateOpenAiSpeechConnection,
+} from "../../core/speech/public.ts";
 
 export const defaultPerformance = { systemAnimations: false, appLimit: null } as const;
 
@@ -97,7 +100,23 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
   }
   validateSettingsFields(settings, 9);
   if (settings.speechConnection !== undefined) {
-    validateSpeechConnection(settings.speechConnection);
+    validateOpenAiSpeechConnection(settings.speechConnection);
+  }
+  if (settings.elevenLabsSpeechConnection !== undefined) {
+    validateElevenLabsSpeechConnection(settings.elevenLabsSpeechConnection);
+  }
+  if (
+    settings.speechProvider === "elevenlabs" &&
+    settings.elevenLabsSpeechConnection === undefined
+  ) {
+    throw new Error("缺少已选的 ElevenLabs 连接");
+  }
+  if (
+    settings.speechProvider !== undefined &&
+    settings.speechProvider !== "openai" &&
+    settings.speechProvider !== "elevenlabs"
+  ) {
+    throw new Error("语音服务设置无效");
   }
   if (
     settings.mapModelConnectionId !== null &&

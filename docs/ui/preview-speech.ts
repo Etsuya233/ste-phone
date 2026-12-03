@@ -1,6 +1,13 @@
 import type { SpeechTransport } from "../../src/core/speech/public.ts";
 
 export const previewSpeech: SpeechTransport = {
+  async listElevenLabsVoices(_apiKey, signal) {
+    signal.throwIfAborted();
+    return [
+      { id: "previewVoice1", name: "预览音色一" },
+      { id: "previewVoice2", name: "预览音色二" },
+    ];
+  },
   async generate(_connection, _text, signal) {
     signal.throwIfAborted();
     // One short tone exercises the actual player without contacting a provider.

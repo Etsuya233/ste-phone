@@ -7,14 +7,30 @@ export interface VoiceOptions {
   instructions?: string;
 }
 
-export interface SpeechConnection extends VoiceOptions {
+export interface OpenAiSpeechConnection extends VoiceOptions {
+  provider?: "openai";
   endpoint: string;
   model: string;
   voices: string;
   apiKey?: string;
 }
 
-export const defaultSpeechConnection: SpeechConnection = {
+export interface SpeechVoice {
+  id: string;
+  name: string;
+}
+
+export interface ElevenLabsSpeechConnection extends VoiceOptions {
+  provider: "elevenlabs";
+  model: string;
+  voices: SpeechVoice[];
+  apiKey: string;
+}
+
+export type SpeechConnection = OpenAiSpeechConnection | ElevenLabsSpeechConnection;
+export type SpeechProvider = NonNullable<SpeechConnection["provider"]>;
+
+export const defaultSpeechConnection: OpenAiSpeechConnection = {
   endpoint: "",
   model: "gpt-realtime-2.1-mini",
   voices: "marin,cedar,alloy,ash,ballad,coral,echo,sage,shimmer,verse",
@@ -25,8 +41,28 @@ export const defaultSpeechConnection: SpeechConnection = {
   preservePitch: true,
 };
 
+export const defaultElevenLabsSpeechConnection: ElevenLabsSpeechConnection = {
+  provider: "elevenlabs",
+  model: "eleven_v3",
+  voices: [],
+  voice: "",
+  apiKey: "",
+  speed: 1,
+  playbackRate: 1,
+  volume: 1,
+  preservePitch: true,
+};
+
+export const elevenLabsSpeechModels = [
+  { id: "eleven_v3", name: "Eleven v3" },
+  { id: "eleven_v4", name: "Eleven v4" },
+  { id: "eleven_multilingual_v2", name: "Eleven Multilingual v2" },
+  { id: "eleven_flash_v2_5", name: "Eleven Flash v2.5" },
+];
+
 export interface SpeechTransport {
   generate(connection: SpeechConnection, input: string, signal: AbortSignal): Promise<Blob>;
+  listElevenLabsVoices(apiKey: string, signal: AbortSignal): Promise<SpeechVoice[]>;
 }
 
 export function voiceNames(voices: string): string[] {
@@ -40,26 +76,48 @@ export function voiceNames(voices: string): string[] {
   ];
 }
 
-export function validateSpeechConnection(value: unknown): asserts value is SpeechConnection {
-  const connection = value as Partial<SpeechConnection> | null;
+export function speechVoices(connection: SpeechConnection): SpeechVoice[] {
+  if (connection.provider !== "elevenlabs") {
+    return voiceNames(connection.voices).map((name) => ({ id: name, name }));
+  }
+  if (connection.voice && !connection.voices.some(({ id }) => id === connection.voice)) {
+    return [{ id: connection.voice, name: connection.voice }, ...connection.voices];
+  }
+  return connection.voices;
+}
+
+export function synthesisSpeedRange(connection: SpeechConnection) {
+  if (connection.provider !== "elevenlabs") {
+    return { min: 0.25, max: 4 };
+  }
+  if (["eleven_multilingual_v2", "eleven_flash_v2_5"].includes(connection.model)) {
+    return { min: 0.7, max: 1.2 };
+  }
+}
+
+export function validateOpenAiSpeechConnection(
+  value: unknown,
+): asserts value is OpenAiSpeechConnection {
+  const connection = value as Partial<OpenAiSpeechConnection> | null;
   if (
     !connection ||
+    (connection.provider !== undefined && connection.provider !== "openai") ||
     typeof connection.endpoint !== "string" ||
     typeof connection.model !== "string" ||
     !connection.model.trim() ||
     typeof connection.voices !== "string" ||
     typeof connection.voice !== "string" ||
     !voiceNames(connection.voices).includes(connection.voice) ||
-    typeof connection.preservePitch !== "boolean" ||
     (connection.apiKey !== undefined &&
       (typeof connection.apiKey !== "string" || /[^\x21-\x7e]/.test(connection.apiKey))) ||
     (connection.instructions !== undefined &&
-      (typeof connection.instructions !== "string" || connection.instructions.length > 1000)) ||
-    !inRange(connection.speed, 0.25, 4) ||
-    !inRange(connection.playbackRate, 0.5, 2) ||
-    !inRange(connection.volume, 0, 1)
+      (typeof connection.instructions !== "string" || connection.instructions.length > 1000))
   ) {
-    throw new Error("请检查模型名、默认音色、语速与播放设置");
+    throw new Error("请检查模型名、默认音色和语音 API Key");
+  }
+  validatePlaybackOptions(connection);
+  if (!inRange(connection.speed, 0.25, 4)) {
+    throw new Error("合成语速须为 0.25–4 倍");
   }
   let url: URL;
   try {
@@ -69,6 +127,60 @@ export function validateSpeechConnection(value: unknown): asserts value is Speec
   }
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash) {
     throw new Error("Speech 地址须使用 HTTP 或 HTTPS，且不含用户名、密码或片段");
+  }
+}
+
+export function validateElevenLabsApiKey(value: unknown): asserts value is string {
+  if (typeof value !== "string" || !/^[\x21-\x7e]+$/.test(value)) {
+    throw new Error("请填写有效的 ElevenLabs API Key");
+  }
+}
+
+export function validateElevenLabsSpeechConnection(
+  value: unknown,
+): asserts value is ElevenLabsSpeechConnection {
+  const connection = value as Partial<ElevenLabsSpeechConnection> | null;
+  if (
+    connection?.provider !== "elevenlabs" ||
+    typeof connection.model !== "string" ||
+    !connection.model.trim() ||
+    !Array.isArray(connection.voices) ||
+    !connection.voices.every(
+      (voice) => voice && validVoiceId(voice.id) && typeof voice.name === "string",
+    )
+  ) {
+    throw new Error("ElevenLabs 模型或音色列表无效");
+  }
+  validateElevenLabsApiKey(connection.apiKey);
+  if (!validVoiceId(connection.voice)) {
+    throw new Error("请选择音色或填写有效的 ElevenLabs 音色 ID");
+  }
+  validatePlaybackOptions(connection);
+  // 语速只在支持的模型中参与合成，模型切换时的值仍保存在配置内。
+  if (!inRange(connection.speed, 0.7, 1.2)) {
+    throw new Error("ElevenLabs 合成语速须为 0.7–1.2 倍");
+  }
+}
+
+export function validateSpeechConnection(value: unknown): asserts value is SpeechConnection {
+  if ((value as Partial<SpeechConnection> | null)?.provider === "elevenlabs") {
+    validateElevenLabsSpeechConnection(value);
+  } else {
+    validateOpenAiSpeechConnection(value);
+  }
+}
+
+function validVoiceId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value);
+}
+
+function validatePlaybackOptions(connection: Partial<VoiceOptions>) {
+  if (
+    typeof connection.preservePitch !== "boolean" ||
+    !inRange(connection.playbackRate, 0.5, 2) ||
+    !inRange(connection.volume, 0, 1)
+  ) {
+    throw new Error("请检查播放速度和音量");
   }
 }
 
