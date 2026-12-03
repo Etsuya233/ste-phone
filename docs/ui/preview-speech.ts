@@ -1,6 +1,10 @@
 import type { SpeechTransport } from "../../src/core/speech/public.ts";
+import { createSteVoiceProvider } from "../../src/infrastructure/browser/ste-voice.ts";
+
+const steVoice = createSteVoiceProvider(globalThis);
 
 export const previewSpeech: SpeechTransport = {
+  steVoice,
   async listElevenLabsVoices(_apiKey, signal) {
     signal.throwIfAborted();
     return [
@@ -8,7 +12,10 @@ export const previewSpeech: SpeechTransport = {
       { id: "previewVoice2", name: "预览音色二" },
     ];
   },
-  async generate(_connection, _text, signal) {
+  async generate(connection, text, signal) {
+    if (connection.provider === "ste-voice") {
+      return steVoice.synthesize(text, signal);
+    }
     signal.throwIfAborted();
     // One short tone exercises the actual player without contacting a provider.
     const rate = 8000;

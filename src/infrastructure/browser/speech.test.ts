@@ -3,9 +3,11 @@ import test from "node:test";
 import {
   defaultElevenLabsSpeechConnection,
   defaultSpeechConnection,
+  defaultSteVoiceSpeechConnection,
   validateSpeechConnection,
 } from "../../core/speech/public.ts";
 import { createBrowserSpeech } from "./speech.ts";
+import { createSteVoiceProvider } from "./ste-voice.ts";
 
 test("speech goes directly to the configured endpoint with its own key and style", async () => {
   const endpoint = "https://speech.example/v1/audio/speech";
@@ -98,4 +100,48 @@ test("ElevenLabs retrieves all voice pages with its own key and a cancellable re
     { id: "voice-1", name: "Voice 1" },
     { id: "voice-2", name: "Voice 2" },
   ]);
+});
+
+test("STE Voice is discovered after loading and generates through its public API", async () => {
+  const host = new EventTarget() as EventTarget & { STE_VOICE_API?: unknown };
+  const bridge = createSteVoiceProvider(host);
+  const transport = createBrowserSpeech(async () => {
+    throw new Error("Unexpected network request");
+  }, bridge);
+  const signal = new AbortController().signal;
+  assert.equal(bridge.getStatus().available, false);
+  host.STE_VOICE_API = { apiVersion: 0 };
+  await assert.rejects(
+    transport.generate(defaultSteVoiceSpeechConnection, "输入", signal),
+    /请启用支持声乐园的 STE Voice/,
+  );
+  let notifications = 0;
+  const unsubscribe = bridge.subscribe(() => {
+    notifications++;
+  });
+  const audio = new Blob(["ID3"], { type: "audio/mpeg" });
+  host.STE_VOICE_API = {
+    apiVersion: 1,
+    getStatus: () => ({ available: true, voiceId: "shared-voice", model: "eleven_v3" }),
+    async synthesize(text: string, requestSignal: AbortSignal) {
+      assert.equal(text, "[whispers] 输入");
+      assert.equal(requestSignal, signal);
+      return audio;
+    },
+  };
+  host.dispatchEvent(new Event("ste-voice:changed"));
+  assert.equal(notifications, 1);
+  assert.deepEqual(bridge.getStatus(), {
+    available: true,
+    voiceId: "shared-voice",
+    model: "eleven_v3",
+  });
+  assert.equal(bridge.getStatus(), bridge.getStatus());
+  assert.equal(
+    await transport.generate(defaultSteVoiceSpeechConnection, "[whispers] 输入", signal),
+    audio,
+  );
+  unsubscribe();
+  host.dispatchEvent(new Event("ste-voice:changed"));
+  assert.equal(notifications, 1);
 });

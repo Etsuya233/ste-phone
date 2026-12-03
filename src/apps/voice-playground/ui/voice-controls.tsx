@@ -2,7 +2,8 @@ import { useId } from "react";
 import {
   speechVoices,
   synthesisSpeedRange,
-  type SpeechConnection,
+  type DirectSpeechConnection,
+  type PlaybackOptions,
   type VoiceOptions,
 } from "../../../core/speech/public.ts";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -13,7 +14,7 @@ export function VoiceControls({
   options,
   onChange,
 }: {
-  options: SpeechConnection;
+  options: DirectSpeechConnection;
   onChange: (change: Partial<VoiceOptions>) => void;
 }) {
   const voices = speechVoices(options);
@@ -54,6 +55,20 @@ export function VoiceControls({
           onChange={(value) => onChange({ speed: value })}
         />
       ) : null}
+      <PlaybackControls options={options} onChange={onChange} />
+    </>
+  );
+}
+
+export function PlaybackControls({
+  options,
+  onChange,
+}: {
+  options: PlaybackOptions;
+  onChange: (change: Partial<PlaybackOptions>) => void;
+}) {
+  return (
+    <>
       <VoiceRange
         label="播放速度"
         display={`${options.playbackRate.toFixed(2)}×`}

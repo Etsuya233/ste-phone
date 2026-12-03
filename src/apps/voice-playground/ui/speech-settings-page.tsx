@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -9,14 +9,20 @@ import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import {
   defaultElevenLabsSpeechConnection,
   defaultSpeechConnection,
+  defaultSteVoiceSpeechConnection,
   validateSpeechConnection,
   type SpeechConnection,
   type SpeechProvider,
   type SpeechTransport,
+  type SteVoiceStatus,
 } from "../../../core/speech/public.ts";
-import { ElevenLabsConnectionFields, OpenAiConnectionFields } from "./speech-connection-fields.tsx";
+import {
+  ElevenLabsConnectionFields,
+  OpenAiConnectionFields,
+  SteVoiceConnectionFields,
+} from "./speech-connection-fields.tsx";
 import { useSpeechPreview } from "./use-speech-preview.ts";
-import { VoiceControls } from "./voice-controls.tsx";
+import { PlaybackControls, VoiceControls } from "./voice-controls.tsx";
 import { VoicePlayer } from "./voice-player.tsx";
 
 export function SpeechSettingsPage({
@@ -33,29 +39,25 @@ export function SpeechSettingsPage({
   const [provider, setProvider] = useState<SpeechProvider>(
     () => settings.getState().speechProvider ?? "openai",
   );
-  const [openAi, setOpenAi] = useState(
-    () => settings.getState().speechConnection ?? defaultSpeechConnection,
-  );
-  const [elevenLabs, setElevenLabs] = useState(
-    () => settings.getState().elevenLabsSpeechConnection ?? defaultElevenLabsSpeechConnection,
-  );
+  const [drafts, setDrafts] = useState(() => {
+    const saved = settings.getState();
+    return {
+      openai: saved.speechConnection ?? defaultSpeechConnection,
+      elevenlabs: saved.elevenLabsSpeechConnection ?? defaultElevenLabsSpeechConnection,
+      "ste-voice": saved.steVoiceSpeechConnection ?? defaultSteVoiceSpeechConnection,
+    };
+  });
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const { preview, generate, cancel } = useSpeechPreview(transport);
-  const draft = provider === "elevenlabs" ? elevenLabs : openAi;
+  const steVoice = useSyncExternalStore(transport.steVoice.subscribe, transport.steVoice.getStatus);
+  const draft = drafts[provider];
+  const unavailable = provider === "ste-voice" && !steVoice.available;
 
   function submit(test: boolean) {
     setNotice("");
     setError("");
-    const connection: SpeechConnection =
-      draft.provider === "elevenlabs"
-        ? { ...draft, apiKey: draft.apiKey.trim(), voice: draft.voice.trim() }
-        : {
-            ...draft,
-            endpoint: draft.endpoint.trim(),
-            model: draft.model.trim(),
-            apiKey: draft.apiKey?.trim(),
-          };
+    const connection = normalizeSpeechDraft(draft);
     try {
       validateSpeechConnection(connection);
       if (test) {
@@ -75,7 +77,11 @@ export function SpeechSettingsPage({
         <NavBar
           title="语音连接"
           back={{ label: "设置", onClick: onBack }}
-          right={<Button onClick={() => submit(false)}>保存</Button>}
+          right={
+            <Button disabled={unavailable} onClick={() => submit(false)}>
+              保存
+            </Button>
+          }
         />
       }
     >
@@ -85,40 +91,31 @@ export function SpeechSettingsPage({
           value={provider}
           onChange={(event) => {
             cancel();
-            setProvider(event.target.value === "elevenlabs" ? "elevenlabs" : "openai");
+            setProvider(event.target.value as SpeechProvider);
             setNotice("");
             setError("");
           }}
         >
           <option value="openai">OpenAI 兼容</option>
           <option value="elevenlabs">ElevenLabs</option>
+          <option value="ste-voice">STE Voice</option>
         </SelectField>
       </GroupedList>
-      {provider === "elevenlabs" ? (
-        <ElevenLabsConnectionFields
-          draft={elevenLabs}
-          transport={transport}
-          onChange={(change) => setElevenLabs((previous) => ({ ...previous, ...change }))}
-        />
-      ) : (
-        <OpenAiConnectionFields
-          draft={openAi}
-          onChange={(change) => setOpenAi((previous) => ({ ...previous, ...change }))}
-        />
-      )}
-      <GroupedList title="默认声音">
-        <VoiceControls
-          options={draft}
-          onChange={(change) =>
-            provider === "elevenlabs"
-              ? setElevenLabs((previous) => ({ ...previous, ...change }))
-              : setOpenAi((previous) => ({ ...previous, ...change }))
-          }
-        />
-      </GroupedList>
+      <SpeechSettingsFields
+        draft={draft}
+        transport={transport}
+        steVoice={steVoice}
+        onChange={(change) =>
+          setDrafts((previous) => ({
+            ...previous,
+            [provider]: { ...previous[provider], ...change },
+          }))
+        }
+      />
       <GroupedList>
         <ListCell
           title={preview.status === "pending" ? "停止等待" : "测试并试听"}
+          disabled={unavailable && preview.status !== "pending"}
           onClick={preview.status === "pending" ? cancel : () => submit(true)}
         />
         {preview.status === "ready" ? (
@@ -138,5 +135,56 @@ export function SpeechSettingsPage({
         </p>
       ) : null}
     </Page>
+  );
+}
+
+function normalizeSpeechDraft(draft: SpeechConnection): SpeechConnection {
+  switch (draft.provider) {
+    case "ste-voice":
+      return draft;
+    case "elevenlabs":
+      return { ...draft, apiKey: draft.apiKey.trim(), voice: draft.voice.trim() };
+    default:
+      return {
+        ...draft,
+        endpoint: draft.endpoint.trim(),
+        model: draft.model.trim(),
+        apiKey: draft.apiKey?.trim(),
+      };
+  }
+}
+
+function SpeechSettingsFields({
+  draft,
+  transport,
+  steVoice,
+  onChange,
+}: {
+  draft: SpeechConnection;
+  transport: SpeechTransport;
+  steVoice: SteVoiceStatus;
+  onChange: (change: Partial<SpeechConnection>) => void;
+}) {
+  if (draft.provider === "ste-voice") {
+    return (
+      <>
+        <SteVoiceConnectionFields status={steVoice} />
+        <GroupedList title="播放设置">
+          <PlaybackControls options={draft} onChange={onChange} />
+        </GroupedList>
+      </>
+    );
+  }
+  return (
+    <>
+      {draft.provider === "elevenlabs" ? (
+        <ElevenLabsConnectionFields draft={draft} transport={transport} onChange={onChange} />
+      ) : (
+        <OpenAiConnectionFields draft={draft} onChange={onChange} />
+      )}
+      <GroupedList title="默认声音">
+        <VoiceControls options={draft} onChange={onChange} />
+      </GroupedList>
+    </>
   );
 }

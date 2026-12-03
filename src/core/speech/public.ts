@@ -1,9 +1,12 @@
-export interface VoiceOptions {
-  voice: string;
-  speed: number;
+export interface PlaybackOptions {
   playbackRate: number;
   volume: number;
   preservePitch: boolean;
+}
+
+export interface VoiceOptions extends PlaybackOptions {
+  voice: string;
+  speed: number;
   instructions?: string;
 }
 
@@ -27,8 +30,22 @@ export interface ElevenLabsSpeechConnection extends VoiceOptions {
   apiKey: string;
 }
 
-export type SpeechConnection = OpenAiSpeechConnection | ElevenLabsSpeechConnection;
+export interface SteVoiceSpeechConnection extends PlaybackOptions {
+  provider: "ste-voice";
+}
+
+export type DirectSpeechConnection = OpenAiSpeechConnection | ElevenLabsSpeechConnection;
+export type SpeechConnection = DirectSpeechConnection | SteVoiceSpeechConnection;
 export type SpeechProvider = NonNullable<SpeechConnection["provider"]>;
+
+export type SteVoiceStatus =
+  { available: true; voiceId: string; model: string } | { available: false; message: string };
+
+export interface SteVoiceProvider {
+  getStatus(): SteVoiceStatus;
+  subscribe(listener: () => void): () => void;
+  synthesize(text: string, signal: AbortSignal): Promise<Blob>;
+}
 
 export const defaultSpeechConnection: OpenAiSpeechConnection = {
   endpoint: "",
@@ -53,6 +70,13 @@ export const defaultElevenLabsSpeechConnection: ElevenLabsSpeechConnection = {
   preservePitch: true,
 };
 
+export const defaultSteVoiceSpeechConnection: SteVoiceSpeechConnection = {
+  provider: "ste-voice",
+  playbackRate: 1,
+  volume: 1,
+  preservePitch: true,
+};
+
 export const elevenLabsSpeechModels = [
   { id: "eleven_v3", name: "Eleven v3" },
   { id: "eleven_v4", name: "Eleven v4" },
@@ -61,6 +85,7 @@ export const elevenLabsSpeechModels = [
 ];
 
 export interface SpeechTransport {
+  steVoice: SteVoiceProvider;
   generate(connection: SpeechConnection, input: string, signal: AbortSignal): Promise<Blob>;
   listElevenLabsVoices(apiKey: string, signal: AbortSignal): Promise<SpeechVoice[]>;
 }
@@ -76,7 +101,7 @@ export function voiceNames(voices: string): string[] {
   ];
 }
 
-export function speechVoices(connection: SpeechConnection): SpeechVoice[] {
+export function speechVoices(connection: DirectSpeechConnection): SpeechVoice[] {
   if (connection.provider !== "elevenlabs") {
     return voiceNames(connection.voices).map((name) => ({ id: name, name }));
   }
@@ -86,7 +111,7 @@ export function speechVoices(connection: SpeechConnection): SpeechVoice[] {
   return connection.voices;
 }
 
-export function synthesisSpeedRange(connection: SpeechConnection) {
+export function synthesisSpeedRange(connection: DirectSpeechConnection) {
   if (connection.provider !== "elevenlabs") {
     return { min: 0.25, max: 4 };
   }
@@ -162,11 +187,26 @@ export function validateElevenLabsSpeechConnection(
   }
 }
 
+export function validateSteVoiceSpeechConnection(
+  value: unknown,
+): asserts value is SteVoiceSpeechConnection {
+  const connection = value as Partial<SteVoiceSpeechConnection> | null;
+  if (connection?.provider !== "ste-voice") {
+    throw new Error("STE Voice 连接设置无效");
+  }
+  validatePlaybackOptions(connection);
+}
+
 export function validateSpeechConnection(value: unknown): asserts value is SpeechConnection {
-  if ((value as Partial<SpeechConnection> | null)?.provider === "elevenlabs") {
-    validateElevenLabsSpeechConnection(value);
-  } else {
-    validateOpenAiSpeechConnection(value);
+  switch ((value as Partial<SpeechConnection> | null)?.provider) {
+    case "ste-voice":
+      validateSteVoiceSpeechConnection(value);
+      break;
+    case "elevenlabs":
+      validateElevenLabsSpeechConnection(value);
+      break;
+    default:
+      validateOpenAiSpeechConnection(value);
   }
 }
 
@@ -174,7 +214,7 @@ function validVoiceId(value: unknown): value is string {
   return typeof value === "string" && /^[a-zA-Z0-9_-]+$/.test(value);
 }
 
-function validatePlaybackOptions(connection: Partial<VoiceOptions>) {
+function validatePlaybackOptions(connection: Partial<PlaybackOptions>) {
   if (
     typeof connection.preservePitch !== "boolean" ||
     !inRange(connection.playbackRate, 0.5, 2) ||

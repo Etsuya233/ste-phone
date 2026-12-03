@@ -39,6 +39,19 @@ export function useSpeechPreview(transport: SpeechTransport) {
       audioUrl.current = null;
     }
     try {
+      let voice = "STE Voice";
+      let speed: number | undefined;
+      if (connection.provider === "ste-voice") {
+        const status = transport.steVoice.getStatus();
+        if (status.available) {
+          voice = status.voiceId;
+        }
+      } else {
+        voice =
+          speechVoices(connection).find(({ id }) => id === connection.voice)?.name ??
+          connection.voice;
+        speed = synthesisSpeedRange(connection) ? connection.speed : undefined;
+      }
       const blob = await transport.generate(connection, input, controller.signal);
       if (controller.signal.aborted) {
         return;
@@ -48,10 +61,8 @@ export function useSpeechPreview(transport: SpeechTransport) {
       setPreview({
         status: "ready",
         url,
-        voice:
-          speechVoices(connection).find(({ id }) => id === connection.voice)?.name ??
-          connection.voice,
-        speed: synthesisSpeedRange(connection) ? connection.speed : undefined,
+        voice,
+        speed,
         format: blob.type === "audio/wav" ? "wav" : "mp3",
       });
     } catch (error) {

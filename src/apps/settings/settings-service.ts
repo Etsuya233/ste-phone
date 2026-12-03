@@ -219,20 +219,31 @@ export class PhoneSettingsService {
     this.updateSnapshots();
   }
   getState = () => this.state;
-  getSpeechConnection = () =>
-    this.state.speechProvider === "elevenlabs"
-      ? this.state.elevenLabsSpeechConnection
-      : this.state.speechConnection;
+  getSpeechConnection = () => {
+    switch (this.state.speechProvider) {
+      case "ste-voice":
+        return this.state.steVoiceSpeechConnection;
+      case "elevenlabs":
+        return this.state.elevenLabsSpeechConnection;
+      default:
+        return this.state.speechConnection;
+    }
+  };
 
   saveSpeechConnection(connection: SpeechConnection) {
     validateSpeechConnection(connection);
-    this.save({
-      ...this.state,
-      speechProvider: connection.provider ?? "openai",
-      ...(connection.provider === "elevenlabs"
-        ? { elevenLabsSpeechConnection: structuredClone(connection) }
-        : { speechConnection: { ...connection } }),
-    });
+    const next = { ...this.state, speechProvider: connection.provider ?? "openai" };
+    switch (connection.provider) {
+      case "ste-voice":
+        next.steVoiceSpeechConnection = { ...connection };
+        break;
+      case "elevenlabs":
+        next.elevenLabsSpeechConnection = structuredClone(connection);
+        break;
+      default:
+        next.speechConnection = { ...connection };
+    }
+    this.save(next);
   }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);

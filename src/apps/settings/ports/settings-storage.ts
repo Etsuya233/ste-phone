@@ -5,6 +5,7 @@ import type {
   ElevenLabsSpeechConnection,
   OpenAiSpeechConnection,
   SpeechProvider,
+  SteVoiceSpeechConnection,
 } from "../../../core/speech/public.ts";
 export type Wallpaper = { kind: "gradient" } | { kind: "image"; path: string };
 export interface PhoneSettings {
@@ -22,6 +23,7 @@ export interface PhoneSettings {
   homeLayout: HomeLayout;
   speechConnection?: OpenAiSpeechConnection;
   elevenLabsSpeechConnection?: ElevenLabsSpeechConnection;
+  steVoiceSpeechConnection?: SteVoiceSpeechConnection;
   speechProvider?: SpeechProvider;
 }
 export interface PhoneSettingsV8 extends Omit<PhoneSettings, "version" | "performance"> {

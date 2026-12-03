@@ -4,6 +4,7 @@ import {
   type SpeechTransport,
   type SpeechVoice,
 } from "../../core/speech/public.ts";
+import { createSteVoiceProvider } from "./ste-voice.ts";
 
 const elevenLabsOrigin = "https://api.elevenlabs.io";
 
@@ -13,9 +14,16 @@ interface ElevenLabsVoicePage {
   next_page_token?: string | null;
 }
 
-export function createBrowserSpeech(request = fetch): SpeechTransport {
+export function createBrowserSpeech(
+  request = fetch,
+  steVoice = createSteVoiceProvider(globalThis),
+): SpeechTransport {
   return {
+    steVoice,
     async generate(connection, input, signal) {
+      if (connection.provider === "ste-voice") {
+        return steVoice.synthesize(input, signal);
+      }
       const headers = new Headers({ "Content-Type": "application/json" });
       let endpoint: URL;
       let body;

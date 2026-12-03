@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { VoiceOptions } from "../../../core/speech/public.ts";
+import type { PlaybackOptions } from "../../../core/speech/public.ts";
 
 export function VoicePlayer({
   url,
@@ -8,7 +8,7 @@ export function VoicePlayer({
 }: {
   url: string;
   active: boolean;
-  options: VoiceOptions;
+  options: PlaybackOptions;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
   const { playbackRate, preservePitch, volume } = options;

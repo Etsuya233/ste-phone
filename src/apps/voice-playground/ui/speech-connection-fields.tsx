@@ -6,11 +6,28 @@ import {
   type ElevenLabsSpeechConnection,
   type OpenAiSpeechConnection,
   type SpeechTransport,
+  type SteVoiceStatus,
 } from "../../../core/speech/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
+import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
+
+export function SteVoiceConnectionFields({ status }: { status: SteVoiceStatus }) {
+  return (
+    <GroupedList title="STE Voice" description={status.available ? undefined : status.message}>
+      {status.available ? (
+        <>
+          <ListCell title="音色 ID" value={status.voiceId} />
+          <ListCell title="模型" value={status.model} />
+        </>
+      ) : (
+        <ListCell title="当前不可用" />
+      )}
+    </GroupedList>
+  );
+}
 
 export function OpenAiConnectionFields({
   draft,

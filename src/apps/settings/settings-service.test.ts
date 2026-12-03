@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   defaultElevenLabsSpeechConnection,
   defaultSpeechConnection,
+  defaultSteVoiceSpeechConnection,
 } from "../../core/speech/public.ts";
 import { defaultSettings, PhoneSettingsService } from "./settings-service.ts";
 import type {
@@ -37,7 +38,7 @@ const legacyHomeLayout = {
   dock: ["stopwatch"],
 };
 
-test("switching the active speech service preserves both connections including legacy OpenAI settings", () => {
+test("switching the active speech service preserves all connections including legacy OpenAI settings", () => {
   const openAi = {
     ...defaultSpeechConnection,
     endpoint: "https://example.test/speech",
@@ -61,9 +62,14 @@ test("switching the active speech service preserves both connections including l
   service.saveSpeechConnection(elevenLabs);
   assert.deepEqual(new PhoneSettingsService(storage).getSpeechConnection(), elevenLabs);
   assert.deepEqual(stored.speechConnection, openAi);
+  const steVoice = { ...defaultSteVoiceSpeechConnection, playbackRate: 1.25 };
+  service.saveSpeechConnection(steVoice);
+  assert.deepEqual(new PhoneSettingsService(storage).getSpeechConnection(), steVoice);
+  assert.deepEqual(stored.elevenLabsSpeechConnection, elevenLabs);
   service.saveSpeechConnection(openAi);
   assert.deepEqual(new PhoneSettingsService(storage).getSpeechConnection(), openAi);
   assert.deepEqual(stored.elevenLabsSpeechConnection, elevenLabs);
+  assert.deepEqual(stored.steVoiceSpeechConnection, steVoice);
 });
 test("setting an uploaded wallpaper saves only the selected path and blur, and reconstructs a session", () => {
   let stored: PhoneSettings | undefined;

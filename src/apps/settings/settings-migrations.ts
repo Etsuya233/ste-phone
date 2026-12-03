@@ -4,6 +4,7 @@ import type { PhoneSettings } from "./ports/settings-storage.ts";
 import {
   validateElevenLabsSpeechConnection,
   validateOpenAiSpeechConnection,
+  validateSteVoiceSpeechConnection,
 } from "../../core/speech/public.ts";
 
 export const defaultPerformance = { systemAnimations: false, appLimit: null } as const;
@@ -105,16 +106,23 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
   if (settings.elevenLabsSpeechConnection !== undefined) {
     validateElevenLabsSpeechConnection(settings.elevenLabsSpeechConnection);
   }
+  if (settings.steVoiceSpeechConnection !== undefined) {
+    validateSteVoiceSpeechConnection(settings.steVoiceSpeechConnection);
+  }
   if (
     settings.speechProvider === "elevenlabs" &&
     settings.elevenLabsSpeechConnection === undefined
   ) {
     throw new Error("缺少已选的 ElevenLabs 连接");
   }
+  if (settings.speechProvider === "ste-voice" && settings.steVoiceSpeechConnection === undefined) {
+    throw new Error("缺少已选的 STE Voice 连接");
+  }
   if (
     settings.speechProvider !== undefined &&
     settings.speechProvider !== "openai" &&
-    settings.speechProvider !== "elevenlabs"
+    settings.speechProvider !== "elevenlabs" &&
+    settings.speechProvider !== "ste-voice"
   ) {
     throw new Error("语音服务设置无效");
   }
