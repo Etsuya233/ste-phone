@@ -87,7 +87,8 @@ export function DiaryEntryPage({
   const [actionsOpen, setActionsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { message: copyMessage, copy } = useDiaryCopy(entry.body);
-  const speech = usePageReadAloud(readAloud, navigation.current, entry.id);
+  const contentId = JSON.stringify(["diary", state.chatId, entry.id]);
+  const speech = usePageReadAloud(readAloud, navigation.current, contentId);
   const busy =
     state.preparing || isDiaryRunning(state.generation) || isDiaryImageTaskRunning(state.imageTask);
 
@@ -183,8 +184,8 @@ export function DiaryEntryPage({
               ? { label: "停止朗读", onClick: () => readAloud.stop(speech.snapshot?.owner) }
               : {
                   label: "朗读",
-                  disabled: !entry.body.trim(),
-                  onClick: () => speech.start(entry.id, entry.body),
+                  disabled: !state.chatId || !entry.body.trim(),
+                  onClick: () => speech.start(entry.id, entry.body, contentId),
                 },
             {
               label: "再写一篇",

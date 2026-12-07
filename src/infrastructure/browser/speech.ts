@@ -1,6 +1,8 @@
+import { sha256 } from "js-sha256";
 import {
   synthesisSpeedRange,
   validateElevenLabsApiKey,
+  type DirectSpeechConnection,
   type SpeechTransport,
   type SpeechVoice,
 } from "../../core/speech/public.ts";
@@ -18,55 +20,59 @@ export function createBrowserSpeech(
   request = fetch,
   steVoice = createSteVoiceProvider(globalThis),
 ): SpeechTransport {
+  async function generateDirect(
+    connection: DirectSpeechConnection,
+    input: string,
+    signal: AbortSignal,
+    identify: boolean,
+  ) {
+    const { endpoint, settings } = directSpeechRequest(connection);
+    const headers = new Headers({ "Content-Type": "application/json" });
+    const body =
+      connection.provider === "elevenlabs" ? { ...settings, text: input } : { ...settings, input };
+    if (connection.provider === "elevenlabs") {
+      headers.set("xi-api-key", connection.apiKey);
+    } else {
+      if (endpoint.protocol === "http:" && location.protocol === "https:") {
+        throw new Error("当前页面使用 HTTPS，请填写 HTTPS 语音接口地址");
+      }
+      if (connection.apiKey) {
+        headers.set("Authorization", `Bearer ${connection.apiKey}`);
+      }
+    }
+    const cacheKey = identify ? directSpeechKey(connection.provider, endpoint, settings) : null;
+    const response = await requestSpeech(request, endpoint, {
+      method: "POST",
+      headers,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(150000)]),
+      body: JSON.stringify(body),
+    });
+    const audio = await response.blob();
+    if (!audio.size || !audio.type.startsWith("audio/")) {
+      throw new Error("语音接口未返回可播放的音频");
+    }
+    return { audio, cacheKey };
+  }
+
   return {
     steVoice,
+    async getCacheKey(connection) {
+      if (connection.provider === "ste-voice") {
+        return steVoice.getCacheKey();
+      }
+      return getDirectSpeechCacheKey(connection);
+    },
     async generate(connection, input, signal) {
       if (connection.provider === "ste-voice") {
         return steVoice.synthesize(input, signal);
       }
-      const headers = new Headers({ "Content-Type": "application/json" });
-      let endpoint: URL;
-      let body;
-      if (connection.provider === "elevenlabs") {
-        endpoint = new URL(
-          "/v1/text-to-speech/" + encodeURIComponent(connection.voice),
-          elevenLabsOrigin,
-        );
-        endpoint.searchParams.set("output_format", "mp3_44100_128");
-        headers.set("xi-api-key", connection.apiKey);
-        body = {
-          model_id: connection.model,
-          text: input,
-          voice_settings: synthesisSpeedRange(connection) ? { speed: connection.speed } : undefined,
-        };
-      } else {
-        endpoint = new URL(connection.endpoint);
-        if (endpoint.protocol === "http:" && location.protocol === "https:") {
-          throw new Error("当前页面使用 HTTPS，请填写 HTTPS 语音接口地址");
-        }
-        if (connection.apiKey) {
-          headers.set("Authorization", `Bearer ${connection.apiKey}`);
-        }
-        body = {
-          model: connection.model,
-          voice: connection.voice,
-          speed: connection.speed,
-          input,
-          response_format: "mp3",
-          instructions: connection.instructions?.trim() || undefined,
-        };
+      return (await generateDirect(connection, input, signal, false)).audio;
+    },
+    generateWithCacheKey(connection, input, signal) {
+      if (connection.provider === "ste-voice") {
+        return steVoice.synthesizeWithCacheKey(input, signal);
       }
-      const response = await requestSpeech(request, endpoint, {
-        method: "POST",
-        headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(150000)]),
-        body: JSON.stringify(body),
-      });
-      const audio = await response.blob();
-      if (!audio.size || !audio.type.startsWith("audio/")) {
-        throw new Error("语音接口未返回可播放的音频");
-      }
-      return audio;
+      return generateDirect(connection, input, signal, true);
     },
     async listElevenLabsVoices(apiKey, signal) {
       validateElevenLabsApiKey(apiKey);
@@ -97,6 +103,47 @@ export function createBrowserSpeech(
       }
     },
   };
+}
+
+export function getDirectSpeechCacheKey(connection: DirectSpeechConnection) {
+  const { endpoint, settings } = directSpeechRequest(connection);
+  return directSpeechKey(connection.provider, endpoint, settings);
+}
+
+function directSpeechRequest(connection: DirectSpeechConnection) {
+  if (connection.provider === "elevenlabs") {
+    const endpoint = new URL(
+      "/v1/text-to-speech/" + encodeURIComponent(connection.voice),
+      elevenLabsOrigin,
+    );
+    endpoint.searchParams.set("output_format", "mp3_44100_128");
+    return {
+      endpoint,
+      settings: {
+        model_id: connection.model,
+        voice_settings: synthesisSpeedRange(connection) ? { speed: connection.speed } : undefined,
+      },
+    };
+  }
+  return {
+    endpoint: new URL(connection.endpoint),
+    settings: {
+      model: connection.model,
+      voice: connection.voice,
+      speed: connection.speed,
+      response_format: "mp3",
+      instructions: connection.instructions?.trim() || undefined,
+    },
+  };
+}
+
+function directSpeechKey(
+  provider: DirectSpeechConnection["provider"],
+  endpoint: URL,
+  settings: object,
+) {
+  // The URL can contain query parameters. Keep only its digest in the stored identity.
+  return `speech-v1:${sha256(JSON.stringify([provider ?? "openai", endpoint.href, settings]))}`;
 }
 
 async function requestSpeech(request: typeof fetch, endpoint: URL, options: RequestInit) {

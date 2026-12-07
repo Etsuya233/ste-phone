@@ -8,7 +8,7 @@ import { findWechatSticker, type WechatStickerPack } from "../wechat-stickers.ts
 export function useWechatReadAloud({
   controller,
   active,
-  id,
+  chatId,
   conversation,
   packs,
   accountId,
@@ -16,13 +16,19 @@ export function useWechatReadAloud({
 }: {
   controller: ReadAloudController;
   active: boolean;
-  id: string;
+  chatId: string | null;
   conversation: WechatConversation | undefined;
   packs: readonly WechatStickerPack[];
   accountId: string | undefined;
   people: readonly CharacterProfile[];
 }) {
-  const speech = usePageReadAloud(controller, active, id);
+  const sourceKey = JSON.stringify([
+    "wechat",
+    chatId,
+    conversation?.people[0].scopeId,
+    conversation?.id,
+  ]);
+  const speech = usePageReadAloud(controller, active, sourceKey);
   const currentMessage = speech.itemId
     ? conversation?.messages.find((message) => message.id === speech.itemId)
     : undefined;
@@ -47,10 +53,13 @@ export function useWechatReadAloud({
       };
     }
     const text = readMessageText(message, packs);
-    if (!text) {
+    if (!chatId || !conversation || !text) {
       return undefined;
     }
-    return { label: "朗读", onClick: () => speech.start(message.id, text) };
+    return {
+      label: "朗读",
+      onClick: () => speech.start(message.id, text, JSON.stringify([sourceKey, message.id])),
+    };
   }
 
   return {

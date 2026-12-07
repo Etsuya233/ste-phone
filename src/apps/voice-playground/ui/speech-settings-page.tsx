@@ -24,15 +24,19 @@ import {
 import { useSpeechPreview } from "./use-speech-preview.ts";
 import { PlaybackControls, VoiceControls } from "./voice-controls.tsx";
 import { VoicePlayer } from "./voice-player.tsx";
+import type { ReadAloudCache } from "../../../core/speech/read-aloud-cache.ts";
+import { ReadAloudCacheSettings } from "./read-aloud-cache-settings.tsx";
 
 export function SpeechSettingsPage({
   settings,
   transport,
+  readAloudCache,
   active,
   onBack,
 }: {
   settings: PhoneSettingsService;
   transport: SpeechTransport;
+  readAloudCache: ReadAloudCache;
   active: boolean;
   onBack: () => void;
 }) {
@@ -134,6 +138,7 @@ export function SpeechSettingsPage({
           {error || (preview.status === "error" ? preview.message : "")}
         </p>
       ) : null}
+      <ReadAloudCacheSettings cache={readAloudCache} active={active} />
     </Page>
   );
 }

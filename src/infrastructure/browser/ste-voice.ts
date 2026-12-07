@@ -1,4 +1,8 @@
-import type { SteVoiceProvider, SteVoiceStatus } from "../../core/speech/public.ts";
+import type {
+  SpeechSynthesis,
+  SteVoiceProvider,
+  SteVoiceStatus,
+} from "../../core/speech/public.ts";
 
 type SteVoiceHost = Pick<EventTarget, "addEventListener" | "removeEventListener"> & {
   STE_VOICE_API?: unknown;
@@ -8,6 +12,19 @@ interface SteVoiceApi {
   apiVersion: 1;
   getStatus(): SteVoiceStatus;
   synthesize(text: string, signal: AbortSignal): Promise<Blob>;
+}
+
+interface CacheableSteVoiceApi extends SteVoiceApi {
+  getCacheKey(): string | null;
+  synthesizeWithCacheKey(text: string, signal: AbortSignal): Promise<SpeechSynthesis>;
+}
+
+function hasCacheApi(api: SteVoiceApi): api is CacheableSteVoiceApi {
+  const candidate = api as Partial<CacheableSteVoiceApi>;
+  return (
+    typeof candidate.getCacheKey === "function" &&
+    typeof candidate.synthesizeWithCacheKey === "function"
+  );
 }
 
 const unavailable = {
@@ -48,6 +65,20 @@ export function createSteVoiceProvider(host: SteVoiceHost): SteVoiceProvider {
     subscribe(listener) {
       host.addEventListener(changeEvent, listener);
       return () => host.removeEventListener(changeEvent, listener);
+    },
+    async getCacheKey() {
+      const api = currentApi();
+      return api && hasCacheApi(api) ? api.getCacheKey() : null;
+    },
+    async synthesizeWithCacheKey(text, signal) {
+      const api = currentApi();
+      if (!api) {
+        throw new Error(unavailable.message);
+      }
+      if (hasCacheApi(api)) {
+        return api.synthesizeWithCacheKey(text, signal);
+      }
+      return { audio: await api.synthesize(text, signal), cacheKey: null };
     },
     async synthesize(text, signal) {
       const api = currentApi();
