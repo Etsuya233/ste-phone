@@ -8,10 +8,16 @@ import { conversationId, type WechatConversation } from "../wechat.ts";
 import { useWechatMemory } from "./use-wechat-memory.tsx";
 import { WechatMessages } from "./wechat-messages.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
+import { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
-type ChatProps = WechatPageProps & { id: string; active: boolean };
+export type WechatChatProps = WechatPageProps & {
+  id: string;
+  active: boolean;
+  readAloud: ReadAloudController;
+};
 
-export function WechatChat(props: ChatProps) {
+export function WechatChat(props: WechatChatProps) {
   const { wechat, state, id } = props;
   const conversation = wechat.getConversation(id);
   const person = state.people.find((person) => person.id === id);
@@ -34,13 +40,13 @@ export function WechatChatTimeline({
   currentId,
   canSend,
   ...props
-}: ChatProps & {
+}: WechatChatProps & {
   conversation?: WechatConversation;
   name: string;
   currentId: string | null;
   canSend: boolean;
 }) {
-  const { wechat, state, navigation, id, active, stickers, stickerState } = props;
+  const { wechat, state, navigation, id, active, readAloud, stickers, stickerState } = props;
   const [composerHeight, setComposerHeight] = useState(62);
   const [draft, setDraft] = useState(() => wechat.getDraft(id));
   useEffect(() => {
@@ -50,7 +56,14 @@ export function WechatChatTimeline({
     }
   }, [active, id, wechat]);
   const chatMenu = useRef<HTMLButtonElement>(null);
-  const memory = useWechatMemory({ ...props, conversation });
+  const speech = useWechatReadAloud({
+    controller: readAloud,
+    active,
+    id,
+    conversation,
+    packs: stickerState.packs,
+  });
+  const memory = useWechatMemory({ ...props, conversation, speech });
   const reply =
     state.reply.status !== "idle" && state.reply.conversationId === currentId ? state.reply : null;
   const available = canSend && !state.error && !state.loading && !memory.error;
@@ -99,6 +112,8 @@ export function WechatChatTimeline({
           people={state.people}
           packs={stickerState.packs}
           stickers={stickers}
+          speech={speech}
+          readAloud={readAloud}
           onMention={(sender) => {
             const text = `${wechat.getDraft(id)}@${sender}`;
             setDraft(text);

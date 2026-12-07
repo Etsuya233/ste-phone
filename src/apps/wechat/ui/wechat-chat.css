@@ -62,6 +62,21 @@
   font-size: 17px;
 }
 
+:host .wechat-read-aloud {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+:host .wechat-read-aloud p {
+  margin-block: 4px 0;
+}
+
+:host .wechat-read-aloud > div {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 :host .wechat-message-bubble {
   position: relative;
   min-width: 0;

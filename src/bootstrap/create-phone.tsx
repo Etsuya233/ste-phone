@@ -13,6 +13,7 @@ import { GalleryApp } from "../apps/gallery/ui/gallery-app.tsx";
 import { ImagePlaygroundApp } from "../apps/image-playground/ui/image-playground-app.tsx";
 import { VoicePlaygroundApp } from "../apps/voice-playground/ui/voice-playground-app.tsx";
 import type { SpeechTransport } from "../core/speech/public.ts";
+import { ReadAloudController } from "../core/speech/read-aloud.ts";
 import type { ImageHub } from "../core/image-hub/public.ts";
 import { PhoneSettingsService } from "../apps/settings/settings-service.ts";
 import type { SettingsStorage } from "../apps/settings/ports/settings-storage.ts";
@@ -106,6 +107,8 @@ export function createPhone(dependencies: {
 }): PhoneRuntime {
   const gallery = new GalleryService(dependencies.photoStorage, dependencies.imageHub);
   const settings = new PhoneSettingsService(dependencies.settingsStorage);
+  const readAloud = new ReadAloudController(dependencies.speech, settings.getSpeechConnection);
+  dependencies.chat.subscribe(() => readAloud.stop());
   const wechatIntents = new WechatIntentService({
     chat: dependencies.chat,
     storage: dependencies.wechatIntentStorage,
@@ -228,6 +231,7 @@ export function createPhone(dependencies: {
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
           <WechatApp
+            readAloud={readAloud}
             intents={wechatIntents}
             preferences={settings.wechatPreferences}
             active={active}
@@ -272,7 +276,7 @@ export function createPhone(dependencies: {
     diary: {
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
-          <DiaryApp active={active} diary={diary} onHome={onHome} />
+          <DiaryApp active={active} diary={diary} readAloud={readAloud} onHome={onHome} />
         </GalleryContext.Provider>
       ),
       onQuit: () => diary.quit(),

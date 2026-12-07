@@ -85,7 +85,7 @@ export function SpeechSettingsPage({
         />
       }
     >
-      <GroupedList description="保存后，声乐园使用选中的服务。">
+      <GroupedList description="保存后，声乐园配音、微信和日记朗读共用所选服务。">
         <SelectField
           label="语音服务"
           value={provider}

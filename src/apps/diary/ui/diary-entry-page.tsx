@@ -10,13 +10,19 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 import { Icon } from "../../../frontend/foundation/icon.tsx";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiarySheet, DiarySheetHeading, useDiaryCopy } from "./diary-paper.tsx";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
+import { ReadAloudControls } from "../../../frontend/read-aloud-controls.tsx";
+import { usePageReadAloud } from "../../../frontend/use-page-read-aloud.ts";
 
 type DiaryEntryPageProps = Pick<DiaryPageProps, "diary" | "state" | "navigation"> & {
   entry: DiaryEntry;
+  readAloud: ReadAloudController;
   onWrite: () => void | Promise<void>;
 };
 
-export function DiaryDetailPage(props: DiaryPageProps & { id: string; fromBookKey: string }) {
+export function DiaryDetailPage(
+  props: DiaryPageProps & { id: string; fromBookKey: string; readAloud: ReadAloudController },
+) {
   const entry = props.state.data.entries.find((item) => item.id === props.id);
   const books = readDiaryBooks(props.state.authors, props.state.data.entries);
   const source = books.find((book) => book.key === props.fromBookKey);
@@ -61,17 +67,26 @@ export function DiaryDetailPage(props: DiaryPageProps & { id: string; fromBookKe
       diary={props.diary}
       state={props.state}
       navigation={props.navigation}
+      readAloud={props.readAloud}
       entry={entry}
       onWrite={writeAnother}
     />
   );
 }
 
-export function DiaryEntryPage({ diary, state, navigation, entry, onWrite }: DiaryEntryPageProps) {
+export function DiaryEntryPage({
+  diary,
+  state,
+  navigation,
+  entry,
+  readAloud,
+  onWrite,
+}: DiaryEntryPageProps) {
   const [confirm, setConfirm] = useState<"remove-image" | "delete" | null>(null);
   const [actionsOpen, setActionsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { message: copyMessage, copy } = useDiaryCopy(entry.body);
+  const speech = usePageReadAloud(readAloud, navigation.current, entry.id);
   const busy =
     state.preparing || isDiaryRunning(state.generation) || isDiaryImageTaskRunning(state.imageTask);
 
@@ -133,26 +148,21 @@ export function DiaryEntryPage({ diary, state, navigation, entry, onWrite }: Dia
         }
       >
         <div className="diary-reader">
-          <DiarySheet toneName={entry.author.name} className="diary-sheet--reading">
-            <DiarySheetHeading worldTime={entry.worldTime} />
-            <div className="diary-body">{entry.body}</div>
-            <p className="diary-signature">
-              <span aria-hidden="true">——</span>
-              {entry.author.name}
-            </p>
-          </DiarySheet>
-          <DiaryEntryImage
+          {speech.snapshot ? (
+            <ReadAloudControls
+              controller={readAloud}
+              snapshot={speech.snapshot}
+              canPause
+              className="diary-read-aloud"
+            />
+          ) : null}
+          <DiarySavedPaper
             entry={entry}
             state={state}
             navigation={navigation}
+            copyMessage={copyMessage}
             onRequestRemove={() => setConfirm("remove-image")}
           />
-          <p className="diary-written-at">{formatWrittenAt(entry.createdAt)}</p>
-          {copyMessage ? (
-            <p className="diary-copy-status" role="status">
-              {copyMessage}
-            </p>
-          ) : null}
         </div>
       </DiaryPage>
       {actionsOpen ? (
@@ -160,6 +170,13 @@ export function DiaryEntryPage({ diary, state, navigation, entry, onWrite }: Dia
           active={navigation.current}
           actions={[
             { label: "复制这一页", onClick: () => void copy() },
+            speech.snapshot
+              ? { label: "停止朗读", onClick: () => readAloud.stop(speech.snapshot?.owner) }
+              : {
+                  label: "朗读",
+                  disabled: !entry.body.trim(),
+                  onClick: () => speech.start(entry.id, entry.body),
+                },
             {
               label: "再写一篇",
               disabled: busy,
@@ -176,26 +193,75 @@ export function DiaryEntryPage({ diary, state, navigation, entry, onWrite }: Dia
         />
       ) : null}
       {confirm ? (
-        <Alert
-          title={confirm === "delete" ? "删除这一页？" : "移除这一页的配图？"}
+        <DiaryRemovalAlert
+          target={confirm}
           active={navigation.current}
           onDismiss={() => setConfirm(null)}
-          actions={
-            confirm === "delete"
-              ? [
-                  { label: "保留", onClick: () => setConfirm(null), primary: true },
-                  { label: "删除", onClick: () => void deleteEntry() },
-                ]
-              : [
-                  { label: "保留", onClick: () => setConfirm(null), primary: true },
-                  { label: "移除", onClick: () => void removeEntryImage() },
-                ]
-          }
-        >
-          <p>
-            {confirm === "delete" ? "删除后无法恢复。" : "图片仍保留在图库，配图描述也会保留。"}
-          </p>
-        </Alert>
+          onConfirm={() => void (confirm === "delete" ? deleteEntry() : removeEntryImage())}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function DiaryRemovalAlert({
+  target,
+  active,
+  onDismiss,
+  onConfirm,
+}: {
+  target: "remove-image" | "delete";
+  active: boolean;
+  onDismiss(): void;
+  onConfirm(): void;
+}) {
+  const deletingEntry = target === "delete";
+  return (
+    <Alert
+      title={deletingEntry ? "删除这一页？" : "移除这一页的配图？"}
+      active={active}
+      onDismiss={onDismiss}
+      actions={[
+        { label: "保留", onClick: onDismiss, primary: true },
+        { label: deletingEntry ? "删除" : "移除", onClick: onConfirm },
+      ]}
+    >
+      <p>{deletingEntry ? "删除后无法恢复。" : "图片仍保留在图库，配图描述也会保留。"}</p>
+    </Alert>
+  );
+}
+
+function DiarySavedPaper({
+  entry,
+  state,
+  navigation,
+  copyMessage,
+  onRequestRemove,
+}: Pick<DiaryEntryPageProps, "entry" | "state" | "navigation"> & {
+  copyMessage: string | null;
+  onRequestRemove(): void;
+}) {
+  return (
+    <>
+      <DiarySheet toneName={entry.author.name} className="diary-sheet--reading">
+        <DiarySheetHeading worldTime={entry.worldTime} />
+        <div className="diary-body">{entry.body}</div>
+        <p className="diary-signature">
+          <span aria-hidden="true">——</span>
+          {entry.author.name}
+        </p>
+      </DiarySheet>
+      <DiaryEntryImage
+        entry={entry}
+        state={state}
+        navigation={navigation}
+        onRequestRemove={onRequestRemove}
+      />
+      <p className="diary-written-at">{formatWrittenAt(entry.createdAt)}</p>
+      {copyMessage ? (
+        <p className="diary-copy-status" role="status">
+          {copyMessage}
+        </p>
       ) : null}
     </>
   );

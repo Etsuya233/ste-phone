@@ -1,0 +1,259 @@
+import { type SpeechConnection, type SpeechTransport } from "./public.ts";
+import { readAloudSegments } from "./read-aloud-segments.ts";
+
+interface ReadAloudProgress {
+  owner: string;
+  segment: number;
+  total: number;
+}
+
+export type ReadAloudSnapshot =
+  | { status: "idle" }
+  | ({ status: "loading" | "playing" | "paused" } & ReadAloudProgress)
+  | ({ status: "error"; message: string } & ReadAloudProgress);
+
+type SynthesisResult = { audio: Blob } | { error: unknown };
+
+interface ReadAloudTask {
+  owner: string;
+  segments: string[];
+  index: number;
+  connection?: SpeechConnection;
+  audio: HTMLAudioElement;
+  url?: string;
+  attempt: AbortController;
+  playRequest?: symbol;
+  nextAudio?: Promise<SynthesisResult>;
+}
+
+export class ReadAloudController {
+  private task?: ReadAloudTask;
+  private snapshot: ReadAloudSnapshot = { status: "idle" };
+  private readonly listeners = new Set<() => void>();
+  private readonly transport: Pick<SpeechTransport, "generate">;
+  private readonly getConnection: () => SpeechConnection | undefined;
+  private readonly createAudio: () => HTMLAudioElement;
+
+  constructor(
+    transport: Pick<SpeechTransport, "generate">,
+    getConnection: () => SpeechConnection | undefined,
+    createAudio = () => new Audio(),
+  ) {
+    this.transport = transport;
+    this.getConnection = getConnection;
+    this.createAudio = createAudio;
+  }
+
+  getSnapshot = () => this.snapshot;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  start(owner: string, text: string) {
+    const segments = readAloudSegments(text);
+    if (!segments.length) {
+      return;
+    }
+    this.releaseTask();
+    const task: ReadAloudTask = {
+      owner,
+      segments,
+      index: 0,
+      audio: this.createAudio(),
+      attempt: new AbortController(),
+    };
+    this.task = task;
+    void this.loadSegment(task);
+  }
+
+  pause() {
+    const task = this.task;
+    if (!task || (this.snapshot.status !== "playing" && this.snapshot.status !== "loading")) {
+      return;
+    }
+    task.playRequest = undefined;
+    task.audio.pause();
+    this.publish({ status: "paused", ...this.progress(task) });
+  }
+
+  resume() {
+    const task = this.task;
+    if (task && this.snapshot.status === "paused") {
+      this.publish({ status: "loading", ...this.progress(task) });
+      if (task.url) {
+        void this.playSegment(task);
+      }
+    }
+  }
+
+  retry() {
+    const task = this.task;
+    if (task && this.snapshot.status === "error") {
+      if (task.url) {
+        // 浏览器拦截自动播放时保留音频，在主动点击的同一调用栈内重试。
+        this.publish({ status: "loading", ...this.progress(task) });
+        void this.playSegment(task);
+        return;
+      }
+      task.attempt = new AbortController();
+      void this.loadSegment(task);
+    }
+  }
+
+  stop(owner?: string) {
+    if (!this.task || (owner !== undefined && this.task.owner !== owner)) {
+      return;
+    }
+    this.releaseTask();
+    this.publish({ status: "idle" });
+  }
+
+  private async loadSegment(task: ReadAloudTask, paused = false) {
+    const { signal } = task.attempt;
+    this.publish({ status: paused ? "paused" : "loading", ...this.progress(task) });
+    if (signal.aborted) {
+      return;
+    }
+    try {
+      // 已开始的朗读固定使用当次连接，只有首次缺少配置时允许重试重新读取。
+      task.connection ??= this.getConnection();
+      if (!task.connection) {
+        throw new Error("请先在「设置 → 语音连接」保存连接");
+      }
+      const pending = task.nextAudio ?? this.synthesize(task, task.connection, task.index);
+      task.nextAudio = undefined;
+      const result = await pending;
+      if (signal.aborted) {
+        return;
+      }
+      if ("error" in result) {
+        throw result.error;
+      }
+      const url = URL.createObjectURL(result.audio);
+      task.url = url;
+      task.audio.onended = () => {
+        if (task.url === url) {
+          this.advance(task);
+        }
+      };
+      task.audio.onerror = () => {
+        if (task.url === url) {
+          this.fail(task, new Error("音频播放失败"));
+        }
+      };
+      task.audio.src = url;
+      task.audio.defaultPlaybackRate = task.connection.playbackRate;
+      task.audio.playbackRate = task.connection.playbackRate;
+      task.audio.volume = task.connection.volume;
+      task.audio.preservesPitch = task.connection.preservePitch;
+    } catch (error) {
+      if (!signal.aborted) {
+        this.fail(task, error);
+      }
+      return;
+    }
+    if (this.snapshot.status !== "paused") {
+      void this.playSegment(task);
+    }
+  }
+
+  private async playSegment(task: ReadAloudTask) {
+    const playRequest = Symbol();
+    task.playRequest = playRequest;
+    try {
+      await task.audio.play();
+    } catch (error) {
+      // 主动暂停、换段或停止时，浏览器可能迟到拒绝旧的 play()。
+      if (task.playRequest !== playRequest) {
+        return;
+      }
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        this.publish({ status: "error", ...this.progress(task), message: "点击重试以播放音频" });
+      } else {
+        this.fail(task, error);
+      }
+      return;
+    }
+    if (task.playRequest !== playRequest) {
+      return;
+    }
+    const connection = task.connection!;
+    if (task.index + 1 < task.segments.length) {
+      task.nextAudio ??= this.synthesize(task, connection, task.index + 1);
+    }
+    this.publish({ status: "playing", ...this.progress(task) });
+  }
+
+  private async synthesize(
+    task: ReadAloudTask,
+    connection: SpeechConnection,
+    index: number,
+  ): Promise<SynthesisResult> {
+    try {
+      const audio = await this.transport.generate(
+        connection,
+        task.segments[index]!,
+        task.attempt.signal,
+      );
+      return { audio };
+    } catch (error) {
+      // 预取失败留给该段开始时展示，当前段可以正常播完。
+      return { error };
+    }
+  }
+
+  private advance(task: ReadAloudTask) {
+    this.releaseAudio(task);
+    task.index++;
+    if (task.index === task.segments.length) {
+      this.stop();
+    } else {
+      void this.loadSegment(task, this.snapshot.status === "paused");
+    }
+  }
+
+  private fail(task: ReadAloudTask, error: unknown) {
+    task.attempt.abort();
+    task.nextAudio = undefined;
+    this.releaseAudio(task);
+    this.publish({
+      status: "error",
+      ...this.progress(task),
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  private releaseTask() {
+    const task = this.task;
+    if (task) {
+      this.task = undefined;
+      task.attempt.abort();
+      this.releaseAudio(task);
+    }
+  }
+
+  private releaseAudio(task: ReadAloudTask) {
+    task.playRequest = undefined;
+    const { audio, url } = task;
+    if (url) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      URL.revokeObjectURL(url);
+      task.url = undefined;
+    }
+  }
+
+  private progress(task: ReadAloudTask): ReadAloudProgress {
+    return { owner: task.owner, segment: task.index + 1, total: task.segments.length };
+  }
+
+  private publish(snapshot: ReadAloudSnapshot) {
+    this.snapshot = snapshot;
+    this.listeners.forEach((listener) => listener());
+  }
+}

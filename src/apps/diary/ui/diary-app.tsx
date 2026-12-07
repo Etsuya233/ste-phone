@@ -11,13 +11,16 @@ import { DiaryAuthorsPage } from "./diary-authors-page.tsx";
 import { DiarySettingsPage } from "./diary-settings-page.tsx";
 import { DiaryWritePage } from "./diary-write-page.tsx";
 import { DiaryDetailPage } from "./diary-entry-page.tsx";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
 
 export function DiaryApp({
   diary,
+  readAloud,
   active,
   onHome,
 }: {
   diary: DiaryService;
+  readAloud: ReadAloudController;
   active: boolean;
   onHome: () => void;
 }) {
@@ -50,7 +53,7 @@ export function DiaryApp({
             page = <DiarySettingsPage {...props} />;
             break;
           case "write":
-            page = <DiaryWritePage {...props} />;
+            page = <DiaryWritePage {...props} readAloud={readAloud} />;
             break;
           case "image-prompt":
             page = <DiaryImagePromptPage {...props} id={route.id} />;
@@ -62,7 +65,14 @@ export function DiaryApp({
             page = <DiaryImageView {...props} id={route.id} />;
             break;
           case "detail":
-            page = <DiaryDetailPage {...props} id={route.id} fromBookKey={route.fromBookKey} />;
+            page = (
+              <DiaryDetailPage
+                {...props}
+                readAloud={readAloud}
+                id={route.id}
+                fromBookKey={route.fromBookKey}
+              />
+            );
             break;
         }
         return <div className="diary-app">{page}</div>;
