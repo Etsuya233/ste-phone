@@ -29,6 +29,7 @@ export function usePageReadAloud(
   return {
     snapshot,
     itemId: snapshot?.owner.slice(prefix.length),
-    start: (itemId: string, text: string) => controller.start(prefix + itemId, text),
+    start: (itemId: string, text: string, contentId: string) =>
+      controller.start(prefix + itemId, text, contentId),
   };
 }

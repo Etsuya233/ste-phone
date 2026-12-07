@@ -41,10 +41,17 @@ export type SpeechProvider = NonNullable<SpeechConnection["provider"]>;
 export type SteVoiceStatus =
   { available: true; voiceId: string; model: string } | { available: false; message: string };
 
+export interface SpeechSynthesis {
+  audio: Blob;
+  cacheKey: string | null;
+}
+
 export interface SteVoiceProvider {
   getStatus(): SteVoiceStatus;
   subscribe(listener: () => void): () => void;
   synthesize(text: string, signal: AbortSignal): Promise<Blob>;
+  getCacheKey(): Promise<string | null>;
+  synthesizeWithCacheKey(text: string, signal: AbortSignal): Promise<SpeechSynthesis>;
 }
 
 export const defaultSpeechConnection: OpenAiSpeechConnection = {
@@ -86,6 +93,14 @@ export const elevenLabsSpeechModels = [
 
 export interface SpeechTransport {
   steVoice: SteVoiceProvider;
+  /** Identity of the current effective synthesis settings, independent of segment text. */
+  getCacheKey(connection: SpeechConnection): Promise<string | null>;
+  /** The cache key comes from the same settings snapshot as this audio. */
+  generateWithCacheKey(
+    connection: SpeechConnection,
+    input: string,
+    signal: AbortSignal,
+  ): Promise<SpeechSynthesis>;
   generate(connection: SpeechConnection, input: string, signal: AbortSignal): Promise<Blob>;
   listElevenLabsVoices(apiKey: string, signal: AbortSignal): Promise<SpeechVoice[]>;
 }

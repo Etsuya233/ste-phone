@@ -14,6 +14,7 @@ import { ImagePlaygroundApp } from "../apps/image-playground/ui/image-playground
 import { VoicePlaygroundApp } from "../apps/voice-playground/ui/voice-playground-app.tsx";
 import type { SpeechTransport } from "../core/speech/public.ts";
 import { ReadAloudController } from "../core/speech/read-aloud.ts";
+import { createIndexedDbReadAloudCache } from "../infrastructure/browser/read-aloud-cache.ts";
 import type { ImageHub } from "../core/image-hub/public.ts";
 import { PhoneSettingsService } from "../apps/settings/settings-service.ts";
 import type { SettingsStorage } from "../apps/settings/ports/settings-storage.ts";
@@ -107,7 +108,12 @@ export function createPhone(dependencies: {
 }): PhoneRuntime {
   const gallery = new GalleryService(dependencies.photoStorage, dependencies.imageHub);
   const settings = new PhoneSettingsService(dependencies.settingsStorage);
-  const readAloud = new ReadAloudController(dependencies.speech, settings.getSpeechConnection);
+  const readAloudCache = createIndexedDbReadAloudCache();
+  const readAloud = new ReadAloudController(
+    dependencies.speech,
+    settings.getSpeechConnection,
+    readAloudCache,
+  );
   dependencies.chat.subscribe(() => readAloud.stop());
   const wechatIntents = new WechatIntentService({
     chat: dependencies.chat,
@@ -314,6 +320,7 @@ export function createPhone(dependencies: {
           chatBackupStorage={chatBackupStorage}
           testModelConnection={testModelConnection}
           speech={dependencies.speech}
+          readAloudCache={readAloudCache}
           onHome={onHome}
         />
       ),

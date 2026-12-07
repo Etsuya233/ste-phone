@@ -59,7 +59,7 @@ export function WechatChatTimeline({
   const speech = useWechatReadAloud({
     controller: readAloud,
     active,
-    id,
+    chatId: state.chatId,
     conversation,
     packs: stickerState.packs,
   });

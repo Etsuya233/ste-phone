@@ -17,6 +17,7 @@ import { AppearancePage } from "./appearance-page.tsx";
 import { PerformancePage } from "./performance-page.tsx";
 import { SpeechSettingsPage } from "../../voice-playground/public.ts";
 import type { SpeechTransport } from "../../../core/speech/public.ts";
+import type { ReadAloudCache } from "../../../core/speech/read-aloud-cache.ts";
 import type { ChatContext } from "../../../core/chat/public.ts";
 import type { ChatBackupStorage } from "../chat-backup.ts";
 import { ChatDataPage } from "./chat-data-page.tsx";
@@ -36,6 +37,7 @@ export function SettingsApp({
   settings,
   testModelConnection,
   speech,
+  readAloudCache,
   renderPhoneContext,
   chat,
   chatBackupStorage,
@@ -45,6 +47,7 @@ export function SettingsApp({
   settings: PhoneSettingsService;
   testModelConnection: TestModelConnection;
   speech: SpeechTransport;
+  readAloudCache: ReadAloudCache;
   renderPhoneContext: (props: { active: boolean; onBack: () => void }) => ReactNode;
   chat: ChatContext;
   chatBackupStorage?: ChatBackupStorage;
@@ -89,6 +92,7 @@ export function SettingsApp({
           <SpeechSettingsPage
             settings={settings}
             transport={speech}
+            readAloudCache={readAloudCache}
             active={active && navigation.current}
             onBack={navigation.pop}
           />
