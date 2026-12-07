@@ -65,6 +65,7 @@ export function DiaryPage({
   right,
   inert,
   error,
+  footer,
   children,
 }: {
   state: DiarySnapshot;
@@ -74,16 +75,35 @@ export function DiaryPage({
   right?: ReactNode;
   inert?: boolean;
   error?: string | null;
+  footer?: { content: ReactNode; height: number };
   children: ReactNode;
 }) {
+  const content = (
+    <>
+      <DiaryNotices state={state} error={error} />
+      {children}
+    </>
+  );
+  if (footer) {
+    return (
+      <Page
+        inert={inert}
+        className="diary-page"
+        navBar={<NavBar title={title} back={{ label: backLabel, onClick: onBack }} right={right} />}
+        footer={footer.content}
+        footerHeight={footer.height}
+      >
+        {content}
+      </Page>
+    );
+  }
   return (
     <Page
       inert={inert}
       className="diary-page"
       navBar={<NavBar title={title} back={{ label: backLabel, onClick: onBack }} right={right} />}
     >
-      <DiaryNotices state={state} error={error} />
-      {children}
+      {content}
     </Page>
   );
 }

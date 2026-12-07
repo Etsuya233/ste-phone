@@ -1,5 +1,6 @@
 @import "./foundation/tokens.css";
 @import "./foundation/foundation.css";
+@import "./read-aloud-player.css";
 @import "./device/device.css";
 @import "./device/iphone-17.css";
 @import "./device/lock-screen.css";

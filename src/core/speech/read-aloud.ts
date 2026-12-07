@@ -5,6 +5,11 @@ interface ReadAloudProgress {
   owner: string;
   segment: number;
   total: number;
+  /** 当前段的原文，播放器用来说明正在读哪一句。 */
+  segmentText: string;
+  /** 当前段已播放的秒数与总秒数，元数据未就绪时为 0。 */
+  elapsed: number;
+  duration: number;
 }
 
 export type ReadAloudSnapshot =
@@ -143,6 +148,8 @@ export class ReadAloudController {
           this.fail(task, new Error("音频播放失败"));
         }
       };
+      task.audio.ontimeupdate = () => this.publishTime(task, url);
+      task.audio.onloadedmetadata = () => this.publishTime(task, url);
       task.audio.src = url;
       task.audio.defaultPlaybackRate = task.connection.playbackRate;
       task.audio.playbackRate = task.connection.playbackRate;
@@ -214,13 +221,25 @@ export class ReadAloudController {
     }
   }
 
+  private publishTime(task: ReadAloudTask, url: string) {
+    if (this.task !== task || task.url !== url) {
+      return;
+    }
+    const { status } = this.snapshot;
+    if (status !== "playing" && status !== "paused") {
+      return;
+    }
+    this.publish({ status, ...this.progress(task) });
+  }
+
   private fail(task: ReadAloudTask, error: unknown) {
     task.attempt.abort();
     task.nextAudio = undefined;
+    const progress = this.progress(task);
     this.releaseAudio(task);
     this.publish({
       status: "error",
-      ...this.progress(task),
+      ...progress,
       message: error instanceof Error ? error.message : String(error),
     });
   }
@@ -240,6 +259,8 @@ export class ReadAloudController {
     if (url) {
       audio.onended = null;
       audio.onerror = null;
+      audio.ontimeupdate = null;
+      audio.onloadedmetadata = null;
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
@@ -249,7 +270,15 @@ export class ReadAloudController {
   }
 
   private progress(task: ReadAloudTask): ReadAloudProgress {
-    return { owner: task.owner, segment: task.index + 1, total: task.segments.length };
+    const { audio } = task;
+    return {
+      owner: task.owner,
+      segment: task.index + 1,
+      total: task.segments.length,
+      segmentText: task.segments[task.index] ?? "",
+      elapsed: Number.isFinite(audio.currentTime) ? Math.max(0, audio.currentTime) : 0,
+      duration: Number.isFinite(audio.duration) ? Math.max(0, audio.duration) : 0,
+    };
   }
 
   private publish(snapshot: ReadAloudSnapshot) {

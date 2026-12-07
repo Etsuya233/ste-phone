@@ -3,7 +3,7 @@ import type { WechatConversation } from "../wechat.ts";
 import type { WechatStickerLibrary } from "../wechat-sticker-library.ts";
 import { findWechatSticker, type WechatStickerPack } from "../wechat-stickers.ts";
 import { PersonAvatar } from "./wechat-page.tsx";
-import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { formatWechatTime } from "../wechat-time.ts";
 import { WechatMemoryBarrier } from "./wechat-memory-barrier.tsx";
 import { WechatMessageBubble } from "./wechat-message-bubble.tsx";
@@ -13,9 +13,6 @@ import { WechatRichBubble } from "./wechat-rich-bubble.tsx";
 import { WechatMentionAvatar } from "./wechat-mention-avatar.tsx";
 import { useWechatTimelineWindow } from "./use-wechat-timeline-window.ts";
 import { buildWechatTimeline, type WechatTimelineRow } from "./wechat-timeline.ts";
-import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
-import { ReadAloudControls } from "../../../frontend/read-aloud-controls.tsx";
-import type { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
 export function WechatMessages({
   conversation,
@@ -24,8 +21,6 @@ export function WechatMessages({
   packs,
   stickers,
   active,
-  speech,
-  readAloud,
   memory,
   chatMenu,
   onOpenImage,
@@ -38,8 +33,6 @@ export function WechatMessages({
   packs: readonly WechatStickerPack[];
   stickers: WechatStickerLibrary;
   active: boolean;
-  speech: ReturnType<typeof useWechatReadAloud>;
-  readAloud: ReadAloudController;
   memory: ReturnType<typeof useWechatMemory>;
   chatMenu: RefObject<HTMLButtonElement | null>;
   onOpenImage(messageId: string): void;
@@ -118,15 +111,6 @@ export function WechatMessages({
                 now={now}
                 packs={packs}
                 stickers={stickers}
-                readAloudControls={
-                  speech.snapshot && speech.itemId === row.message.id ? (
-                    <ReadAloudControls
-                      controller={readAloud}
-                      snapshot={speech.snapshot}
-                      className="wechat-read-aloud"
-                    />
-                  ) : null
-                }
                 onMenu={() => memory.openMessage(row.message.id)}
                 onMention={onMention}
                 onOpenImage={onOpenImage}
@@ -150,7 +134,6 @@ function WechatTimelineMessage({
   now,
   packs,
   stickers,
-  readAloudControls,
   onMenu,
   onMention,
   onOpenImage,
@@ -165,7 +148,6 @@ function WechatTimelineMessage({
   now: ReturnType<typeof useWechatClock>;
   packs: readonly WechatStickerPack[];
   stickers: WechatStickerLibrary;
-  readAloudControls: ReactNode;
   onMenu(): void;
   onMention(name: string): void;
   onOpenImage(messageId: string): void;
@@ -241,7 +223,6 @@ function WechatTimelineMessage({
                 </>
               )}
             </WechatMessageBubble>
-            {readAloudControls}
           </div>
         </div>
       )}

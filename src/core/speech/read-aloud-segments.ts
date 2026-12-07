@@ -1,6 +1,12 @@
 const segmentLimit = 300;
 const sentences = new Intl.Segmenter("zh", { granularity: "sentence" });
 
+export interface ReadAloudSegmentRange {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
 export function readAloudSegments(text: string): string[] {
   const segments: string[] = [];
   for (const paragraph of text.split(/\r?\n/u)) {
@@ -21,6 +27,19 @@ export function readAloudSegments(text: string): string[] {
     }
   }
   return segments;
+}
+
+/** 分段来自原文裁剪，按顺序回查可得到日记正文的高亮区间。 */
+export function readAloudSegmentRanges(text: string): ReadAloudSegmentRange[] {
+  let cursor = 0;
+  return readAloudSegments(text).map((segment) => {
+    const start = text.indexOf(segment, cursor);
+    if (start < 0) {
+      throw new Error("朗读分段无法定位到正文");
+    }
+    cursor = start + segment.length;
+    return { text: segment, start, end: cursor };
+  });
 }
 
 function splitLongSentence(characters: string[], segments: string[]): string {

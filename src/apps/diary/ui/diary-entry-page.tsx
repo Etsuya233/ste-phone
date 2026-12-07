@@ -1,5 +1,5 @@
 import { DiaryEntryImage } from "./diary-entry-image.tsx";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiaryEntry } from "../diary.ts";
 import { isDiaryImageTaskRunning, isDiaryRunning } from "../diary.ts";
 import { readDiaryBooks, sameDiaryAuthor } from "../diary-books.ts";
@@ -11,7 +11,8 @@ import { Icon } from "../../../frontend/foundation/icon.tsx";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiarySheet, DiarySheetHeading, useDiaryCopy } from "./diary-paper.tsx";
 import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
-import { ReadAloudControls } from "../../../frontend/read-aloud-controls.tsx";
+import { readAloudSegmentRanges } from "../../../core/speech/read-aloud-segments.ts";
+import { READ_ALOUD_PLAYER_HEIGHT, ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
 import { usePageReadAloud } from "../../../frontend/use-page-read-aloud.ts";
 
 type DiaryEntryPageProps = Pick<DiaryPageProps, "diary" | "state" | "navigation"> & {
@@ -129,6 +130,21 @@ export function DiaryEntryPage({
         backLabel="日记本"
         inert={confirm !== null || actionsOpen}
         error={error}
+        footer={
+          speech.snapshot
+            ? {
+                height: READ_ALOUD_PLAYER_HEIGHT,
+                content: (
+                  <ReadAloudPlayer
+                    controller={readAloud}
+                    snapshot={speech.snapshot}
+                    title={entry.author.name}
+                    tone="diary"
+                  />
+                ),
+              }
+            : undefined
+        }
         right={
           <Button
             className="diary-more"
@@ -148,19 +164,12 @@ export function DiaryEntryPage({
         }
       >
         <div className="diary-reader">
-          {speech.snapshot ? (
-            <ReadAloudControls
-              controller={readAloud}
-              snapshot={speech.snapshot}
-              canPause
-              className="diary-read-aloud"
-            />
-          ) : null}
           <DiarySavedPaper
             entry={entry}
             state={state}
             navigation={navigation}
             copyMessage={copyMessage}
+            activeSegment={speech.snapshot?.segment}
             onRequestRemove={() => setConfirm("remove-image")}
           />
         </div>
@@ -236,16 +245,42 @@ function DiarySavedPaper({
   state,
   navigation,
   copyMessage,
+  activeSegment,
   onRequestRemove,
 }: Pick<DiaryEntryPageProps, "entry" | "state" | "navigation"> & {
   copyMessage: string | null;
+  activeSegment?: number;
   onRequestRemove(): void;
 }) {
+  const ranges = useMemo(() => readAloudSegmentRanges(entry.body), [entry.body]);
+  const reading = activeSegment ? ranges[activeSegment - 1] : undefined;
+  const readingMark = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!reading) {
+      return;
+    }
+    readingMark.current?.scrollIntoView({
+      block: "nearest",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+  }, [reading]);
   return (
     <>
       <DiarySheet toneName={entry.author.name} className="diary-sheet--reading">
         <DiarySheetHeading worldTime={entry.worldTime} />
-        <div className="diary-body">{entry.body}</div>
+        <div className="diary-body">
+          {reading ? (
+            <>
+              {entry.body.slice(0, reading.start)}
+              <mark ref={readingMark} className="diary-reading">
+                {reading.text}
+              </mark>
+              {entry.body.slice(reading.end)}
+            </>
+          ) : (
+            entry.body
+          )}
+        </div>
         <p className="diary-signature">
           <span aria-hidden="true">——</span>
           {entry.author.name}

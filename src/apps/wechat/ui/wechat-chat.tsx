@@ -9,6 +9,7 @@ import { useWechatMemory } from "./use-wechat-memory.tsx";
 import { WechatMessages } from "./wechat-messages.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
 import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
+import { READ_ALOUD_PLAYER_HEIGHT, ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
 import { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
 export type WechatChatProps = WechatPageProps & {
@@ -62,11 +63,14 @@ export function WechatChatTimeline({
     id,
     conversation,
     packs: stickerState.packs,
+    accountId: state.data.account?.id,
+    people: state.people,
   });
   const memory = useWechatMemory({ ...props, conversation, speech });
   const reply =
     state.reply.status !== "idle" && state.reply.conversationId === currentId ? state.reply : null;
   const available = canSend && !state.error && !state.loading && !memory.error;
+  const readAloudFooter = speech.snapshot ? READ_ALOUD_PLAYER_HEIGHT : 0;
   return (
     <>
       <Page
@@ -89,17 +93,27 @@ export function WechatChatTimeline({
             }
           />
         }
-        footerHeight={composerHeight}
+        footerHeight={composerHeight + readAloudFooter}
         footer={
-          <WechatChatComposer
-            {...props}
-            available={available}
-            currentId={currentId}
-            group={conversation?.kind === "group"}
-            draft={draft}
-            setDraft={setDraft}
-            onHeightChange={setComposerHeight}
-          />
+          <>
+            {speech.snapshot ? (
+              <ReadAloudPlayer
+                controller={readAloud}
+                snapshot={speech.snapshot}
+                title={speech.title ?? name}
+                tone="wechat"
+              />
+            ) : null}
+            <WechatChatComposer
+              {...props}
+              available={available}
+              currentId={currentId}
+              group={conversation?.kind === "group"}
+              draft={draft}
+              setDraft={setDraft}
+              onHeightChange={setComposerHeight}
+            />
+          </>
         }
       >
         <WechatMessages
@@ -112,8 +126,6 @@ export function WechatChatTimeline({
           people={state.people}
           packs={stickerState.packs}
           stickers={stickers}
-          speech={speech}
-          readAloud={readAloud}
           onMention={(sender) => {
             const text = `${wechat.getDraft(id)}@${sender}`;
             setDraft(text);
