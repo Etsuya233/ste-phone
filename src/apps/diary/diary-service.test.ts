@@ -192,8 +192,8 @@ function fixture(
     restoreSave: () => {
       failSave = false;
     },
-    switchChat: () => {
-      current = { id: "phone-B", name: "B" };
+    switchChat: (next = { id: "phone-B", name: "B" }) => {
+      current = next;
       for (const listener of chatListeners) {
         listener();
       }
@@ -217,6 +217,23 @@ function fixture(
     },
   };
 }
+
+test("同名重载后日记保存使用当前文件，忽略旧保存的迟到完成", async () => {
+  const app = fixture();
+  try {
+    const original = app.service.getSnapshot().data;
+    const saving = app.service.saveSettings({ ...original.settings, maxTokens: 500 });
+    app.saved.set("phone-A", original);
+    app.switchChat({ id: "phone-A", name: "A" });
+    await saving;
+    assert.deepEqual(app.service.getSnapshot().data, original);
+    await app.service.prepare();
+    await app.service.selectAuthor("author");
+    assert.deepEqual(app.saved.get("phone-A")!.settings, original.settings);
+  } finally {
+    app.close();
+  }
+});
 
 test("diary selects recent finished author chronicles, cleaned chat and explicit model budget through Pi", async () => {
   const requests: Record<string, unknown>[] = [];

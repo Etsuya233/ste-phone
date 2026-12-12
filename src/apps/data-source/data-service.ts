@@ -40,7 +40,6 @@ export class PhoneDataService implements DataAppPublic {
   readonly #chat: ChatContext;
   #characterRevision = 0;
   #hostGeneration = 0;
-  #lastHostChatId: string | null;
   readonly #matchesMemoryChat: (memoryChatIdentity: string | null) => boolean;
   #schema: DatabaseSchema | null = null;
   #dirty = true;
@@ -55,7 +54,6 @@ export class PhoneDataService implements DataAppPublic {
   ) {
     this.#matchesMemoryChat = matchesMemoryChat;
     this.#chat = chat;
-    this.#lastHostChatId = chat.getSnapshot()?.id ?? null;
     this.#characterStorage = characterStorage;
     this.#provider = provider;
     // Register invalidation before the background cache so subscribers receive one coherent revision.
@@ -281,11 +279,6 @@ export class PhoneDataService implements DataAppPublic {
     this.#listeners.clear();
   }
   #hostChanged = (): void => {
-    const chatId = this.#chat.getSnapshot()?.id ?? null;
-    if (chatId === this.#lastHostChatId) {
-      return;
-    }
-    this.#lastHostChatId = chatId;
     this.#hostGeneration++;
     this.#publish();
   };

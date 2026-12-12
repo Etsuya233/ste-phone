@@ -368,3 +368,20 @@ test("批量保存锁定原聊天，阻止重复提交且切聊天后不污染�
   assert.equal(f.saved("B"), undefined);
   assert.equal(f.service.getSnapshot().data.accounts.length, 0);
 });
+
+test("Twitter 切走再打开同一聊天，旧批次的保存结果不更新新会话", async () => {
+  const f = fixture();
+  await tick();
+  const pending = Promise.withResolvers<void>();
+  f.saveWith(() => pending.promise);
+  f.service.start([], "", null);
+  await waitForPhase(f.service, "saving");
+  f.switchChat("B");
+  await tick();
+  f.switchChat("A");
+  await tick();
+  pending.resolve();
+  await waitForPhase(f.service, "idle");
+  assert.equal(f.service.getSnapshot().data.posts.length, 0);
+  assert.equal(f.service.getSnapshot().lastSaved, null);
+});

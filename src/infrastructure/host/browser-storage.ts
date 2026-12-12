@@ -13,7 +13,6 @@ export function createStBrowserStorage(metadata: StChatMetadataStorage): Browser
         key: "browser",
         label: "浏览器",
         update: () => data,
-        updateDetached: true,
       });
     },
   };

@@ -18,6 +18,25 @@ export interface StChatContext {
   };
 }
 
+export function stChatIdentity(context: StChatContext): PhoneChat | null {
+  let next: PhoneChat | null = null;
+  if (context.chatId) {
+    const owner =
+      context.groupId != null
+        ? ["group", String(context.groupId)]
+        : context.characterId !== undefined
+          ? ["character", context.characters[Number(context.characterId)]!.avatar]
+          : null;
+    if (owner) {
+      next = Object.freeze({
+        id: JSON.stringify([...owner, context.chatId]),
+        name: context.chatId,
+      });
+    }
+  }
+  return next;
+}
+
 /** File identity: renaming, copying or branching a chat changes its id. Character array reordering does not. */
 export function createStChatContext(
   getContext: () => StChatContext,
@@ -25,30 +44,16 @@ export function createStChatContext(
   const listeners = new Set<() => void>();
   let snapshot: PhoneChat | null = null;
   let memoryIdentity: string | null = null;
-  const refresh = () => {
+  const refresh = (opened = false) => {
     const context = getContext();
-    let next: PhoneChat | null = null;
-    if (context.chatId) {
-      const owner =
-        context.groupId != null
-          ? ["group", String(context.groupId)]
-          : context.characterId !== undefined
-            ? ["character", context.characters[Number(context.characterId)]!.avatar]
-            : null;
-      if (owner) {
-        next = Object.freeze({
-          id: JSON.stringify([...owner, context.chatId]),
-          name: context.chatId,
-        });
-      }
-    }
+    const next = stChatIdentity(context);
     // Memory 的公开聊天键使用角色索引。与 Phone 的文件身份一起取样，防止两边通知顺序不同。
     memoryIdentity = next
       ? context.groupId != null
         ? `group:${context.groupId}:${next.name}`
         : `char:${context.characterId}:${next.name}`
       : null;
-    if (snapshot?.id === next?.id && snapshot?.name === next?.name) {
+    if (snapshot?.id === next?.id && !(opened && next)) {
       return;
     }
     snapshot = next;
@@ -57,15 +62,14 @@ export function createStChatContext(
     }
   };
   const { eventSource, eventTypes } = getContext();
-  const events = [
-    eventTypes.CHAT_CHANGED,
-    eventTypes.CHAT_RENAMED,
-    eventTypes.CHARACTER_RENAMED,
-    eventTypes.GROUP_UPDATED,
-  ];
+  // /chat-reload 会换入新文件内容并发出 CHAT_CHANGED，即使文件名没有变化。
+  const opened = () => refresh(true);
+  const renamed = () => refresh();
+  const events = [eventTypes.CHAT_RENAMED, eventTypes.CHARACTER_RENAMED, eventTypes.GROUP_UPDATED];
   refresh();
+  eventSource.on(eventTypes.CHAT_CHANGED, opened);
   for (const event of events) {
-    eventSource.on(event, refresh);
+    eventSource.on(event, renamed);
   }
   return {
     getSnapshot: () => snapshot,
@@ -77,8 +81,9 @@ export function createStChatContext(
       };
     },
     dispose: () => {
+      eventSource.removeListener(eventTypes.CHAT_CHANGED, opened);
       for (const event of events) {
-        eventSource.removeListener(event, refresh);
+        eventSource.removeListener(event, renamed);
       }
       listeners.clear();
     },

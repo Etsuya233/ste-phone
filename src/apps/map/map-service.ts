@@ -77,7 +77,10 @@ export class MapService {
       highlightIds: [],
       canUndo: false,
     };
-    this.#unsubscribe = [deps.chat.subscribe(this.#changed), deps.data.subscribe(this.#changed)];
+    this.#unsubscribe = [
+      deps.chat.subscribe(() => this.#changed(true)),
+      deps.data.subscribe(this.#changed),
+    ];
   }
   getSnapshot = (): MapSnapshot => this.#snapshot;
   subscribe = (listener: () => void): (() => void) => {
@@ -517,10 +520,10 @@ export class MapService {
       source.context.scopeId,
     ]);
   }
-  #changed = (): void => {
+  #changed = (opened = false): void => {
     const chatId = this.#deps.chat.getSnapshot()?.id ?? null;
     const binding = this.#sourceBinding();
-    if (chatId === this.#chatId && binding === this.#binding) {
+    if (!opened && chatId === this.#chatId && binding === this.#binding) {
       return;
     }
     this.cancel();

@@ -37,7 +37,6 @@ export function createStCampusStorage(metadata: StChatMetadataStorage): CampusSt
         key: "campusCommunity",
         label: "Twitter",
         update: (previous) => ({ version: 1, spaces: { ...readSpaces(previous), [space]: saved } }),
-        updateDetached: true,
       });
     },
   };

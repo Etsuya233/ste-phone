@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createStChatMetadataStorage, type StChatSaveContext } from "./chat-metadata-storage.ts";
+import { storageFixture } from "./storage-fixture.ts";
+
 import { createStPhoneContextStorage } from "./phone-context-storage.ts";
 import { createStWechatIntentStorage } from "./wechat-intent-storage.ts";
 import { createStWechatStorage } from "./wechat-storage.ts";
@@ -28,30 +29,13 @@ const intentData = {
 };
 
 function fixture(phone: Record<string, unknown> = {}) {
-  const context: StChatSaveContext = {
-    chatId: "story",
-    groupId: "group",
-    characters: [],
-    chat: [],
-    chatMetadata: { ste_phone: phone, otherPlugin: "keep" },
-    getRequestHeaders: () => ({}),
-    eventTypes: { CHAT_CHANGED: "", CHAT_RENAMED: "", CHARACTER_RENAMED: "", GROUP_UPDATED: "" },
-    eventSource: { on() {}, removeListener() {} },
-  };
-  const response = Promise.withResolvers<Response>();
-  const submitted: Record<string, unknown>[] = [];
-  const metadata = createStChatMetadataStorage(
-    () => context,
-    { getSnapshot: () => ({ id: "chat", name: "story" }), subscribe: () => () => {} },
-    async (_url, init) => {
-      submitted.push(JSON.parse(init!.body as string).chat[0].chat_metadata.ste_phone);
-      return submitted.length === 1 ? response.promise : new Response(null, { status: 200 });
-    },
-  );
+  const f = storageFixture(phone, "group");
+  const { metadata } = f;
+  const response = Promise.withResolvers<void>();
+  f.actions.backup = () => response.promise;
   return {
-    context,
+    ...f,
     response,
-    submitted,
     bindings: createStPhoneContextStorage(metadata),
     intents: createStWechatIntentStorage(metadata),
     wechat: createStWechatStorage(metadata),
@@ -61,25 +45,25 @@ function fixture(phone: Record<string, unknown> = {}) {
 test("旧预设同步投影为微信 Intent 与宏绑定，读取不写回也不修改原数据", () => {
   const f = fixture({ contextPresets: legacy });
   const before = structuredClone(f.context.chatMetadata);
-  assert.deepEqual(f.bindings.read("chat"), binding);
-  assert.deepEqual(f.intents.read("chat"), intentData);
+  assert.deepEqual(f.bindings.read(f.id), binding);
+  assert.deepEqual(f.intents.read(f.id), intentData);
   assert.deepEqual(f.context.chatMetadata, before);
   assert.equal(f.submitted.length, 0);
 });
 
 test("首次删除迁移 Intent 时两个新数据块原子保存，旧宏保留失效引用且不会复活 Intent", async () => {
   const f = fixture({ contextPresets: legacy, diary: { retained: true } });
-  const saving = f.intents.write("chat", { version: 1, intents: [] });
-  assert.deepEqual(f.submitted[0], {
+  const saving = f.intents.write(f.id, { version: 1, intents: [] });
+  assert.deepEqual(f.submitted[0]!.ste_phone, {
     contextPresets: binding,
     wechatIntents: { version: 1, intents: [] },
     diary: { retained: true },
   });
-  assert.deepEqual(f.intents.read("chat"), intentData);
-  f.response.resolve(new Response(null, { status: 200 }));
+  assert.deepEqual(f.intents.read(f.id), { version: 1, intents: [] });
+  f.response.resolve();
   await saving;
-  assert.deepEqual(f.intents.read("chat"), { version: 1, intents: [] });
-  assert.deepEqual(f.bindings.read("chat"), binding);
+  assert.deepEqual(f.intents.read(f.id), { version: 1, intents: [] });
+  assert.deepEqual(f.bindings.read(f.id), binding);
   assert.equal(f.context.chatMetadata.otherPlugin, "keep");
 });
 
@@ -89,15 +73,18 @@ test("迁移提交失败保持两个旧读取结果，重试宏绑定保存同�
     version: 2,
     presets: [{ ...binding.presets[0]!, name: "改名" }],
   };
-  const saving = f.bindings.write("chat", edited);
-  const failed = assert.rejects(saving, /500/);
-  f.response.resolve(new Response(null, { status: 500 }));
-  await failed;
-  assert.deepEqual(f.bindings.read("chat"), binding);
-  assert.deepEqual(f.intents.read("chat"), intentData);
-  await f.bindings.write("chat", edited);
-  assert.deepEqual(f.bindings.read("chat"), edited);
-  assert.deepEqual(f.intents.read("chat"), intentData);
+
+  f.actions.beforePublish = () => {
+    throw new Error("发布失败");
+  };
+  await assert.rejects(f.bindings.write(f.id, edited), /发布失败/);
+  f.actions.beforePublish = () => {};
+  f.response.resolve();
+  assert.deepEqual(f.bindings.read(f.id), binding);
+  assert.deepEqual(f.intents.read(f.id), intentData);
+  await f.bindings.write(f.id, edited);
+  assert.deepEqual(f.bindings.read(f.id), edited);
+  assert.deepEqual(f.intents.read(f.id), intentData);
 });
 
 test("Intent 与宏绑定及微信消息并发保存按队列读取最新块，不互相覆盖", async () => {
@@ -106,16 +93,16 @@ test("Intent 与宏绑定及微信消息并发保存按队列读取最新块，�
     version: 1 as const,
     intents: [{ ...intentData.intents[0]!, name: "微信独立改名" }],
   };
-  const savingIntent = f.intents.write("chat", intents);
-  const savingBinding = f.bindings.write("chat", { version: 2, presets: [] });
+  const savingIntent = f.intents.write(f.id, intents);
+  const savingBinding = f.bindings.write(f.id, { version: 2, presets: [] });
   const wechat = emptyWechat();
-  const savingMessage = f.wechat.write("chat", wechat);
+  const savingMessage = f.wechat.write(f.id, wechat);
   assert.equal(f.submitted.length, 1);
-  f.response.resolve(new Response(null, { status: 200 }));
+  f.response.resolve();
   await Promise.all([savingIntent, savingBinding, savingMessage]);
-  assert.deepEqual(f.intents.read("chat"), intents);
-  assert.deepEqual(f.bindings.read("chat"), { version: 2, presets: [] });
-  assert.deepEqual(f.wechat.read("chat"), wechat);
+  assert.deepEqual(f.intents.read(f.id), intents);
+  assert.deepEqual(f.bindings.read(f.id), { version: 2, presets: [] });
+  assert.deepEqual(f.wechat.read(f.id), wechat);
   assert.equal(f.submitted.length, 3);
 });
 

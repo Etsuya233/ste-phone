@@ -526,9 +526,7 @@ export class WechatService {
   };
   #chatChanged = (): void => {
     const chatId = this.#dependencies.chat.getSnapshot()?.id ?? null;
-    if (chatId === this.#snapshot.chatId) {
-      return;
-    }
+    const reloaded = chatId !== null && chatId === this.#snapshot.chatId;
     this.cancel(true);
     this.#writes.changedChat();
     ++this.#preparation;
@@ -537,10 +535,14 @@ export class WechatService {
       reply: { status: "idle" },
       data: chatId ? (this.#dependencies.storage.read(chatId) ?? emptyWechat()) : emptyWechat(),
       people: [],
-      scopeId: null,
-      momentsScopeId: null,
+      // 同名重载后保留同帐号、同空间的页面草稿，重新取材后再核对空间。
+      scopeId: reloaded ? this.#snapshot.scopeId : null,
+      momentsScopeId: reloaded ? this.#snapshot.momentsScopeId : null,
       error: null,
     });
+    if (reloaded) {
+      void this.prepare();
+    }
   };
   #publish(patch: Partial<WechatSnapshot>): void {
     this.#snapshot = { ...this.#snapshot, ...patch };

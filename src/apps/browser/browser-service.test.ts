@@ -235,6 +235,17 @@ function setup() {
 
 const nextTick = () => new Promise<void>((resolve) => setImmediate(resolve));
 
+test("同名重载刷新已保存的作品并保留编辑草稿", async () => {
+  const { service, create, saved, switchChat } = setup();
+  const id = create();
+  await service.save(id);
+  service.edit(id, { title: "未保存" });
+  saved.delete("a");
+  switchChat("a");
+  assert.equal(service.getSnapshot().saved.works.length, 0);
+  assert.equal(service.getSnapshot().drafts.get(id)?.title, "未保存");
+});
+
 test("源码编辑与流式过程不重写本机对话，结束时仅写一次", async () => {
   const { service, create, requests, conversations, conversationReads, conversationWrites } =
     setup();
@@ -288,9 +299,9 @@ test("未打开浏览器的聊天不提前读，离开干净聊天后重读并�
   service.open();
   assert.deepEqual(service.getSnapshot().drafts.get(draftId)?.source, source);
   switchChat("a");
-  assert.deepEqual(workReads, ["a", "b"]);
+  assert.deepEqual(workReads, ["a", "b", "a", "b"]);
   service.open();
-  assert.deepEqual(workReads, ["a", "b", "a"]);
+  assert.deepEqual(workReads, ["a", "b", "a", "b", "a"]);
   assert.equal(service.getSnapshot().saved.works[0]?.id, id);
   assert.deepEqual(conversationWrites, []);
 });
@@ -588,4 +599,19 @@ test("本机会话刷新保留所有轮次过程，清空不影响源码版本�
   assert.throws(() => cleared.clearConversation(id), /等待/);
   requests.at(-1)!.finish();
   await task;
+});
+
+test("作品备份完成前切走再返回，不将旧结果覆盖到新文件或移除草稿", async () => {
+  const { service, create, storage, switchChat } = setup();
+  const id = create();
+  const pending = Promise.withResolvers<void>();
+  storage.write = () => pending.promise;
+  const saving = service.save(id);
+  switchChat("b");
+  switchChat("a");
+  pending.resolve();
+  await saving;
+  assert.deepEqual(service.getSnapshot().saved.works, []);
+  assert.equal(service.getSnapshot().drafts.has(id), true);
+  assert.equal(service.getSnapshot().saving, null);
 });

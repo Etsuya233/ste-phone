@@ -50,7 +50,7 @@ export class WechatWrites {
       }
       const account = this.#snapshot().data.account;
       const value: WechatData = { ...update(this.#snapshot().data), version: 6 };
-      // 在队列等待期间仍可取消。固定目标的请求发出后才进入保存阶段。
+      // 在队列等待期间仍可取消。向存储提交后进入保存阶段。
       const writing = this.#storage.write(chatId, value, generated?.signal);
       generated?.onWriting();
       await writing;
@@ -67,11 +67,11 @@ export class WechatWrites {
           error: null,
         });
       } else if (this.#snapshot().chatId === chatId) {
-        // 已切走再返回时，捕获快照已过期；从宿主重新读取确认落库后的权威数据。
+        // 已切走再返回时，捕获快照已过期；仅重新读取当前宿主元数据。
         // 队列尚未执行下一笔写入，此同步完成后新编辑才能基于最新消息形成更新。
         const persisted = this.#storage.read(chatId);
         if (!persisted) {
-          throw new Error("微信保存确认后缺少持久化数据");
+          throw new Error("重新打开的聊天中没有微信数据，请检查本机备份");
         }
         this.#publish({ data: { ...persisted, account: this.#snapshot().data.account } });
       }

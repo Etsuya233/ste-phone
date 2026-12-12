@@ -102,17 +102,29 @@ export class BrowserService {
     if (!chatId || this.#workspaces.has(chatId)) {
       return;
     }
+    this.#loadWorkspace(chatId, emptyWorkspace);
+  };
+
+  #loadWorkspace(chatId: string, previous: Workspace): void {
+    // 重新打开同一聊天时保留草稿和本机过程，已提交的作品重新从聊天文件读取。
     try {
       const saved = this.#dependencies.storage.read(chatId) ?? emptyBrowserData;
+      const restored = this.#dependencies.conversations.restore(chatId, saved);
       this.#workspaces.set(chatId, {
-        ...emptyWorkspace,
-        ...this.#dependencies.conversations.restore(chatId, saved),
+        ...previous,
+        readError: null,
+        ...restored,
+        activities: new Map([...restored.activities, ...previous.activities]),
       });
     } catch (cause) {
-      this.#workspaces.set(chatId, { ...emptyWorkspace, readError: (cause as Error).message });
+      this.#workspaces.set(chatId, {
+        ...previous,
+        saved: emptyBrowserData,
+        readError: (cause as Error).message,
+      });
     }
     this.#publish(chatId);
-  };
+  }
 
   create(author: WebsiteAuthor, authorRevision: number): string {
     const chatId = this.#activeChat();
@@ -320,6 +332,7 @@ export class BrowserService {
         ? saved.works.map((item) => (item.id === workId ? confirmed : item))
         : [confirmed, ...saved.works],
     };
+    const target = this.#dependencies.chat.getSnapshot();
     this.#update(chatId, { saving: workId, error: null });
     try {
       // 宿主只保存网页及版本，对话与过程由本机存储拥有。
@@ -327,7 +340,10 @@ export class BrowserService {
         ...next,
         works: next.works.map((item) => ({ ...item, turns: [] })),
       });
-      // 保存已经绑定原聊天；切换聊天后仍只更新原聊天的作品。
+      // 已重新打开时以新会话读取为准，旧备份的完成不能移除用户草稿。
+      if (this.#snapshot.chatId === chatId && this.#dependencies.chat.getSnapshot() !== target) {
+        return;
+      }
       const drafts = new Map(this.#workspaces.get(chatId)!.drafts);
       drafts.delete(workId);
       this.#update(chatId, { saved: next, drafts });
@@ -388,12 +404,14 @@ export class BrowserService {
   #chatChanged = (): void => {
     const chatId = this.#dependencies.chat.getSnapshot()?.id ?? null;
     const previous = this.#snapshot.chatId;
-    if (chatId === previous) {
-      return;
-    }
     this.stop();
-    if (previous) {
+    if (previous && chatId !== previous) {
       this.#releaseWorkspace(previous);
+    }
+    const retained = chatId && this.#workspaces.get(chatId);
+    if (chatId && retained) {
+      this.#loadWorkspace(chatId, retained);
+      return;
     }
     this.#publish(chatId);
   };

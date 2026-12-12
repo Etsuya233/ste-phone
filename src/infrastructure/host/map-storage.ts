@@ -16,7 +16,6 @@ export function createStMapStorage(metadata: StChatMetadataStorage): MapStorage 
         label: "地图",
         update: () => saved,
         beforeSubmit: () => signal?.throwIfAborted(),
-        updateDetached: true,
       });
     },
   };

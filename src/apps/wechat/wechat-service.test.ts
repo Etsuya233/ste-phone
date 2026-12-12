@@ -231,6 +231,7 @@ function fixture() {
   return {
     service,
     restore: () => new WechatService(dependencies),
+    saved,
     holdModel() {
       holdModel = true;
       return new Promise<void>((resolve) => {
@@ -316,6 +317,26 @@ function fixture() {
     },
   };
 }
+
+test("同名重载取消排队写入，沿用同帐号草稿并从新文件继续发送", async () => {
+  const f = fixture();
+  await f.service.prepare();
+  await f.service.selectAccount("a");
+  f.preferences.setSendMode("delayed");
+  const initial = f.stored!;
+  await f.service.enqueue("b", "旧文件");
+  f.service.setDraft("b", "待发送");
+  const stale = assert.rejects(f.service.saveReplyGuidance("b", "旧指导"), /聊天已变化/);
+  f.saved.set("st-chat", initial);
+  f.switchChat("st-chat");
+  await stale;
+  await f.service.prepare();
+  assert.equal(f.service.getDraft("b"), "待发送");
+  await f.service.enqueue("b", "新文件");
+  assert.deepEqual(f.stored!.conversations[0]!.messages.map(messageText), ["新文件"]);
+  assert.equal(f.stored!.replyGuidance, undefined);
+  f.service.dispose();
+});
 
 test("send persists explicit identities and account switch reads the same two-way history", async () => {
   const f = fixture();

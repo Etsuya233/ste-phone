@@ -59,6 +59,10 @@ export function readWechatData(value: unknown): WechatData {
   return migrateData(value, wechatMigrations).data;
 }
 
+export function countWechatMessages(value: unknown): number {
+  return readWechatData(value).conversations.reduce((sum, chat) => sum + chat.messages.length, 0);
+}
+
 /** 读取和写入共用当前结构校验，旧字段由各版本迁移处理。 */
 export function validateWechatData(value: unknown): asserts value is WechatData {
   const data = object(value);

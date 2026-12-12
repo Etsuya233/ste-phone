@@ -76,6 +76,7 @@ const phone = createPhone({
   wechatStickerStorage: createStWechatStickerStorage(() => window.SillyTavern.getContext()),
   logs,
 });
+chatMetadata.connect(window.STE_STORAGE_API, phone.assertAppsIdle!);
 registerPhoneContextMacro(
   () => window.SillyTavern.getContext(),
   (id) => phone.phoneContext.expand(id),

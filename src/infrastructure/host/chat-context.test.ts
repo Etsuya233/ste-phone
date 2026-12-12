@@ -49,7 +49,7 @@ test("snapshot is stable and notifications observe updated chat without Memory",
     notified++;
     assert.equal(chat.getSnapshot()!.name, "next");
   });
-  emit("changed");
+  emit("group");
   assert.equal(notified, 0);
   context.chatId = "next";
   emit("changed");
@@ -68,7 +68,7 @@ test("file rename, copy, group switch and owner identity remain distinct", () =>
   assert.equal(chat.matchesMemoryChat("char:0:story"), true);
   context.characters = [{ avatar: "other.png" }, { avatar: "alice.png" }];
   context.characterId = 1;
-  emit("changed");
+  emit("character");
   assert.equal(chat.getSnapshot(), original);
   assert.equal(chat.matchesMemoryChat("char:1:story"), true);
   assert.equal(chat.matchesMemoryChat("char:0:story"), false);

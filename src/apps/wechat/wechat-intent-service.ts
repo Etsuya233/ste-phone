@@ -128,10 +128,8 @@ export class WechatIntentService {
   }
 
   #chatChanged = () => {
-    if (this.#chat.getSnapshot()?.id !== this.#snapshot.chatId) {
-      ++this.#generation;
-      this.#refresh();
-    }
+    ++this.#generation;
+    this.#refresh();
   };
 
   #refresh(): void {

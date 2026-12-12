@@ -64,6 +64,7 @@ import { WechatStickerLibrary } from "../apps/wechat/wechat-sticker-library.ts";
 import type { WechatStickerStorage } from "../apps/wechat/wechat-stickers.ts";
 
 export interface PhoneRuntime {
+  readonly assertAppsIdle?: () => void;
   readonly gallery: GalleryPublic;
   readonly apps: Record<AppId, AppDefinition>;
   readonly wallpaper: WallpaperReader;
@@ -341,6 +342,7 @@ export function createPhone(dependencies: {
     },
   };
   return {
+    assertAppsIdle: chatBackupStorage?.assertAppsIdle,
     gallery,
     apps,
     wallpaper: settings.wallpaper,

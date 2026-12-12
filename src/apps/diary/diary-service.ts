@@ -453,7 +453,8 @@ export class DiaryService {
   async #saveData(data: DiaryData): Promise<void> {
     const { chatId } = this.#snapshot;
     const session = this.#session;
-    if (!chatId || this.#dependencies.chat.getSnapshot()?.id !== chatId) {
+    const target = this.#dependencies.chat.getSnapshot();
+    if (!chatId || target?.id !== chatId) {
       throw new Error("当前聊天已变化，未保存日记");
     }
     if (this.#writing) {
@@ -464,6 +465,10 @@ export class DiaryService {
       await this.#dependencies.storage.write(chatId, data);
     } finally {
       this.#writing = false;
+      // 旧保存占锁时重开的同名日记跳过了资料加载，释放后再读取。
+      if (target !== this.#dependencies.chat.getSnapshot() && chatId === this.#snapshot.chatId) {
+        void this.prepare();
+      }
     }
     if (session === this.#session && this.#snapshot.chatId === chatId) {
       this.#publish({ data });
@@ -476,9 +481,7 @@ export class DiaryService {
   }
   #chatChanged = (): void => {
     const chatId = this.#dependencies.chat.getSnapshot()?.id ?? null;
-    if (chatId === this.#snapshot.chatId) {
-      return;
-    }
+    const reloaded = chatId !== null && chatId === this.#snapshot.chatId;
     this.cancel();
     this.#publish({
       chatId,
@@ -489,6 +492,9 @@ export class DiaryService {
       worldTime: null,
       preparationError: null,
     });
+    if (reloaded) {
+      void this.prepare();
+    }
   };
   #characterRevision = 0;
   #sourceChanged = (): void => {
@@ -509,10 +515,10 @@ export class DiaryService {
     }
   };
   async #refreshCharacterRoster(binding: string, revision: number): Promise<void> {
-    const { chatId } = this.#snapshot;
+    const chat = this.#dependencies.chat.getSnapshot();
     const { data } = this.#dependencies;
     const isCurrent = () =>
-      this.#snapshot.chatId === chatId &&
+      this.#dependencies.chat.getSnapshot() === chat &&
       this.#sourceScopeKey === binding &&
       this.#characterRevision === revision;
     try {

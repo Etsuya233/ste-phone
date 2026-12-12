@@ -15,7 +15,6 @@ export function createStDiaryStorage(metadata: StChatMetadataStorage): DiaryStor
         key: "diary",
         label: "日记",
         update: () => saved,
-        updateDetached: true,
       });
     },
   };

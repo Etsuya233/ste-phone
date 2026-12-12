@@ -89,7 +89,7 @@ export class CampusService {
   constructor(dependencies: CampusDependencies) {
     this.#dependencies = dependencies;
     this.imageHub = dependencies.imageHub;
-    dependencies.chat.subscribe(this.#refresh);
+    dependencies.chat.subscribe(() => this.#refresh(true));
     dependencies.data.subscribe(this.#refresh);
   }
 
@@ -156,7 +156,7 @@ export class CampusService {
     }
   }
 
-  #refresh = (): void => {
+  #refresh = (opened = false): void => {
     if (!this.#open) {
       return;
     }
@@ -171,7 +171,7 @@ export class CampusService {
       context.sourceName,
     ]);
     const binding = JSON.stringify([instance, revision, sourceId, characterRevision]);
-    if (binding === this.#binding) {
+    if (!opened && binding === this.#binding) {
       return;
     }
     this.#binding = binding;
@@ -179,7 +179,7 @@ export class CampusService {
     // Recheck the stable space on revision changes while keeping same-instance history visible.
     const refresh = ++this.#revision;
     this.#scopeVerified = false;
-    if (this.#scope?.instance !== instance) {
+    if (opened || this.#scope?.instance !== instance) {
       this.#scope = null;
       this.#abortGeneration();
       this.#publish({
@@ -346,7 +346,7 @@ export class CampusService {
         targetPostId: batch.interaction?.postId ?? null,
       };
       this.#publish(
-        this.#savedScope(scope)
+        this.#scope === scope
           ? { data, completedBatchId: batch.id, lastSaved: saved, revealedBatchId: null }
           : {},
       );
@@ -361,10 +361,11 @@ export class CampusService {
     if (
       task?.phase === "unsaved" &&
       this.#snapshot.canRetry &&
+      this.#scope &&
       this.#scopeVerified &&
       !this.#writingEdit
     ) {
-      void this.#saveBatch(task.scope, task.batch);
+      void this.#saveBatch(this.#scope, task.batch);
     }
   }
 
@@ -483,12 +484,12 @@ export class CampusService {
         return true;
       }
       await this.#dependencies.storage.write(scope.chatId, scope.space, data);
-      if (this.#savedScope(scope)) {
+      if (this.#scope === scope) {
         this.#publish({ data });
       }
       return true;
     } catch (error) {
-      if (this.#savedScope(scope)) {
+      if (this.#scope === scope) {
         this.#publish({ error: (error as Error).message });
       }
       return false;
@@ -496,9 +497,5 @@ export class CampusService {
       this.#writingEdit = false;
       this.#publish();
     }
-  }
-
-  #savedScope(scope: CampusScope): boolean {
-    return this.#scope?.chatId === scope.chatId && this.#scope.space === scope.space;
   }
 }

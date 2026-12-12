@@ -11,21 +11,29 @@ export function createPreviewChatData(chat: ChatContext) {
   const context: StChatSaveContext = {
     chatId: chat.getSnapshot()!.name,
     characterId: 0,
-    characters: [{ avatar: "preview.png", name: "预览角色" }],
-    chat: [],
+    characters: [{ avatar: "preview.png" }],
     chatMetadata,
-    getRequestHeaders: () => ({ "Content-Type": "application/json" }),
     eventSource: { on() {}, removeListener() {} },
     eventTypes: { CHAT_CHANGED: "", CHAT_RENAMED: "", CHARACTER_RENAMED: "", GROUP_UPDATED: "" },
   };
-  return createStChatMetadataStorage(
-    () => context,
-    chat,
-    async (_url, request) => {
-      // 模拟 ST 聊天头持久化，应用与备份共享同一份数据和保存队列。
-      const { chat } = JSON.parse(request!.body as string);
-      localStorage.setItem(key, JSON.stringify(chat[0].chat_metadata));
-      return new Response(null, { status: 200 });
+
+  const storage = createStChatMetadataStorage(() => context, chat);
+  // 独立预览仅模拟同页发布；不连接生产 Storage 或宿主。
+  storage.connect(
+    {
+      version: 1,
+      register: () => ({
+        async publish(fields) {
+          localStorage.setItem(key, JSON.stringify({ ...chatMetadata, ...fields }));
+          Object.assign(chatMetadata, fields);
+        },
+        async protect() {
+          localStorage.setItem(key + "-before", JSON.stringify(chatMetadata));
+        },
+        dispose() {},
+      }),
     },
+    () => {},
   );
+  return storage;
 }

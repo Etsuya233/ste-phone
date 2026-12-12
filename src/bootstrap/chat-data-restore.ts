@@ -16,7 +16,7 @@ export function guardChatDataRestore(
     browser: BrowserService;
     campus: CampusService;
   },
-): ChatBackupStorage | undefined {
+): (ChatBackupStorage & { assertAppsIdle(): void }) | undefined {
   if (!storage) {
     return;
   }
@@ -37,6 +37,7 @@ export function guardChatDataRestore(
     }
   }
   return {
+    assertAppsIdle,
     readSavedPhone: storage.readSavedPhone,
     replaceSavedPhone: (target, replacement) =>
       storage.replaceSavedPhone(target, replacement, assertAppsIdle),
