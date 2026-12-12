@@ -1,7 +1,7 @@
 {
   "name": "ste-phone",
   "private": true,
-  "version": "0.0.18",
+  "version": "0.0.19",
   "stePhone": {
     "minimumMemoryVersion": "0.2.6"
   },
@@ -23,13 +23,14 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test --test-concurrency=1 scripts/*.test.ts src/core/storage/*.test.ts src/apps/*/*.test.ts src/infrastructure/ste-memory/*.test.ts src/infrastructure/host/*.test.ts src/infrastructure/browser/*.test.ts src/frontend/device/*.test.ts",
+    "test": "node --test --test-concurrency=1 scripts/*.test.ts src/core/storage/*.test.ts src/core/speech/*.test.ts src/apps/*/*.test.ts src/infrastructure/ste-memory/*.test.ts src/infrastructure/host/*.test.ts src/infrastructure/browser/*.test.ts src/frontend/device/*.test.ts",
     "preview:map-comparison": "node scripts/preview-map-comparison.ts"
   },
   "dependencies": {
     "@earendil-works/pi-agent-core": "0.83.0",
     "@earendil-works/pi-ai": "0.83.0",
     "@tanstack/react-virtual": "3.14.28",
+    "js-sha256": "0.11.1",
     "jszip": "3.10.1",
     "ol": "10.11.0",
     "prosemirror-commands": "1.7.2",

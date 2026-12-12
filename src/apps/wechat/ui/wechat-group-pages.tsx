@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { WechatChatTimeline } from "./wechat-chat.tsx";
+import { WechatChatTimeline, type WechatChatProps } from "./wechat-chat.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
 import type { WechatGroupConversation } from "../wechat.ts";
 
-export function WechatGroupChat(props: WechatPageProps & { id: string; active: boolean }) {
+export function WechatGroupChat(props: WechatChatProps) {
   const { wechat, id, state, navigation } = props;
   const group = wechat.getConversation(id);
   return group?.kind === "group" ? (

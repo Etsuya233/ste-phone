@@ -204,6 +204,14 @@
 :host .diary-reader {
   padding-bottom: 24px;
 }
+:host .diary-body .diary-reading {
+  border-radius: 4px;
+  background: var(--diary-accent-soft);
+  color: inherit;
+  scroll-margin-block: 24px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 :host .diary-written-at {
   margin: 10px 22px 0;
   text-align: right;

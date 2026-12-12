@@ -24,15 +24,19 @@ import {
 import { useSpeechPreview } from "./use-speech-preview.ts";
 import { PlaybackControls, VoiceControls } from "./voice-controls.tsx";
 import { VoicePlayer } from "./voice-player.tsx";
+import type { ReadAloudCache } from "../../../core/speech/read-aloud-cache.ts";
+import { ReadAloudCacheSettings } from "./read-aloud-cache-settings.tsx";
 
 export function SpeechSettingsPage({
   settings,
   transport,
+  readAloudCache,
   active,
   onBack,
 }: {
   settings: PhoneSettingsService;
   transport: SpeechTransport;
+  readAloudCache: ReadAloudCache;
   active: boolean;
   onBack: () => void;
 }) {
@@ -85,7 +89,7 @@ export function SpeechSettingsPage({
         />
       }
     >
-      <GroupedList description="保存后，声乐园使用选中的服务。">
+      <GroupedList description="保存后，声乐园配音、微信和日记朗读共用所选服务。">
         <SelectField
           label="语音服务"
           value={provider}
@@ -134,6 +138,7 @@ export function SpeechSettingsPage({
           {error || (preview.status === "error" ? preview.message : "")}
         </p>
       ) : null}
+      <ReadAloudCacheSettings cache={readAloudCache} active={active} />
     </Page>
   );
 }

@@ -39,6 +39,38 @@ test("speech goes directly to the configured endpoint with its own key and style
     (await transport.generate(connection, "测试", new AbortController().signal)).type,
     "audio/mpeg",
   );
+
+  const key = await transport.getCacheKey(connection);
+  assert.match(key!, /^speech-v1:[0-9a-f]{64}$/);
+  assert.equal(
+    await transport.getCacheKey({
+      ...connection,
+      provider: "openai",
+      apiKey: "different-token",
+      instructions: "轻声朗读",
+      playbackRate: 1.25,
+      volume: 1,
+      preservePitch: false,
+      voices: "cedar",
+    }),
+    key,
+  );
+  for (const changed of [
+    { endpoint: endpoint + "?region=cn" },
+    { model: "other-model" },
+    { voice: "marin" },
+    { speed: 1 },
+    { instructions: "另一个风格" },
+  ]) {
+    assert.notEqual(await transport.getCacheKey({ ...connection, ...changed }), key);
+  }
+  const result = await transport.generateWithCacheKey(
+    connection,
+    "测试",
+    new AbortController().signal,
+  );
+  assert.equal(result.cacheKey, key);
+  assert.equal(result.audio.type, "audio/mpeg");
 });
 
 test("ElevenLabs uses the dedicated key and only sends synthesis speed for models that support it", async () => {
@@ -70,6 +102,18 @@ test("ElevenLabs uses the dedicated key and only sends synthesis speed for model
     { model_id: "eleven_v3", text: "[whispers] 测试" },
     { model_id: "eleven_multilingual_v2", text: "测试", voice_settings: { speed: 1.15 } },
   ]);
+  const key = await transport.getCacheKey(connection);
+  assert.equal(
+    await transport.getCacheKey({ ...connection, speed: 1.05, instructions: "其他" }),
+    key,
+  );
+  assert.notEqual(await transport.getCacheKey({ ...connection, voice: "other-voice" }), key);
+  const supported = { ...connection, model: "eleven_multilingual_v2" };
+  assert.notEqual(await transport.getCacheKey(supported), key);
+  assert.notEqual(
+    await transport.getCacheKey({ ...supported, speed: 1.05 }),
+    await transport.getCacheKey(supported),
+  );
   assert.doesNotThrow(() => validateSpeechConnection(connection));
   assert.throws(
     () => validateSpeechConnection({ ...connection, apiKey: "" }),
@@ -120,7 +164,7 @@ test("STE Voice is discovered after loading and generates through its public API
     notifications++;
   });
   const audio = new Blob(["ID3"], { type: "audio/mpeg" });
-  host.STE_VOICE_API = {
+  const legacyApi = {
     apiVersion: 1,
     getStatus: () => ({ available: true, voiceId: "shared-voice", model: "eleven_v3" }),
     async synthesize(text: string, requestSignal: AbortSignal) {
@@ -129,6 +173,7 @@ test("STE Voice is discovered after loading and generates through its public API
       return audio;
     },
   };
+  host.STE_VOICE_API = legacyApi;
   host.dispatchEvent(new Event("ste-voice:changed"));
   assert.equal(notifications, 1);
   assert.deepEqual(bridge.getStatus(), {
@@ -140,6 +185,29 @@ test("STE Voice is discovered after loading and generates through its public API
   assert.equal(
     await transport.generate(defaultSteVoiceSpeechConnection, "[whispers] 输入", signal),
     audio,
+  );
+  assert.equal(await transport.getCacheKey(defaultSteVoiceSpeechConnection), null);
+  assert.deepEqual(
+    await transport.generateWithCacheKey(
+      defaultSteVoiceSpeechConnection,
+      "[whispers] 输入",
+      signal,
+    ),
+    { audio, cacheKey: null },
+  );
+  host.STE_VOICE_API = {
+    ...legacyApi,
+    getCacheKey: () => "lookup-key",
+    async synthesizeWithCacheKey(text: string, requestSignal: AbortSignal) {
+      assert.equal(text, "输入");
+      assert.equal(requestSignal, signal);
+      return { audio, cacheKey: "actual-key" };
+    },
+  };
+  assert.equal(await transport.getCacheKey(defaultSteVoiceSpeechConnection), "lookup-key");
+  assert.deepEqual(
+    await transport.generateWithCacheKey(defaultSteVoiceSpeechConnection, "输入", signal),
+    { audio, cacheKey: "actual-key" },
   );
   unsubscribe();
   host.dispatchEvent(new Event("ste-voice:changed"));

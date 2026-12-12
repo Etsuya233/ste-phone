@@ -65,7 +65,7 @@ export function WechatMessageBubble({
     pointerStart.current = { x: event.clientX, y: event.clientY };
     selectionBeforePress.current = !!window.getSelection()?.toString();
     suppressClick.current = false;
-    if (kind !== "rich") {
+    if (kind === "sticker") {
       return;
     }
     clearLongPress();
@@ -91,7 +91,7 @@ export function WechatMessageBubble({
     if (!suppressClick.current || event.detail === 0) {
       return;
     }
-    // 长按已经打开菜单，阻止富消息按钮随后把用户带到详情页。
+    // 长按已经打开菜单，避免松手时再次打开菜单或进入富消息详情。
     event.preventDefault();
     event.stopPropagation();
     suppressClick.current = false;

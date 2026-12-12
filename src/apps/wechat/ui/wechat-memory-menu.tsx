@@ -18,6 +18,7 @@ export function WechatMemoryMenu({
   skippedPending,
   lockReason,
   disabled,
+  readAloudAction,
   onProfile,
   onRound,
   onInsert,
@@ -35,6 +36,7 @@ export function WechatMemoryMenu({
   skippedPending: number;
   lockReason: string | null;
   disabled: boolean;
+  readAloudAction?: ActionSheetAction;
   onProfile(): void;
   onRound?(): void;
   onInsert(after: string | null): void;
@@ -84,6 +86,7 @@ export function WechatMemoryMenu({
     const index = messages.findIndex((message) => message.id === menu.id);
     const message = messages[index]!;
     actions = [
+      ...(readAloudAction ? [readAloudAction] : []),
       ...(message.content.type !== "system" && message.senderId === accountId
         ? [
             {

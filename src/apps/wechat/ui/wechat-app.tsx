@@ -27,12 +27,14 @@ import { MomentGenerationNotice, WechatMomentAiAuthor } from "./wechat-moment-ai
 import { WechatMomentParticipants } from "./wechat-moment-participants.tsx";
 import { WechatChatImage } from "./wechat-chat-image.tsx";
 import { WechatChatPayment, WechatChatPaymentCompose } from "./wechat-chat-payment.tsx";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
 
 export function WechatApp({
   wechat,
   intents,
   preferences,
   stickers,
+  readAloud,
   active,
   onHome,
 }: {
@@ -40,6 +42,7 @@ export function WechatApp({
   intents: WechatIntentService;
   preferences: WechatPreferences;
   stickers: WechatStickerLibrary;
+  readAloud: ReadAloudController;
   active: boolean;
   onHome(): void;
 }) {
@@ -188,11 +191,21 @@ export function WechatApp({
                 );
               case "group-chat":
                 return (
-                  <WechatGroupChat {...props} id={route.id} active={active && navigation.current} />
+                  <WechatGroupChat
+                    {...props}
+                    readAloud={readAloud}
+                    id={route.id}
+                    active={active && navigation.current}
+                  />
                 );
               case "chat":
                 return (
-                  <WechatChat {...props} id={route.id} active={active && navigation.current} />
+                  <WechatChat
+                    {...props}
+                    readAloud={readAloud}
+                    id={route.id}
+                    active={active && navigation.current}
+                  />
                 );
               case "chat-image":
                 return (

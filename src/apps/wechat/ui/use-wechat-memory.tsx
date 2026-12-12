@@ -4,6 +4,7 @@ import { pendingWechatMessages } from "../wechat.ts";
 import type { WechatMessageEdit } from "../wechat-message-edit.ts";
 import type { WechatConversation, WechatSnapshot } from "../wechat.ts";
 import type { WechatPageProps } from "./wechat-page.tsx";
+import type { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
 import { WechatMemoryMenu } from "./wechat-memory-menu.tsx";
 import type { MemoryMenu } from "./wechat-memory-menu.tsx";
@@ -16,10 +17,12 @@ export function useWechatMemory({
   id,
   active,
   conversation,
+  speech,
 }: WechatPageProps & {
   id: string;
   active: boolean;
   conversation: WechatConversation | undefined;
+  speech: ReturnType<typeof useWechatReadAloud>;
 }) {
   const [selection, setMenu] = useState<MemoryMenu | null>(null);
   // 保存期间仍可阅读旧消息，提交后关闭已失去目标的菜单。
@@ -36,6 +39,8 @@ export function useWechatMemory({
   );
   const lockReason = memoryLockReason(state);
   const disabled = !!lockReason || !!error || !accountId || state.loading || !!state.error;
+  const selectedMessage =
+    menu?.type === "message" ? conversation?.messages.find(({ id }) => id === menu.id) : undefined;
 
   async function insert(after: string | null) {
     const barrierId = await wechat.memory.insert(id, after);
@@ -75,6 +80,7 @@ export function useWechatMemory({
         skippedPending={skippedPending}
         lockReason={lockReason}
         disabled={disabled}
+        readAloudAction={speech.actionFor(selectedMessage)}
         onProfile={() =>
           navigation.push({ page: conversation?.kind === "group" ? "group-details" : "person", id })
         }

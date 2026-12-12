@@ -8,10 +8,17 @@ import { conversationId, type WechatConversation } from "../wechat.ts";
 import { useWechatMemory } from "./use-wechat-memory.tsx";
 import { WechatMessages } from "./wechat-messages.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
+import { READ_ALOUD_PLAYER_HEIGHT, ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
+import { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
-type ChatProps = WechatPageProps & { id: string; active: boolean };
+export type WechatChatProps = WechatPageProps & {
+  id: string;
+  active: boolean;
+  readAloud: ReadAloudController;
+};
 
-export function WechatChat(props: ChatProps) {
+export function WechatChat(props: WechatChatProps) {
   const { wechat, state, id } = props;
   const conversation = wechat.getConversation(id);
   const person = state.people.find((person) => person.id === id);
@@ -34,13 +41,13 @@ export function WechatChatTimeline({
   currentId,
   canSend,
   ...props
-}: ChatProps & {
+}: WechatChatProps & {
   conversation?: WechatConversation;
   name: string;
   currentId: string | null;
   canSend: boolean;
 }) {
-  const { wechat, state, navigation, id, active, stickers, stickerState } = props;
+  const { wechat, state, navigation, id, active, readAloud, stickers, stickerState } = props;
   const [composerHeight, setComposerHeight] = useState(62);
   const [draft, setDraft] = useState(() => wechat.getDraft(id));
   useEffect(() => {
@@ -50,10 +57,20 @@ export function WechatChatTimeline({
     }
   }, [active, id, wechat]);
   const chatMenu = useRef<HTMLButtonElement>(null);
-  const memory = useWechatMemory({ ...props, conversation });
+  const speech = useWechatReadAloud({
+    controller: readAloud,
+    active,
+    chatId: state.chatId,
+    conversation,
+    packs: stickerState.packs,
+    accountId: state.data.account?.id,
+    people: state.people,
+  });
+  const memory = useWechatMemory({ ...props, conversation, speech });
   const reply =
     state.reply.status !== "idle" && state.reply.conversationId === currentId ? state.reply : null;
   const available = canSend && !state.error && !state.loading && !memory.error;
+  const readAloudFooter = speech.snapshot ? READ_ALOUD_PLAYER_HEIGHT : 0;
   return (
     <>
       <Page
@@ -76,17 +93,27 @@ export function WechatChatTimeline({
             }
           />
         }
-        footerHeight={composerHeight}
+        footerHeight={composerHeight + readAloudFooter}
         footer={
-          <WechatChatComposer
-            {...props}
-            available={available}
-            currentId={currentId}
-            group={conversation?.kind === "group"}
-            draft={draft}
-            setDraft={setDraft}
-            onHeightChange={setComposerHeight}
-          />
+          <>
+            {speech.snapshot ? (
+              <ReadAloudPlayer
+                controller={readAloud}
+                snapshot={speech.snapshot}
+                title={speech.title ?? name}
+                tone="wechat"
+              />
+            ) : null}
+            <WechatChatComposer
+              {...props}
+              available={available}
+              currentId={currentId}
+              group={conversation?.kind === "group"}
+              draft={draft}
+              setDraft={setDraft}
+              onHeightChange={setComposerHeight}
+            />
+          </>
         }
       >
         <WechatMessages

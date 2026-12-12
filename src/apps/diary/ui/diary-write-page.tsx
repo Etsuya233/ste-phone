@@ -7,8 +7,14 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiaryEntryPage } from "./diary-entry-page.tsx";
 import { DiaryAvatar, DiarySheet, DiarySheetHeading, useDiaryCopy } from "./diary-paper.tsx";
+import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
 
-export function DiaryWritePage({ diary, state, navigation }: DiaryPageProps) {
+export function DiaryWritePage({
+  diary,
+  state,
+  navigation,
+  readAloud,
+}: DiaryPageProps & { readAloud: ReadAloudController }) {
   const { generation } = state;
   const writing = isDiaryRunning(generation);
   const busy = state.preparing || writing;
@@ -31,6 +37,7 @@ export function DiaryWritePage({ diary, state, navigation }: DiaryPageProps) {
         diary={diary}
         state={state}
         navigation={navigation}
+        readAloud={readAloud}
         entry={state.data.entries.find((entry) => entry.id === generation.entry.id)!}
         onWrite={() => void diary.generate()}
       />
