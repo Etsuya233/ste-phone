@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { galleryImageKey, gallerySourceLabels } from "../../gallery/public.ts";
 import type { GalleryImage } from "../../gallery/public.ts";
 import { useGallery } from "../../../frontend/images/gallery-context.ts";
@@ -78,7 +79,7 @@ export function WechatMomentImagePicker(props: PickerProps) {
           }}
           right={
             !preview ? (
-              <Button disabled={loading} onClick={() => void refresh()}>
+              <Button disabled={loading} onClick={() => void refresh({ refresh: true })}>
                 刷新
               </Button>
             ) : undefined
@@ -103,9 +104,10 @@ export function WechatMomentImagePicker(props: PickerProps) {
       ) : null}
       {preview ? (
         <div className="wechat-moment-editor">
-          <img
+          <GalleryPhoto
+            mode="full"
             className="wechat-moment-full-photo"
-            src={gallery.imageUrl(preview.imagePath)}
+            path={preview.imagePath}
             alt={preview.description ?? gallerySourceLabels[preview.source]}
           />
           {preview.description ? <p>{preview.description}</p> : null}

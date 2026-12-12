@@ -129,13 +129,7 @@ export function NotesApp({
                     />
                   );
                 case "view-image":
-                  return (
-                    <NotesImageViewPage
-                      gallery={gallery}
-                      image={route.image}
-                      onBack={navigation.pop}
-                    />
-                  );
+                  return <NotesImageViewPage image={route.image} onBack={navigation.pop} />;
               }
             }}
           </NavigationStack>

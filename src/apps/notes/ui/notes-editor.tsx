@@ -5,7 +5,7 @@ import { closeHistory, history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
 import { EditorState, Selection } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
-import type { GalleryImageReference } from "../../gallery/public.ts";
+import type { GalleryImageReference, GalleryPublic } from "../../gallery/public.ts";
 import type { NotesBlock } from "../notes.ts";
 import {
   createNotesDocument,
@@ -26,7 +26,7 @@ interface NotesEditorProps {
   initialBlocks: readonly NotesBlock[];
   readOnly: boolean;
   onChange(blocks: readonly NotesBlock[]): void;
-  imageUrl(path: string): string;
+  gallery: GalleryPublic;
   onOpenImage(image: GalleryImageReference): void;
 }
 
@@ -36,17 +36,17 @@ export function NotesEditor({
   initialBlocks,
   readOnly,
   onChange,
-  imageUrl,
+  gallery,
   onOpenImage,
 }: NotesEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView>(null);
-  const callbacks = useRef({ onChange, imageUrl, onOpenImage });
+  const callbacks = useRef({ onChange, gallery, onOpenImage });
   const [startingDocument] = useState(() => createNotesDocument(initialBlocks));
 
   useLayoutEffect(() => {
-    callbacks.current = { onChange, imageUrl, onOpenImage };
-  }, [onChange, imageUrl, onOpenImage]);
+    callbacks.current = { onChange, gallery, onOpenImage };
+  }, [onChange, gallery, onOpenImage]);
 
   useLayoutEffect(() => {
     const view = new EditorView(host.current!, {
@@ -66,7 +66,7 @@ export function NotesEditor({
       },
       nodeViews: {
         image: (node, view, getPos) =>
-          new NotesEditorImage(node, view, getPos, callbacks.current.imageUrl, (image) => {
+          new NotesEditorImage(node, view, getPos, callbacks.current.gallery, (image) => {
             callbacks.current.onOpenImage(image);
           }),
       },

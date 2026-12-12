@@ -15,25 +15,30 @@ export function useGalleryImages(
   );
   const [loading, setLoading] = useState(true);
   const readSequence = useRef(0);
-  const refresh = useCallback(async () => {
-    const id = ++readSequence.current;
-    setLoading(true);
-    const next = await gallery.browse(filter);
-    if (readSequence.current === id) {
-      setResult((previous) => {
-        // 只保留本次请求失败来源的上一份照片；成功返回空列表表示该来源已经清空。
-        const stale =
-          previous?.images.filter((image) =>
-            next.errors.some(({ source }) => source === image.source),
-          ) ?? [];
-        const images = stale.length
-          ? [...next.images, ...stale].sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
-          : next.images;
-        return { ...next, images, filter };
-      });
-      setLoading(false);
-    }
-  }, [gallery, filter]);
+  const refresh = useCallback(
+    async (options?: { refresh?: boolean }) => {
+      const id = ++readSequence.current;
+      setLoading(true);
+      const next = await gallery.browse(filter, options);
+      if (readSequence.current === id) {
+        setResult((previous) => {
+          // 只保留本次请求失败来源的上一份照片；成功返回空列表表示该来源已经清空。
+          const stale =
+            previous?.images.filter((image) =>
+              next.errors.some(({ source }) => source === image.source),
+            ) ?? [];
+          const images = stale.length
+            ? [...next.images, ...stale].sort(
+                (a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt),
+              )
+            : next.images;
+          return { ...next, images, filter };
+        });
+        setLoading(false);
+      }
+    },
+    [gallery, filter],
+  );
 
   useEffect(() => {
     if (active) {

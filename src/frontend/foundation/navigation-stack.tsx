@@ -1,6 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useSystemMotion } from "../system/system-motion.tsx";
+
+/** Both pages are visible during a transition. Inactive apps keep their page state. */
+export const PageVisible = createContext(true);
 
 export interface Navigation<T> {
   push: (route: T) => void;
@@ -98,7 +101,9 @@ export function NavigationStack<T>({
               }
             }}
           >
-            {children(entry.route, { push, pop, current: active && current && motion === null })}
+            <PageVisible.Provider value={active && (current || (beneath && motion !== null))}>
+              {children(entry.route, { push, pop, current: active && current && motion === null })}
+            </PageVisible.Provider>
           </div>
         );
       })}

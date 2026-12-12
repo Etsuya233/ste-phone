@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { ImageRecord } from "../../../core/image-hub/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { RecentsState } from "./use-playground.ts";
@@ -22,8 +23,8 @@ function RecentsThumb({
         {failed ? (
           <span className="playground-recents-missing">图片不可用</span>
         ) : (
-          <img
-            src={image.imagePath}
+          <GalleryPhoto
+            path={image.imagePath}
             alt={image.prompt}
             loading="lazy"
             onError={() => setFailed(true)}

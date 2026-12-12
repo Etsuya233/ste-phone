@@ -1,4 +1,4 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentComment, WechatMoment } from "../wechat-moments.ts";
 import { formatWechatMomentFullTime, formatWechatMomentTime } from "../wechat-time.ts";
@@ -72,7 +72,6 @@ export function MomentContentView({
   showTime?: boolean;
   onImage?(index: number): void;
 }) {
-  const { imageUrl } = useGallery();
   const layout =
     moment.media.length === 1
       ? "single"
@@ -93,9 +92,9 @@ export function MomentContentView({
             }`;
             const content = image ? (
               <>
-                <img
+                <GalleryPhoto
                   className="wechat-moment-photo"
-                  src={imageUrl(image.imagePath)}
+                  path={image.imagePath}
                   alt={description}
                   loading="lazy"
                 />

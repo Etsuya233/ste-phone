@@ -2,6 +2,7 @@ import type { ImageHub } from "../../core/image-hub/public.ts";
 
 interface HubApi extends ImageHub {
   readonly version: number;
+  listPreviews?: ImageHub["listImages"];
 }
 declare global {
   interface Window {
@@ -24,7 +25,14 @@ export function createStImageHub(
     return value;
   }
   return {
-    listImages: async () => api().listImages(),
+    listImages: async (options) => {
+      const hub = api();
+      return hub.listPreviews?.(options) ?? hub.listImages();
+    },
+    thumbnailUrl: (path) => {
+      const hub = readApi();
+      return hub?.version === 1 ? hub.thumbnailUrl?.(path) : undefined;
+    },
     generate: async (input) => api().generate(input),
   };
 }

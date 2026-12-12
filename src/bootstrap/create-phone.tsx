@@ -205,12 +205,14 @@ export function createPhone(dependencies: {
     },
     "image-playground": {
       render: ({ active, onHome, onOpen }) => (
-        <ImagePlaygroundApp
-          active={active}
-          hub={dependencies.imageHub}
-          onHome={onHome}
-          onOpen={onOpen}
-        />
+        <GalleryContext.Provider value={gallery}>
+          <ImagePlaygroundApp
+            active={active}
+            hub={dependencies.imageHub}
+            onHome={onHome}
+            onOpen={onOpen}
+          />
+        </GalleryContext.Provider>
       ),
     },
     "voice-playground": {

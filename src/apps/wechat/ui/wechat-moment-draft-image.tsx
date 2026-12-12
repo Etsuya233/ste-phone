@@ -1,4 +1,4 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentImage } from "../wechat-moments.ts";
 
@@ -26,16 +26,15 @@ export function MomentDraftImage({
   onMove(direction: number): void;
   onChange(item: MomentImage): void;
 }) {
-  const { imageUrl } = useGallery();
   return (
     <div className="wechat-moment-image-page">
       <p className="wechat-moment-image-caption">
         第 {index + 1} 个媒体，共 {count} 个
       </p>
       {item.image ? (
-        <img
+        <GalleryPhoto
           className="wechat-moment-draft-photo"
-          src={imageUrl(item.image.imagePath)}
+          path={item.image.imagePath}
           alt={item.description}
         />
       ) : (

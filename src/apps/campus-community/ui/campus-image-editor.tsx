@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { ImageHub } from "../../../core/image-hub/public.ts";
 import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { fromHubImage, galleryImageReference, gallerySourceLabels } from "../../gallery/public.ts";
@@ -81,9 +82,9 @@ export function CampusImageEditor({
   return (
     <div className="campus-image-fields">
       {image.image ? (
-        <img
+        <GalleryPhoto
           className="campus-image-preview"
-          src={library.imageUrl(image.image.imagePath)}
+          path={image.image.imagePath}
           alt={image.description}
         />
       ) : null}
@@ -148,13 +149,13 @@ function CampusImageLibrary({
   onSelect: (image: GalleryImage) => void;
   onClose: () => void;
 }) {
-  const { imageUrl } = useGallery();
   const [preview, setPreview] = useState<GalleryImage | null>(null);
   return preview ? (
     <div>
-      <img
+      <GalleryPhoto
         className="campus-image-preview"
-        src={imageUrl(preview.imagePath)}
+        mode="full"
+        path={preview.imagePath}
         alt={preview.description ?? gallerySourceLabels[preview.source]}
       />
       <Button variant="filled" disabled={disabled} onClick={() => onSelect(preview)}>

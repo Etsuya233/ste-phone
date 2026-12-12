@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { galleryImageKey, gallerySourceLabels } from "../public.ts";
 import type { GalleryImage } from "../public.ts";
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
+import { PageVisible } from "../../../frontend/foundation/navigation-stack.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 
@@ -19,6 +20,7 @@ export function GalleryViewer({
   active: boolean;
   onBack: () => void;
 }) {
+  const visible = useContext(PageVisible);
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(initialIndex);
   const indexRef = useRef(initialIndex);
@@ -38,8 +40,17 @@ export function GalleryViewer({
       return;
     }
     // 机身缩放或窗口调整会改变页宽，保持当前图片对齐且不带动画。
+    let width = element.clientWidth;
     const observer = new ResizeObserver(() => {
-      element.scrollTo({ left: indexRef.current * element.clientWidth, behavior: "auto" });
+      // 图片描述长度也会改变轨道高度，不打断正在进行的横向滑动。
+      if (width === element.clientWidth) {
+        return;
+      }
+      width = element.clientWidth;
+      if (!width) {
+        return;
+      }
+      element.scrollTo({ left: indexRef.current * width, behavior: "auto" });
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -50,9 +61,8 @@ export function GalleryViewer({
     if (!element) {
       return;
     }
+    // 只由实际滚动位置更新当前页，避免平滑过渡中来回请求起点和终点的原图。
     element.scrollTo({ left: target * element.clientWidth, behavior });
-    indexRef.current = target;
-    setIndex(target);
   }
 
   function handleScroll() {
@@ -120,24 +130,34 @@ export function GalleryViewer({
         aria-label="图片浏览"
         onScroll={handleScroll}
       >
-        {images.map((image) => (
-          <GallerySlide key={galleryImageKey(image)} image={image} />
+        {/* 保留滑动吸附位置。当前页读取原图，左右只预览，后台卸载图像。 */}
+        {images.map((image, position) => (
+          <figure key={galleryImageKey(image)} className="gallery-viewer-slide">
+            {visible && Math.abs(position - index) <= 1 ? (
+              <GallerySlide image={image} full={position === index} />
+            ) : null}
+          </figure>
         ))}
       </div>
     </Page>
   );
 }
 
-function GallerySlide({ image }: { image: GalleryImage }) {
-  const { imageUrl } = useGallery();
+function GallerySlide({ image, full }: { image: GalleryImage; full: boolean }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <figure className="gallery-viewer-slide">
+    <>
       <div className="gallery-viewer-media">
-        <img
-          src={imageUrl(image.imagePath)}
-          alt={image.description ?? gallerySourceLabels[image.source]}
-          loading="lazy"
-        />
+        {failed ? (
+          <span className="image-tile-missing">图片不可用</span>
+        ) : (
+          <GalleryPhoto
+            path={image.imagePath}
+            alt={image.description ?? gallerySourceLabels[image.source]}
+            mode={full ? "full" : "neighbor"}
+            onError={() => setFailed(true)}
+          />
+        )}
       </div>
       <figcaption className="gallery-viewer-caption">
         {image.description ? <p className="gallery-viewer-prompt">{image.description}</p> : null}
@@ -147,7 +167,7 @@ function GallerySlide({ image }: { image: GalleryImage }) {
         </time>
         {image.description ? <CopyPromptButton prompt={image.description} /> : null}
       </figcaption>
-    </figure>
+    </>
   );
 }
 

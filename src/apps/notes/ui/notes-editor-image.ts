@@ -1,7 +1,7 @@
 import { closeHistory } from "prosemirror-history";
 import type { Node as EditorNode } from "prosemirror-model";
 import type { EditorView, NodeView } from "prosemirror-view";
-import type { GalleryImageReference } from "../../gallery/public.ts";
+import type { GalleryImageReference, GalleryPublic } from "../../gallery/public.ts";
 
 /** 每个图片块都拥有自己的查看与移除控件，图库引用可以重复出现。 */
 export class NotesEditorImage implements NodeView {
@@ -13,7 +13,7 @@ export class NotesEditorImage implements NodeView {
     node: EditorNode,
     view: EditorView,
     getPos: () => number | undefined,
-    imageUrl: (path: string) => string,
+    gallery: GalleryPublic,
     openImage: (image: GalleryImageReference) => void,
   ) {
     const reference = node.attrs.image as GalleryImageReference;
@@ -41,9 +41,19 @@ export class NotesEditorImage implements NodeView {
       this.#open.disabled = true;
       this.#open.setAttribute("aria-label", "图片不可用");
     };
-    image.addEventListener("error", showMissing);
+    image.loading = "lazy";
+    image.decoding = "async";
     try {
-      image.src = imageUrl(reference.imagePath);
+      const original = gallery.imageUrl(reference.imagePath);
+      const thumbnail = gallery.thumbnailUrl?.(reference.imagePath);
+      image.addEventListener("error", () => {
+        if (thumbnail && image.getAttribute("src") === thumbnail && thumbnail !== original) {
+          image.src = original;
+        } else {
+          showMissing();
+        }
+      });
+      image.src = thumbnail ?? original;
     } catch {
       // 预览图库在对应本地文件已清空时直接报错。
       showMissing();

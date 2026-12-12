@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import {
   formatWechatAmount,
   wechatPaymentStatus,
@@ -16,11 +16,10 @@ export function WechatRichBubble({
   recalled?: boolean;
   onOpen(): void;
 }) {
-  const { imageUrl } = useGallery();
   if (content.type === "image") {
     const body = content.image ? (
       <span className="wechat-rich-media">
-        <img src={imageUrl(content.image.imagePath)} alt={content.description} loading="lazy" />
+        <GalleryPhoto path={content.image.imagePath} alt={content.description} loading="lazy" />
         <span className="wechat-rich-media-hint" aria-hidden="true">
           查看
         </span>

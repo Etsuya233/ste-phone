@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
 import { Icon } from "../../../frontend/foundation/icon.tsx";
@@ -36,6 +36,16 @@ export function GalleryLibrary({
   const { images, errors, ready, loading, refresh } = useGalleryImages(gallery, active, filter);
   const upload = useSyncExternalStore(gallery.subscribeUpload, gallery.getUploadState);
   const input = useRef<HTMLInputElement>(null);
+  const previousScroll = useRef<number | null>(null);
+
+  // 导航页跨应用隐藏后，WebView 可能重置滚动层。在返回图库时还原打开照片前的位置。
+  useLayoutEffect(() => {
+    const content = input.current?.closest(".ios-page-content");
+    if (active && content && previousScroll.current !== null) {
+      content.scrollTop = previousScroll.current;
+      previousScroll.current = null;
+    }
+  }, [active]);
 
   useEffect(() => {
     if (active && filter !== "hub") {
@@ -58,7 +68,7 @@ export function GalleryLibrary({
                   aria-label="刷新图库"
                   title="刷新图库"
                   disabled={loading}
-                  onClick={() => void refresh()}
+                  onClick={() => void refresh({ refresh: true })}
                 >
                   <Icon>
                     <svg viewBox="0 0 24 24">
@@ -129,7 +139,13 @@ export function GalleryLibrary({
             {filter !== "phone" ? <Button onClick={onOpenPlayground}>去图乐园</Button> : null}
           </div>
         ) : null}
-        <GalleryGroups images={images} onOpenImage={onOpenImage} />
+        <GalleryGroups
+          images={images}
+          onOpenImage={(photos, index) => {
+            previousScroll.current = input.current?.closest(".ios-page-content")?.scrollTop ?? null;
+            onOpenImage(photos, index);
+          }}
+        />
       </Page>
       {upload.status === "idle" ? null : (
         <GalleryUploadAlert gallery={gallery} state={upload} active={active} />

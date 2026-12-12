@@ -1,4 +1,4 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { galleryImageKey } from "../../gallery/public.ts";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -207,11 +207,15 @@ export function WechatMomentImageView({
   imagePath,
   description,
 }: Pick<WechatPageProps, "navigation"> & { imagePath: string; description: string }) {
-  const { imageUrl } = useGallery();
   return (
     <Page navBar={<NavBar title="图片" back={{ label: "返回", onClick: navigation.pop }} />}>
       <figure className="wechat-moment-image-figure">
-        <img className="wechat-moment-full-photo" src={imageUrl(imagePath)} alt={description} />
+        <GalleryPhoto
+          mode="full"
+          className="wechat-moment-full-photo"
+          path={imagePath}
+          alt={description}
+        />
         <figcaption>{description}</figcaption>
       </figure>
     </Page>
@@ -222,7 +226,6 @@ function MomentImagePreview({
   image,
   navigation,
 }: { image: MomentImage } & Pick<WechatPageProps, "navigation">) {
-  const { imageUrl } = useGallery();
   return image.image ? (
     <>
       <button
@@ -237,9 +240,9 @@ function MomentImagePreview({
           })
         }
       >
-        <img
+        <GalleryPhoto
           className="wechat-moment-full-photo"
-          src={imageUrl(image.image.imagePath)}
+          path={image.image.imagePath}
           alt={image.description}
         />
       </button>

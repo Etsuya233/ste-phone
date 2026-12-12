@@ -7,6 +7,7 @@ export interface ImageRecord {
   readonly savedAt: string;
 }
 export interface ImageHub {
-  listImages(): Promise<readonly ImageRecord[]>;
+  thumbnailUrl?(path: string): string | undefined;
+  listImages(options?: { refresh?: boolean }): Promise<readonly ImageRecord[]>;
   generate(input: { prompt: string }): Promise<readonly ImageRecord[]>;
 }

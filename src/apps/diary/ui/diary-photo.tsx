@@ -1,5 +1,5 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { DiaryEntry } from "../diary.ts";
 
 type DiaryPhotoSource = NonNullable<DiaryEntry["image"]>;
@@ -16,7 +16,6 @@ export function DiaryPhoto({
   large?: boolean;
   onOpen?: () => void;
 }) {
-  const { imageUrl } = useGallery();
   const [failedPath, setFailedPath] = useState<string | null>(null);
   const failed = failedPath === image.imagePath;
   const picture = failed ? (
@@ -25,8 +24,9 @@ export function DiaryPhoto({
       <span className="diary-photo-missing-note">这张图片暂时读不出来，可以更换一张。</span>
     </span>
   ) : (
-    <img
-      src={imageUrl(image.imagePath)}
+    <GalleryPhoto
+      mode={large ? "full" : "preview"}
+      path={image.imagePath}
       alt={prompt ?? "日记配图"}
       loading={large ? "eager" : "lazy"}
       onError={() => setFailedPath(image.imagePath)}

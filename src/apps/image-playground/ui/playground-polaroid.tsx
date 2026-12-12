@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { ImageRecord } from "../../../core/image-hub/public.ts";
 
 /** 相纸卡片；图片读取失败时保留纸面，不把浏览器裂图带进画布。 */
@@ -21,8 +22,8 @@ export function PlaygroundPolaroid({
         {failed ? (
           <span className="playground-polaroid-missing">图片不可用</span>
         ) : (
-          <img
-            src={image.imagePath}
+          <GalleryPhoto
+            path={image.imagePath}
             alt={image.prompt}
             loading="lazy"
             onError={() => setFailed(true)}

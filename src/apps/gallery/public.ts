@@ -22,7 +22,8 @@ export interface GalleryBrowseResult {
 }
 
 export interface GalleryPublic {
-  browse(filter?: GalleryFilter): Promise<GalleryBrowseResult>;
+  browse(filter?: GalleryFilter, options?: { refresh?: boolean }): Promise<GalleryBrowseResult>;
+  thumbnailUrl?(path: string): string | undefined;
   imageUrl(path: string): string;
 }
 

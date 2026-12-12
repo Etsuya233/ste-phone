@@ -1,6 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-
-import { useGallery } from "./gallery-context.ts";
+import { GalleryPhoto } from "./gallery-photo.tsx";
 
 export function ProfileAvatar({
   className,
@@ -13,14 +12,13 @@ export function ProfileAvatar({
   style?: CSSProperties;
   children: ReactNode;
 }) {
-  const { imageUrl } = useGallery();
   const [failedPath, setFailedPath] = useState<string>();
   return (
     <span className={className} style={style} aria-hidden="true">
       {path && failedPath !== path ? (
-        <img
+        <GalleryPhoto
           key={path}
-          src={imageUrl(path)}
+          path={path}
           alt=""
           style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }}
           onError={() => setFailedPath(path)}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { ImageGrid } from "../../../frontend/images/image-views.tsx";
 import { useGalleryImages } from "../../../frontend/images/use-gallery-images.ts";
 import {
@@ -38,7 +39,7 @@ export function NotesImagePickerPage({
         }
       >
         <NotesImagePreview
-          src={gallery.imageUrl(selected.imagePath)}
+          path={selected.imagePath}
           label={selected.description || gallerySourceLabels[selected.source]}
         />
       </Page>
@@ -52,7 +53,7 @@ export function NotesImagePickerPage({
           title="插入图片"
           back={{ label: "备忘录", onClick: onBack }}
           right={
-            <Button disabled={loading} onClick={() => void refresh()}>
+            <Button disabled={loading} onClick={() => void refresh({ refresh: true })}>
               刷新
             </Button>
           }
@@ -78,11 +79,9 @@ export function NotesImagePickerPage({
 }
 
 export function NotesImageViewPage({
-  gallery,
   image,
   onBack,
 }: {
-  gallery: GalleryPublic;
   image: GalleryImageReference;
   onBack: () => void;
 }) {
@@ -91,15 +90,12 @@ export function NotesImageViewPage({
       className="notes-page notes-image-page"
       navBar={<NavBar title="图片" back={{ label: "备忘录", onClick: onBack }} />}
     >
-      <NotesImagePreview
-        src={gallery.imageUrl(image.imagePath)}
-        label={gallerySourceLabels[image.source]}
-      />
+      <NotesImagePreview path={image.imagePath} label={gallerySourceLabels[image.source]} />
     </Page>
   );
 }
 
-function NotesImagePreview({ src, label }: { src: string; label: string }) {
+function NotesImagePreview({ path, label }: { path: string; label: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <figure className="notes-image-preview">
@@ -108,7 +104,7 @@ function NotesImagePreview({ src, label }: { src: string; label: string }) {
           图片不可用
         </p>
       ) : (
-        <img src={src} alt={label} onError={() => setFailed(true)} />
+        <GalleryPhoto mode="full" path={path} alt={label} onError={() => setFailed(true)} />
       )}
       <figcaption>{label}</figcaption>
     </figure>

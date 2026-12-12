@@ -43,13 +43,16 @@ export class GalleryService implements GalleryPublic {
     this.validate = validate;
   }
 
-  async browse(filter: GalleryFilter = "all"): Promise<GalleryBrowseResult> {
+  async browse(
+    filter: GalleryFilter = "all",
+    options?: { refresh?: boolean },
+  ): Promise<GalleryBrowseResult> {
     const sources: GallerySource[] = filter === "all" ? ["phone", "hub"] : [filter];
     const results = await Promise.allSettled(
       sources.map(async (source) =>
         source === "phone"
           ? (await this.photos.list()).map(fromPhotoIndex)
-          : (await this.hub.listImages()).map(fromHubImage),
+          : (await this.hub.listImages(options)).map(fromHubImage),
       ),
     );
     const images: GalleryImage[] = [];
@@ -64,6 +67,7 @@ export class GalleryService implements GalleryPublic {
     return { images: images.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)), errors };
   }
 
+  thumbnailUrl = (path: string) => this.hub.thumbnailUrl?.(path);
   imageUrl = (path: string): string => this.photos.imageUrl(path);
   getUploadState = (): PhotoUploadState => this.uploadState;
   subscribeUpload = (listener: () => void) => {

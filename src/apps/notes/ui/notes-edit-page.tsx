@@ -185,7 +185,7 @@ export function NotesEditPage({
               initialBlocks={draft.blocks}
               readOnly={readonly}
               onChange={editing.setBlocks}
-              imageUrl={gallery.imageUrl}
+              gallery={gallery}
               onOpenImage={(image) => {
                 if (!readonly) {
                   navigation.push({ page: "view-image", image });

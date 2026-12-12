@@ -156,3 +156,21 @@ test("同 ID 的两个来源分别保留，合并顺序按实际时间而非时�
   assert.deepEqual(images.map(galleryImageKey), ["hub:same", "phone:same"]);
   assert.deepEqual(images[0]!.generation, { prompt: "窗外", startedAt: "2026-11-12T02:59:00Z" });
 });
+
+test("图库预览不改动业务图片路径，旧版 Hub 没有缩略图也可查看", async () => {
+  const { storage } = fixture();
+  const imagePath = "/images/original.png";
+  const savedAt = "2026-11-04T00:00:01.000Z";
+  const hub: ImageHub = {
+    ...missingHub,
+    listImages: async () => [{ id: "a", prompt: "雨", imagePath, startedAt: savedAt, savedAt }],
+  };
+  const legacy = new GalleryService(storage, hub);
+  assert.equal(legacy.thumbnailUrl(imagePath), undefined);
+  assert.equal(legacy.imageUrl(imagePath), imagePath);
+  const current = new GalleryService(storage, { ...hub, thumbnailUrl: () => "/small/a.jpg" });
+  const { images } = await current.browse("hub");
+  assert.equal(images[0]?.imagePath, imagePath);
+  assert.equal(current.thumbnailUrl(imagePath), "/small/a.jpg");
+  assert.equal(current.imageUrl(imagePath), imagePath);
+});

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { galleryImageKey, galleryImageReference } from "../../gallery/public.ts";
 import type { GalleryImageReference } from "../../gallery/public.ts";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import type { WechatPageProps } from "./wechat-page.tsx";
 import { canWriteWechatChat, wechatChatWriteBusy } from "./wechat-chat-writing.ts";
 import { WechatImageIcon } from "./wechat-chat-icons.tsx";
@@ -241,7 +241,6 @@ function WechatChatImagePreview({
   description: string;
   onOpen(): void;
 }) {
-  const { imageUrl } = useGallery();
   return (
     <div className="wechat-media-frame">
       {image ? (
@@ -251,7 +250,7 @@ function WechatChatImagePreview({
           aria-label="查看大图"
           onClick={onOpen}
         >
-          <img src={imageUrl(image.imagePath)} alt={description.trim() || "聊天图片"} />
+          <GalleryPhoto path={image.imagePath} alt={description.trim() || "聊天图片"} />
           <span className="wechat-media-preview-hint" aria-hidden="true">
             查看大图
           </span>

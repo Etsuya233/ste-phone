@@ -1,4 +1,4 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentMedia } from "../wechat-moments.ts";
 
@@ -13,7 +13,6 @@ export function MomentMediaEditor({
   onEdit(index: number): void;
   onAdd(type: MomentMedia[number]["type"]): void;
 }) {
-  const { imageUrl } = useGallery();
   return (
     <div className="wechat-moment-media-editor">
       <div className="wechat-moment-media-heading">
@@ -33,9 +32,9 @@ export function MomentMediaEditor({
               onClick={() => onEdit(index)}
             >
               {item.type === "image" && item.image ? (
-                <img
+                <GalleryPhoto
                   className="wechat-moment-media-tile-photo"
-                  src={imageUrl(item.image.imagePath)}
+                  path={item.image.imagePath}
                   alt=""
                 />
               ) : (

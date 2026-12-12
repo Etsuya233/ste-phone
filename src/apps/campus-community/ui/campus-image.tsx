@@ -1,5 +1,5 @@
-import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { useEffect, useState } from "react";
+import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusImage, CampusPost } from "../campus-domain.ts";
@@ -36,7 +36,6 @@ function CampusPublishedImage(
     onIndex: (index: number) => void;
   },
 ) {
-  const { imageUrl } = useGallery();
   const { service, state, navigation, post, image, index, onIndex } = props;
   const [draft, setDraft] = useState<CampusImage | null>(null);
   const [working, setWorking] = useState(false);
@@ -132,9 +131,10 @@ function CampusPublishedImage(
             <>
               <figure className="campus-image-viewer">
                 {image.image ? (
-                  <img
+                  <GalleryPhoto
+                    mode="full"
                     className="campus-image-preview"
-                    src={imageUrl(image.image.imagePath)}
+                    path={image.image.imagePath}
                     alt={image.description}
                   />
                 ) : (

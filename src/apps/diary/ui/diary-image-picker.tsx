@@ -103,7 +103,7 @@ export function DiaryImagePicker({
       backLabel="日记"
       error={error}
       right={
-        <Button disabled={loading || busy} onClick={() => void refresh()}>
+        <Button disabled={loading || busy} onClick={() => void refresh({ refresh: true })}>
           刷新
         </Button>
       }
