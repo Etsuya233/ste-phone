@@ -63,21 +63,16 @@ export function createPreviewIntentStores(mode: string | null): {
   };
 }
 
-/** 显式验收入口才提供样例；写入一次，刷新后时间自然流逝，窗口不会被重新刷新。 */
-export function seedPreviewContextWechat(): void {
-  const key = "ste-phone-preview-wechat:preview-chat";
-  if (localStorage.getItem(key) !== null) {
-    return;
-  }
+export function previewContextWechat(): WechatData {
   const people: WechatPerson[] = ["小红", "小蓝", "小绿", "小白"].map((name, index) => ({
     id: ["red", "blue", "green", "white"][index]!,
     name,
     scopeId: "preview-space",
   }));
   const now = Date.now();
-  const data: WechatData = {
+  return {
     version: 6,
-    account: people[3]!,
+    account: people[0]!,
     conversations: [
       ...[
         [0, 1],
@@ -129,5 +124,4 @@ export function seedPreviewContextWechat(): void {
       },
     ],
   };
-  localStorage.setItem(key, JSON.stringify(data));
 }

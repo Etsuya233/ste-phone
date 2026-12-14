@@ -14,7 +14,10 @@ export const longWechatStickerPack: WechatStickerPack = {
   stickers: [{ label: "远山", description: "一张远山表情", image: sample.imagePath }],
 };
 
-export function previewWechatLongHistory(count = 5_000): WechatData {
+export const previewMessageCounts = { long: 5_000, stress: 10_000 } as const;
+
+export function previewWechatLongHistory(mode: keyof typeof previewMessageCounts): WechatData {
+  const count = previewMessageCounts[mode];
   const red = { id: "red", name: "小红", scopeId: "preview-space" };
   const blue = { id: "blue", name: "小蓝", scopeId: "preview-space" };
   const now = Date.now();

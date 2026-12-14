@@ -16,6 +16,17 @@ export function useWechatTimelineWindow(
   focusIndex: number,
 ) {
   const initiallyScrolled = useRef(false);
+  useLayoutEffect(() => {
+    const list = timeline.current!;
+    // WebKit 从列表留白开始拖动时会选中多行，下一次侧滑就变成拖拽选区。气泡内仍可正常选字。
+    const preventGutterSelection = (event: Event) => {
+      if (event.target === list) {
+        event.preventDefault();
+      }
+    };
+    list.addEventListener("selectstart", preventGutterSelection);
+    return () => list.removeEventListener("selectstart", preventGutterSelection);
+  }, [timeline]);
   const getItemKey = useCallback((index: number) => rows[index]!.key, [rows]);
   const rangeExtractor = useCallback(
     (range: Parameters<typeof defaultRangeExtractor>[0]) => {

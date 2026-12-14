@@ -85,7 +85,7 @@ registerPhoneContextMacro(
     toastr.error(message, "ST 接入", { escapeHtml: true, preventDuplicates: true });
   },
 );
-mountPhone({
+await mountPhone({
   responsive: true,
   apps: phone.apps,
   wallpaper: phone.wallpaper,

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { build, type Plugin } from "esbuild";
-import { chromium, type Page } from "playwright";
+import { chromium, webkit, type Page } from "playwright";
 import ts from "typescript";
+import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
@@ -20,7 +21,10 @@ const countBubbles: Plugin = {
       const start = component.body.getStart(source) + 1;
       return {
         loader: "tsx",
-        contents: text.slice(0, start) + 'performance.mark("bubble-render");' + text.slice(start),
+        contents:
+          text.slice(0, start) +
+          'performance.mark("bubble-render", { detail: index });' +
+          text.slice(start),
       };
     });
   },
@@ -30,7 +34,6 @@ async function servePreview(page: Page) {
   const { outputFiles } = await build({
     ...createBuildOptions(false),
     entryPoints: { index: "docs/ui/frontend-preview.tsx", style: "src/frontend/theme.css" },
-    write: false,
     plugins: [countBubbles],
     logLevel: "error",
   });
@@ -43,7 +46,7 @@ async function servePreview(page: Page) {
     if (url.pathname === "/") {
       return route.fulfill({
         contentType: "text/html",
-        body: '<!doctype html><meta charset="utf-8"><body><script type="module" src="/index.js"></script>',
+        body: '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><script type="module" src="/index.js"></script>',
       });
     }
     if (url.pathname === "/sqlite3.wasm") {
@@ -66,12 +69,23 @@ async function open(page: Page, query: string) {
   await page.locator(".phone-launcher").click();
 }
 
-async function checkTyping(page: Page) {
-  await open(page, "wechat=1&wechat-test=stress");
+async function checkTyping(page: Page, mode: keyof typeof previewMessageCounts) {
+  const count = previewMessageCounts[mode];
+  await open(page, "wechat=1&wechat-test=" + mode);
   await page.getByText("小蓝", { exact: true }).first().click();
   const draft = page.locator(".wechat-composer textarea");
-  await draft.focus();
-  await page.locator(".wechat-message-bubble p").filter({ hasText: "历史消息 9999" }).waitFor();
+  const last = page.getByRole("button", { name: `消息 ${count} 操作`, exact: true });
+  await last.waitFor({ state: "attached" });
+  await draft.evaluate((input) => {
+    performance.clearMarks("bubble-render");
+    input.focus();
+  });
+  await page.keyboard.type("abcdefghij", { delay: 25 });
+  assert.equal(await draft.inputValue(), "abcdefghij");
+  const immediateRenders = await page.evaluate(
+    () => performance.getEntriesByName("bubble-render").length,
+  );
+  await draft.fill("");
   // Exclude navigation and the initial scroll to the newest message from the typing sample.
   await page.locator(".wechat-composer").evaluate(async (composer) => {
     const stack = composer.closest(".navigation-stack")!;
@@ -84,17 +98,73 @@ async function checkTyping(page: Page) {
   });
   const mounted = await page.locator(".wechat-message-bubble").count();
   assert(mounted > 0 && mounted < 60, `聊天气泡数量 ${mounted}`);
-  await page.evaluate(() => {
-    if (!performance.getEntriesByName("bubble-render").length) {
-      throw new Error("消息渲染计数器未生效");
-    }
+  await page.evaluate(() => performance.clearMarks("bubble-render"));
+  await draft.pressSequentially("klmnopqrst", { delay: 25 });
+  assert.equal(await draft.inputValue(), "klmnopqrst");
+  const settledRenders = await page.evaluate(
+    () => performance.getEntriesByName("bubble-render").length,
+  );
+  console.log({ viewport: page.viewportSize(), mounted, immediateRenders, settledRenders });
+  assert.equal(immediateRenders, 0, "聚焦后立即输入时出现气泡渲染");
+  assert.equal(settledRenders, 0, "页面稳定后输入时出现气泡渲染");
+  await checkTimelineScroll(page, count - 1);
+  assert.equal(await last.count(), 1, "滚动样本必须保留末条消息");
+}
+
+async function checkTimelineScroll(page: Page, lastIndex: number) {
+  // Change the virtual window while keeping the last bubble inside its overscan.
+  const scroller = page.locator(".navigation-entry--current .ios-page-content").last();
+  const first = await scroller.evaluate((element) => {
     performance.clearMarks("bubble-render");
+    const index = Number(element.querySelector(".wechat-timeline-row")!.getAttribute("data-index"));
+    element.scrollTop -= 240;
+    return index;
   });
-  await draft.pressSequentially("abcdefghij", { delay: 25 });
-  assert.equal(await draft.inputValue(), "abcdefghij");
-  const renders = await page.evaluate(() => performance.getEntriesByName("bubble-render").length);
-  console.log({ mounted, renders });
-  assert.equal(renders, 0, "单行草稿输入触发了气泡渲染");
+  await scroller
+    .locator(`.wechat-timeline-row[data-index="${first - 1}"]`)
+    .waitFor({ state: "attached" });
+  const calls = await page.evaluate(() =>
+    performance.getEntriesByName("bubble-render").map((mark) => (mark as PerformanceMark).detail),
+  );
+  assert(calls.length > 0, "滚动后未记录新挂载的消息");
+  assert(!calls.includes(lastIndex), "虚拟列表滚动时重复渲染了保留的消息");
+}
+
+async function checkBackSwipe(page: Page) {
+  const draft = page.locator(".wechat-composer textarea");
+  await draft.blur();
+  // A short drag from the empty gutter must not select text and turn the next swipe into a drag.
+  const start = { x: 4, y: 242 };
+  const inGutter = await page.locator(".wechat-messages").evaluate((list, { x, y }) => {
+    return (list.getRootNode() as ShadowRoot).elementFromPoint(x, y) === list;
+  }, start);
+  assert(inGutter, "侧滑起点必须位于消息列表留白");
+  const drag = async (end: number) => {
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end, start.y + 1, { steps: 9 });
+    await page.mouse.up();
+  };
+  await drag(26);
+  assert(await draft.isVisible());
+  assert.equal(await page.evaluate(() => window.getSelection()?.toString()), "");
+  await drag(265);
+  await draft.waitFor({ state: "hidden" });
+  await page.getByText("小蓝", { exact: true }).first().click();
+  assert.equal(await draft.inputValue(), "klmnopqrst");
+}
+
+async function checkGroupDraft(page: Page) {
+  // Failure injection applies to user writes, never to the initial group fixture.
+  await open(page, "wechat=1&phone-context-test=demo&wechat-test=save-error");
+  await page.getByText("样例群聊", { exact: true }).click();
+  await page.getByRole("button", { name: "长按艾特小绿" }).waitFor();
+  await page.getByRole("button", { name: "小红将小绿移出群聊", exact: true }).waitFor();
+  const draft = page.locator(".wechat-composer textarea");
+  await draft.fill("待重试");
+  await page.getByRole("button", { name: "加入消息队列" }).click();
+  await page.getByText("模拟微信保存失败").waitFor();
+  assert.equal(await draft.inputValue(), "待重试");
 }
 
 async function checkList(page: Page, query: string, selector: string) {
@@ -134,17 +204,28 @@ async function checkList(page: Page, query: string, selector: string) {
   console.log(selector, counts);
 }
 
-const browser = await chromium.launch({
-  channel:
-    process.env.PHONE_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : undefined),
-});
+const useWebkit = process.argv.includes("--webkit");
+const browser = useWebkit
+  ? await webkit.launch()
+  : await chromium.launch({
+      channel:
+        process.env.PHONE_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : undefined),
+    });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    isMobile: true,
+  });
   page.setDefaultTimeout(10_000);
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
   await servePreview(page);
-  await checkTyping(page);
+  await checkTyping(page, "long");
+  await checkBackSwipe(page);
+  await checkGroupDraft(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkTyping(page, "stress");
   await checkList(page, "twitter=1&campus-test=stress", ".campus-card");
   await checkList(page, "wechat=1&wechat-test=stress", ".wechat-moment");
   await checkList(page, "logs=1&logs-test=stress", ".logs-row");

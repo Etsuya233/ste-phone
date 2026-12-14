@@ -2,15 +2,21 @@ import type { WechatStorage } from "../../src/apps/wechat/ports/wechat-storage.t
 import { readWechatData, validateWechatData } from "../../src/apps/wechat/wechat-migrations.ts";
 import { previewWechatLongHistory } from "./preview-wechat-long.ts";
 import { previewWechatMoments } from "./preview-wechat-moments.ts";
+import { previewContextWechat } from "./preview-phone-context.ts";
 
 /** 预览消息独立保存，刷新仍可回看，绝不接触宿主聊天。 */
 export function createPreviewWechatStorage(
   mode: string | null,
   momentsMode?: string | null,
+  contextChatId?: string,
 ): WechatStorage {
   const stress = mode === "stress" || momentsMode === "stress";
-  const key = (chatId: string) =>
-    `ste-phone-preview-wechat:${stress ? "stress:" : mode === "long" ? "long:" : ""}${chatId}`;
+  const prefix = stress ? "stress:" : mode === "long" ? "long:" : "";
+  const key = (chatId: string) => `ste-phone-preview-wechat:${prefix}${chatId}`;
+  // 样例只初始化普通预览的空聊天。模拟保存失败和延迟仅作用于用户操作。
+  if (contextChatId !== undefined && !prefix && localStorage.getItem(key(contextChatId)) === null) {
+    localStorage.setItem(key(contextChatId), JSON.stringify(previewContextWechat()));
+  }
   return {
     read(chatId) {
       const text = localStorage.getItem(key(chatId));
@@ -22,11 +28,11 @@ export function createPreviewWechatStorage(
           text: `动态 ${index + 1}`,
           comments: [],
         }));
-        return { ...previewWechatLongHistory(10_000), moments: { "preview-space": posts } };
+        return { ...previewWechatLongHistory("stress"), moments: { "preview-space": posts } };
       }
       if (!text) {
         return mode === "long"
-          ? previewWechatLongHistory()
+          ? previewWechatLongHistory("long")
           : momentsMode === "demo"
             ? previewWechatMoments()
             : null;

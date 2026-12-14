@@ -3,7 +3,7 @@ import type { WechatConversation } from "../wechat.ts";
 import type { WechatStickerLibrary } from "../wechat-sticker-library.ts";
 import { findWechatSticker, type WechatStickerPack } from "../wechat-stickers.ts";
 import { PersonAvatar } from "./wechat-page.tsx";
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { formatWechatTime } from "../wechat-time.ts";
 import { WechatMemoryBarrier } from "./wechat-memory-barrier.tsx";
 import { WechatMessageBubble } from "./wechat-message-bubble.tsx";
@@ -108,10 +108,10 @@ export function WechatMessages({
                 mine={row.message.senderId === accountId}
                 group={conversation?.kind === "group"}
                 active={active}
-                now={now}
+                timeLabel={row.showTime ? formatWechatTime(row.message.createdAt, now) : null}
                 packs={packs}
                 stickers={stickers}
-                onMenu={(trigger, clientY) => memory.openMessage(row.message.id, trigger, clientY)}
+                openMessage={memory.openMessage}
                 onMention={onMention}
                 onOpenImage={onOpenImage}
                 onOpenPayment={onOpenPayment}
@@ -124,17 +124,18 @@ export function WechatMessages({
   );
 }
 
-function WechatTimelineMessage({
-  row: { message, index, showTime },
+// 滚动和行高测量都会更新虚拟窗口。保留行只在消息内容、展示或操作发生变化时更新。
+const WechatTimelineMessage = memo(function WechatTimelineMessage({
+  row: { message, index },
   person,
   savedName,
   mine,
   group,
   active,
-  now,
+  timeLabel,
   packs,
   stickers,
-  onMenu,
+  openMessage,
   onMention,
   onOpenImage,
   onOpenPayment,
@@ -145,10 +146,10 @@ function WechatTimelineMessage({
   mine: boolean;
   group: boolean;
   active: boolean;
-  now: ReturnType<typeof useWechatClock>;
+  timeLabel: string | null;
   packs: readonly WechatStickerPack[];
   stickers: WechatStickerLibrary;
-  onMenu(trigger: HTMLButtonElement, clientY?: number): void;
+  openMessage: ReturnType<typeof useWechatMemory>["openMessage"];
   onMention(name: string): void;
   onOpenImage(messageId: string): void;
   onOpenPayment(messageId: string): void;
@@ -158,13 +159,13 @@ function WechatTimelineMessage({
   const sticker = content.type === "text" ? findWechatSticker(packs, content.text) : undefined;
   return (
     <>
-      {showTime && (
+      {timeLabel !== null && (
         <time
           className="wechat-message-time"
           dateTime={message.createdAt}
           title={new Date(message.createdAt).toLocaleString("zh-CN")}
         >
-          {formatWechatTime(message.createdAt, now)}
+          {timeLabel}
         </time>
       )}
       {message.recalled && (
@@ -174,7 +175,7 @@ function WechatTimelineMessage({
         <button
           type="button"
           className="wechat-system-message"
-          onClick={(event) => onMenu(event.currentTarget)}
+          onClick={(event) => openMessage(message.id, event.currentTarget)}
         >
           {content.text}
         </button>
@@ -197,7 +198,7 @@ function WechatTimelineMessage({
             <WechatMessageBubble
               index={index}
               kind={content.type !== "text" ? "rich" : sticker ? "sticker" : "text"}
-              onMenu={onMenu}
+              onMenu={(trigger, clientY) => openMessage(message.id, trigger, clientY)}
             >
               {content.type !== "text" ? (
                 <WechatRichBubble
@@ -232,4 +233,4 @@ function WechatTimelineMessage({
       )}
     </>
   );
-}
+});

@@ -21,7 +21,7 @@ import { createPreviewBrowserStorage } from "./preview-browser.ts";
 import { createPreviewDiaryStorage } from "./preview-diary-storage.ts";
 import { createPreviewNotesStorage } from "./preview-notes-storage.ts";
 import { createPreviewWechatStorage } from "./preview-wechat-storage.ts";
-import { createPreviewIntentStores, seedPreviewContextWechat } from "./preview-phone-context.ts";
+import { createPreviewIntentStores } from "./preview-phone-context.ts";
 import { createPreviewWechatStickerStorage } from "./preview-wechat-stickers.ts";
 import { createPhone } from "../../src/bootstrap/create-phone.tsx";
 import { mountPhone } from "../../src/frontend/host/mount-phone.tsx";
@@ -36,9 +36,6 @@ import { MemoryDatabaseProvider } from "../../src/infrastructure/ste-memory/memo
 
 const options = new URLSearchParams(window.location.search);
 const intentStores = createPreviewIntentStores(options.get("phone-context-test"));
-if (options.has("phone-context-test")) {
-  seedPreviewContextWechat();
-}
 const memory = createPreviewMemory(options.get("data-state"));
 globalThis.STE_MEMORY_API = memory;
 const previewMemoryChatIdentity = memory.getContext().chatIdentity;
@@ -159,7 +156,11 @@ const phone = createPhone({
   notesStorage: createPreviewNotesStorage(options.get("notes-test")),
   wechatStorage: chatData
     ? createStWechatStorage(chatData)
-    : createPreviewWechatStorage(options.get("wechat-test"), options.get("moments-test")),
+    : createPreviewWechatStorage(
+        options.get("wechat-test"),
+        options.get("moments-test"),
+        options.has("phone-context-test") ? chat.getSnapshot()!.id : undefined,
+      ),
   wechatStickerStorage: await createPreviewWechatStickerStorage(options.get("wechat-test")),
   phoneContextStorage: chatData ? createStPhoneContextStorage(chatData) : intentStores.context,
   wechatIntentStorage: chatData ? createStWechatIntentStorage(chatData) : intentStores.intents,
@@ -180,7 +181,7 @@ if (shortcut) {
     phone.homeScreen.install(shortcut);
   }
 }
-mountPhone({
+await mountPhone({
   apps: phone.apps,
   wallpaper: phone.wallpaper,
   homeScreen: phone.homeScreen,
