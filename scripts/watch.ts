@@ -12,7 +12,7 @@ const sync: Plugin = {
       if (result.errors.length > 0) {
         return;
       }
-      finishBuild(result.metafile!);
+      finishBuild(result.outputFiles!);
       if (target) {
         syncExtension(DIST_DIR, target);
       }

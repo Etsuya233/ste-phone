@@ -1,5 +1,5 @@
-import { build, type BuildOptions, type Metafile } from "esbuild";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { build, type BuildOptions, type OutputFile } from "esbuild";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -46,7 +46,7 @@ export function recordChunks(directory: string, files: string[]): void {
   writeFileSync(index, JSON.stringify({ current, previous: old.current }) + "\n", "utf8");
 }
 
-export function createBuildOptions(dev: boolean): BuildOptions {
+export function createBuildOptions(dev: boolean): BuildOptions & { write: false } {
   const pkg = JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8")) as {
     version: string;
   };
@@ -60,7 +60,7 @@ export function createBuildOptions(dev: boolean): BuildOptions {
     bundle: true,
     splitting: true,
     chunkNames: "ste-phone-[name]-[hash]",
-    metafile: true,
+    write: false,
     format: "esm",
     platform: "browser",
     target: "es2022",
@@ -87,11 +87,16 @@ export function removeObsoleteAssets(outdir = DIST_DIR): void {
   }
 }
 
-export function finishBuild(metafile: Metafile): void {
+export function finishBuild(files: OutputFile[]): void {
+  // Keep filesystem writes in Node. The esbuild subprocess may only have read access on Windows.
+  mkdirSync(DIST_DIR, { recursive: true });
+  for (const file of files) {
+    writeFileSync(file.path, file.contents);
+  }
   // Sync must fail on a missing chunk before replacing the installed entry point.
   recordChunks(
     DIST_DIR,
-    Object.keys(metafile.outputs).map((file) => path.basename(file)),
+    files.map((file) => path.basename(file.path)),
   );
   removeObsoleteAssets();
   const pkg = JSON.parse(readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8")) as {
@@ -106,7 +111,7 @@ export function finishBuild(metafile: Metafile): void {
 
 export async function buildExtension(): Promise<void> {
   const result = await build(createBuildOptions(false));
-  finishBuild(result.metafile!);
+  finishBuild(result.outputFiles);
   for (const file of ["index.js.map", "style.css.map", "database-worker.js.map"]) {
     rmSync(path.join(DIST_DIR, file), { force: true });
   }
