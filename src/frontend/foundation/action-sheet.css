@@ -12,6 +12,7 @@
 :host .ios-action-sheet {
   display: flex;
   flex-direction: column;
+  max-height: calc(100% - var(--status-height));
   gap: var(--ios-space-small);
   animation: ios-action-sheet-rise 160ms ease-out;
 }
@@ -19,6 +20,10 @@
   border-radius: 10px;
   background: var(--ios-alert-surface);
   backdrop-filter: blur(var(--ios-bar-blur));
+}
+:host .ios-action-sheet-actions {
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 :host .ios-action-sheet-control {
   overflow: hidden;
@@ -33,7 +38,7 @@
   color: var(--ios-blue);
   font-size: var(--ios-body-size);
 }
-:host .ios-action-sheet-action + .ios-action-sheet-action {
+:host .ios-action-sheet-actions > .ios-action-sheet-action:not(:first-child) {
   border-top: var(--ios-hairline) solid var(--ios-line);
 }
 :host .ios-action-sheet-action:first-child {
@@ -55,6 +60,9 @@
 }
 :host .ios-action-sheet-action:disabled {
   opacity: var(--ios-disabled-opacity);
+}
+:host .ios-action-sheet-action:focus-visible {
+  outline-offset: -3px;
 }
 @keyframes ios-action-sheet-rise {
   from {
@@ -83,68 +91,39 @@
   white-space: pre-line;
 }
 
-:host .ios-popover-layer {
-  position: absolute;
-  inset: var(--status-height) 0 var(--safe-bottom);
-  z-index: 10;
-  background: #10162124;
+:host .ios-action-sheet-details {
+  color: var(--ios-secondary-ink);
+  font-size: var(--ios-caption-size);
 }
-:host .ios-popover {
-  position: absolute;
-  width: min(296px, 100% - 16px);
-  max-height: calc(100% - 16px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-radius: 12px;
-  background: #2f3134;
-  color: white;
-  box-shadow: 0 4px 16px #0003;
-}
-:host .ios-popover-actions {
+:host .ios-action-sheet-details summary {
   display: flex;
-  flex-wrap: wrap;
-  border-top: var(--ios-hairline) solid #ffffff30;
-}
-:host .ios-popover-actions > button {
-  flex: 1 1 30%;
-}
-:host .ios-popover-actions > button:nth-last-child(-n + 2) {
-  flex-basis: 50%;
-}
-:host .ios-popover button.ios-action-sheet-action {
-  min-width: 0;
-  text-align: center;
-  padding: 4px;
-  min-height: 44px;
-  color: inherit;
-  font-size: 13px;
-  border: none;
-}
-:host .ios-popover button.ios-action-sheet-action--destructive {
-  color: #ff9c94;
-}
-:host .ios-popover-cancel {
-  position: absolute;
-  inset: 0 0 auto auto;
-  width: 64px;
-}
-:host .ios-popover-details summary {
-  padding: 0 14px;
-  margin-right: 64px;
-  line-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-size);
   cursor: pointer;
-  font-size: 13px;
+  list-style: none;
 }
-:host .ios-popover-details p {
-  padding: 0 14px 12px;
+:host .ios-action-sheet-details summary::-webkit-details-marker {
+  display: none;
+}
+:host .ios-action-sheet-details summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid;
+  border-bottom: 1.5px solid;
+  transform: translateY(-2px) rotate(45deg);
+}
+:host .ios-action-sheet-details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+:host .ios-action-sheet-details p {
   margin: 0;
-  font-size: 12px;
+  padding: 0 var(--ios-space-large) var(--ios-space-medium);
   line-height: 1.5;
 }
-:host .ios-popover :is(button, summary):active:not(:disabled) {
-  background: #ffffff22;
-}
-:host .ios-popover :is(button, summary):focus-visible {
+:host .ios-action-sheet-details summary:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: -3px;
 }

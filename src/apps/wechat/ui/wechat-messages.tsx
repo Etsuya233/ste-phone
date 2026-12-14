@@ -198,7 +198,7 @@ const WechatTimelineMessage = memo(function WechatTimelineMessage({
             <WechatMessageBubble
               index={index}
               kind={content.type !== "text" ? "rich" : sticker ? "sticker" : "text"}
-              onMenu={(trigger, clientY) => openMessage(message.id, trigger, clientY)}
+              onMenu={(trigger) => openMessage(message.id, trigger)}
             >
               {content.type !== "text" ? (
                 <WechatRichBubble

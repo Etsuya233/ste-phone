@@ -130,6 +130,25 @@ async function checkTimelineScroll(page: Page, lastIndex: number) {
   assert(!calls.includes(lastIndex), "虚拟列表滚动时重复渲染了保留的消息");
 }
 
+async function checkMessageSheet(page: Page) {
+  const trigger = page.getByRole("button", {
+    name: `消息 ${previewMessageCounts.long - 1} 操作`,
+    exact: true,
+  });
+  await trigger.press("Enter");
+  const menu = page.getByRole("dialog", { name: "消息操作" });
+  await menu.getByText("记忆屏障说明").click();
+  await menu.getByRole("button", { name: "删除消息" }).press("Enter");
+  const confirm = page.getByRole("dialog", { name: "删除消息？" });
+  const cancel = confirm.getByRole("button", { name: "取消" });
+  assert(await cancel.evaluate((button) => button.matches(":focus")), "删除确认默认聚焦取消");
+  await cancel.click();
+  assert(
+    await trigger.evaluate((button) => button.matches(":focus")),
+    "取消删除后焦点应回到原消息",
+  );
+}
+
 async function checkBackSwipe(page: Page) {
   const draft = page.locator(".wechat-composer textarea");
   await draft.blur();
@@ -222,6 +241,7 @@ try {
   page.on("pageerror", (error) => errors.push(error));
   await servePreview(page);
   await checkTyping(page, "long");
+  await checkMessageSheet(page);
   await checkBackSwipe(page);
   await checkGroupDraft(page);
   await page.setViewportSize({ width: 390, height: 844 });

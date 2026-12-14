@@ -232,7 +232,6 @@
   padding: 0;
 }
 :host [data-system-style="material3"] .ios-action-sheet {
-  max-height: calc(100% - var(--status-height));
   overflow: auto;
   padding: 16px 16px calc(var(--safe-bottom) + 16px);
   border-radius: var(--md-shape-extra-large) var(--md-shape-extra-large) 0 0;

@@ -23,7 +23,7 @@ export function WechatMessageBubble({
 }: {
   index: number;
   kind: "text" | "sticker" | "rich";
-  onMenu(trigger: HTMLButtonElement, clientY?: number): void;
+  onMenu(trigger: HTMLButtonElement): void;
   children: ReactNode;
 }) {
   const menu = useRef<HTMLButtonElement>(null);
@@ -49,13 +49,13 @@ export function WechatMessageBubble({
       longPressTimer.current = null;
     }
   }
-  function openMenu(clientY?: number) {
+  function openMenu() {
     cancelOpen.current?.();
     const selection = window.getSelection();
     if (selection && selection.toString()) {
       return;
     }
-    onMenu(menu.current!, clientY);
+    onMenu(menu.current!);
   }
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) {
@@ -74,7 +74,7 @@ export function WechatMessageBubble({
         return;
       }
       suppressClick.current = true;
-      openMenu(event.clientY);
+      openMenu();
     }, LONG_PRESS_DELAY);
   }
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -130,7 +130,7 @@ export function WechatMessageBubble({
     };
     cancelOpen.current = cancel;
     document.addEventListener("pointerdown", cancel, true);
-    openTimer.current = window.setTimeout(() => openMenu(event.clientY), OPEN_DELAY);
+    openTimer.current = window.setTimeout(openMenu, OPEN_DELAY);
   }
 
   return (

@@ -1,15 +1,12 @@
 import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
-import type {
-  ActionSheetAction,
-  ActionSheetAnchor,
-} from "../../../frontend/foundation/action-sheet.tsx";
+import type { ActionSheetAction } from "../../../frontend/foundation/action-sheet.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
 import type { WechatMessageEdit } from "../wechat-message-edit.ts";
 import type { WechatConversation } from "../wechat.ts";
 import type { wechatMemoryBoundaries } from "../wechat-memory.ts";
 export type MemoryMenu =
   | { type: "chat" }
-  | { type: "message"; id: string; anchor: ActionSheetAnchor }
+  | { type: "message"; id: string; trigger: HTMLElement }
   | { type: "confirm-delete"; id: string; trigger: HTMLElement }
   | { type: "barrier"; id: string; position: number };
 export function WechatMemoryMenu({
@@ -101,17 +98,17 @@ export function WechatMemoryMenu({
           ]
         : []),
       {
-        label: "删除消息",
-        destructive: true,
-        disabled,
-        onClick: () => onConfirmDelete(message.id, menu.anchor.trigger),
-      },
-      {
-        label: "在此消息前插入",
+        label: "在此消息前插入记忆屏障",
         disabled,
         onClick: () => onInsert(messages[index - 1]?.id ?? null),
       },
-      { label: "在此消息后插入", disabled, onClick: () => onInsert(message.id) },
+      { label: "在此消息后插入记忆屏障", disabled, onClick: () => onInsert(message.id) },
+      {
+        label: "删除消息",
+        destructive: true,
+        disabled,
+        onClick: () => onConfirmDelete(message.id, menu.trigger),
+      },
     ];
   }
   if (menu.type === "barrier") {
@@ -123,10 +120,9 @@ export function WechatMemoryMenu({
   return (
     <ActionSheet
       active={active}
-      anchor={menu.type === "message" ? menu.anchor : undefined}
-      disclosureLabel="记忆屏障说明"
+      returnFocus={menu.type === "message" ? menu.trigger : undefined}
       label={menu.type === "message" ? "消息操作" : "记忆屏障操作"}
-      description={describeMenu(menu, conversation, effective, skippedPending, lockReason)}
+      {...describeMenu(menu, conversation, effective, skippedPending, lockReason)}
       cancelLabel={menu.type === "barrier" ? "完成" : "取消"}
       control={
         menu.type === "barrier" && barrier ? (
@@ -150,7 +146,7 @@ function describeMenu(
   effective: ReturnType<typeof wechatMemoryBoundaries>[number] | undefined,
   skippedPending: number,
   lockReason: string | null,
-): string {
+) {
   const lock = lockReason ? `${lockReason}。` : "";
   if (menu.type === "barrier") {
     const barriers = conversation?.memoryBarriers;
@@ -171,7 +167,9 @@ function describeMenu(
     const consequence = expandsScope
       ? "删除后 AI 的读取范围会向前扩大"
       : "删除不影响当前 AI 读取范围";
-    return `位于${placement}，${current}。${consequence}，聊天记录不会被删除。${lock}`;
+    return {
+      description: `位于${placement}，${current}。${consequence}，聊天记录不会被删除。${lock}`,
+    };
   }
 
   const scope = !effective
@@ -182,5 +180,9 @@ function describeMenu(
   const insert = menu.type === "message" ? "插入后新增的屏障默认开启，可在聊天中随时关闭。" : "";
   const skipped =
     skippedPending > 0 ? `屏障前有 ${skippedPending} 条待回复消息，会在本次生成成功后跳过。` : "";
-  return `${scope}${insert}剧情背景、人物资料与 ST 消息不受影响。${skipped}${lock}`;
+  const explanation = `${scope}${insert}剧情背景、人物资料与 ST 消息不受影响。`;
+  const notice = skipped + lock;
+  return menu.type === "message"
+    ? { description: notice, disclosure: { label: "记忆屏障说明", text: explanation } }
+    : { description: explanation + notice };
 }

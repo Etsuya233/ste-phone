@@ -66,10 +66,9 @@ export function useWechatMemory({
     setFocus,
     menuOpen: !!menu,
     openChat: () => setMenu({ type: "chat" }),
-    openMessage: (messageId: string, trigger: HTMLButtonElement, clientY?: number) => {
+    openMessage: (messageId: string, trigger: HTMLButtonElement) => {
       trigger.focus({ preventScroll: true });
-      const element = trigger.closest<HTMLElement>(".wechat-message-bubble") ?? trigger;
-      setMenu({ type: "message", id: messageId, anchor: { element, clientY, trigger } });
+      setMenu({ type: "message", id: messageId, trigger });
     },
     openBarrier: (barrierId: string, position: number) =>
       setMenu({ type: "barrier", id: barrierId, position }),

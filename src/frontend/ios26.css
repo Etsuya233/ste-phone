@@ -222,7 +222,6 @@
   gap: 10px;
 }
 :host [data-system-style="ios26"] .ios-action-sheet-group {
-  overflow: hidden;
   border-radius: 28px;
   box-shadow: var(--ios-glass-shadow);
 }

@@ -4,12 +4,6 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 const FOCUSABLE =
   "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]";
 
-export interface ActionSheetAnchor {
-  readonly element: HTMLElement;
-  readonly trigger: HTMLElement;
-  readonly clientY?: number;
-}
-
 export interface ActionSheetAction {
   readonly label: string;
   readonly onClick: () => void;
@@ -25,12 +19,10 @@ export function ActionSheet({
   control,
   onDismiss,
   description,
-  anchor,
-  disclosureLabel,
-  returnFocus = anchor?.trigger,
+  disclosure,
+  returnFocus,
 }: {
-  anchor?: ActionSheetAnchor;
-  disclosureLabel?: string;
+  disclosure?: { label: string; text: string };
   returnFocus?: HTMLElement;
   actions: readonly ActionSheetAction[];
   active: boolean;
@@ -48,8 +40,16 @@ export function ActionSheet({
     const element = panel.current!;
     const root = element.getRootNode() as ShadowRoot;
     const previous = returnFocus ?? (root.activeElement as HTMLElement | null);
+    // 确认删除时默认聚焦取消，避免连续按 Enter 误删。
+    element
+      .querySelector<HTMLElement>(`:is(${FOCUSABLE}):not(.ios-action-sheet-action--destructive)`)!
+      .focus();
     return () => {
-      if (!element.contains(root.activeElement)) {
+      // WebKit 点击按钮时会先把焦点移回外层手机对话框。
+      if (
+        !element.contains(root.activeElement) &&
+        root.activeElement !== element.closest("dialog")
+      ) {
         return;
       }
       // The underlying Page becomes interactive in the same React commit that removes the sheet.
@@ -60,16 +60,6 @@ export function ActionSheet({
       });
     };
   }, [active, returnFocus]);
-  useLayoutEffect(() => {
-    if (active && anchor) {
-      return positionSheet(panel.current!, anchor);
-    }
-  }, [active, anchor]);
-  useLayoutEffect(() => {
-    if (active) {
-      panel.current!.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-    }
-  }, [active]);
 
   function choose(action: ActionSheetAction) {
     onDismiss();
@@ -105,30 +95,25 @@ export function ActionSheet({
 
   // Keep the sheet in the App's coordinate space so device scaling and Expose remain intact.
   return (
-    <div
-      className={anchor ? "ios-popover-layer" : "ios-action-sheet-layer"}
-      onClick={handleBackdrop}
-      onKeyDown={handleKey}
-    >
+    <div className="ios-action-sheet-layer" onClick={handleBackdrop} onKeyDown={handleKey}>
       <div
         ref={panel}
-        className={anchor ? "ios-popover" : "ios-action-sheet"}
+        className="ios-action-sheet"
         role="dialog"
         aria-modal="true"
         aria-label={label}
       >
-        {anchor ? (
-          <details className="ios-popover-details">
-            <summary>{disclosureLabel}</summary>
-            <p>{description}</p>
-          </details>
-        ) : description ? (
-          <p className="ios-action-sheet-description">{description}</p>
-        ) : null}
+        {description ? <p className="ios-action-sheet-description">{description}</p> : null}
         {control ? (
           <div className="ios-action-sheet-group ios-action-sheet-control">{control}</div>
         ) : null}
-        <div className={anchor ? "ios-popover-actions" : "ios-action-sheet-group"}>
+        <div className="ios-action-sheet-group ios-action-sheet-actions">
+          {disclosure ? (
+            <details className="ios-action-sheet-details">
+              <summary>{disclosure.label}</summary>
+              <p>{disclosure.text}</p>
+            </details>
+          ) : null}
           {actions.map((action) => (
             <button
               type="button"
@@ -141,7 +126,7 @@ export function ActionSheet({
             </button>
           ))}
         </div>
-        <div className={anchor ? "ios-popover-cancel" : "ios-action-sheet-group"}>
+        <div className="ios-action-sheet-group">
           <button
             type="button"
             className="ios-action-sheet-action ios-action-sheet-action--cancel"
@@ -153,42 +138,4 @@ export function ActionSheet({
       </div>
     </div>
   );
-}
-
-// Measure in the phone's logical pixels, including when the host scales its dialog.
-// For a message taller than the visible area, keep the pressed line uncovered.
-function positionSheet(panel: HTMLElement, anchor: ActionSheetAnchor) {
-  const layer = panel.parentElement!;
-  const gap = 8;
-  function place() {
-    const bounds = layer.getBoundingClientRect();
-    if (!bounds.height) {
-      return;
-    }
-    const scale = bounds.height / layer.clientHeight;
-    const target = anchor.element.getBoundingClientRect();
-    const top = (target.top - bounds.top) / scale;
-    const bottom = (target.bottom - bounds.top) / scale;
-    const center = (target.left + target.width / 2 - bounds.left) / scale;
-    const width = panel.offsetWidth;
-    const height = panel.offsetHeight;
-    const maxTop = layer.clientHeight - height - gap;
-    let y = top - gap - height;
-    if (y < gap) {
-      y = bottom + gap;
-      if (y > maxTop) {
-        const pressed = anchor.clientY === undefined ? top : (anchor.clientY - bounds.top) / scale;
-        y = pressed < layer.clientHeight / 2 ? maxTop : gap;
-      }
-    }
-    panel.style.top = Math.max(gap, Math.min(y, maxTop)) + "px";
-    panel.style.left =
-      Math.max(gap, Math.min(center - width / 2, layer.clientWidth - width - gap)) + "px";
-  }
-  place();
-  const observer = new ResizeObserver(place);
-  observer.observe(panel);
-  observer.observe(layer);
-  observer.observe(anchor.element);
-  return () => observer.disconnect();
 }
