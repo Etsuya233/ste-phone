@@ -1,6 +1,7 @@
 import { Switch } from "../../../frontend/foundation/switch.tsx";
 import { useState } from "react";
-import type { DiarySettings } from "../diary.ts";
+import type { DiarySnapshot } from "../diary.ts";
+import { diaryAuthorKey, sameDiaryAuthor, type DiaryBookAuthor } from "../diary-books.ts";
 import type { DiaryService } from "../diary-service.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -14,21 +15,78 @@ export function DiarySettingsPage({ diary, state, navigation }: DiaryPageProps) 
         <p className="diary-settings-intro">
           这些参数只影响下一次落笔，已经收进日记本的页面不会被改写。
         </p>
-        <GenerationSettings diary={diary} settings={state.data.settings} onBack={navigation.pop} />
+        <GenerationSettings diary={diary} state={state} onBack={navigation.pop} />
       </div>
     </DiaryPage>
   );
 }
 
+function AutomaticAuthors({
+  state,
+  selected,
+  onChange,
+  disabled,
+}: {
+  state: DiarySnapshot;
+  selected: readonly DiaryBookAuthor[];
+  onChange: (authors: readonly DiaryBookAuthor[]) => void;
+  disabled: boolean;
+}) {
+  const missing = (state.data.automation ?? []).filter(
+    (item) => !state.authors.some((author) => sameDiaryAuthor(author, item.author)),
+  );
+  const options: { author: DiaryBookAuthor; label: string }[] = state.authors.map((author) => {
+    const sameName = state.authors.some((other) => other !== author && other.name === author.name);
+    const detail = author.profileText
+      .split("\n")
+      .map((line) => line.replace(/^[^：]+：/, ""))
+      .find((value) => value && value !== author.name);
+    const hint = detail ? detail.slice(0, 12) + (detail.length > 12 ? "…" : "") : author.id;
+    return { author, label: sameName ? author.name + " · " + hint : author.name };
+  });
+  for (const { author } of missing) {
+    options.push({ author, label: author.name + "（资料不可用）" });
+  }
+  return (
+    <GroupedList
+      title="自动日记"
+      description="只记录开启后的新纪要。剧情时间到 22 点，有新经历的作者会用默认模型写一篇，错过则跨天补写。"
+    >
+      {options.map(({ author, label }) => (
+        <Switch
+          key={diaryAuthorKey(author)}
+          label={label}
+          disabled={disabled}
+          checked={selected.some((item) => sameDiaryAuthor(item, author))}
+          onCheckedChange={(checked) =>
+            onChange(
+              checked
+                ? [...selected, author]
+                : selected.filter((item) => !sameDiaryAuthor(item, author)),
+            )
+          }
+        />
+      ))}
+      {!state.authors.length && !missing.length && (
+        <p className="diary-message">{state.preparing ? "正在读取作者…" : "当前没有可用的作者"}</p>
+      )}
+    </GroupedList>
+  );
+}
+
 function GenerationSettings({
   diary,
-  settings,
+  state,
   onBack,
 }: {
   diary: DiaryService;
-  settings: DiarySettings;
+  state: DiarySnapshot;
   onBack: () => void;
 }) {
+  const settings = state.data.settings;
+  const [selected, setSelected] = useState<readonly DiaryBookAuthor[]>(
+    () => state.data.automation?.map((item) => item.author) ?? [],
+  );
   const [timeout, setTimeout] = useState(String(settings.timeoutSeconds));
   const [autoGenerateImage, setAutoGenerateImage] = useState(settings.autoGenerateImage ?? false);
   const [tokens, setTokens] = useState(String(settings.maxTokens));
@@ -40,11 +98,14 @@ function GenerationSettings({
     setSaving(true);
     setError(null);
     try {
-      await diary.saveSettings({
-        timeoutSeconds: Number(timeout),
-        maxTokens: Number(tokens),
-        autoGenerateImage,
-      });
+      await diary.saveSettings(
+        {
+          timeoutSeconds: Number(timeout),
+          maxTokens: Number(tokens),
+          autoGenerateImage,
+        },
+        selected,
+      );
       onBack();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -80,6 +141,17 @@ function GenerationSettings({
           onChange={(event) => setTokens(event.target.value)}
         />
       </GroupedList>
+      <AutomaticAuthors
+        state={state}
+        selected={selected}
+        onChange={setSelected}
+        disabled={saving}
+      />
+      {state.automationError && (
+        <Button onClick={() => diary.retryAutomation()} disabled={saving}>
+          重试自动日记
+        </Button>
+      )}
       <GroupedList title="日记配图" description="正文保存后，自动用这一页的描述生成配图。">
         <Switch
           label="自动生成配图"

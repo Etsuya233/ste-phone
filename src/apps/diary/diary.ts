@@ -1,3 +1,4 @@
+import { validateAutomation, type DiaryProgress, type AutomaticPage } from "./diary-automation.ts";
 import { migrateData, type MigrationPlan } from "../../core/storage/migrations.ts";
 import { isGalleryImageReference, type GalleryImageReference } from "../gallery/public.ts";
 import type { CharacterProfile } from "../data-source/public.ts";
@@ -30,6 +31,7 @@ export interface DiaryEntry {
 
 export interface DiaryData {
   readonly version: 2;
+  readonly automation?: readonly DiaryProgress[];
   readonly author: Omit<DiaryAuthor, "avatar"> | null;
   readonly settings: DiarySettings;
   readonly entries: readonly DiaryEntry[];
@@ -61,6 +63,8 @@ export type DiaryImageTask =
 
 export interface DiarySnapshot {
   readonly chatId: string | null;
+  readonly automaticPage?: AutomaticPage;
+  readonly automationError?: Error;
   readonly data: DiaryData;
   readonly authors: readonly DiaryAuthor[];
   readonly worldTime: string | null;
@@ -123,6 +127,9 @@ const diaryMigrations: MigrationPlan<DiaryData> = {
 
 function validateDiaryData(value: unknown): asserts value is DiaryData {
   const data = value as DiaryData;
+  if (data.automation !== undefined) {
+    validateAutomation(data.automation);
+  }
   if (!Array.isArray(data.entries)) {
     throw new Error("日记条目无效");
   }

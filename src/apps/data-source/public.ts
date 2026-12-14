@@ -5,6 +5,13 @@ import type { DatabaseSchema, QueryResult, SqlValue } from "./database.ts";
 import type { RecentChatSnapshot } from "./recent-chat.ts";
 import type { RelatedBackground, RelatedBackgroundRequest } from "./related-background.ts";
 import type { WorldState } from "./world-state.ts";
+export {
+  readStoryIndex,
+  type DataChanges,
+  type DataChangeSource,
+  type StoryIndex,
+  type ChronicleReference,
+} from "./data-change-monitor.ts";
 export type { WorldState } from "./world-state.ts";
 export type {
   RelatedBackground,

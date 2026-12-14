@@ -48,7 +48,8 @@ function DiaryBookView({
       ? savedAuthor
       : null;
   const running = isDiaryRunning(state.generation);
-  const runningKey = savedAuthor ? diaryAuthorKey(savedAuthor) : null;
+  const writer = state.automaticPage?.author ?? savedAuthor;
+  const runningKey = writer ? diaryAuthorKey(writer) : null;
   const runningHere = running && runningKey === book.key;
   const pendingSaveAuthor =
     state.generation.status === "save-error" ? state.generation.entry.author : null;
@@ -66,7 +67,7 @@ function DiaryBookView({
     book,
     count,
     currentAuthor,
-    savedAuthorName: savedAuthor?.name ?? null,
+    savedAuthorName: writer?.name ?? null,
     pendingSaveName: pendingSaveAuthor?.name ?? null,
     busy,
     blocked,
@@ -84,7 +85,7 @@ function DiaryBookView({
       />
       {showRunning ? (
         <RunningStrip
-          title={readRunningTitle(state.generation, savedAuthor?.name ?? null, book.kind)}
+          title={readRunningTitle(state.generation, writer?.name ?? null, book.kind)}
           sub={state.generation.status === "save-error" ? "点开重新收好" : "点开看看写到哪儿了"}
           onClick={() => navigation.push({ page: "write" })}
         />
@@ -93,7 +94,7 @@ function DiaryBookView({
         <p className="diary-message">
           {blockedBySave
             ? `${pendingSaveAuthor?.name ?? "有人"}的这一页还没收好，先去那本日记里收好，再写新的。`
-            : `${savedAuthor?.name ?? "其他人"}正在写另一本日记，稍后再来。`}
+            : `${writer?.name ?? "其他人"}正在写另一本日记，稍后再来。`}
         </p>
       ) : null}
       <section className="diary-entries" aria-labelledby="diary-entries-title">
@@ -143,7 +144,7 @@ function useBookWriting({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
-  const busy = state.preparing || selecting || !state.chatId;
+  const busy = state.preparing || selecting || !state.chatId || Boolean(state.automaticPage);
 
   async function write() {
     setError(null);

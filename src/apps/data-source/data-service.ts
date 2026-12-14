@@ -1,3 +1,8 @@
+import {
+  DataChangeMonitor,
+  type DataChanges,
+  type DataChangeSource,
+} from "./data-change-monitor.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import {
   effectiveBackground,
@@ -29,7 +34,9 @@ import type {
 const binding = (scope: DataScope) => JSON.stringify([scope.chatIdentity, scope.scopeId]);
 
 /** Owns external query structures and caches independently of every editor session. */
-export class PhoneDataService implements DataAppPublic {
+export class PhoneDataService implements DataAppPublic, DataChangeSource {
+  readonly #changes = new DataChangeMonitor(this, (identity) => this.#matchesMemoryChat(identity));
+  subscribeChanges = (listener: (change: DataChanges) => void) => this.#changes.subscribe(listener);
   readonly #provider: DatabaseProvider;
   readonly #background: BackgroundDataSource;
   readonly #listeners = new Set<() => void>();
@@ -275,16 +282,20 @@ export class PhoneDataService implements DataAppPublic {
     for (const unsubscribe of this.#unsubscribe) {
       unsubscribe();
     }
+    this.#changes.reset();
     this.#background.dispose();
     this.#listeners.clear();
   }
   #hostChanged = (): void => {
     this.#hostGeneration++;
+    this.#changes.invalidate(true);
     this.#publish();
   };
   #sourceChanged = (): void => {
     const context = this.#provider.getContext();
-    if (binding(context) !== binding(this.#snapshot.context) || !context.available) {
+    const changed = binding(context) !== binding(this.#snapshot.context) || !context.available;
+    this.#changes.invalidate(changed);
+    if (changed) {
       this.#generation++;
       this.#pending = undefined;
       this.#schema = null;

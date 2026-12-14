@@ -2,7 +2,12 @@ import type { ImageHub, ImageRecord } from "../../core/image-hub/public.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import type { DataAppPublic, DataSourceSnapshot, SqlValue } from "../data-source/public.ts";
+import type {
+  DataChangeSource,
+  DataAppPublic,
+  DataSourceSnapshot,
+  SqlValue,
+} from "../data-source/public.ts";
 import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
 import type { DiaryData } from "./diary.ts";
 import { DiaryService } from "./diary-service.ts";
@@ -79,7 +84,10 @@ function fixture(
     },
   };
   let stableScopeId = "scope";
-  const data: DataAppPublic = {
+  const data: DataAppPublic & DataChangeSource = {
+    subscribeChanges: () => {
+      throw new Error("未启用自动日记，不应监听资料变化");
+    },
     readCharacters: async (scope, ids) => {
       const page = await data.query({
         ...scope,

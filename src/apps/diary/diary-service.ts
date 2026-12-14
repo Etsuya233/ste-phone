@@ -3,8 +3,15 @@ import type { GalleryImageReference } from "../gallery/public.ts";
 import type { ImageHub } from "../../core/image-hub/public.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
-import type { DataAppPublic } from "../data-source/public.ts";
-import type { ModelConnectionsReader } from "../settings/public.ts";
+import type { DataAppPublic, DataChangeSource } from "../data-source/public.ts";
+import {
+  DiaryAutomation,
+  configureAuthors,
+  recordAutomaticPage,
+  type AutomaticPage,
+} from "./diary-automation.ts";
+import type { DiaryBookAuthor } from "./diary-books.ts";
+import type { HomeScreenSettings, ModelConnectionsReader } from "../settings/public.ts";
 import {
   createEmptyDiary,
   createDiaryEntry,
@@ -27,7 +34,8 @@ import { buildDiaryPrompt } from "./diary-prompt.ts";
 interface DiaryDependencies {
   storage: DiaryStorage;
   imageHub: ImageHub;
-  data: DataAppPublic;
+  data: DataAppPublic & DataChangeSource;
+  homeScreen?: HomeScreenSettings;
   chat: ChatContext;
   connections: ModelConnectionsReader;
   transport: AiTransport;
@@ -41,6 +49,7 @@ interface DiaryTask {
 /** 持有当前聊天的日记和写作进度；取材、提示词和 Agent 运行各自独立。 */
 export class DiaryService {
   readonly #dependencies: DiaryDependencies;
+  readonly #automation: DiaryAutomation;
   readonly #images: DiaryImages;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: (() => void)[];
@@ -67,12 +76,19 @@ export class DiaryService {
       generation: { status: "idle" },
       imageTask: { status: "idle" },
     };
+    this.#automation = new DiaryAutomation(dependencies.data, this.#resumeAutomation, (error) =>
+      this.#publish({ automationError: error }),
+    );
     this.#sourceScopeKey = this.#currentSourceScopeKey();
     this.#sourceId = dependencies.data.getSnapshot().sourceId;
     this.#unsubscribe = [
       dependencies.chat.subscribe(this.#chatChanged),
       dependencies.data.subscribe(this.#sourceChanged),
     ];
+    if (dependencies.homeScreen) {
+      this.#unsubscribe.push(dependencies.homeScreen.subscribe(this.#syncAutomation));
+    }
+    this.#syncAutomation();
   }
 
   getSnapshot = (): DiarySnapshot => this.#snapshot;
@@ -132,7 +148,10 @@ export class DiaryService {
     });
   }
 
-  async saveSettings(settings: DiarySettings): Promise<void> {
+  async saveSettings(
+    settings: DiarySettings,
+    selected?: readonly DiaryBookAuthor[],
+  ): Promise<void> {
     if (this.#task || this.#writing) {
       throw new Error("请先等待日记生成完成或取消，再修改生成设置");
     }
@@ -152,7 +171,28 @@ export class DiaryService {
     ) {
       throw new Error("自动配图设置须为布尔值");
     }
-    await this.#saveData({ ...this.#snapshot.data, settings: { ...settings } });
+    const { data, automaticPage } = this.#snapshot;
+    if (selected && automaticPage) {
+      throw new Error("请先收好待保存的自动日记");
+    }
+    const session = this.#session;
+    const automation = selected
+      ? await configureAuthors(this.#dependencies.data, data.automation ?? [], selected)
+      : data.automation;
+    if (session !== this.#session || this.#snapshot.data !== data || this.#task) {
+      throw new Error("日记已变化，请重新保存");
+    }
+    await this.#saveData({
+      ...data,
+      settings: { ...settings },
+      ...(automation ? { automation } : {}),
+    });
+    if (session === this.#session && selected) {
+      this.#syncAutomation();
+    }
+    if (session === this.#session && !automation?.length && this.#snapshot.automationError) {
+      this.#publish({ automationError: undefined });
+    }
   }
 
   async deleteEntry(id: string): Promise<void> {
@@ -169,12 +209,16 @@ export class DiaryService {
     }
   }
 
-  async generate(): Promise<void> {
+  async generate(page?: AutomaticPage): Promise<void> {
     if (this.#task || this.#writing) {
       throw new Error("日记正在生成，请等待完成或取消");
     }
     const { chatId, data } = this.#snapshot;
-    if (!chatId || !data.author) {
+    const selected = page?.author ?? data.author;
+    if (this.#snapshot.generation.status === "save-error") {
+      throw new Error("请先收好上篇日记");
+    }
+    if (!chatId || !selected) {
       const error = new Error(!chatId ? "请先打开一个 ST 聊天" : "请先选择日记作者");
       this.#publish({ generation: { status: "error", error } });
       return;
@@ -183,6 +227,7 @@ export class DiaryService {
     this.#task = task;
     ++this.#preparationVersion;
     this.#publish({
+      automaticPage: page,
       generation: { status: "reading" },
       preparing: false,
       preparationError: null,
@@ -197,14 +242,15 @@ export class DiaryService {
       const settings = { ...data.settings };
       const context = await readDiaryContext(
         this.#dependencies.data,
-        data.author,
+        selected,
         task.controller.signal,
+        page,
       );
       if (!this.#ownsTask(task)) {
         return;
       }
       this.#publish({
-        worldTime: context.world.worldTime,
+        ...(page ? {} : { worldTime: context.world.worldTime }),
         generation: { status: "generating", thinking: false },
       });
       const text = await generateDiaryText({
@@ -222,11 +268,20 @@ export class DiaryService {
       await this.#saveGeneratedDiary(context, result, task);
     } catch (error) {
       if (this.#ownsTask(task)) {
-        this.#publish({ generation: { status: "error", error: error as Error } });
+        if (page) {
+          this.#publish({
+            generation: { status: "idle" },
+            automaticPage: undefined,
+            automationError: error as Error,
+          });
+        } else {
+          this.#publish({ generation: { status: "error", error: error as Error } });
+        }
       }
     } finally {
       if (this.#task === task) {
         this.#task = null;
+        this.#resumeAutomation();
       }
     }
   }
@@ -248,6 +303,7 @@ export class DiaryService {
     } finally {
       if (this.#task === task) {
         this.#task = null;
+        this.#resumeAutomation();
       }
     }
   }
@@ -309,6 +365,7 @@ export class DiaryService {
     } finally {
       if (this.#task === task) {
         this.#task = null;
+        this.#resumeAutomation();
       }
     }
   }
@@ -335,8 +392,11 @@ export class DiaryService {
     ++this.#preparationVersion;
     this.#session = {};
     this.#task?.controller.abort();
+    this.#automation.skipCurrent();
     this.#task = null;
     this.#publish({
+      automaticPage: undefined,
+      automationError: undefined,
       generation: { status: "idle" },
       imageTask: { status: "idle" },
       preparing: false,
@@ -348,6 +408,7 @@ export class DiaryService {
   }
 
   dispose(): void {
+    this.#automation.stop();
     this.cancel();
     for (const unsubscribe of this.#unsubscribe) {
       unsubscribe();
@@ -407,8 +468,9 @@ export class DiaryService {
     this.#publish({ generation: { status: "saving", entry } });
     try {
       // 首次保存和重试共用同一条目；重试不重新生成正文，也不产生新 ID。
+      const { data, automaticPage } = this.#snapshot;
       await this.#saveData({
-        ...this.#snapshot.data,
+        ...(automaticPage ? recordAutomaticPage(data, automaticPage) : data),
         entries: [entry, ...this.#snapshot.data.entries.filter((item) => item.id !== entry.id)],
       });
     } catch (error) {
@@ -420,7 +482,11 @@ export class DiaryService {
     if (!this.#ownsTask(task)) {
       return;
     }
-    this.#publish({ generation: { status: "complete", entry } });
+    this.#publish(
+      this.#snapshot.automaticPage
+        ? { generation: { status: "idle" }, automaticPage: undefined }
+        : { generation: { status: "complete", entry } },
+    );
     if (this.#snapshot.data.settings.autoGenerateImage) {
       await this.#generateAutomaticImage(entry, task);
     }
@@ -465,6 +531,7 @@ export class DiaryService {
       await this.#dependencies.storage.write(chatId, data);
     } finally {
       this.#writing = false;
+      queueMicrotask(this.#resumeAutomation);
       // 旧保存占锁时重开的同名日记跳过了资料加载，释放后再读取。
       if (target !== this.#dependencies.chat.getSnapshot() && chatId === this.#snapshot.chatId) {
         void this.prepare();
@@ -475,6 +542,46 @@ export class DiaryService {
     }
   }
 
+  retryAutomation(): void {
+    this.#automation.stop();
+    this.#publish({ automationError: undefined });
+    this.#syncAutomation();
+  }
+
+  #syncAutomation = (): void => {
+    const layout = this.#dependencies.homeScreen?.getSnapshot();
+    const installed = !layout || layout.grid.includes("diary") || layout.dock.includes("diary");
+    if (installed && this.#snapshot.data.automation?.length) {
+      this.#automation.start();
+    } else {
+      this.#automation.stop();
+      if (!installed && this.#snapshot.automaticPage) {
+        this.cancel();
+      }
+    }
+  };
+
+  #resumeAutomation = (): void => {
+    const { chatId, data, generation, automationError } = this.#snapshot;
+    if (
+      !chatId ||
+      this.#task ||
+      this.#writing ||
+      generation.status === "save-error" ||
+      automationError
+    ) {
+      return;
+    }
+    try {
+      const page = this.#automation.next(chatId, data);
+      if (page) {
+        void this.generate(page);
+      }
+    } catch (error) {
+      this.#publish({ automationError: error as Error });
+    }
+  };
+
   #currentSourceScopeKey(): string {
     const source = this.#dependencies.data.getSnapshot().context;
     return JSON.stringify([source.sourceName, source.chatIdentity, source.scopeId]);
@@ -482,6 +589,7 @@ export class DiaryService {
   #chatChanged = (): void => {
     const chatId = this.#dependencies.chat.getSnapshot()?.id ?? null;
     const reloaded = chatId !== null && chatId === this.#snapshot.chatId;
+    this.#automation.stop();
     this.cancel();
     this.#publish({
       chatId,
@@ -492,6 +600,7 @@ export class DiaryService {
       worldTime: null,
       preparationError: null,
     });
+    this.#syncAutomation();
     if (reloaded) {
       void this.prepare();
     }
@@ -504,8 +613,10 @@ export class DiaryService {
       binding !== this.#sourceScopeKey ||
       (this.#sourceId !== null && sourceId !== null && sourceId !== this.#sourceId)
     ) {
+      this.#automation.stop();
       this.cancel();
       this.#publish({ authors: [], worldTime: null, preparationError: null });
+      this.#syncAutomation();
     }
     this.#sourceScopeKey = binding;
     this.#sourceId = sourceId;

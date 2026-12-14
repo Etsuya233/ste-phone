@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import type { DiaryAuthor, DiarySnapshot } from "../diary.ts";
+import type { DiaryBookAuthor } from "../diary-books.ts";
+import type { DiarySnapshot } from "../diary.ts";
 import { isDiaryRunning } from "../diary.ts";
 import { sameDiaryAuthor } from "../diary-books.ts";
 import { readDiaryMoment } from "../diary-time.ts";
@@ -18,10 +19,11 @@ export function DiaryWritePage({
   const { generation } = state;
   const writing = isDiaryRunning(generation);
   const busy = state.preparing || writing;
-  const savedAuthor = state.data.author;
+  const savedAuthor = state.automaticPage?.author ?? state.data.author;
   const currentAuthor = state.authors.find((candidate) => sameDiaryAuthor(candidate, savedAuthor));
-  const author: DiaryAuthor | null = currentAuthor ?? (state.preparing ? savedAuthor : null);
-  const moment = readDiaryMoment(state.worldTime);
+  const author: DiaryBookAuthor | null =
+    currentAuthor ?? (state.preparing || state.automaticPage ? savedAuthor : null);
+  const moment = readDiaryMoment(state.automaticPage?.worldTime ?? state.worldTime);
   // 保存失败时把重试放在纸页上方，长正文不会把它挤出首屏。
   const actionsAbove = generation.status === "save-error";
 
@@ -108,7 +110,7 @@ export function DiaryWritePage({
         {actionsAbove ? actions : null}
 
         <DiarySheet toneName={author?.name ?? "日记"} className="diary-sheet--writing">
-          <DiarySheetHeading worldTime={state.worldTime} />
+          <DiarySheetHeading worldTime={state.automaticPage?.worldTime ?? state.worldTime} />
           <WritingContent state={state} author={author} />
         </DiarySheet>
 
@@ -118,7 +120,13 @@ export function DiaryWritePage({
   );
 }
 
-function WritingContent({ state, author }: { state: DiarySnapshot; author: DiaryAuthor | null }) {
+function WritingContent({
+  state,
+  author,
+}: {
+  state: DiarySnapshot;
+  author: DiaryBookAuthor | null;
+}) {
   const { generation, preparing } = state;
   if (preparing || generation.status === "reading") {
     return <WritingStatus>正在翻开今天的记忆</WritingStatus>;
@@ -170,7 +178,7 @@ function WriteActions({
 }: {
   diary: DiaryPageProps["diary"];
   state: DiarySnapshot;
-  author: DiaryAuthor | null;
+  author: DiaryBookAuthor | null;
   busy: boolean;
   onChooseAuthor: () => void;
 }) {

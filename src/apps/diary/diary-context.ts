@@ -4,6 +4,8 @@ import type {
   RecentChatSnapshot,
   SqlValue,
 } from "../data-source/public.ts";
+import type { DiaryBookAuthor } from "./diary-books.ts";
+import type { AutomaticPage } from "./diary-automation.ts";
 import type { DiaryAuthor } from "./diary.ts";
 
 export interface DiaryWorld {
@@ -26,7 +28,8 @@ export interface DiaryContext {
   readonly author: DiaryAuthor;
   readonly world: DiaryWorld;
   readonly chronicles: readonly DiaryChronicle[];
-  readonly chat: RecentChatSnapshot;
+  readonly chat?: RecentChatSnapshot;
+  readonly previous?: string;
 }
 
 export function currentDiaryScope(data: DataAppPublic): DataScope {
@@ -81,19 +84,28 @@ async function readDiaryChronicles(
   scope: DataScope,
   currentRecordId: string,
   worldTime: string,
+  ids?: readonly string[],
 ): Promise<readonly DiaryChronicle[]> {
-  // 只取作者关联且在日记时刻前结束的纪要，先选最近五条，返回时再恢复剧情顺序。
+  // 手动写作取最近五条，自动写作只读这次分配的纪要。两者都按剧情顺序返回。
   const chronicles = await data.query({
     ...scope,
     sql: `SELECT c.title,c.content,c.start_time,c.end_time FROM phone_chronicles c
       WHERE EXISTS (SELECT 1 FROM phone_chronicle_characters l WHERE l.chronicle_id=c.record_id AND l.character_id=:author)
       AND datetime(c.start_time) IS NOT NULL AND datetime(c.end_time) IS NOT NULL
       AND datetime(c.start_time)<=datetime(c.end_time) AND datetime(c.end_time)<=datetime(:now)
-      ORDER BY datetime(c.end_time) DESC,c.record_id DESC LIMIT 5`,
-    params: { author: currentRecordId, now: worldTime },
+      ${ids ? "AND c.stable_record_id IN (SELECT value FROM json_each(:ids))" : ""}
+      ORDER BY datetime(c.end_time) DESC,c.record_id DESC ${ids ? "" : "LIMIT 5"}`,
+    params: {
+      author: currentRecordId,
+      now: worldTime,
+      ...(ids ? { ids: JSON.stringify(ids) } : {}),
+    },
   });
   if (chronicles.truncated) {
     throw new Error("最近纪要查询被截断");
+  }
+  if (ids && chronicles.rows.length !== ids.length) {
+    throw new Error("待写纪要已变化，请重新取材");
   }
   return [...chronicles.rows].reverse().map(([title, content, startTime, endTime]) => ({
     title: title!,
@@ -105,8 +117,9 @@ async function readDiaryChronicles(
 
 export async function readDiaryContext(
   data: DataAppPublic,
-  selected: DiaryAuthor,
+  selected: DiaryBookAuthor,
   signal: AbortSignal,
+  page?: AutomaticPage,
 ): Promise<DiaryContext> {
   const scope = currentDiaryScope(data);
   const schema = await data.describe(scope);
@@ -123,21 +136,46 @@ export async function readDiaryContext(
   const author = {
     id: selected.id,
     name,
-    profileText,
+    profileText:
+      page?.backfill && person.fields
+        ? person.fields
+            .filter((field) => field.key !== "current_status" && field.value)
+            .map((field) => field.label + "：" + field.value)
+            .join("\n")
+        : profileText,
     sourceId: schema.sourceId,
     scopeId: schema.stableScopeId,
   };
-  const world = await readDiaryWorld(data, scope);
+  // 补写时没有历史世界状态和按剧情日期过滤的聊天，避免引入后续剧情。
+  const world = page?.backfill
+    ? {
+        worldTime: page.worldTime,
+        location: null,
+        weather: null,
+        clothing: null,
+        otherScenes: null,
+      }
+    : await readDiaryWorld(data, scope);
   signal.throwIfAborted();
-  const chronicles = await readDiaryChronicles(data, scope, currentRecordId, world.worldTime);
-  const chat = await data.readRecentChat({ ...scope, count: 20 });
+  const chronicles = await readDiaryChronicles(
+    data,
+    scope,
+    currentRecordId,
+    world.worldTime,
+    page?.chronicleIds,
+  );
+  const chat = page?.backfill ? undefined : await data.readRecentChat({ ...scope, count: 20 });
   signal.throwIfAborted();
   // 同一实例空间也可能应用新预设；整份材料必须仍属于作者的稳定空间。
   const current = await data.describe(scope);
   if (current.sourceId !== schema.sourceId || current.stableScopeId !== schema.stableScopeId) {
     throw new Error("取材期间稳定资料空间已变化，请重新选择日记作者");
   }
+  if (page && page.revision !== data.getSnapshot().revision) {
+    throw new Error("自动日记取材期间资料已变化");
+  }
   return {
+    previous: page?.previous,
     author,
     world,
     chronicles,

@@ -25,7 +25,8 @@ export function buildDiaryPrompt(context: DiaryContext): string {
       开始: item.startTime,
       结束: item.endTime,
     })),
-    最近聊天: context.chat.messages.map((message) => ({
+    上一篇日记: context.previous,
+    最近聊天: context.chat?.messages.map((message) => ({
       楼层: message.floor,
       发送者: message.name,
       类型: message.role,

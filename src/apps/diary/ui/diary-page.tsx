@@ -37,6 +37,11 @@ export function DiaryNotices({
       : null;
   return (
     <div className="diary-notices" aria-live="polite">
+      {state.automationError ? (
+        <p className="diary-error" role="alert">
+          自动日记暂停了。{state.automationError.message} 可在写作设置中重试。
+        </p>
+      ) : null}
       {generationError ? (
         <p className="diary-error" role="alert">
           {generationError}

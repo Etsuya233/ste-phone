@@ -148,6 +148,7 @@ export function createPhone(dependencies: {
     transport: dependencies.aiTransport,
   });
   const diary = new DiaryService({
+    homeScreen: settings.homeScreen,
     imageHub: dependencies.imageHub,
     storage: dependencies.diaryStorage,
     data,

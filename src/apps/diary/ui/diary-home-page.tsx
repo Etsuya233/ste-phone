@@ -20,7 +20,8 @@ export function DiaryHomePage({ state, navigation, onHome }: DiaryPageProps) {
   const [alignRequest, setAlignRequest] = useState(0);
   const activeBook = books.find((book) => book.key === activeKey) ?? books[0]!;
   const running = isDiaryRunning(state.generation);
-  const runningBookKey = running && state.data.author ? diaryAuthorKey(state.data.author) : null;
+  const writer = state.automaticPage?.author ?? state.data.author;
+  const runningBookKey = running && writer ? diaryAuthorKey(writer) : null;
   const pendingSaveKey =
     state.generation.status === "save-error" ? diaryAuthorKey(state.generation.entry.author) : null;
   const currentWriter =
