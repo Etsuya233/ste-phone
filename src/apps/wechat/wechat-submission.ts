@@ -20,6 +20,7 @@ interface Dependencies {
 export class WechatSubmission {
   busy = false;
   readonly #drafts = new Map<string, string>();
+  readonly #draftListeners = new Set<() => void>();
   readonly #dependencies: Dependencies;
   constructor(dependencies: Dependencies) {
     this.#dependencies = dependencies;
@@ -28,7 +29,24 @@ export class WechatSubmission {
     return this.#drafts.get(this.#draftKey(otherId)) ?? "";
   }
   setDraft(otherId: string, value: string): void {
-    this.#drafts.set(this.#draftKey(otherId), value);
+    this.#updateDraft(this.#draftKey(otherId), value);
+  }
+  subscribeDraft = (listener: () => void) => {
+    this.#draftListeners.add(listener);
+    return () => this.#draftListeners.delete(listener);
+  };
+  #updateDraft(key: string, value: string): void {
+    if ((this.#drafts.get(key) ?? "") === value) {
+      return;
+    }
+    if (value) {
+      this.#drafts.set(key, value);
+    } else {
+      this.#drafts.delete(key);
+    }
+    for (const listener of this.#draftListeners) {
+      listener();
+    }
   }
   #draftKey(otherId: string): string {
     const { chatId, scopeId, data } = this.#dependencies.snapshot();
@@ -85,7 +103,7 @@ export class WechatSubmission {
     } catch (error) {
       // 保存拥有发起时的草稿归属；切聊天或退出应用不能让失败正文丢失。
       if (options.draftText !== undefined && !this.#drafts.get(draftKey)) {
-        this.#drafts.set(draftKey, options.draftText);
+        this.#updateDraft(draftKey, options.draftText);
       }
       if (
         this.#dependencies.generation() === generation &&

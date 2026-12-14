@@ -151,34 +151,38 @@ function useComposerHeight(
   onHeightChange: (height: number) => void,
 ) {
   useLayoutEffect(() => {
-    resizeDraft(textarea.current!);
+    if (!CSS.supports("field-sizing", "content")) {
+      resizeDraft(textarea.current!);
+    }
   }, [value, textarea]);
   useLayoutEffect(() => {
+    if (CSS.supports("field-sizing", "content")) {
+      return;
+    }
     const element = textarea.current!;
-    let width = element.offsetWidth;
-    const observer = new ResizeObserver(() => {
+    let width: number | undefined;
+    const observer = new ResizeObserver(([entry]) => {
       // 跨过窄屏断点时，同一份草稿也会重新换行；忽略自身增高引起的回调。
-      if (element.offsetWidth !== width) {
-        width = element.offsetWidth;
-        resizeDraft(element);
+      const newWidth = entry!.borderBoxSize[0]!.inlineSize;
+      if (newWidth !== width) {
+        width = newWidth;
+        if (width > 0) {
+          resizeDraft(element);
+        }
       }
     });
-    observer.observe(element);
+    observer.observe(element, { box: "border-box" });
     return () => observer.disconnect();
   }, [textarea]);
   useLayoutEffect(() => {
-    const element = form.current;
-    if (!element) {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver(([entry]) => {
       // 页面隐藏在导航栈中时尺寸为零，保留上一次的前台高度。
-      if (element.offsetHeight > 0) {
-        onHeightChange(element.offsetHeight);
+      const height = Math.round(entry!.contentRect.height);
+      if (height > 0) {
+        onHeightChange(height);
       }
     });
-    observer.observe(element);
-    onHeightChange(element.offsetHeight);
+    observer.observe(form.current!);
     return () => observer.disconnect();
   }, [onHeightChange, form]);
 }

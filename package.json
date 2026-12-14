@@ -19,6 +19,7 @@
     "st:unlink": "node scripts/link-st.ts --remove",
     "release:st": "node scripts/release-st.ts",
     "preview:frontend": "node scripts/preview-frontend.ts",
+    "bench:ui": "node scripts/benchmark-ui.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -56,6 +57,7 @@
     "fake-indexeddb": "6.2.5",
     "globals": "17.9.0",
     "leaflet": "1.9.4",
+    "playwright": "1.62.1",
     "prettier": "^3.0.0",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.0.0"

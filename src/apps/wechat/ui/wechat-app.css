@@ -44,11 +44,11 @@
   gap: 2px;
 }
 :host .wechat-tabs .wechat-tab-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
 }
 :host .wechat-tabs button[aria-current] {
-  color: #159b4b;
+  color: #087f40;
 }
 :host .wechat-rows {
   background: var(--ios-surface);
@@ -68,7 +68,47 @@
   font: inherit;
 }
 :host .wechat-row--conversation {
-  min-height: 68px;
+  min-height: 74px;
+  position: relative;
+  border: 0;
+}
+:host .wechat-row--conversation + .wechat-row--conversation::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 74px;
+  border-top: var(--ios-hairline) solid var(--wechat-feed-line);
+}
+:host .wechat-row--conversation > .wechat-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+}
+:host .wechat-row--conversation small {
+  font-size: 14px;
+  color: var(--ios-secondary-ink);
+}
+:host .wechat-row--conversation .wechat-group-avatar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 2px;
+  padding: 3px;
+  background: #e4e6ea;
+}
+:host .wechat-group-avatar .wechat-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+:host .wechat-tabs button[aria-current] {
+  font-weight: 600;
+  --ios-icon-stroke: 2;
+}
+:host .wechat-tabs button:active,
+:host .wechat-row:active {
+  background: var(--ios-row-active);
 }
 :host .wechat-row > span:not(.wechat-avatar):not(.wechat-row-mark) {
   min-width: 0;
@@ -76,7 +116,7 @@
 }
 :host .wechat-row-mark {
   flex-shrink: 0;
-  color: #159b4b;
+  color: #087f40;
 }
 :host .wechat-row > strong {
   flex: 1;
@@ -100,7 +140,8 @@
 :host .wechat-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 5px;
+  border-radius: 7px;
+  overflow: hidden;
   flex-shrink: 0;
   background: #d9e7df;
   color: #38674d;

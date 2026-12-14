@@ -35,3 +35,15 @@
   background-image: none;
   -webkit-text-fill-color: currentColor;
 }
+
+:host .phone-panel[data-system-animations="on"] :is(.ios-button, .software-home-button span) {
+  transition:
+    scale 150ms ease-out,
+    opacity 120ms ease-out;
+}
+:host
+  .phone-panel[data-system-animations="on"]
+  :is(.ios-button:enabled:active, .software-home-button:active span) {
+  scale: 0.95;
+  transition-duration: 65ms;
+}

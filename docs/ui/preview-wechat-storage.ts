@@ -8,11 +8,22 @@ export function createPreviewWechatStorage(
   mode: string | null,
   momentsMode?: string | null,
 ): WechatStorage {
+  const stress = mode === "stress" || momentsMode === "stress";
   const key = (chatId: string) =>
-    `ste-phone-preview-wechat:${mode === "long" ? "long:" : ""}${chatId}`;
+    `ste-phone-preview-wechat:${stress ? "stress:" : mode === "long" ? "long:" : ""}${chatId}`;
   return {
     read(chatId) {
       const text = localStorage.getItem(key(chatId));
+      if (!text && stress) {
+        const samples = previewWechatMoments().moments!["preview-space"]!;
+        const posts = Array.from({ length: 1_000 }, (_, index) => ({
+          ...samples[index % samples.length]!,
+          id: `moment-${index}`,
+          text: `动态 ${index + 1}`,
+          comments: [],
+        }));
+        return { ...previewWechatLongHistory(10_000), moments: { "preview-space": posts } };
+      }
       if (!text) {
         return mode === "long"
           ? previewWechatLongHistory()

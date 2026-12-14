@@ -369,6 +369,32 @@ test("send persists explicit identities and account switch reads the same two-wa
   f.service.dispose();
 });
 
+test("草稿通知独立于聊天快照，保存失败保留请求期间输入的新草稿", async () => {
+  const f = fixture();
+  f.preferences.setSendMode("delayed");
+  await f.service.prepare();
+  await f.service.selectAccount("a");
+  const snapshot = f.service.getSnapshot();
+  const drafts: string[] = [];
+  const unsubscribe = f.service.subscribeDraft(() => drafts.push(f.service.getDraft("b")));
+  f.service.setDraft("b", "原草稿");
+  f.service.setDraft("b", "原草稿");
+  assert.equal(f.service.getSnapshot(), snapshot);
+
+  const started = f.holdNextSave();
+  const sending = f.service.enqueue("b", f.service.getDraft("b"));
+  await started;
+  f.service.setDraft("b", "新草稿");
+  f.failSave(true);
+  f.releaseSave();
+  assert.equal(await sending, false);
+  assert.equal(f.service.getDraft("b"), "新草稿");
+  unsubscribe();
+  f.service.setDraft("b", "");
+  assert.deepEqual(drafts, ["原草稿", "", "新草稿"]);
+  f.service.dispose();
+});
+
 test("图片描述可先保存，补图更新原消息并保留草稿和待回复状态", async () => {
   const f = fixture();
   await f.service.prepare();

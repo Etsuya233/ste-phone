@@ -7,7 +7,7 @@ interface MotionPoint {
 const SAMPLE_WINDOW_MS = 80;
 
 /** Logical pixels and PointerEvent timestamps measure the final movement, excluding earlier travel. */
-export class HomeSwipeMotion {
+export class SwipeMotion {
   private points: MotionPoint[];
 
   constructor(start: MotionPoint) {

@@ -264,6 +264,7 @@ export class WechatService {
   dismissOperationError = () => this.#publish({ operationError: null });
   getDraft = (otherId: string) => this.#submission.getDraft(otherId);
   setDraft = (otherId: string, value: string) => this.#submission.setDraft(otherId, value);
+  subscribeDraft = (listener: () => void) => this.#submission.subscribeDraft(listener);
 
   /** 发送始终触发回复；空输入不创建用户消息，可让对方主动开口。 */
   async send(
@@ -273,6 +274,9 @@ export class WechatService {
   ): Promise<boolean> {
     const operation = this.#operation;
     const value = text.trim();
+    if (text && !value && !options.preserveDraft && this.getDraft(otherId) === text) {
+      this.setDraft(otherId, "");
+    }
     const sent = value
       ? await this.#submission.append(
           otherId,

@@ -66,7 +66,11 @@ export function useWechatMemory({
     setFocus,
     menuOpen: !!menu,
     openChat: () => setMenu({ type: "chat" }),
-    openMessage: (messageId: string) => setMenu({ type: "message", id: messageId }),
+    openMessage: (messageId: string, trigger: HTMLButtonElement, clientY?: number) => {
+      trigger.focus({ preventScroll: true });
+      const element = trigger.closest<HTMLElement>(".wechat-message-bubble") ?? trigger;
+      setMenu({ type: "message", id: messageId, anchor: { element, clientY, trigger } });
+    },
     openBarrier: (barrierId: string, position: number) =>
       setMenu({ type: "barrier", id: barrierId, position }),
     sheet: menu ? (
@@ -93,7 +97,7 @@ export function useWechatMemory({
         onToggle={(barrierId, enabled) => void wechat.memory.setEnabled(id, barrierId, enabled)}
         onDelete={(barrierId) => void remove(barrierId)}
         onEdit={(messageId, action) => void editMessage(messageId, action)}
-        onConfirmDelete={(messageId) => setMenu({ type: "confirm-delete", id: messageId })}
+        onConfirmDelete={(id, trigger) => setMenu({ type: "confirm-delete", id, trigger })}
         onDismiss={() => setMenu(null)}
       />
     ) : null,

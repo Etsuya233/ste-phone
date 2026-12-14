@@ -1,5 +1,6 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useBackSwipe } from "./use-back-swipe.ts";
 import { useSystemMotion } from "../system/system-motion.tsx";
 
 /** Both pages are visible during a transition. Inactive apps keep their page state. */
@@ -25,16 +26,24 @@ export function NavigationStack<T>({
   const [entries, setEntries] = useState(() =>
     initialRoutes.map((route, id) => ({ route, id, focus: null as HTMLElement | null })),
   );
-  const [motion, setMotion] = useState<"push" | "pop" | null>(null);
+  const [motion, setMotion] = useState<"push" | "pop" | "drag" | "reset" | null>(null);
   const nextId = useRef(initialRoutes.length);
   const element = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<HTMLElement | null>(null);
   const locked = useRef(false);
+  useBackSwipe({
+    element,
+    enabled: active && entries.length > 1 && motion !== "pop",
+    entryId: entries.at(-1)!.id,
+    motionEnabled,
+    setMotion,
+  });
   const finish = () => {
     if (motion === "pop") {
       pendingFocus.current = entries.at(-1)!.focus;
       setEntries((previous) => previous.slice(0, -1));
     }
+    element.current!.style.removeProperty("--back-progress");
     locked.current = false;
     setMotion(null);
   };
@@ -44,7 +53,7 @@ export function NavigationStack<T>({
     }
   }, [active, motionEnabled, motion, entries]);
   useLayoutEffect(() => {
-    if (!active || motion === "pop") {
+    if (!active || motion === "pop" || motion === "drag" || motion === "reset") {
       return;
     }
     // An entering page can already receive the next action. Only guard against
@@ -68,6 +77,7 @@ export function NavigationStack<T>({
     if (locked.current || !active) {
       return;
     }
+    element.current!.style.removeProperty("--back-progress");
     locked.current = motionEnabled;
     const focus = element.current!.getRootNode() as ShadowRoot;
     setEntries((previous) => [

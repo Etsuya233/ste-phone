@@ -28,6 +28,7 @@ import { mountPhone } from "../../src/frontend/host/mount-phone.tsx";
 import { createPreviewMemory } from "./data-source-fixture.ts";
 import { createIndexedDbLogStorage } from "../../src/infrastructure/browser/log-storage.ts";
 import { createPhoneLog } from "../../src/apps/logs/public.ts";
+import { previewLogStorage } from "./preview-logs.ts";
 import { defaultSpeechConnection } from "../../src/core/speech/public.ts";
 import { previewSpeech } from "./preview-speech.ts";
 
@@ -42,7 +43,10 @@ const memory = createPreviewMemory(options.get("data-state"));
 globalThis.STE_MEMORY_API = memory;
 const previewMemoryChatIdentity = memory.getContext().chatIdentity;
 const logs = createPhoneLog({
-  storage: createIndexedDbLogStorage("ste-phone-logs-v1"),
+  storage:
+    options.get("logs-test") === "stress"
+      ? previewLogStorage()
+      : createIndexedDbLogStorage("ste-phone-logs-v1"),
 });
 // 预览提供可视化验收数据，与生产日志格式一致，不请求模型。
 if (options.get("logs-test") === "demo") {
@@ -83,7 +87,7 @@ if (options.get("voice-playground") === "1") {
 const campusPreview = options.get("twitter") === "1" || options.get("campus-community") === "1";
 const notesPreview = options.get("notes") === "1";
 const browserPreview = options.get("browser") === "1";
-const wechatPreview = ["group", "long"].includes(options.get("wechat-test") ?? "");
+const wechatPreview = ["group", "long", "stress"].includes(options.get("wechat-test") ?? "");
 if (
   options.get("map") === "1" ||
   campusPreview ||

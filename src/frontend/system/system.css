@@ -55,17 +55,45 @@
   transform-origin: top left;
   transition:
     transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    border-radius 240ms ease,
     opacity 240ms ease;
 }
-:host .app-layer--entering,
-:host .app-layer--leaving {
-  transform-origin: var(--app-origin);
-}
 :host .app-layer--entering {
+  transform-origin: var(--app-x) var(--app-y);
   animation: ste-phone-app-open 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 :host .app-layer--leaving {
-  animation: ste-phone-app-open 240ms cubic-bezier(0.4, 0, 0.7, 0.3) reverse both;
+  /* Use the actual pose at release as the transition's starting point. */
+  transform: translate(calc(var(--app-x) * 0.92), calc(var(--app-y) * 0.92)) scale(0.08);
+  opacity: 0;
+  overflow: hidden;
+  border-radius: 80px;
+}
+:host .system-workspace[data-home-drag] .app-layer {
+  overflow: hidden;
+  transition: none;
+}
+:host .system-workspace[data-home-drag] .home-layer {
+  visibility: visible;
+  transform: scale(calc(1.08 - 0.08 * var(--home-reveal)));
+  transition: none;
+}
+:host
+  .system-workspace[data-home-drag]
+  .home-layer
+  :is(.ios-page-content, .home-dock, .ios-safe-area) {
+  transition: none;
+  opacity: var(--home-reveal);
+}
+:host .system-workspace:has(.app-layer--leaving) .home-layer {
+  visibility: visible;
+  transform: scale(1);
+}
+:host
+  .system-workspace:has(.app-layer--leaving)
+  .home-layer
+  :is(.ios-page-content, .home-dock, .ios-safe-area) {
+  opacity: 1;
 }
 @keyframes ste-phone-app-open {
   from {
@@ -246,6 +274,7 @@
   transition:
     transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
     opacity 240ms ease,
+    border-radius 240ms ease,
     content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
 }
 :host .app-preview-status {
@@ -293,6 +322,7 @@
     left 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
     top 240ms ease,
     opacity 240ms ease,
+    border-radius 240ms ease,
     content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
 }
 /* Let cards finish moving out. Incoming content must be available immediately for focus. */

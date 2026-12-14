@@ -82,3 +82,69 @@
   line-height: 1.5;
   white-space: pre-line;
 }
+
+:host .ios-popover-layer {
+  position: absolute;
+  inset: var(--status-height) 0 var(--safe-bottom);
+  z-index: 10;
+  background: #10162124;
+}
+:host .ios-popover {
+  position: absolute;
+  width: min(296px, 100% - 16px);
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: #2f3134;
+  color: white;
+  box-shadow: 0 4px 16px #0003;
+}
+:host .ios-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: var(--ios-hairline) solid #ffffff30;
+}
+:host .ios-popover-actions > button {
+  flex: 1 1 30%;
+}
+:host .ios-popover-actions > button:nth-last-child(-n + 2) {
+  flex-basis: 50%;
+}
+:host .ios-popover button.ios-action-sheet-action {
+  min-width: 0;
+  text-align: center;
+  padding: 4px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 13px;
+  border: none;
+}
+:host .ios-popover button.ios-action-sheet-action--destructive {
+  color: #ff9c94;
+}
+:host .ios-popover-cancel {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 64px;
+}
+:host .ios-popover-details summary {
+  padding: 0 14px;
+  margin-right: 64px;
+  line-height: 44px;
+  cursor: pointer;
+  font-size: 13px;
+}
+:host .ios-popover-details p {
+  padding: 0 14px 12px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+:host .ios-popover :is(button, summary):active:not(:disabled) {
+  background: #ffffff22;
+}
+:host .ios-popover :is(button, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}

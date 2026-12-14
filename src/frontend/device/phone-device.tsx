@@ -93,7 +93,7 @@ export function PhoneDevice({
   });
   const page = session.foreground;
   const [transition, setTransition] = useState<Transition>(null);
-  const [origin, setOrigin] = useState("50% 90%");
+  const [origin, setOrigin] = useState({ x: "50%", y: "90%" });
   const [exposeIndex, setExposeIndex] = useState(0);
   const [quittingApp, setQuittingApp] = useState<AppId | null>(null);
   const [screenSize, setScreenSize] = useState(() => ({
@@ -225,9 +225,10 @@ export function PhoneDevice({
       if (event && motionEnabled) {
         const icon = event.currentTarget.getBoundingClientRect();
         const bounds = screen.current!.getBoundingClientRect();
-        setOrigin(
-          `${(icon.left + icon.width / 2 - bounds.left) / scale}px ${(icon.top + icon.height / 2 - bounds.top) / scale}px`,
-        );
+        setOrigin({
+          x: `${(icon.left + icon.width / 2 - bounds.left) / scale}px`,
+          y: `${(icon.top + icon.height / 2 - bounds.top) / scale}px`,
+        });
       }
       lastApp.current = app;
       const action = { type: "open", app } as const;
@@ -273,9 +274,10 @@ export function PhoneDevice({
           .querySelector<HTMLButtonElement>(`button[data-app="${page}"]`)!
           .getBoundingClientRect();
         // Desktop-relative ratios remove both device scaling and the covered desktop's zoom.
-        setOrigin(
-          `${((icon.left + icon.width / 2 - bounds.left) / bounds.width) * desktop.clientWidth}px ${((icon.top + icon.height / 2 - bounds.top) / bounds.height) * desktop.clientHeight}px`,
-        );
+        setOrigin({
+          x: `${((icon.left + icon.width / 2 - bounds.left) / bounds.width) * desktop.clientWidth}px`,
+          y: `${((icon.top + icon.height / 2 - bounds.top) / bounds.height) * desktop.clientHeight}px`,
+        });
       }
       setTransition(page === "expose" ? "expose-home" : "leaving");
     }
@@ -317,6 +319,7 @@ export function PhoneDevice({
     setExposeDrag(emptyDrag);
   };
   const homeControl = useHomeControl({
+    workspace,
     deviceModel,
     visible,
     sessionKey: page,
@@ -422,7 +425,7 @@ export function PhoneDevice({
                   data-app={app}
                   className={`app-layer ${inExpose ? "app-layer--preview" : ""} ${quittingApp === app ? "app-layer--quitting" : ""} ${foreground && transition ? `app-layer--${transition}` : ""}`}
                   hidden={!foreground && !inExpose}
-                  style={{ "--app-origin": origin } as CSSProperties}
+                  style={{ "--app-x": origin.x, "--app-y": origin.y } as CSSProperties}
                   onTransitionEnd={(event) => {
                     if (
                       event.target !== event.currentTarget ||
@@ -432,6 +435,9 @@ export function PhoneDevice({
                     }
                     if (quittingApp === app) {
                       completeQuit();
+                    } else if (foreground && transition === "leaving") {
+                      dispatch({ type: "home" });
+                      setTransition(null);
                     } else if (foreground && transition === "resuming") {
                       setTransition(null);
                     }
@@ -440,10 +446,9 @@ export function PhoneDevice({
                     if (event.target !== event.currentTarget) {
                       return;
                     }
-                    if (transition === "leaving") {
-                      dispatch({ type: "home" });
+                    if (foreground && transition === "entering") {
+                      setTransition(null);
                     }
-                    setTransition(null);
                   }}
                 >
                   <div className="app-content" inert={!active} aria-hidden={!active}>

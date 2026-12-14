@@ -111,7 +111,7 @@ export function WechatMessages({
                 now={now}
                 packs={packs}
                 stickers={stickers}
-                onMenu={() => memory.openMessage(row.message.id)}
+                onMenu={(trigger, clientY) => memory.openMessage(row.message.id, trigger, clientY)}
                 onMention={onMention}
                 onOpenImage={onOpenImage}
                 onOpenPayment={onOpenPayment}
@@ -148,7 +148,7 @@ function WechatTimelineMessage({
   now: ReturnType<typeof useWechatClock>;
   packs: readonly WechatStickerPack[];
   stickers: WechatStickerLibrary;
-  onMenu(): void;
+  onMenu(trigger: HTMLButtonElement, clientY?: number): void;
   onMention(name: string): void;
   onOpenImage(messageId: string): void;
   onOpenPayment(messageId: string): void;
@@ -171,7 +171,11 @@ function WechatTimelineMessage({
         <p className="wechat-message-recall">{mine ? "你" : sender}撤回了一条消息</p>
       )}
       {content.type === "system" ? (
-        <button type="button" className="wechat-system-message" onClick={onMenu}>
+        <button
+          type="button"
+          className="wechat-system-message"
+          onClick={(event) => onMenu(event.currentTarget)}
+        >
           {content.text}
         </button>
       ) : (

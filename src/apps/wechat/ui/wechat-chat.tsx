@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -49,13 +49,6 @@ export function WechatChatTimeline({
 }) {
   const { wechat, state, navigation, id, active, readAloud, stickers, stickerState } = props;
   const [composerHeight, setComposerHeight] = useState(62);
-  const [draft, setDraft] = useState(() => wechat.getDraft(id));
-  useEffect(() => {
-    // 指定发言页也可提交草稿，回到当前聊天时同步保存结果。
-    if (active) {
-      setDraft(wechat.getDraft(id));
-    }
-  }, [active, id, wechat]);
   const chatMenu = useRef<HTMLButtonElement>(null);
   const speech = useWechatReadAloud({
     controller: readAloud,
@@ -109,8 +102,6 @@ export function WechatChatTimeline({
               available={available}
               currentId={currentId}
               group={conversation?.kind === "group"}
-              draft={draft}
-              setDraft={setDraft}
               onHeightChange={setComposerHeight}
             />
           </>
@@ -127,9 +118,7 @@ export function WechatChatTimeline({
           packs={stickerState.packs}
           stickers={stickers}
           onMention={(sender) => {
-            const text = `${wechat.getDraft(id)}@${sender}`;
-            setDraft(text);
-            wechat.setDraft(id, text);
+            wechat.setDraft(id, `${wechat.getDraft(id)}@${sender}`);
           }}
           onOpenImage={(messageId) => navigation.push({ page: "chat-image", id, messageId })}
           onOpenPayment={(messageId) => navigation.push({ page: "chat-payment", id, messageId })}

@@ -9,21 +9,21 @@
 :host .navigation-entry--current {
   z-index: 2;
 }
-:host .navigation-stack--push .navigation-entry--current,
-:host .navigation-stack--pop .navigation-entry--current {
+:host .navigation-stack--push > .navigation-entry--current,
+:host .navigation-stack--pop > .navigation-entry--current {
   box-shadow: var(--ios-navigation-shadow);
 }
-:host .navigation-stack--push .navigation-entry--current {
+:host .navigation-stack--push > .navigation-entry--current {
   animation: phone-page-in 200ms ease both;
 }
-:host .navigation-stack--push .navigation-entry--beneath {
+:host .navigation-stack--push > .navigation-entry--beneath {
   animation: phone-page-under 200ms ease both;
 }
-:host .navigation-stack--pop .navigation-entry--current {
-  animation: phone-page-in 200ms ease reverse both;
+:host .navigation-stack--pop > .navigation-entry--current {
+  animation: phone-page-out 200ms ease-out both;
 }
-:host .navigation-stack--pop .navigation-entry--beneath {
-  animation: phone-page-under 200ms ease reverse both;
+:host .navigation-stack--pop > .navigation-entry--beneath {
+  animation: phone-page-reveal 200ms ease-out both;
 }
 @keyframes phone-page-in {
   from {
@@ -39,5 +39,58 @@
   }
   to {
     transform: translateX(-25%);
+  }
+}
+
+/* Restrict browser panning at the page scroll boundary. A nested horizontal
+   scroller still owns its gestures up to its own scroll boundary. */
+:host .navigation-stack:has(> .navigation-entry--beneath),
+:host .navigation-stack:has(> .navigation-entry--beneath) .ios-page-content {
+  touch-action: pan-y pinch-zoom;
+}
+:host .navigation-stack--drag,
+:host .navigation-stack--reset {
+  user-select: none;
+  -webkit-user-select: none;
+}
+:host .navigation-stack--drag > .navigation-entry--current,
+:host .navigation-stack--reset > .navigation-entry--current {
+  box-shadow: var(--ios-navigation-shadow);
+  transform: translateX(calc(var(--back-progress, 0) * 100%));
+}
+:host .navigation-stack--drag > .navigation-entry--beneath,
+:host .navigation-stack--reset > .navigation-entry--beneath {
+  transform: translateX(calc((var(--back-progress, 0) - 1) * 25%));
+}
+:host .navigation-stack--reset > .navigation-entry--current {
+  animation: phone-page-reset 160ms ease-out both;
+}
+:host .navigation-stack--reset > .navigation-entry--beneath {
+  animation: phone-page-cover 160ms ease-out both;
+}
+@keyframes phone-page-reset {
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes phone-page-cover {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@keyframes phone-page-out {
+  from {
+    transform: translateX(calc(var(--back-progress, 0) * 100%));
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes phone-page-reveal {
+  from {
+    transform: translateX(calc((var(--back-progress, 0) - 1) * 25%));
+  }
+  to {
+    transform: translateX(0);
   }
 }

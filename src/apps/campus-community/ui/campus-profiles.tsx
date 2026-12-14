@@ -1,4 +1,5 @@
 import { Button } from "../../../frontend/foundation/button.tsx";
+import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
 import { formatCampusCount } from "../campus-display.ts";
 import { AccountAvatar, AccountLink } from "./campus-avatar.tsx";
@@ -127,16 +128,17 @@ export function CampusProfile(
           </div>
         )}
       </section>
-      {posts.map((post) => (
-        <CampusPostCard
-          key={post.id}
-          service={service}
-          state={state}
-          navigation={navigation}
-          post={post}
-          now={now}
-        />
-      ))}
+      <PageList items={posts} estimate={208} label="账号帖子">
+        {(post) => (
+          <CampusPostCard
+            service={service}
+            state={state}
+            navigation={navigation}
+            post={post}
+            now={now}
+          />
+        )}
+      </PageList>
     </>
   );
 }

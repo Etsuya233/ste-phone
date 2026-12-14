@@ -159,7 +159,22 @@ function WechatConversations({
               key={conversation.id}
               onClick={() => onOpen(group?.id ?? other!.id, !!group)}
             >
-              <PersonAvatar path={person?.avatar?.imagePath} name={name} />
+              {group ? (
+                <span className="wechat-avatar wechat-group-avatar">
+                  {group.memberIds.slice(0, 4).map((id) => {
+                    const member = people.find((item) => item.id === id);
+                    return (
+                      <PersonAvatar
+                        key={id}
+                        path={member?.avatar?.imagePath}
+                        name={member?.name ?? group.people.find((item) => item.id === id)!.name}
+                      />
+                    );
+                  })}
+                </span>
+              ) : (
+                <PersonAvatar path={person?.avatar?.imagePath} name={name} />
+              )}
               <span>
                 <span className="wechat-conversation-heading">
                   <strong>{name}</strong>

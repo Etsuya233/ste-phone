@@ -6,7 +6,7 @@ import { longWechatStickerPack } from "./preview-wechat-long.ts";
 export async function createPreviewWechatStickerStorage(
   mode?: string | null,
 ): Promise<WechatStickerStorage> {
-  const sample = mode === "long" ? longWechatStickerPack : null;
+  const sample = mode === "long" || mode === "stress" ? longWechatStickerPack : null;
   const settingsKey = sample
     ? "ste-phone-preview-stickers-long-v1"
     : "ste-phone-preview-stickers-v1";

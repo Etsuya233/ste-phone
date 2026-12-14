@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, RefObject } from "react";
 import type { DeviceModel } from "../../apps/settings/public.ts";
 import type { ScreenLock } from "./use-screen-lock.ts";
 import { useHomeSwipe } from "./use-home-swipe.ts";
@@ -8,6 +8,7 @@ interface HomeControl {
   deviceModel: DeviceModel;
   visible: boolean;
   sessionKey: string;
+  workspace: RefObject<HTMLDivElement | null>;
   lockState: ScreenLock;
   editingHome: boolean;
   onFinishEditing: () => void;

@@ -23,7 +23,7 @@ export function WechatMessageBubble({
 }: {
   index: number;
   kind: "text" | "sticker" | "rich";
-  onMenu(): void;
+  onMenu(trigger: HTMLButtonElement, clientY?: number): void;
   children: ReactNode;
 }) {
   const menu = useRef<HTMLButtonElement>(null);
@@ -49,14 +49,13 @@ export function WechatMessageBubble({
       longPressTimer.current = null;
     }
   }
-  function openMenu() {
+  function openMenu(clientY?: number) {
     cancelOpen.current?.();
     const selection = window.getSelection();
     if (selection && selection.toString()) {
       return;
     }
-    menu.current?.focus({ preventScroll: true });
-    onMenu();
+    onMenu(menu.current!, clientY);
   }
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType === "mouse" && event.button !== 0) {
@@ -65,7 +64,7 @@ export function WechatMessageBubble({
     pointerStart.current = { x: event.clientX, y: event.clientY };
     selectionBeforePress.current = !!window.getSelection()?.toString();
     suppressClick.current = false;
-    if (kind === "sticker") {
+    if (kind === "sticker" || event.target === menu.current) {
       return;
     }
     clearLongPress();
@@ -75,7 +74,7 @@ export function WechatMessageBubble({
         return;
       }
       suppressClick.current = true;
-      openMenu();
+      openMenu(event.clientY);
     }, LONG_PRESS_DELAY);
   }
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -131,7 +130,7 @@ export function WechatMessageBubble({
     };
     cancelOpen.current = cancel;
     document.addEventListener("pointerdown", cancel, true);
-    openTimer.current = window.setTimeout(openMenu, OPEN_DELAY);
+    openTimer.current = window.setTimeout(() => openMenu(event.clientY), OPEN_DELAY);
   }
 
   return (
@@ -156,8 +155,7 @@ export function WechatMessageBubble({
         aria-haspopup="dialog"
         onClick={(event) => {
           event.stopPropagation();
-          menu.current?.focus({ preventScroll: true });
-          onMenu();
+          onMenu(event.currentTarget);
         }}
       />
     </div>

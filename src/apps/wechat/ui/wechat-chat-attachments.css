@@ -87,7 +87,8 @@
 
 :host .wechat-rich-bubble--image {
   display: block;
-  width: 200px;
+  width: 210px;
+  box-shadow: 0 1px 3px #00000014;
   padding: 0;
   background: #f2f2f2;
 }
@@ -107,6 +108,7 @@
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
+  -webkit-user-drag: none;
   object-fit: cover;
   background: #e6e6e8;
 }
@@ -117,7 +119,7 @@
   bottom: 7px;
   padding: 3px 7px;
   border-radius: 999px;
-  background: #0000006b;
+  background: #00000094;
   color: #fff;
   font-size: 11px;
   line-height: 1.4;

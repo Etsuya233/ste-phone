@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
+import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { WechatPageProps } from "./wechat-page.tsx";
@@ -76,15 +77,16 @@ export function WechatMoments({
         </div>
       )}
       <div ref={feed} className="wechat-moments-feed">
-        {moments.toReversed().map((moment) => (
-          <MomentCard
-            key={moment.id}
-            moment={moment}
-            state={state}
-            navigation={navigation}
-            onOpen={() => open(moment.id)}
-          />
-        ))}
+        <PageList items={moments.toReversed()} estimate={255} label="朋友圈动态">
+          {(moment) => (
+            <MomentCard
+              moment={moment}
+              state={state}
+              navigation={navigation}
+              onOpen={() => open(moment.id)}
+            />
+          )}
+        </PageList>
       </div>
     </Page>
   );

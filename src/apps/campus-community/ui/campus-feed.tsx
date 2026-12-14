@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
+import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
 import { AccountAvatar } from "./campus-avatar.tsx";
 import { SparkleIcon } from "./campus-icons.tsx";
@@ -104,17 +105,18 @@ export function CampusFeed({
           onGenerate={() => navigation.push({ page: "generate", postId: null })}
         />
       ) : null}
-      {posts.toReversed().map((post) => (
-        <CampusPostCard
-          key={post.id}
-          service={service}
-          state={state}
-          navigation={navigation}
-          post={post}
-          now={now}
-          highlight={post.id === highlightPostId}
-        />
-      ))}
+      <PageList items={posts.toReversed()} estimate={208} label={tab} revealId={highlightPostId}>
+        {(post) => (
+          <CampusPostCard
+            service={service}
+            state={state}
+            navigation={navigation}
+            post={post}
+            now={now}
+            highlight={post.id === highlightPostId}
+          />
+        )}
+      </PageList>
       {tab === "关注" && account ? <CampusSuggestions service={service} state={state} /> : null}
     </div>
   );

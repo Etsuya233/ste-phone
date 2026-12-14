@@ -1,3 +1,16 @@
+:host .page-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+:host .page-list--virtual {
+  position: relative;
+  overflow-anchor: none;
+}
+:host .page-list--virtual > li {
+  position: absolute;
+  inset-inline: 0;
+}
 :host .ios-page {
   background: var(--ios-surface);
   position: absolute;

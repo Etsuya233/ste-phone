@@ -1,13 +1,16 @@
 import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
-import type { ActionSheetAction } from "../../../frontend/foundation/action-sheet.tsx";
+import type {
+  ActionSheetAction,
+  ActionSheetAnchor,
+} from "../../../frontend/foundation/action-sheet.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
 import type { WechatMessageEdit } from "../wechat-message-edit.ts";
 import type { WechatConversation } from "../wechat.ts";
 import type { wechatMemoryBoundaries } from "../wechat-memory.ts";
 export type MemoryMenu =
   | { type: "chat" }
-  | { type: "message"; id: string }
-  | { type: "confirm-delete"; id: string }
+  | { type: "message"; id: string; anchor: ActionSheetAnchor }
+  | { type: "confirm-delete"; id: string; trigger: HTMLElement }
   | { type: "barrier"; id: string; position: number };
 export function WechatMemoryMenu({
   menu,
@@ -43,13 +46,14 @@ export function WechatMemoryMenu({
   onToggle(id: string, enabled: boolean): void;
   onDelete(id: string): void;
   onEdit(id: string, action: WechatMessageEdit): void;
-  onConfirmDelete(id: string): void;
+  onConfirmDelete(id: string, trigger: HTMLElement): void;
   onDismiss(): void;
 }) {
   if (menu.type === "confirm-delete") {
     return (
       <ActionSheet
         active={active}
+        returnFocus={menu.trigger}
         label="删除消息？"
         description="这条消息将从共享的聊天记录中删除，无法恢复。"
         actions={[
@@ -100,7 +104,7 @@ export function WechatMemoryMenu({
         label: "删除消息",
         destructive: true,
         disabled,
-        onClick: () => onConfirmDelete(message.id),
+        onClick: () => onConfirmDelete(message.id, menu.anchor.trigger),
       },
       {
         label: "在此消息前插入",
@@ -119,6 +123,8 @@ export function WechatMemoryMenu({
   return (
     <ActionSheet
       active={active}
+      anchor={menu.type === "message" ? menu.anchor : undefined}
+      disclosureLabel="记忆屏障说明"
       label={menu.type === "message" ? "消息操作" : "记忆屏障操作"}
       description={describeMenu(menu, conversation, effective, skippedPending, lockReason)}
       cancelLabel={menu.type === "barrier" ? "完成" : "取消"}

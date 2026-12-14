@@ -8,6 +8,7 @@ import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
+import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 import type {
   PhoneLog,
@@ -195,33 +196,31 @@ function LogsList({
   onOpen: (entry: PhoneLogRow) => void;
 }) {
   return (
-    <ul className="logs-list" aria-label="日志列表">
-      {entries.map((entry) => (
-        <li key={entry.id}>
-          <button
-            type="button"
-            className={`logs-row ${entry.level === "error" ? "logs-row--error" : ""}`}
-            onClick={() => onOpen(entry)}
-          >
-            <span className={`logs-level-dot logs-level-dot--${entry.level}`} aria-hidden="true" />
-            <span className="logs-copy">
-              <span className="logs-summary">{entry.message}</span>
-              {entry.status === "unsaved" || entry.status === "unavailable" ? (
-                <span className="logs-meta">
-                  {entry.status === "unsaved" ? "未保存" : "详情不可用"}
-                </span>
-              ) : null}
+    <PageList className="logs-list" items={entries} estimate={70} label="日志列表">
+      {(entry) => (
+        <button
+          type="button"
+          className={`logs-row ${entry.level === "error" ? "logs-row--error" : ""}`}
+          onClick={() => onOpen(entry)}
+        >
+          <span className={`logs-level-dot logs-level-dot--${entry.level}`} aria-hidden="true" />
+          <span className="logs-copy">
+            <span className="logs-summary">{entry.message}</span>
+            {entry.status === "unsaved" || entry.status === "unavailable" ? (
               <span className="logs-meta">
-                <span>{formatTime(entry.time)}</span>
-                <span>{levelName(entry.level)}</span>
-                <span>{logAppName(entry.app)}</span>
-                <span>{entry.scope}</span>
+                {entry.status === "unsaved" ? "未保存" : "详情不可用"}
               </span>
+            ) : null}
+            <span className="logs-meta">
+              <span>{formatTime(entry.time)}</span>
+              <span>{levelName(entry.level)}</span>
+              <span>{logAppName(entry.app)}</span>
+              <span>{entry.scope}</span>
             </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+          </span>
+        </button>
+      )}
+    </PageList>
   );
 }
 

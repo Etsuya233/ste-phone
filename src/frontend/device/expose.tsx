@@ -5,7 +5,7 @@ import type { AppId } from "./app-session.ts";
 import { AppIcon } from "../system/app-icon.tsx";
 import { exposeSwipeSteps } from "./expose-layout.ts";
 import type { ExposeDrag, ExposeLayout } from "./expose-layout.ts";
-import { HomeSwipeMotion } from "./home-swipe-motion.ts";
+import { SwipeMotion } from "../system/swipe-motion.ts";
 interface Gesture {
   pointer: number;
   x: number;
@@ -14,7 +14,7 @@ interface Gesture {
   app: AppId | null;
   dx: number;
   dy: number;
-  motion: HomeSwipeMotion;
+  motion: SwipeMotion;
 }
 
 /** The gesture layer is separate from the retained, inert application pages below it. */
@@ -84,7 +84,7 @@ export function Expose({
       app: app ?? null,
       dx: 0,
       dy: 0,
-      motion: new HomeSwipeMotion({ x: 0, y: 0, time: event.timeStamp }),
+      motion: new SwipeMotion({ x: 0, y: 0, time: event.timeStamp }),
     };
     suppressClick.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);

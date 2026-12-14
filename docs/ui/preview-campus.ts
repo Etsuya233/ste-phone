@@ -78,6 +78,19 @@ export function createPreviewCampusStorage(mode: string | null): CampusStorage {
   return {
     read(chatId, space) {
       const raw = localStorage.getItem(key(chatId, space));
+      if (raw === null && mode === "stress") {
+        const sample = sampleCampus();
+        const posts = Array.from({ length: 1_000 }, (_, index) => {
+          const post = sample.posts[index % sample.posts.length]!;
+          return {
+            ...post,
+            text: `帖子 ${index + 1} · ${post.text}`,
+            id: `post-${index}`,
+            comments: [],
+          };
+        });
+        return { ...sample, posts };
+      }
       return raw === null
         ? mode === "empty"
           ? emptyCampus()

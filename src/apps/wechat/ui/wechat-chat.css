@@ -3,7 +3,7 @@
   --wechat-chat-surface: #ededed;
   --wechat-bubble: #fff;
   --wechat-bubble-mine: #95ec69;
-  --wechat-avatar-size: 38px;
+  --wechat-avatar-size: 40px;
   background: var(--wechat-chat-surface);
 }
 
@@ -32,7 +32,7 @@
 :host .wechat-message {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 10px;
   max-width: 100%;
 }
 
@@ -58,14 +58,14 @@
 :host .wechat-chat .wechat-avatar {
   width: var(--wechat-avatar-size);
   height: var(--wechat-avatar-size);
-  border-radius: 5px;
-  font-size: 17px;
+  border-radius: 7px;
+  font-size: 18px;
 }
 
 :host .wechat-message-bubble {
   position: relative;
   min-width: 0;
-  max-width: calc(100% - 50px);
+  max-width: 100%;
 }
 
 :host .wechat-message-bubble--rich {
@@ -108,7 +108,10 @@
   border-radius: 6px;
   background: var(--wechat-bubble);
   color: #191919;
-  line-height: 1.45;
+  line-height: 1.5;
+  -webkit-user-select: text;
+  user-select: text;
+  box-shadow: 0 1px 1px #0000000a;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -150,7 +153,7 @@
 :host .wechat-message-time {
   align-self: center;
   margin: 2px 0 -2px;
-  color: #8b8b90;
+  color: #717177;
   font-size: 12px;
   line-height: 1.5;
 }
@@ -172,12 +175,12 @@
 
 /* 预留远离头像的一侧给菜单，悬停与键盘聚焦都不遮正文，也不触发虚拟列表重新换行。 */
 :host .wechat-message-bubble:not(.wechat-message-bubble--rich) {
-  padding-right: 28px;
+  padding-right: 36px;
 }
 
 :host .wechat-message--mine .wechat-message-bubble:not(.wechat-message-bubble--rich) {
   padding-right: 0;
-  padding-left: 28px;
+  padding-left: 36px;
 }
 
 :host
@@ -195,17 +198,17 @@
   right: 0;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 36px;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #ffffffde;
+  background: transparent;
   color: #5f5f64;
-  box-shadow: 0 1px 4px #00000024;
-  font-size: 16px;
+  box-shadow: none;
+  font-size: 20px;
   line-height: 1;
   letter-spacing: 1px;
   opacity: 0;
@@ -366,14 +369,7 @@
   :host .wechat-chat .wechat-messages {
     --wechat-timeline-gap: 12px;
     --wechat-timeline-inset: 10px;
-  }
-
-  :host .wechat-chat .wechat-message-bubble {
-    max-width: calc(100% - 46px);
-  }
-
-  :host .wechat-chat .wechat-avatar {
-    --wechat-avatar-size: 34px;
+    --wechat-avatar-size: 36px;
   }
 
   :host .wechat-chat .wechat-message-sticker {

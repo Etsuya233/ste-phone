@@ -17,8 +17,8 @@ export function createPreviewImageHub(mode: string | null): ImageHub {
   const images =
     mode === "empty"
       ? []
-      : mode === "large"
-        ? previewLargeGallery()
+      : mode === "large" || mode === "stress"
+        ? previewLargeGallery(mode === "stress" ? 10_000 : 3_000)
         : [
             previewImage(0, "山间晴日"),
             previewImage(1, "黄昏的远山"),
@@ -52,10 +52,10 @@ export function createPreviewImageHub(mode: string | null): ImageHub {
   };
 }
 
-function previewLargeGallery(): ImageRecord[] {
+function previewLargeGallery(count: number): ImageRecord[] {
   const now = new Date();
   const samples = [0, 1, 2].map((index) => previewImage(index, ""));
-  return Array.from({ length: 3000 }, (_, index) => {
+  return Array.from({ length: count }, (_, index) => {
     const day = new Date(
       now.getFullYear(),
       now.getMonth(),

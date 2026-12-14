@@ -1,7 +1,9 @@
 import { useEffect, useRef } from "react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, RefObject } from "react";
 import type { ScreenLock } from "./use-screen-lock.ts";
-import { HomeSwipeMotion } from "./home-swipe-motion.ts";
+import { useSystemMotion } from "../system/system-motion.tsx";
+import { createHomePreview } from "./home-preview.ts";
+import { SwipeMotion } from "../system/swipe-motion.ts";
 
 const SWIPE_DISTANCE = 70;
 const PAUSE_RADIUS = 12;
@@ -13,6 +15,7 @@ interface HomeSwipe {
   enabled: boolean;
   visible: boolean;
   sessionKey: string;
+  workspace: RefObject<HTMLDivElement | null>;
   lockState: ScreenLock;
   onHome: () => void;
   onExpose: () => void;
@@ -23,6 +26,7 @@ interface HomeSwipe {
 
 /** Pointer capture starts only on the Home button, leaving app scrolling untouched. */
 export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButtonElement> {
+  const motionEnabled = useSystemMotion();
   const latest = useRef(options);
   latest.current = options;
   const gesture = useRef<{
@@ -33,7 +37,8 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
     upward: number;
     consumed: boolean;
     pauseOrigin: { x: number; y: number } | null;
-    motion: HomeSwipeMotion;
+    motion: SwipeMotion;
+    preview: ReturnType<typeof createHomePreview> | null;
   } | null>(null);
   const dwell = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clearDwell = () => {
@@ -45,6 +50,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
   const cancel = () => {
     clearDwell();
     if (gesture.current) {
+      gesture.current.preview?.end();
       latest.current.consumeClick();
     }
     gesture.current = null;
@@ -52,7 +58,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
   useEffect(() => {
     cancel();
     return cancel;
-  }, [options.enabled, options.visible, options.sessionKey, options.lockState]);
+  }, [options.enabled, options.visible, options.sessionKey, options.lockState, motionEnabled]);
   useEffect(() => {
     const hide = () => {
       if (document.hidden) {
@@ -81,8 +87,15 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
         scale,
         upward: 0,
         consumed: false,
+        preview:
+          motionEnabled &&
+          options.lockState === "unlocked" &&
+          options.sessionKey !== "home" &&
+          options.sessionKey !== "expose"
+            ? createHomePreview(options.workspace.current!)
+            : null,
         pauseOrigin: null,
-        motion: new HomeSwipeMotion({
+        motion: new SwipeMotion({
           x: event.clientX / scale,
           y: event.clientY / scale,
           time: event.timeStamp,
@@ -103,6 +116,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
       });
       const upward = (current.y - event.clientY) / current.scale;
       current.upward = upward > horizontal ? upward : 0;
+      current.preview?.move(current.upward);
       if (Math.max(horizontal, Math.abs(upward)) > 8) {
         latest.current.consumeClick();
       }
@@ -129,6 +143,8 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
         dwell.current = null;
         if (gesture.current === current && latest.current.lockState === "unlocked") {
           current.consumed = true;
+          current.preview?.end();
+          current.preview = null;
           latest.current.consumeClick();
           latest.current.onExpose();
         }
@@ -141,6 +157,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
       }
       clearDwell();
       gesture.current = null;
+      current.preview?.end();
       if (current.consumed || current.upward < SWIPE_DISTANCE) {
         return;
       }

@@ -14,16 +14,16 @@ export const longWechatStickerPack: WechatStickerPack = {
   stickers: [{ label: "远山", description: "一张远山表情", image: sample.imagePath }],
 };
 
-export function previewWechatLongHistory(): WechatData {
+export function previewWechatLongHistory(count = 5_000): WechatData {
   const red = { id: "red", name: "小红", scopeId: "preview-space" };
   const blue = { id: "blue", name: "小蓝", scopeId: "preview-space" };
   const now = Date.now();
-  const messages: WechatMessage[] = Array.from({ length: 5_000 }, (_, index) => ({
+  const messages: WechatMessage[] = Array.from({ length: count }, (_, index) => ({
     id: "long-" + (index + 1),
     senderId: index % 2 === 0 ? red.id : blue.id,
     content: longMessageContent(index + 1),
-    createdAt: new Date(now - (5_000 - index) * 60_000).toISOString(),
-    ...(index === 4_988 ? { recalled: true } : {}),
+    createdAt: new Date(now - (count - index) * 60_000).toISOString(),
+    ...(index === count - 12 ? { recalled: true } : {}),
   }));
   return {
     version: 6,
@@ -33,8 +33,10 @@ export function previewWechatLongHistory(): WechatData {
         id: conversationId(red.scopeId, red.id, blue.id),
         people: [red, blue],
         messages,
-        memoryBarriers: [{ id: "long-barrier", afterMessageId: "long-2499", enabled: true }],
-        pendingCompletedThrough: { red: "long-4999", blue: "long-5000" },
+        memoryBarriers: [
+          { id: "long-barrier", afterMessageId: `long-${count / 2 - 1}`, enabled: true },
+        ],
+        pendingCompletedThrough: { red: `long-${count - 1}`, blue: `long-${count}` },
       },
     ],
   };

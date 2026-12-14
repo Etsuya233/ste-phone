@@ -29,6 +29,14 @@
   overflow-y: hidden;
 }
 
+@supports (field-sizing: content) {
+  :host .wechat-composer textarea {
+    field-sizing: content;
+    height: auto;
+    overflow-y: auto;
+  }
+}
+
 :host .wechat-composer textarea::placeholder {
   color: #b7b7bb;
 }

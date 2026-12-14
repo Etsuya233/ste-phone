@@ -39,9 +39,16 @@ export interface WechatPageProps {
   stickerState: ReturnType<WechatStickerLibrary["getSnapshot"]>;
 }
 export function PersonAvatar({ name, path }: { name: string; path?: string }) {
+  // Names with the same first character should still be distinguishable without a photo.
+  const letters = Array.from(name);
+  const hue = letters.reduce((value, letter) => (value * 31 + letter.codePointAt(0)!) % 360, 0);
   return (
-    <ProfileAvatar className="wechat-avatar" path={path}>
-      {name.slice(0, 1)}
+    <ProfileAvatar
+      className="wechat-avatar"
+      path={path}
+      style={{ backgroundColor: `hsl(${hue} 40% 90%)`, color: `hsl(${hue} 42% 30%)` }}
+    >
+      {letters[0]}
     </ProfileAvatar>
   );
 }

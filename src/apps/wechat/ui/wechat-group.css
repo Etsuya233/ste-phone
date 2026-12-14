@@ -41,16 +41,23 @@
 
 :host .wechat-message-body {
   min-width: 0;
-  max-width: calc(100% - 50px);
+  max-width: calc(100% - var(--wechat-avatar-size) - 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
-
-:host .wechat-message-body .wechat-message-bubble {
-  max-width: 100%;
+:host .wechat-message--mine .wechat-message-body {
+  align-items: flex-end;
 }
 
 :host .wechat-message-sender {
   display: block;
-  margin: 0 0 3px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  margin: 0 0 4px;
   color: #68686e;
 }
 
@@ -60,6 +67,8 @@
 
 :host .wechat-system-message {
   align-self: center;
+  min-height: 36px;
+  overflow-wrap: anywhere;
   border: 0;
   background: transparent;
   color: #68686e;
