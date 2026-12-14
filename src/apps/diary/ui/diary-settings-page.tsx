@@ -141,6 +141,14 @@ function GenerationSettings({
           onChange={(event) => setTokens(event.target.value)}
         />
       </GroupedList>
+      <GroupedList title="日记配图" description="正文保存后，自动用这一页的描述生成配图。">
+        <Switch
+          label="自动生成配图"
+          checked={autoGenerateImage}
+          onCheckedChange={setAutoGenerateImage}
+          disabled={saving}
+        />
+      </GroupedList>
       <AutomaticAuthors
         state={state}
         selected={selected}
@@ -152,14 +160,6 @@ function GenerationSettings({
           重试自动日记
         </Button>
       )}
-      <GroupedList title="日记配图" description="正文保存后，自动用这一页的描述生成配图。">
-        <Switch
-          label="自动生成配图"
-          checked={autoGenerateImage}
-          onCheckedChange={setAutoGenerateImage}
-          disabled={saving}
-        />
-      </GroupedList>
       {error ? (
         <p className="diary-message diary-error" role="alert">
           {error}
