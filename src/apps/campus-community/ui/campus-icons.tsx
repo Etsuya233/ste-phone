@@ -22,7 +22,7 @@ export function FollowingIcon() {
     <Svg>
       <circle cx="9" cy="8" r="3.2" />
       <path d="M3.5 20c.5-3.4 2.6-5.4 5.5-5.4s5 2 5.5 5.4" />
-      <path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.8c1.6.7 2.7 2.4 3 5" />
+      <path fill="none" d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.8c1.6.7 2.7 2.4 3 5" />
     </Svg>
   );
 }

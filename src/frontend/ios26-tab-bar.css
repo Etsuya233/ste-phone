@@ -1,0 +1,71 @@
+/* 内容和滚动定位共用同一份避让高度。仅标签导航悬浮，输入栏仍贴底。 */
+:host [data-system-style="ios26"] .ios-page:has(> .ios-footer > .ios-tab-bar) {
+  --tab-bar-height: 62px;
+  --tab-bar-bottom: max(14px, var(--safe-bottom) + 6px);
+  --page-bottom: calc(var(--tab-bar-height) + var(--tab-bar-bottom) + 8px);
+}
+:host [data-system-style="ios26"] .ios-footer:has(> .ios-tab-bar) {
+  height: var(--page-bottom);
+  padding: 8px 16px var(--tab-bar-bottom);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--ios-surface) 92%, transparent) calc(100% - var(--tab-bar-bottom) + 8px),
+    var(--ios-surface)
+  );
+  backdrop-filter: none;
+  pointer-events: none;
+}
+:host [data-system-style="ios26"] .ios-tab-bar {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  height: var(--tab-bar-height);
+  margin-inline: auto;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ios-glass-surface);
+  backdrop-filter: blur(6px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 2px var(--ios-glass-edge),
+    inset 0 0 0 1px #ffffff80,
+    0 8px 32px #12182614;
+  pointer-events: auto;
+}
+:host [data-system-style="ios26"] .ios-tab-bar > button {
+  flex: 1 1 auto;
+  width: 88px;
+  min-width: 0;
+  padding: 0;
+  gap: 1px;
+  border-radius: inherit;
+  color: #19191b;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+:host [data-system-style="ios26"] .ios-tab-bar > button[aria-current="page"] {
+  background: #18202b12;
+  color: #0969ce;
+}
+:host [data-system-style="ios26"] .ios-tab-bar > button:active {
+  background: #18202b1a;
+}
+:host [data-system-style="ios26"] .ios-tab-bar > button:focus-visible {
+  outline-offset: -2px;
+}
+:host [data-system-style="ios26"] .ios-tab-bar .ios-tab-icon {
+  width: 30px;
+  height: 30px;
+}
+:host [data-system-style="ios26"] .ios-tab-bar svg {
+  fill: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:host [data-system-style="ios26"] .ios-tab-icon-detail {
+  color: var(--ios-on-accent);
+  fill: currentColor;
+  stroke-width: 1.2;
+}

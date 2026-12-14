@@ -1,3 +1,5 @@
+@import "./ios26-tab-bar.css";
+
 /* System appearance is scoped to the panel and independent of device geometry.
    Opaque reading surfaces retain contrast; glass belongs to navigation and controls. */
 :host [data-system-style="ios26"] {

@@ -20,6 +20,8 @@ Shadow DOM 内部仍会继承宿主节点的可继承属性。ST 的全局文字
 
 `Page` 使用 `navBar` 和 `footer` 插槽。导航栏独立使用 `NavBar`，返回文案及行为由调用方传入，右侧操作使用 `right` 插槽。提供底栏时必须指定控件区域的逻辑像素高度 `footerHeight`，不包含安全区。默认 `footerLayout="attached"` 将底栏背景与模糊铺到屏幕底边，再用安全区 padding 避让 Home 条；内容 padding 与 scroll-padding 仍预留控件高度和安全区之和，不额外绘制 `SafeArea`。日记、聊天输入框等贴底栏直接沿用默认值，背景统一通过页面的 `--ios-footer-surface` 指定，子组件避免重复铺不同底色。悬浮 Dock 显式使用 `footerLayout="floating"`，保留原高度并位于安全区上方；无底栏或悬浮底栏由 `SafeArea` 统一消费安全区。业务页面不重复增加安全区高度。内容层为唯一滚动容器，顶栏、底栏和系统状态栏固定叠放。
 
+微信与 Twitter 的底部标签导航在 `footer` 内直接使用 `nav.ios-tab-bar`，用 `aria-current="page"` 标记当前项。经典 iOS 与 Material 3 沿用应用提供的高度。iOS 26 由 `ios26-tab-bar.css` 统一设置悬浮胶囊、底部渐隐和列表的 `--page-bottom`，避免最后一行被遮住。图标使用 `ios-tab-icon`，实心图标内部需要反白的细节标为 `ios-tab-icon-detail`。
+
 `Switch` 使用受控 `checked` / `onCheckedChange`，`SegmentedControl` 使用受控 `value` / `onValueChange`；状态属于调用页面，不在组件内部复制或持久化。分段控件使用同组原生 radio 的键盘行为。`ListCell` 的点击行与带尾部交互控件的静态行分开使用，避免嵌套按钮。按钮默认 `type="button"`，用于表单提交时显式指定 `type="submit"`。
 
 Foundation 组件应用位于 `src/apps/foundation/ui/`，可从主屏打开，也可通过独立预览的 `?foundation=1` 快捷进入。应用共用生产组件和 CSS，自有样式只调整布局；开发预览入口仍位于 `docs/ui/`，生产代码不引用该入口。新增组件需有实际页面或明确的组件应用验收场景。

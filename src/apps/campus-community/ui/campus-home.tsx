@@ -43,14 +43,14 @@ export function CampusHome(props: CampusPageProps) {
         </Button>
       }
       footer={
-        <nav className="campus-tab-bar" aria-label="Twitter">
+        <nav className="ios-tab-bar campus-tab-bar" aria-label="Twitter">
           {tabs.map(({ name, icon }) => (
             <Button
               key={name}
               aria-current={tab === name ? "page" : undefined}
               onClick={() => setTab(name)}
             >
-              <span className="campus-tab-icon">{icon}</span>
+              <span className="ios-tab-icon campus-tab-icon">{icon}</span>
               <span>{name}</span>
             </Button>
           ))}

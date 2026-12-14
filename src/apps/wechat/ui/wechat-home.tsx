@@ -286,7 +286,7 @@ function WechatTabs({ tab, onSelect }: { tab: string; onSelect(tab: string): voi
     { name: "我", icon: <MeTabIcon /> },
   ];
   return (
-    <nav className="wechat-tabs" aria-label="微信导航">
+    <nav className="ios-tab-bar wechat-tabs" aria-label="微信导航">
       {tabs.map(({ name, icon }) => (
         <button
           type="button"
@@ -294,7 +294,7 @@ function WechatTabs({ tab, onSelect }: { tab: string; onSelect(tab: string): voi
           aria-current={tab === name ? "page" : undefined}
           onClick={() => onSelect(name)}
         >
-          <Icon className="wechat-tab-icon">{icon}</Icon>
+          <Icon className="ios-tab-icon wechat-tab-icon">{icon}</Icon>
           {name}
         </button>
       ))}
@@ -306,9 +306,11 @@ function ChatTabIcon() {
   return (
     <svg viewBox="0 0 24 24">
       <path d="M12 4c-4.7 0-8.5 3-8.5 6.7 0 2.1 1.2 4 3.1 5.2l-.7 2.5 3-1.4c1 .3 2 .4 3.1.4 4.7 0 8.5-3 8.5-6.7S16.7 4 12 4Z" />
-      <circle cx="8.6" cy="10.6" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="10.6" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="15.4" cy="10.6" r="0.9" fill="currentColor" stroke="none" />
+      <g className="ios-tab-icon-detail" fill="currentColor" stroke="none">
+        <circle cx="8.6" cy="10.6" r="0.9" />
+        <circle cx="12" cy="10.6" r="0.9" />
+        <circle cx="15.4" cy="10.6" r="0.9" />
+      </g>
     </svg>
   );
 }
@@ -317,9 +319,11 @@ function ContactsTabIcon() {
   return (
     <svg viewBox="0 0 24 24">
       <rect x="4.5" y="4" width="15" height="16" rx="2.5" />
-      <path d="M8 4v16" />
-      <circle cx="14" cy="10.2" r="2.2" />
-      <path d="M10.8 16.4c.5-1.5 1.7-2.3 3.2-2.3s2.7.8 3.2 2.3" />
+      <g className="ios-tab-icon-detail" stroke="currentColor">
+        <path d="M8 4v16" />
+        <circle cx="14" cy="10.2" r="2.2" />
+        <path d="M10.8 16.4c.5-1.5 1.7-2.3 3.2-2.3s2.7.8 3.2 2.3" />
+      </g>
     </svg>
   );
 }
@@ -337,7 +341,11 @@ function DiscoverTabIcon() {
   return (
     <svg viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="8.5" />
-      <path d="m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1Z" />
+      <path
+        className="ios-tab-icon-detail"
+        stroke="currentColor"
+        d="m15.8 8.2-2.5 5.1-5.1 2.5 2.5-5.1Z"
+      />
     </svg>
   );
 }
