@@ -1,6 +1,11 @@
 import { copyFileSync, existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { DIST_FILES, PACKAGE_ROOT, removeObsoleteAssets } from "./build-lib.ts";
+import {
+  distributionFiles,
+  PACKAGE_ROOT,
+  removeObsoleteAssets,
+  recordChunks,
+} from "./build-lib.ts";
 
 const envPath = path.join(PACKAGE_ROOT, ".env");
 if (existsSync(envPath)) {
@@ -42,15 +47,17 @@ export function syncExtension(distDir: string, targetDir: string): void {
   ) {
     throw new Error("扩展目标目录与 dist 必须相互独立");
   }
-  for (const file of DIST_FILES) {
+  const files = distributionFiles(dist);
+  for (const file of files) {
     if (!existsSync(path.join(dist, file))) {
       throw new Error(`缺少构建产物：${file}`);
     }
   }
   mkdirSync(target, { recursive: true });
   removeObsoleteAssets(target);
-  for (const file of DIST_FILES) {
+  for (const file of files) {
     copyFileSync(path.join(dist, file), path.join(target, file));
   }
+  recordChunks(target, files);
   console.info(`[STE Phone] 已同步至 ${target}`);
 }

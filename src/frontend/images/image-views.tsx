@@ -34,14 +34,16 @@ function observeTile(button: HTMLButtonElement, setVisible: (visible: boolean) =
 }
 
 /** 缩略图读取失败时显示占位，不把浏览器裂图带进列表。 */
-function ImageTile({
+export function ImageTile({
   image,
   selected,
   onOpen,
+  tabIndex,
 }: {
   image: GalleryImage;
   selected: boolean;
-  onOpen: (image: GalleryImage) => void;
+  onOpen: (image: GalleryImage, button: HTMLButtonElement) => void;
+  tabIndex?: number;
 }) {
   const [failed, setFailed] = useState(false);
   const [nearby, setNearby] = useState(false);
@@ -57,7 +59,8 @@ function ImageTile({
     <button
       ref={observe}
       type="button"
-      onClick={() => onOpen(image)}
+      tabIndex={tabIndex}
+      onClick={(event) => onOpen(image, event.currentTarget)}
       aria-label={`查看图片：${label}${selected ? "（当前配图）" : ""}`}
     >
       {failed ? (

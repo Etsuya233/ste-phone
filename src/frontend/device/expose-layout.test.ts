@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createExposeLayout, exposeSwipeSteps, placeExposeCard } from "./expose-layout.ts";
+import {
+  createExposeLayout,
+  exposeSwipeSteps,
+  isExposeCardOutside,
+  placeExposeCard,
+} from "./expose-layout.ts";
 
 test("modern swipes snap by distance, with up to one extra card from release momentum", () => {
   const layout = createExposeLayout({ width: 402, height: 874, bottom: 34, status: 62 }, "ios26");
@@ -92,5 +97,22 @@ test("modern previews and their headers fit short screens with either device's s
     const layout = createExposeLayout(screen, "ios26");
     assert.ok(layout.top - 44 >= screen.status);
     assert.ok(layout.top + layout.height <= screen.height - screen.bottom);
+  }
+});
+
+test("offscreen cards skip rendering until they approach the viewport during a drag", () => {
+  const screen = { width: 402, height: 874, bottom: 34, status: 62 };
+  for (const style of ["classic", "ios26", "material3"] as const) {
+    const layout = createExposeLayout(screen, style);
+    const selected = style === "ios26" ? 3 : 0;
+    const distant = style === "ios26" ? 0 : 3;
+    assert.equal(isExposeCardOutside(layout, placeExposeCard(layout, distant, selected, 0)), true);
+    const drag = (selected - distant) * layout.direction * layout.stride;
+    assert.equal(
+      isExposeCardOutside(layout, placeExposeCard(layout, distant, selected, drag)),
+      false,
+    );
+    assert.equal(isExposeCardOutside(layout, { left: screen.width + 12, width: 100 }), false);
+    assert.equal(isExposeCardOutside(layout, { left: -112, width: 100 }), false);
   }
 });

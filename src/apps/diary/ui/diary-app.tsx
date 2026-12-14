@@ -1,4 +1,5 @@
 import { DiaryImagePicker } from "./diary-image-picker.tsx";
+import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
 import { DiaryImageView } from "./diary-image-view.tsx";
 import { DiaryImagePromptPage } from "./diary-image-prompt-page.tsx";
 import { useEffect, useSyncExternalStore } from "react";
@@ -24,6 +25,7 @@ export function DiaryApp({
   active: boolean;
   onHome: () => void;
 }) {
+  usePhoneFonts("paper");
   const state = useSyncExternalStore(diary.subscribe, diary.getSnapshot);
   useEffect(() => {
     if (active) {

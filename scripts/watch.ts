@@ -1,13 +1,7 @@
 import { context, type Plugin } from "esbuild";
 import { watch } from "node:fs";
 import path from "node:path";
-import {
-  removeObsoleteAssets,
-  createBuildOptions,
-  DIST_DIR,
-  PACKAGE_ROOT,
-  writeManifest,
-} from "./build-lib.ts";
+import { createBuildOptions, DIST_DIR, PACKAGE_ROOT, finishBuild } from "./build-lib.ts";
 import { resolveExtensionTarget, syncExtension } from "./extension-target.ts";
 
 const target = resolveExtensionTarget(process.env);
@@ -18,8 +12,7 @@ const sync: Plugin = {
       if (result.errors.length > 0) {
         return;
       }
-      writeManifest();
-      removeObsoleteAssets();
+      finishBuild(result.metafile!);
       if (target) {
         syncExtension(DIST_DIR, target);
       }

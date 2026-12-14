@@ -86,6 +86,7 @@ registerPhoneContextMacro(
   },
 );
 mountPhone({
+  responsive: true,
   apps: phone.apps,
   wallpaper: phone.wallpaper,
   homeScreen: phone.homeScreen,

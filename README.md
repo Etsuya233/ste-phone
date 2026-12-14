@@ -148,13 +148,13 @@ pnpm preview:frontend
 
 预览默认监听 `0.0.0.0:18826`，本机打开 `http://127.0.0.1:18826/`；同一局域网的设备使用终端输出的本机 IPv4 地址访问，例如 `http://192.168.1.10:18826/`。修改代码后刷新页面。可通过环境变量 `PORT` 改端口，`HOST` 改监听地址；只需本机访问时设置 `HOST=127.0.0.1`。
 
-手机按所选机型保持完整机身比例，默认 iPhone 6s，桌面和移动端均等比缩放至可用视口。`PhoneApp` 保留可选的全屏响应式模式和拖拽能力，默认关闭，也不显示操作柄。开发预览可通过 `?responsive=1` 开启窄屏全屏模式、`?draggable=1` 开启顶部机身拖拽，两项可组合；生产入口不读取这些参数。
+酒馆窗口宽度不超过 480px 时，手机铺满可见视口，输入时随键盘调整高度。更宽的窗口保留完整机身并等比缩放。默认机型仍为 iPhone 6s。开发预览可通过 `?responsive=1` 开启窄屏全屏模式、`?draggable=1` 开启顶部机身拖拽，两项可组合；生产入口不读取这些参数。
 
 打开手机后，点击主屏的「组件」（Foundation）图标进入组件应用，可操作导航栏、按钮、分组列表、开关、分段控件和页面滚动示例；导航示例包含列表、详情与下一层，返回保留滚动位置和控件状态；组件应用不连接或保存 ST 数据。开发预览也可用 `/?foundation=1` 快捷进入，可与上述参数组合；普通入口默认进入主屏。
 
-主屏长按图标或按 F2 进入编辑，拖动调整顺序，也可在主屏与 Dock 之间移动；Dock 最多四个图标。点击主屏空白处、按 Home 或 Escape 退出，方向键支持排序，Ctrl + 上/下方向键移入主屏/Dock。资料、设置与 App Store 不可卸载，其余应用点 × 确认卸载，运行中的页面会退出，已保存的业务数据保留。App Store 提供应用列表与搜索，点「获取」重新安装到主屏末尾，已安装应用可直接打开。布局与安装状态跨聊天保存，刷新后恢复；独立预览可用 `/?app-store=1` 进入商店。
+新桌面的 Dock 放置微信、Twitter、浏览器和设置。已有布局保持原样。主屏长按图标或按 F2 进入编辑，拖动调整顺序，也可在主屏与 Dock 之间移动；Dock 最多四个图标。点击主屏空白处、按 Home 或 Escape 退出，方向键支持排序，Ctrl + 上/下方向键移入主屏/Dock。资料、设置与 App Store 不可卸载，其余应用点 × 确认卸载，运行中的页面会退出，已保存的业务数据保留。App Store 提供应用列表与搜索，点「获取」重新安装到主屏末尾，已安装应用可直接打开。布局与安装状态跨聊天保存，刷新后恢复；独立预览可用 `/?app-store=1` 进入商店。
 
-iPhone 6s 在解锁后单击 Home 返回主屏、双击进入 Expose；iPhone 17 从 Home 条快速上滑松手返回主屏，上滑减速定住后松手或按住停留约 240ms 进入 Expose；聚焦 Home 条后也可用 Enter 或空格单次返回、连续两次查看后台。已打开的 App 保留页面与状态，后台随系统风格切换：经典风格使用横向页面预览，图标和名称位于下方；iOS 26 使用大圆角叠放卡片、上方图标与当前应用名称，背景为模糊主屏。两种布局均沿用各 App 的真实页面。界面只保留背景、卡片和图标，不显示额外入口、页码或提示。左右拖动或按方向键选卡，点击卡片/图标或 Enter 打开；上滑或 Delete 关闭应用，退出动画完成后卸载页面。关闭手机后重新打开回到原前台页，刷新 ST 会结束内存会话。秒表退到后台继续计时，仅在前台刷新显示。资料按聊天与范围重置导航栈，数据库工作区继续按聊天保留。
+iPhone 6s 在解锁后单击 Home 立即返回主屏，280ms 内再按一次进入 Expose；iPhone 17 从 Home 条快速上滑松手返回主屏，上滑减速定住后松手或按住停留约 240ms 进入 Expose；聚焦 Home 条后也可用 Enter 或空格单次返回、连续两次查看后台。已打开的 App 保留页面与状态，后台随系统风格切换：经典风格使用横向页面预览，图标和名称位于下方；iOS 26 使用大圆角叠放卡片、上方图标与当前应用名称，背景为模糊主屏。两种布局均沿用各 App 的真实页面。界面只保留背景、卡片和图标，不显示额外入口、页码或提示。左右拖动或按方向键选卡，点击卡片/图标或 Enter 打开；上滑或 Delete 关闭应用，退出动画完成后卸载页面。关闭手机后重新打开回到原前台页，刷新 ST 会结束内存会话。秒表退到后台继续计时，仅在前台刷新显示。资料按聊天与范围重置导航栈，数据库工作区继续按聊天保留。
 
 「设置 → 壁纸」显示默认渐变和 Phone 上传的图片，使用三列 9:16 缩略图。右上角「+」上传 PNG、JPEG 或 WebP（最大 10 MB），上传后进入全幅预览；选择 Blur 后点「设定」保存并返回图库。上传图片通过 ST 原生图片接口保存到 `data/<账号>/user/images/ste-phone-wallpapers/`，配置只保存所选路径与 Blur，图片内容留在账号目录，不改变 ST 背景。全局设置通过 `extensionSettings.ste_phone` 交给宿主延迟保存。
 
@@ -190,7 +190,7 @@ pnpm format:check
 pnpm test              # 串行验证工程接入、资料缓存、远端查询与标准视图 SQL
 ```
 
-生产入口为 `src/frontend/index.ts`，与独立预览共用 `src/bootstrap/create-phone.tsx` 组装设置、资料、数据库工作区与应用页面，入口分别注入宿主或模拟适配器。`src/apps/<应用>/` 集中各应用业务与 `ui/` 页面；`src/frontend/host/mount-phone.tsx` 挂载 React 与 Shadow DOM，`phone-app.tsx` 管理窗口开关。`frontend/device/` 放机身与会话，`frontend/system/` 放状态栏与转场，`frontend/foundation/` 放基础视觉组件，`frontend/apps/home/` 放主屏，`NavigationStack` 提供保留 DOM 的页内导航，`frontend/theme.css` 汇总 CSS 与主题变量。React 随插件打包。手机外壳使用 Inter 并优先使用 Apple 平台字体；日记界面使用 Noto Serif SC 衬线体，正文使用 LXGW WenKai 手写体。字体由挂载入口通过 Google Fonts 与 jsDelivr 声明，不进入产物；网络不可用时回退到 Georgia、楷体或本机衬线字体。构建产物的 manifest 版本与运行时版本统一读取 `package.json`。
+生产入口为 `src/frontend/index.ts`，与独立预览共用 `src/bootstrap/create-phone.tsx` 组装设置、资料、数据库工作区与应用页面，入口分别注入宿主或模拟适配器。`src/apps/<应用>/` 集中各应用业务与 `ui/` 页面；`src/frontend/host/mount-phone.tsx` 挂载 React 与 Shadow DOM，`phone-app.tsx` 管理窗口开关。`frontend/device/` 放机身与会话，`frontend/system/` 放状态栏与转场，`frontend/foundation/` 放基础视觉组件，`frontend/apps/home/` 放主屏，`NavigationStack` 提供保留 DOM 的页内导航，`frontend/theme.css` 汇总 CSS 与主题变量。React 随插件打包。手机外壳使用 Inter 并优先使用 Apple 平台字体；日记界面使用 Noto Serif SC 衬线体，正文使用 LXGW WenKai 手写体。首次打开手机时加载 Inter，首次使用日记或图乐园时加载衬线体和手写体。字体由 `use-phone-fonts.ts` 通过 Google Fonts 与 jsDelivr 声明，不进入产物；网络不可用时回退到 Georgia、楷体或本机衬线字体。构建产物的 manifest 版本与运行时版本统一读取 `package.json`。
 
 全局设置与存储约定位于 `src/apps/settings/`，`public.ts` 提供壁纸读取、模型连接摘要与显式连接配置副本。公共资料、查询结构与来源缓存归 `src/apps/data-source/`，通过 `DataAppPublic` 供其他应用读取；`src/apps/database/` 只持有 SQL 草稿、结果、搜索与滚动等编辑工作区。Memory 数据库连接、协议和视图定义位于 `src/infrastructure/ste-memory/`，ST 设置、图片、AI 传输与聊天通知适配位于 `src/infrastructure/host/`；`src/core/ai/` 和 `src/core/chat/` 声明传输及当前聊天契约。各应用公开读取不依赖页面打开，跨应用仅通过所属模块的 `public.ts` 调用。职责与依赖见 [模块架构](docs/architecture.md)，资料接口与缓存见 [公共数据源](docs/data-source.md)。
 
@@ -217,9 +217,11 @@ pnpm st:unlink         # 仅解除当前 dist 对应的链接，保留 dist 内�
 也可以使用拷贝部署：
 
 ```sh
-pnpm deploy:st         # 生产构建，再拷贝三个发布文件并清理旧 Worker/WASM
+pnpm deploy:st         # 生产构建，同步入口、样式、清单及 JS 分块
 pnpm sync              # 单独同步已有构建产物
 ```
+
+地图和备忘录的界面、表情包 ZIP 解析器按需加载。分块清单 `ste-phone-chunks.json` 由构建、同步和发布脚本分别维护。每个目录保留当前和上一组分块，确保更新前已打开的页面仍能加载上一组模块。手动部署要一并复制所有分块，升级后请刷新酒馆。
 
 `watch` 没有配置目标时仅构建；配置后在构建成功时同步。目标已直连当前 `dist` 时跳过拷贝。修改 `package.json` 后重启 watch。
 

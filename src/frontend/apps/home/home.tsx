@@ -5,7 +5,6 @@ import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { AppId, HomeLayout } from "../../../core/launcher/catalog.ts";
 import type { HomeScreenSettings } from "../../../apps/settings/public.ts";
 import { Button } from "../../foundation/button.tsx";
-import { Icon } from "../../foundation/icon.tsx";
 import { Page } from "../../foundation/page.tsx";
 import { Text } from "../../foundation/text.tsx";
 import { Alert } from "../../foundation/alert.tsx";
@@ -305,7 +304,7 @@ export function Home({
       <Page
         appearance="wallpaper"
         inert={deleting !== null || error !== null}
-        footerHeight={112}
+        footerHeight={92}
         footerLayout="floating"
         footer={
           <div className="home-dock" data-home-area="dock" aria-label="Dock">
@@ -315,9 +314,6 @@ export function Home({
       >
         <div className="home-grid" data-home-area="grid" aria-label="主屏幕">
           {icons("grid")}
-        </div>
-        <div className="home-page-indicator" aria-label="第 1 页，共 1 页">
-          <Icon appearance="page-dot" />
         </div>
         <span id="home-edit-help" className="home-edit-help">
           方向键移动图标，Ctrl 加上或下方向键移入主屏或 Dock，Delete 卸载，Escape 完成。

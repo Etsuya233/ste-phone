@@ -4,6 +4,12 @@
   position: absolute;
   inset: 0;
 }
+:host .device-home:active {
+  border-color: #747982;
+}
+:host .software-home-button:active span {
+  opacity: 0.55;
+}
 /* Keep card stacking local so previews never cover Home, lock, or the gesture overlay. */
 :host .app-deck {
   position: absolute;
@@ -16,19 +22,19 @@
 }
 :host .home-layer {
   transition:
-    transform 300ms ease,
+    transform 240ms ease,
     visibility 0s;
 }
 :host .home-layer--covered {
   transform: scale(1.08);
   visibility: hidden;
-  transition-delay: 0s, 300ms;
+  transition-delay: 0s, 240ms;
 }
 /* Keep Dock ancestors opaque so backdrop-filter can sample the sibling wallpaper. */
 :host .home-layer .ios-page-content,
 :host .home-layer .home-dock,
 :host .home-layer .ios-safe-area {
-  transition: opacity 300ms ease;
+  transition: opacity 240ms ease;
 }
 :host .home-layer--covered .ios-page-content,
 :host .home-layer--covered .home-dock,
@@ -37,8 +43,8 @@
 }
 :host .home-layer .ios-footer {
   transition:
-    background-color 300ms ease,
-    backdrop-filter 300ms ease;
+    background-color 240ms ease,
+    backdrop-filter 240ms ease;
 }
 :host .home-layer--covered .ios-footer {
   background-color: transparent;
@@ -48,18 +54,18 @@
   z-index: 1;
   transform-origin: top left;
   transition:
-    transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    opacity 250ms ease;
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 240ms ease;
 }
 :host .app-layer--entering,
 :host .app-layer--leaving {
   transform-origin: var(--app-origin);
 }
 :host .app-layer--entering {
-  animation: ste-phone-app-open 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: ste-phone-app-open 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 :host .app-layer--leaving {
-  animation: ste-phone-app-open 300ms cubic-bezier(0.4, 0, 0.7, 0.3) reverse both;
+  animation: ste-phone-app-open 240ms cubic-bezier(0.4, 0, 0.7, 0.3) reverse both;
 }
 @keyframes ste-phone-app-open {
   from {
@@ -237,6 +243,10 @@
   border-radius: 6px;
   box-shadow: 0 12px 42px #0007;
   pointer-events: none;
+  transition:
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 240ms ease,
+    content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
 }
 :host .app-preview-status {
   display: none;
@@ -250,7 +260,7 @@
   pointer-events: none;
   background: #0614234d;
   opacity: 0;
-  transition: opacity 250ms ease;
+  transition: opacity 240ms ease;
 }
 :host .system-workspace--expose .expose-shade {
   opacity: 1;
@@ -259,8 +269,8 @@
 :host .system-workspace--expose-home .app-layer {
   opacity: 0;
 }
-:host .system-workspace--dragging .app-layer,
-:host .system-workspace--dragging .expose-item {
+:host .system-workspace[data-expose-dragging] .app-layer,
+:host .system-workspace[data-expose-dragging] .expose-item {
   transition: none;
 }
 :host .expose {
@@ -280,13 +290,20 @@
 :host .expose-item {
   position: absolute;
   transition:
-    left 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    top 250ms ease,
-    opacity 250ms ease;
+    left 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    top 240ms ease,
+    opacity 240ms ease,
+    content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
+}
+/* Let cards finish moving out. Incoming content must be available immediately for focus. */
+:host [data-expose-culled] {
+  --expose-cull-delay: 240ms;
+  content-visibility: hidden;
 }
 :host .expose-preview {
   display: block;
   width: 100%;
+  height: var(--expose-card-height);
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -319,7 +336,7 @@
 }
 
 :host .expose--leaving {
-  animation: ste-phone-expose-home 250ms ease both;
+  animation: ste-phone-expose-home 240ms ease both;
 }
 @keyframes ste-phone-expose-home {
   to {

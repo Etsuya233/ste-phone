@@ -44,10 +44,17 @@ export function NavigationStack<T>({
     }
   }, [active, motionEnabled, motion, entries]);
   useLayoutEffect(() => {
-    if (!active || motion) {
+    if (!active || motion === "pop") {
       return;
     }
+    // An entering page can already receive the next action. Only guard against
+    // duplicate navigation before the new entry has committed.
+    locked.current = false;
     const top = element.current!.querySelector<HTMLElement>(".navigation-entry--current")!;
+    if (top.contains((top.getRootNode() as ShadowRoot).activeElement)) {
+      pendingFocus.current = null;
+      return;
+    }
     const remembered = pendingFocus.current;
     // A route may replace its list with SQL while returning from an object detail.
     const target =
@@ -73,8 +80,9 @@ export function NavigationStack<T>({
     if (locked.current || !active || entries.length === 1) {
       return;
     }
-    if (!motionEnabled) {
+    if (!motionEnabled || motion === "push") {
       pendingFocus.current = entries.at(-1)!.focus;
+      setMotion(null);
       setEntries((previous) => previous.slice(0, -1));
     } else {
       locked.current = true;
@@ -94,7 +102,7 @@ export function NavigationStack<T>({
             key={entry.id}
             className={`navigation-entry ${current ? "navigation-entry--current" : ""} ${beneath ? "navigation-entry--beneath" : ""}`}
             hidden={!current && !(beneath && motion)}
-            inert={!active || !current || motion !== null}
+            inert={!active || !current || motion === "pop"}
             onAnimationEnd={(event) => {
               if (event.target === event.currentTarget && current && motion) {
                 finish();
@@ -102,7 +110,7 @@ export function NavigationStack<T>({
             }}
           >
             <PageVisible.Provider value={active && (current || (beneath && motion !== null))}>
-              {children(entry.route, { push, pop, current: active && current && motion === null })}
+              {children(entry.route, { push, pop, current: active && current && motion !== "pop" })}
             </PageVisible.Provider>
           </div>
         );

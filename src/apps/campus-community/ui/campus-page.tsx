@@ -51,7 +51,7 @@ export function CampusPage({
       navBar={
         <NavBar
           title={title}
-          back={{ label: home ? "主屏" : "返回", onClick: back }}
+          back={{ label: home ? "主屏幕" : "返回", onClick: back }}
           right={right}
         />
       }

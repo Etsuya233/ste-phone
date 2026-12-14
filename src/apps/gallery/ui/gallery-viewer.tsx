@@ -8,6 +8,8 @@ import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Keep nearby snap points ready while the native touch scroll is advancing the window.
+const SNAP_OVERSCAN = 4;
 
 export function GalleryViewer({
   images,
@@ -22,6 +24,7 @@ export function GalleryViewer({
 }) {
   const visible = useContext(PageVisible);
   const track = useRef<HTMLDivElement>(null);
+  const alignedWidth = useRef(0);
   const [index, setIndex] = useState(initialIndex);
   const indexRef = useRef(initialIndex);
   indexRef.current = index;
@@ -31,7 +34,8 @@ export function GalleryViewer({
     if (!element) {
       return;
     }
-    element.scrollTo({ left: initialIndex * element.clientWidth, behavior: "auto" });
+    alignedWidth.current = element.clientWidth;
+    element.scrollTo({ left: initialIndex * alignedWidth.current, behavior: "auto" });
   }, [initialIndex]);
 
   useEffect(() => {
@@ -40,13 +44,13 @@ export function GalleryViewer({
       return;
     }
     // 机身缩放或窗口调整会改变页宽，保持当前图片对齐且不带动画。
-    let width = element.clientWidth;
     const observer = new ResizeObserver(() => {
       // 图片描述长度也会改变轨道高度，不打断正在进行的横向滑动。
-      if (width === element.clientWidth) {
+      const width = element.clientWidth;
+      if (width === alignedWidth.current) {
         return;
       }
-      width = element.clientWidth;
+      alignedWidth.current = width;
       if (!width) {
         return;
       }
@@ -67,7 +71,7 @@ export function GalleryViewer({
 
   function handleScroll() {
     const element = track.current;
-    if (!element || !element.clientWidth) {
+    if (!element || !element.clientWidth || element.clientWidth !== alignedWidth.current) {
       return;
     }
     const nearest = Math.min(
@@ -108,6 +112,8 @@ export function GalleryViewer({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [active, images.length, index]);
 
+  const first = Math.max(0, index - SNAP_OVERSCAN);
+  const end = Math.min(images.length, index + SNAP_OVERSCAN + 1);
   return (
     <Page
       className="gallery-viewer-page"
@@ -130,14 +136,20 @@ export function GalleryViewer({
         aria-label="图片浏览"
         onScroll={handleScroll}
       >
-        {/* 保留滑动吸附位置。当前页读取原图，左右只预览，后台卸载图像。 */}
-        {images.map((image, position) => (
-          <figure key={galleryImageKey(image)} className="gallery-viewer-slide">
-            {visible && Math.abs(position - index) <= 1 ? (
-              <GallerySlide image={image} full={position === index} />
-            ) : null}
-          </figure>
-        ))}
+        {first > 0 ? <div aria-hidden="true" style={{ flex: `0 0 ${first * 100}%` }} /> : null}
+        {images.slice(first, end).map((image, localIndex) => {
+          const position = first + localIndex;
+          return (
+            <figure key={galleryImageKey(image)} className="gallery-viewer-slide">
+              {visible && Math.abs(position - index) <= 1 ? (
+                <GallerySlide image={image} full={position === index} />
+              ) : null}
+            </figure>
+          );
+        })}
+        {end < images.length ? (
+          <div aria-hidden="true" style={{ flex: `0 0 ${(images.length - end) * 100}%` }} />
+        ) : null}
       </div>
     </Page>
   );

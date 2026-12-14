@@ -6,11 +6,13 @@ import {
   useReducer,
   useSyncExternalStore,
   useCallback,
+  useMemo,
   memo,
 } from "react";
 import type { CSSProperties, MouseEvent, HTMLAttributes } from "react";
 import { Home } from "../apps/home/home.tsx";
 import { StatusBar } from "../system/status-bar.tsx";
+import { usePhoneFonts } from "../foundation/use-phone-fonts.ts";
 import { useSystemMotion } from "../system/system-motion.tsx";
 import { appSession, appsBeyondLimit } from "./app-session.ts";
 import type { AppSession } from "./app-session.ts";
@@ -27,11 +29,10 @@ import { LockScreen, SleepingScreen } from "./lock-screen.tsx";
 import { useScreenLock } from "./use-screen-lock.ts";
 import { useHomeControl } from "./use-home-control.ts";
 import { Expose } from "./expose.tsx";
-import { createExposeLayout, placeExposeCard } from "./expose-layout.ts";
-import type { ExposeDrag } from "./expose-layout.ts";
+import { createExposeLayout } from "./expose-layout.ts";
+import { emptyExposeDrag as emptyDrag, useExposeViewport } from "./use-expose-viewport.ts";
 
 type Transition = "entering" | "leaving" | "resuming" | "expose-home" | null;
-const emptyDrag: ExposeDrag = { x: 0, y: 0, app: null };
 const RunningApp = memo(function RunningApp({
   definition,
   active,
@@ -79,7 +80,9 @@ export function PhoneDevice({
   apps: Record<AppId, AppDefinition>;
   appLimit: number | null;
 }) {
+  usePhoneFonts("system");
   const screen = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLDivElement>(null);
   const motionEnabled = useSystemMotion();
   const lock = useScreenLock(screen, visible);
   const interactive = visible && lock.state === "unlocked";
@@ -92,7 +95,6 @@ export function PhoneDevice({
   const [transition, setTransition] = useState<Transition>(null);
   const [origin, setOrigin] = useState("50% 90%");
   const [exposeIndex, setExposeIndex] = useState(0);
-  const [exposeDrag, setExposeDrag] = useState<ExposeDrag>(emptyDrag);
   const [quittingApp, setQuittingApp] = useState<AppId | null>(null);
   const [screenSize, setScreenSize] = useState(() => ({
     width: deviceModels[deviceModel].screenWidth,
@@ -100,6 +102,20 @@ export function PhoneDevice({
     bottom: 0,
     status: 20,
   }));
+  const exposeLayout = useMemo(
+    () => createExposeLayout(screenSize, systemStyle),
+    [screenSize, systemStyle],
+  );
+  const setExposeDrag = useExposeViewport({
+    workspace,
+    active: page === "expose",
+    interactive,
+    apps: session.recent,
+    layout: exposeLayout,
+    selectedIndex: exposeIndex,
+    quittingApp,
+    screenHeight: screenSize.height,
+  });
   const selectedSettings = useSyncExternalStore(wallpaper.subscribe, wallpaper.getSnapshot);
   const lastApp = useRef<AppId | null>(initialApp === "home" ? null : initialApp);
   const evictOverLimit = useCallback(
@@ -178,6 +194,14 @@ export function PhoneDevice({
     if (!interactive || transition || page === "expose") {
       return;
     }
+    // Keep Home focused for a second keyboard press, and preserve input made during entry.
+    const focused = (screen.current!.getRootNode() as ShadowRoot).activeElement;
+    if (
+      (page === "home" && focused?.matches(".device-home, .software-home-button")) ||
+      (page !== "home" && focused?.closest(".app-layer:not([hidden])"))
+    ) {
+      return;
+    }
     const target =
       page === "home"
         ? screen.current!.querySelector<HTMLButtonElement>(
@@ -190,7 +214,7 @@ export function PhoneDevice({
   }, [visible, page, transition]);
   const open = useCallback(
     (event: MouseEvent<HTMLButtonElement> | undefined, app: AppId) => {
-      if (transition || quittingApp) {
+      if (transition === "leaving" || transition === "expose-home" || quittingApp) {
         return;
       }
       const layout = homeScreen.getSnapshot();
@@ -214,7 +238,17 @@ export function PhoneDevice({
         setTransition(page === "expose" ? "resuming" : "entering");
       }
     },
-    [transition, quittingApp, homeScreen, scale, page, motionEnabled, evictOverLimit, session],
+    [
+      transition,
+      quittingApp,
+      homeScreen,
+      scale,
+      page,
+      motionEnabled,
+      evictOverLimit,
+      session,
+      setExposeDrag,
+    ],
   );
   const openApp = useCallback((app: AppId) => open(undefined, app), [open]);
   const home = useCallback(() => {
@@ -228,7 +262,7 @@ export function PhoneDevice({
       setExposeIndex((index) => Math.max(0, Math.min(index, session.recent.length - 2)));
     }
     setExposeDrag(emptyDrag);
-    if (!motionEnabled) {
+    if (!motionEnabled || transition === "entering" || transition === "resuming") {
       dispatch({ type: "home" });
       setTransition(null);
     } else {
@@ -245,7 +279,14 @@ export function PhoneDevice({
       }
       setTransition(page === "expose" ? "expose-home" : "leaving");
     }
-  }, [page, quittingApp, session.recent.length, apps, motionEnabled]);
+  }, [page, quittingApp, session.recent.length, apps, motionEnabled, transition, setExposeDrag]);
+  // Keep retained apps' handlers stable while each call uses the committed session.
+  const appNavigation = useRef({ home, openApp });
+  useLayoutEffect(() => {
+    appNavigation.current = { home, openApp };
+  }, [home, openApp]);
+  const goHomeFromApp = useCallback(() => appNavigation.current.home(), []);
+  const openFromApp = useCallback((app: AppId) => appNavigation.current.openApp(app), []);
   const expose = () => {
     if (quittingApp) {
       completeQuit();
@@ -275,7 +316,6 @@ export function PhoneDevice({
     }
     setExposeDrag(emptyDrag);
   };
-  const exposeLayout = createExposeLayout(screenSize, systemStyle);
   const homeControl = useHomeControl({
     deviceModel,
     visible,
@@ -332,9 +372,10 @@ export function PhoneDevice({
           {...dragEvents}
         />
         <div
+          ref={workspace}
           inert={!interactive}
           aria-hidden={!interactive}
-          className={`system-workspace ${page === "expose" ? "system-workspace--expose" : ""} ${exposeDrag.x || exposeDrag.y ? "system-workspace--dragging" : ""} ${transition === "expose-home" ? "system-workspace--expose-home" : ""}`}
+          className={`system-workspace ${page === "expose" ? "system-workspace--expose" : ""} ${transition === "expose-home" ? "system-workspace--expose-home" : ""}`}
         >
           <div
             className={`phone-wallpaper ${selectedSettings.blur ? "phone-wallpaper--blur" : ""}`}
@@ -371,30 +412,17 @@ export function PhoneDevice({
             />
           </div>
           <div className="app-deck">
-            {session.recent.map((app, index) => {
+            {session.recent.map((app) => {
               const foreground = page === app;
               const inExpose = page === "expose";
-              const active = interactive && foreground && !transition;
-              const card = placeExposeCard(exposeLayout, index, exposeIndex, exposeDrag.x);
-              const y =
-                quittingApp === app
-                  ? -screenSize.height
-                  : card.top + (exposeDrag.app === app ? exposeDrag.y : 0);
+              const active = interactive && foreground && transition !== "leaving";
               return (
                 <div
                   key={app}
                   data-app={app}
                   className={`app-layer ${inExpose ? "app-layer--preview" : ""} ${quittingApp === app ? "app-layer--quitting" : ""} ${foreground && transition ? `app-layer--${transition}` : ""}`}
                   hidden={!foreground && !inExpose}
-                  style={
-                    {
-                      "--app-origin": origin,
-                      zIndex: inExpose ? card.zIndex : undefined,
-                      transform: inExpose
-                        ? `translate(${card.left}px, ${y}px) scale(${card.scale})`
-                        : undefined,
-                    } as CSSProperties
-                  }
+                  style={{ "--app-origin": origin } as CSSProperties}
                   onTransitionEnd={(event) => {
                     if (
                       event.target !== event.currentTarget ||
@@ -427,8 +455,8 @@ export function PhoneDevice({
                       active={active}
                       foreground={foreground && lock.state === "unlocked"}
                       windowVisible={interactive}
-                      onHome={home}
-                      onOpen={openApp}
+                      onHome={goHomeFromApp}
+                      onOpen={openFromApp}
                     />
                   </div>
                 </div>
@@ -440,7 +468,6 @@ export function PhoneDevice({
               apps={session.recent}
               selectedIndex={exposeIndex}
               layout={exposeLayout}
-              drag={exposeDrag}
               deviceScale={scale}
               visible={interactive}
               blocked={transition !== null || quittingApp !== null}

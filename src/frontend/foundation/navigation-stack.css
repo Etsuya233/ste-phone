@@ -14,16 +14,16 @@
   box-shadow: var(--ios-navigation-shadow);
 }
 :host .navigation-stack--push .navigation-entry--current {
-  animation: phone-page-in 280ms ease both;
+  animation: phone-page-in 200ms ease both;
 }
 :host .navigation-stack--push .navigation-entry--beneath {
-  animation: phone-page-under 280ms ease both;
+  animation: phone-page-under 200ms ease both;
 }
 :host .navigation-stack--pop .navigation-entry--current {
-  animation: phone-page-in 280ms ease reverse both;
+  animation: phone-page-in 200ms ease reverse both;
 }
 :host .navigation-stack--pop .navigation-entry--beneath {
-  animation: phone-page-under 280ms ease reverse both;
+  animation: phone-page-under 200ms ease reverse both;
 }
 @keyframes phone-page-in {
   from {

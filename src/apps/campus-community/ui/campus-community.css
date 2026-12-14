@@ -40,12 +40,13 @@
 :host .campus-search-input {
   min-width: 0;
   width: 100%;
+  min-height: var(--control-size);
   padding: 9px 10px;
-  border: 1px solid var(--campus-line);
+  border: 1px solid #cfd9de;
   border-radius: 8px;
   color: var(--campus-ink);
   background: var(--campus-paper);
-  font: inherit;
+  font: 16px/1.4 var(--ios-font);
 }
 
 :host .campus-form textarea {
@@ -181,7 +182,7 @@
 }
 
 :host .campus-nav-publish {
-  min-height: 30px;
+  min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
   font-size: 14px;

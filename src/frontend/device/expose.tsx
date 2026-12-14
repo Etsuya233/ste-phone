@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
-import type { CSSProperties, PointerEvent } from "react";
+import { useEffect, useRef } from "react";
+import type { PointerEvent } from "react";
 import { appNames } from "./app-session.ts";
 import type { AppId } from "./app-session.ts";
 import { AppIcon } from "../system/app-icon.tsx";
-import { exposeSwipeSteps, placeExposeCard } from "./expose-layout.ts";
+import { exposeSwipeSteps } from "./expose-layout.ts";
 import type { ExposeDrag, ExposeLayout } from "./expose-layout.ts";
 import { HomeSwipeMotion } from "./home-swipe-motion.ts";
 interface Gesture {
@@ -22,7 +22,6 @@ export function Expose({
   apps,
   selectedIndex,
   layout,
-  drag,
   deviceScale,
   visible,
   blocked,
@@ -37,7 +36,6 @@ export function Expose({
   apps: AppId[];
   selectedIndex: number;
   layout: ExposeLayout;
-  drag: ExposeDrag;
   deviceScale: number;
   visible: boolean;
   blocked: boolean;
@@ -53,7 +51,7 @@ export function Expose({
   const gesture = useRef<Gesture | null>(null);
   const suppressClick = useRef(false);
   const selected = apps[selectedIndex];
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!visible || blocked) {
       return;
     }
@@ -183,21 +181,12 @@ export function Expose({
     >
       {apps.map((app, index) => {
         const current = selectedIndex === index;
-        const card = placeExposeCard(layout, index, selectedIndex, drag.x);
         return (
           <div
             key={app}
+            data-app={app}
             className={`expose-item ${quitting === app ? "expose-item--quitting" : ""}`}
             aria-hidden={!current}
-            style={
-              {
-                width: card.width,
-                height: card.height + (layout.arrangement === "carousel" ? 104 : 0),
-                left: card.left,
-                top: card.top + (drag.app === app ? drag.y : 0),
-                zIndex: card.zIndex,
-              } as CSSProperties
-            }
           >
             <button
               className="expose-preview"
@@ -205,7 +194,6 @@ export function Expose({
               tabIndex={current ? 0 : -1}
               aria-label={`打开${appNames[app]}预览`}
               aria-current={current ? "true" : undefined}
-              style={layout.arrangement === "carousel" ? { height: card.height } : undefined}
               onClick={() => onOpen(app)}
             />
             <button

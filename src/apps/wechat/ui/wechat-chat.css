@@ -170,12 +170,29 @@
   opacity: 0.5;
 }
 
-/* 悬停和键盘聚焦时出现菜单；富消息常驻小按钮，触摸和鼠标无需长按也能进入。 */
+/* 预留远离头像的一侧给菜单，悬停与键盘聚焦都不遮正文，也不触发虚拟列表重新换行。 */
+:host .wechat-message-bubble:not(.wechat-message-bubble--rich) {
+  padding-right: 28px;
+}
+
+:host .wechat-message--mine .wechat-message-bubble:not(.wechat-message-bubble--rich) {
+  padding-right: 0;
+  padding-left: 28px;
+}
+
+:host
+  .wechat-message--mine
+  .wechat-message-bubble:not(.wechat-message-bubble--rich)
+  .wechat-message-menu {
+  left: 0;
+  right: auto;
+}
+
 :host .wechat-message-menu {
   position: absolute;
   z-index: 3;
   top: 2px;
-  right: 2px;
+  right: 0;
   display: grid;
   place-items: center;
   width: 24px;

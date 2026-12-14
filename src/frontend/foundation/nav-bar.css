@@ -6,11 +6,13 @@
   right: 0;
   height: calc(var(--status-height) + var(--nav-height));
   padding-top: var(--status-height);
+  padding-inline: var(--ios-space-small);
   background: var(--ios-bar);
   backdrop-filter: blur(var(--ios-bar-blur));
   border-bottom: var(--ios-hairline) solid var(--ios-line);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  /* 两侧同时容纳返回箭头与三字标签，320px 下仍给标题留出 136px。 */
+  grid-template-columns: minmax(86px, 1fr) minmax(0, 2fr) minmax(86px, 1fr);
   align-items: center;
 }
 :host .ios-nav h1 {
@@ -34,6 +36,7 @@
 :host .ios-nav .ios-button {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--ios-space-small);
   max-width: 100%;
   padding-inline: var(--ios-space-small);
@@ -67,7 +70,6 @@
 }
 :host .ios-nav-actions > .ios-button {
   flex: 0 0 auto;
-  justify-content: center;
   padding-inline: var(--ios-space-small);
 }
 :host .ios-nav-actions .ios-icon {

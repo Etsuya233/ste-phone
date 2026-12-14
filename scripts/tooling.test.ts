@@ -16,7 +16,14 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { test, type TestContext } from "node:test";
-import { DIST_FILES, OBSOLETE_DIST_FILES, PACKAGE_ROOT } from "./build-lib.ts";
+import {
+  CHUNK_INDEX,
+  DIST_FILES,
+  distributionFiles,
+  OBSOLETE_DIST_FILES,
+  PACKAGE_ROOT,
+  recordChunks,
+} from "./build-lib.ts";
 import { linkExtension } from "./extension-link.ts";
 import { resolveExtensionTarget, syncExtension } from "./extension-target.ts";
 
@@ -76,7 +83,11 @@ test("同步只复制发布产物，识别直连并拒绝错误目标", (t) => {
     writeFileSync(path.join(dist, file), file);
   }
   writeFileSync(path.join(dist, "index.js.map"), "dev-only");
+  recordChunks(dist, ["ste-phone-map-app-ABCDEF12.js"]);
+  writeFileSync(path.join(dist, "ste-phone-map-app-ABCDEF12.js"), "new module");
   mkdirSync(target);
+  writeFileSync(path.join(target, "ste-phone-map-app-12345678.js"), "previous module");
+  recordChunks(target, ["ste-phone-map-app-12345678.js"]);
   for (const file of OBSOLETE_DIST_FILES) {
     writeFileSync(path.join(target, file), "old-managed");
   }
@@ -87,6 +98,12 @@ test("同步只复制发布产物，识别直连并拒绝错误目标", (t) => {
   }
   assert.equal(readFileSync(path.join(target, "user-data"), "utf8"), "retained");
   assert.equal(existsSync(path.join(target, "index.js.map")), false);
+  syncExtension(dist, target);
+  assert.equal(existsSync(path.join(target, "ste-phone-map-app-12345678.js")), true);
+  assert.equal(
+    readFileSync(path.join(target, "ste-phone-map-app-ABCDEF12.js"), "utf8"),
+    "new module",
+  );
   for (const file of DIST_FILES) {
     assert.equal(readFileSync(path.join(target, file), "utf8"), file);
   }
@@ -99,6 +116,15 @@ test("同步只复制发布产物，识别直连并拒绝错误目标", (t) => {
   const other = path.join(root, "foreign-link");
   symlinkSync(target, other, process.platform === "win32" ? "junction" : "dir");
   assert.throws(() => syncExtension(dist, other));
+  rmSync(path.join(dist, "ste-phone-map-app-ABCDEF12.js"));
+  writeFileSync(path.join(dist, "index.js"), "broken build");
+  assert.throws(() => syncExtension(dist, target), /缺少构建产物/);
+  assert.equal(readFileSync(path.join(target, "index.js"), "utf8"), "index.js");
+  recordChunks(dist, ["ste-phone-map-app-ABCDEFGH.js"]);
+  writeFileSync(path.join(dist, "ste-phone-map-app-ABCDEFGH.js"), "another module");
+  syncExtension(dist, target);
+  assert.equal(existsSync(path.join(target, "ste-phone-map-app-12345678.js")), false);
+  assert.equal(existsSync(path.join(target, "ste-phone-map-app-ABCDEF12.js")), true);
 });
 
 test("ST 目标配置缺省可仅构建，冲突配置立即报错", () => {
@@ -149,7 +175,7 @@ test("发布支持离线、只含产物、重复执行且保留未提交内容",
   const worktree = path.join(root, ".worktrees/release/sillytavern-plugin");
   assert.deepEqual(
     git(["ls-files"], worktree).split("\n").sort(),
-    [...DIST_FILES, "README.md"].sort(),
+    [...distributionFiles(path.join(root, "dist")), CHUNK_INDEX, "README.md"].sort(),
   );
   const firstRelease = git(["rev-parse", "HEAD"], worktree);
   assert.equal(git(["rev-parse", "HEAD"]), source);

@@ -8,6 +8,7 @@ export interface ExposeDrag {
 }
 export interface ExposeLayout {
   arrangement: "carousel" | "stack";
+  viewportWidth: number;
   scale: number;
   width: number;
   height: number;
@@ -43,6 +44,7 @@ export function createExposeLayout(
   const height = screen.height * scale;
   return {
     arrangement: modern ? "stack" : "carousel",
+    viewportWidth: screen.width,
     scale,
     width,
     height,
@@ -53,6 +55,15 @@ export function createExposeLayout(
     stride: modern ? screen.width * 0.62 : width + 28,
     direction: modern ? -1 : 1,
   };
+}
+
+/** Keep partially visible cards, including their shadow and keyboard focus ring. */
+export function isExposeCardOutside(
+  { viewportWidth }: ExposeLayout,
+  { left, width }: { left: number; width: number },
+): boolean {
+  const paintMargin = 48;
+  return left + width < -paintMargin || left > viewportWidth + paintMargin;
 }
 
 /** Pages and pointer targets share this geometry, including fractional movement between cards. */

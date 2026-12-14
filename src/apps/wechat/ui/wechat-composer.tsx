@@ -6,8 +6,6 @@ import { WechatStickerPanel } from "./wechat-sticker-panel.tsx";
 import type { WechatStickerLibrary } from "../wechat-sticker-library.ts";
 import type { WechatStickerPack } from "../wechat-stickers.ts";
 
-const MIN_HEIGHT = 40;
-const MAX_HEIGHT = 100;
 type ComposerPanel = "none" | "stickers" | "attachments";
 
 // 输入框随内容长高，底栏高度以实际渲染结果为准，超过上限后改为内部滚动。
@@ -153,15 +151,21 @@ function useComposerHeight(
   onHeightChange: (height: number) => void,
 ) {
   useLayoutEffect(() => {
-    const element = textarea.current;
-    if (!element) {
-      return;
-    }
-    element.style.height = "auto";
-    const next = Math.min(element.scrollHeight + 2, MAX_HEIGHT);
-    element.style.height = `${Math.max(next, MIN_HEIGHT)}px`;
-    element.style.overflowY = element.scrollHeight + 2 > MAX_HEIGHT ? "auto" : "hidden";
+    resizeDraft(textarea.current!);
   }, [value, textarea]);
+  useLayoutEffect(() => {
+    const element = textarea.current!;
+    let width = element.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      // 跨过窄屏断点时，同一份草稿也会重新换行；忽略自身增高引起的回调。
+      if (element.offsetWidth !== width) {
+        width = element.offsetWidth;
+        resizeDraft(element);
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [textarea]);
   useLayoutEffect(() => {
     const element = form.current;
     if (!element) {
@@ -177,4 +181,12 @@ function useComposerHeight(
     onHeightChange(element.offsetHeight);
     return () => observer.disconnect();
   }, [onHeightChange, form]);
+}
+
+// 高度上下限由 CSS 控制，scrollHeight 不包含边框。
+function resizeDraft(element: HTMLTextAreaElement) {
+  element.style.height = "auto";
+  const border = element.offsetHeight - element.clientHeight;
+  element.style.height = `${element.scrollHeight + border}px`;
+  element.style.overflowY = element.scrollHeight > element.clientHeight ? "auto" : "hidden";
 }

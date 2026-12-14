@@ -8,13 +8,13 @@
   --ios-row-surface: #fff;
   --ios-row-active: #e9e9ee;
   --ios-line: #e5e5ea;
-  --ios-secondary-ink: #8a8a8e;
+  --ios-secondary-ink: #67676d;
   --ios-accessory-ink: #c5c5c7;
   --ios-control-radius: 24px;
   --ios-group-gap: 28px;
   --ios-bar: #f2f2f7cc;
   --ios-bar-blur: 24px;
-  --ios-footer-blur: 30px;
+  --ios-footer-blur: 16px;
   --ios-footer-surface: #ffffffb8;
   --ios-alert-surface: #f9f9f9eb;
   --ios-alert-radius: 30px;
@@ -39,20 +39,16 @@
   backdrop-filter: none;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
 }
-/* Extend and fade the material past the navigation bounds to avoid a hard scroll edge. */
+/* 整个标题与操作区保持同一层材质，只在导航栏外缘渐隐，避免滚动内容穿过文字。 */
 :host [data-system-style="ios26"] .ios-nav::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 0 -28px;
+  inset: 0 0 -10px;
   pointer-events: none;
-  background: linear-gradient(
-    var(--ios-surface),
-    color-mix(in srgb, var(--ios-surface) 78%, transparent) 60%,
-    transparent
-  );
-  backdrop-filter: blur(var(--ios-bar-blur));
-  mask-image: linear-gradient(#000 45%, #0009 72%, transparent);
+  background: color-mix(in srgb, var(--ios-surface) 94%, transparent);
+  backdrop-filter: blur(12px);
+  mask-image: linear-gradient(#000 calc(100% - 10px), transparent);
 }
 :host [data-system-style="ios26"] .ios-page {
   --nav-height: 56px;
@@ -82,7 +78,6 @@
 :host [data-system-style="ios26"] .ios-nav-actions {
   border-radius: 24px;
   background: var(--ios-glass-surface);
-  backdrop-filter: blur(var(--ios-bar-blur)) saturate(1.5);
   box-shadow: var(--ios-glass-shadow);
 }
 :host [data-system-style="ios26"] .ios-nav-actions > .ios-button {
@@ -153,7 +148,7 @@
   background: transparent;
 }
 :host [data-system-style="ios26"] .ios-text-field input::placeholder {
-  color: #b6b6bb;
+  color: var(--ios-secondary-ink);
 }
 :host [data-system-style="ios26"] .ios-segmented-options {
   padding: 3px;
@@ -229,10 +224,10 @@
   inset-inline: 12px;
   bottom: calc(var(--safe-bottom) + 8px);
   border-radius: 34px;
-  background: #ffffff40;
+  background: #ffffff38;
   border: 0;
   box-shadow: none;
-  backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.4);
 }
 :host [data-system-style="ios26"] .home-screen .ios-safe-area {
   background: transparent;
@@ -247,11 +242,8 @@
   padding-inline: 10px;
 }
 :host [data-system-style="ios26"] .home-grid {
-  gap: 24px 12px;
+  row-gap: 24px;
   padding-top: 28px;
-}
-:host [data-system-style="ios26"] .home-page-indicator {
-  bottom: calc(var(--page-bottom) + 23px);
 }
 :host [data-system-style="ios26"] .home-grid .ios-text--caption {
   font-weight: 500;

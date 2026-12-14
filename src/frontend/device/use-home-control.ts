@@ -33,7 +33,7 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
   latest.current = options;
   const press = useRef<Press | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const click = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTap = useRef<number | null>(null);
   const suppressClick = useRef(false);
   const clearHold = () => {
     if (hold.current !== null) {
@@ -50,25 +50,20 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
   };
   useEffect(() => {
     cancel();
-    if (click.current !== null) {
-      clearTimeout(click.current);
-    }
-    click.current = null;
-    return () => {
+    lastTap.current = null;
+    return cancel;
+  }, [options.visible, options.deviceModel]);
+  useEffect(() => {
+    // The first tap itself changes the page to Home. Keep its timestamp across that change.
+    if (options.sessionKey !== "home") {
       cancel();
-      if (click.current !== null) {
-        clearTimeout(click.current);
-      }
-      click.current = null;
-    };
-  }, [options.visible, options.deviceModel, options.sessionKey]);
+      lastTap.current = null;
+    }
+  }, [options.sessionKey]);
   useEffect(() => {
     const leave = () => {
       cancel();
-      if (click.current !== null) {
-        clearTimeout(click.current);
-      }
-      click.current = null;
+      lastTap.current = null;
     };
     const hide = () => {
       if (document.hidden) {
@@ -84,9 +79,8 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
   }, []);
   useEffect(() => {
     // Waking a held 6s Home must preserve its timer; locking cancels a pending navigation click.
-    if (options.lockState !== "unlocked" && click.current !== null) {
-      clearTimeout(click.current);
-      click.current = null;
+    if (options.lockState !== "unlocked") {
+      lastTap.current = null;
     }
     if (options.lockState === "asleep") {
       cancel();
@@ -115,6 +109,7 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
     onUnlock: options.unlock,
     consumeClick: () => {
       suppressClick.current = true;
+      lastTap.current = null;
     },
     beginClick: () => {
       suppressClick.current = false;
@@ -137,15 +132,13 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
         current.onFinishEditing();
         return;
       }
-      if (click.current !== null) {
-        clearTimeout(click.current);
-        click.current = null;
+      const now = performance.now();
+      if (lastTap.current !== null && now - lastTap.current <= 280) {
+        lastTap.current = null;
         current.onExpose();
       } else {
-        click.current = setTimeout(() => {
-          click.current = null;
-          latest.current.onHome();
-        }, 280);
+        lastTap.current = now;
+        current.onHome();
       }
     },
     onPointerDown: (event) => {
@@ -212,10 +205,7 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
     ...(options.deviceModel === "iphone-17" ? swipe : {}),
     onBlur: (event) => {
       cancel();
-      if (click.current !== null) {
-        clearTimeout(click.current);
-      }
-      click.current = null;
+      lastTap.current = null;
       if (options.deviceModel === "iphone-17") {
         swipe.onBlur?.(event);
       }

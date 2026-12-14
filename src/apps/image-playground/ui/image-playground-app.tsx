@@ -1,5 +1,6 @@
 import type { ImageHub, ImageRecord } from "../../../core/image-hub/public.ts";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { ImageDetail } from "../../../frontend/images/image-views.tsx";
@@ -24,6 +25,7 @@ export function ImagePlaygroundApp({
   onHome: () => void;
   onOpen: (app: "gallery") => void;
 }) {
+  usePhoneFonts("paper");
   return (
     <NavigationStack<PlaygroundRoute> active={active} initialRoutes={[{ page: "create" }]}>
       {(route, navigation) => (

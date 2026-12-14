@@ -4,10 +4,9 @@ import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.
 import { Icon } from "../../../frontend/foundation/icon.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
-import { ImageGrid } from "../../../frontend/images/image-views.tsx";
-import { groupImagesBySavedAt } from "../gallery-groups.ts";
+import { GalleryGroups } from "./gallery-groups.tsx";
 import type { GalleryService } from "../gallery-service.ts";
-import { galleryImageKey, gallerySourceLabels } from "../public.ts";
+import { gallerySourceLabels } from "../public.ts";
 import type { GalleryFilter, GalleryImage } from "../public.ts";
 import { photoAccept } from "../photo-storage.ts";
 import { GalleryUploadAlert } from "./gallery-upload-alert.tsx";
@@ -36,13 +35,22 @@ export function GalleryLibrary({
   const { images, errors, ready, loading, refresh } = useGalleryImages(gallery, active, filter);
   const upload = useSyncExternalStore(gallery.subscribeUpload, gallery.getUploadState);
   const input = useRef<HTMLInputElement>(null);
-  const previousScroll = useRef<number | null>(null);
+  const previousScroll = useRef<{
+    top: number;
+    tile: HTMLElement | null;
+    tileTop: number;
+  } | null>(null);
 
   // 导航页跨应用隐藏后，WebView 可能重置滚动层。在返回图库时还原打开照片前的位置。
   useLayoutEffect(() => {
     const content = input.current?.closest(".ios-page-content");
     if (active && content && previousScroll.current !== null) {
-      content.scrollTop = previousScroll.current;
+      const { top, tile, tileTop } = previousScroll.current;
+      // The full grid has its new dimensions by the time the page becomes visible again.
+      const moved = tile?.isConnected
+        ? tile.offsetTop + tile.parentElement!.offsetTop - tileTop
+        : 0;
+      content.scrollTop = top + moved;
       previousScroll.current = null;
     }
   }, [active]);
@@ -140,9 +148,17 @@ export function GalleryLibrary({
           </div>
         ) : null}
         <GalleryGroups
+          active={active}
           images={images}
           onOpenImage={(photos, index) => {
-            previousScroll.current = input.current?.closest(".ios-page-content")?.scrollTop ?? null;
+            const content = input.current!.closest(".ios-page-content")!;
+            const root = content.getRootNode() as ShadowRoot;
+            const tile = root.activeElement?.closest<HTMLElement>("[data-photo-key]") ?? null;
+            previousScroll.current = {
+              top: content.scrollTop,
+              tile,
+              tileTop: tile ? tile.offsetTop + tile.parentElement!.offsetTop : 0,
+            };
             onOpenImage(photos, index);
           }}
         />
@@ -152,32 +168,6 @@ export function GalleryLibrary({
       )}
     </>
   );
-}
-
-function GalleryGroups({
-  images,
-  onOpenImage,
-}: {
-  images: readonly GalleryImage[];
-  onOpenImage: (images: readonly GalleryImage[], index: number) => void;
-}) {
-  return groupImagesBySavedAt(images, new Date()).map(({ key, title, images: groupImages }) => (
-    <section key={key} className="gallery-group" aria-labelledby={`gallery-group-${key}`}>
-      <h2 id={`gallery-group-${key}`} className="gallery-group-title">
-        {title}
-      </h2>
-      <ImageGrid
-        images={groupImages}
-        empty=""
-        onOpen={(image) =>
-          onOpenImage(
-            images,
-            images.findIndex((candidate) => galleryImageKey(candidate) === galleryImageKey(image)),
-          )
-        }
-      />
-    </section>
-  ));
 }
 
 function GallerySkeleton() {

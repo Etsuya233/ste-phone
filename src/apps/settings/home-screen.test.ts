@@ -65,6 +65,35 @@ test("v3 migration adds the store and preserves wallpaper and model credentials"
   assert.equal(service.modelConnections.getConnection("model").apiKey, "secret");
 });
 
+test("the previous default grid and single-icon dock remain unchanged on reload", () => {
+  const previous: PhoneSettings = {
+    ...defaultSettings,
+    homeLayout: {
+      grid: [
+        "diary",
+        "notes",
+        "wechat",
+        "database",
+        "data-source",
+        "logs",
+        "foundation",
+        "settings",
+        "app-store",
+        "gallery",
+        "image-playground",
+        "map",
+        "voice-playground",
+        "campus-community",
+        "browser",
+      ],
+      dock: ["stopwatch"],
+    },
+  };
+  const storage = storageWith(previous);
+  storage.save = () => assert.fail("loading a saved layout should not rewrite it");
+  assert.deepEqual(new PhoneSettingsService(storage).homeScreen.getSnapshot(), previous.homeLayout);
+});
+
 test("stored layout drops app ids missing from the current catalog", () => {
   const stored = {
     ...defaultSettings,
@@ -90,8 +119,8 @@ test("moving between home and dock, uninstalling and reinstalling survive a new 
   const service = new PhoneSettingsService(storage);
   const home = service.homeScreen;
   const original = home.getSnapshot();
-  home.move("settings", "dock", 0);
-  home.move("stopwatch", "grid", 0);
+  home.move("settings", "grid", 0);
+  home.move("stopwatch", "dock", 0);
   home.move("foundation", "grid", 0);
   home.uninstall("database");
   assert.equal(home.getSnapshot().grid.includes("database"), false);
@@ -100,22 +129,19 @@ test("moving between home and dock, uninstalling and reinstalling survive a new 
   assert.deepEqual(home.getSnapshot(), {
     grid: [
       "foundation",
-      "stopwatch",
+      "settings",
       "diary",
       "notes",
-      "wechat",
-      "data-source",
-      "logs",
-      "app-store",
       "gallery",
-      "image-playground",
       "map",
+      "data-source",
+      "image-playground",
       "voice-playground",
-      "campus-community",
-      "browser",
+      "app-store",
+      "logs",
       "database",
     ],
-    dock: ["settings"],
+    dock: ["stopwatch", "wechat", "campus-community", "browser"],
   });
   assert.deepEqual(new PhoneSettingsService(storage).homeScreen.getSnapshot(), home.getSnapshot());
   assert.deepEqual(original, defaultSettings.homeLayout);
@@ -131,14 +157,11 @@ test("the three system apps cannot be uninstalled and a full dock rejects a fift
     assert.throws(() => home.uninstall(app), /不可卸载/);
   }
   assert.equal(home.getSnapshot(), before);
-  for (const app of ["data-source", "settings", "app-store"] as const) {
-    home.move(app, "dock", home.getSnapshot().dock.length);
-  }
   const full = home.getSnapshot();
   assert.throws(() => home.move("foundation", "dock", 4), /最多放四个/);
   assert.equal(home.getSnapshot(), full);
-  home.move("stopwatch", "dock", 3);
-  assert.equal(home.getSnapshot().dock[3], "stopwatch");
+  home.move("wechat", "dock", 3);
+  assert.equal(home.getSnapshot().dock[3], "wechat");
 });
 
 test("failed persistence leaves home layout, installation state and notifications unchanged", () => {

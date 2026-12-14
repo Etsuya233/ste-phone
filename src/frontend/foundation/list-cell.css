@@ -25,9 +25,11 @@
 :host .ios-cell-subtitle {
   color: var(--ios-secondary-ink);
   font-size: var(--ios-caption-size);
+  line-height: var(--ios-copy-line-height);
 }
 :host .ios-cell-value {
-  max-width: 35%;
+  max-width: 40%;
+  font-size: 0.9em;
   overflow-wrap: anywhere;
   color: var(--ios-secondary-ink);
   text-align: right;

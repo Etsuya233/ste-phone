@@ -17,7 +17,13 @@ export function createPreviewImageHub(mode: string | null): ImageHub {
   const images =
     mode === "empty"
       ? []
-      : [previewImage(0, "山间晴日"), previewImage(1, "黄昏的远山"), previewImage(2, "静静的山谷")];
+      : mode === "large"
+        ? previewLargeGallery()
+        : [
+            previewImage(0, "山间晴日"),
+            previewImage(1, "黄昏的远山"),
+            previewImage(2, "静静的山谷"),
+          ];
   return {
     async listImages() {
       if (mode === "missing") {
@@ -44,4 +50,24 @@ export function createPreviewImageHub(mode: string | null): ImageHub {
       return result;
     },
   };
+}
+
+function previewLargeGallery(): ImageRecord[] {
+  const now = new Date();
+  const samples = [0, 1, 2].map((index) => previewImage(index, ""));
+  return Array.from({ length: 3000 }, (_, index) => {
+    const day = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - Math.floor(index / 1000),
+    );
+    const savedAt = new Date(day.getTime() + 1000 - (index % 1000)).toISOString();
+    return {
+      id: `large-${index + 1}`,
+      imagePath: samples[index % samples.length]!.imagePath,
+      prompt: `样图 ${index + 1}`,
+      startedAt: savedAt,
+      savedAt,
+    };
+  }).reverse();
 }

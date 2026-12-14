@@ -2,26 +2,19 @@
   display: grid;
   align-content: start;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 20px 16px;
-  padding: 22px;
+  row-gap: 20px;
+  padding: 22px clamp(8px, 4cqw, 20px);
+  min-height: 100%;
 }
 :host .home-grid .ios-text--caption {
   text-shadow: var(--ios-home-app-text-shadow);
-}
-:host .home-page-indicator {
-  position: absolute;
-  bottom: calc(var(--page-bottom) + 17px);
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
 }
 :host .home-dock {
   height: 100%;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  padding: 8px 16px 6px;
+  padding-inline: clamp(8px, 4cqw, 20px);
 }
 :host .home-app {
   display: flex;
@@ -30,6 +23,8 @@
   gap: 5px;
   width: 100%;
   padding: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 :host .home-screen {
   position: absolute;
@@ -37,20 +32,13 @@
   user-select: none;
   -webkit-user-select: none;
 }
-:host .home-grid {
-  min-height: 100%;
-}
 :host .home-slot {
   position: relative;
   min-width: 0;
 }
-:host .home-app {
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
 :host .home-app .ios-text--caption {
   white-space: nowrap;
-  max-width: calc(100% + 16px);
+  max-width: calc(100% - 4px);
   overflow: hidden;
   text-overflow: ellipsis;
 }

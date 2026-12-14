@@ -80,9 +80,6 @@
 :host [data-system-style="material3"] .home-layer--covered .home-screen .ios-footer {
   background-color: transparent;
 }
-:host [data-system-style="material3"] .home-page-indicator {
-  bottom: calc(var(--page-bottom) + 23px);
-}
 :host [data-system-style="material3"] .home-dock {
   padding-inline: 8px;
 }

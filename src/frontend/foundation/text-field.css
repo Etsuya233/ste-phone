@@ -6,6 +6,8 @@
 }
 :host .ios-text-field-label {
   display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
   color: var(--ios-secondary-ink);
   font-size: var(--ios-caption-size);
   line-height: var(--ios-copy-line-height);
@@ -36,7 +38,7 @@
 }
 :host .ios-text-field input:focus-visible {
   outline: var(--ios-focus-width) solid var(--ios-blue);
-  outline-offset: var(--ios-focus-offset);
+  outline-offset: calc(-1 * var(--ios-focus-width));
 }
 :host .ios-text-field-controls > .ios-button {
   flex-shrink: 0;

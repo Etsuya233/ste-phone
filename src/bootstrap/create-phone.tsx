@@ -3,7 +3,7 @@ import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
 import { CampusApp } from "../apps/campus-community/ui/campus-app.tsx";
 import { MapService } from "../apps/map/map-service.ts";
-import { MapApp } from "../apps/map/ui/map-app.tsx";
+import { deferredApp } from "../frontend/device/deferred-app.tsx";
 import type { MapConversationStorage, MapStorage } from "../apps/map/map.ts";
 import { GalleryService } from "../apps/gallery/gallery-service.ts";
 import type { PhotoStorage } from "../apps/gallery/photo-storage.ts";
@@ -45,7 +45,6 @@ import type { DiaryStorage } from "../apps/diary/ports/diary-storage.ts";
 import { DiaryApp } from "../apps/diary/ui/diary-app.tsx";
 import { NotesService } from "../apps/notes/notes-service.ts";
 import type { NotesStorage } from "../apps/notes/notes.ts";
-import { NotesApp } from "../apps/notes/ui/notes-app.tsx";
 import type {
   ModelConnectionsReader,
   WallpaperReader,
@@ -64,6 +63,12 @@ import { WechatApp } from "../apps/wechat/ui/wechat-app.tsx";
 import type { WechatStorage } from "../apps/wechat/ports/wechat-storage.ts";
 import { WechatStickerLibrary } from "../apps/wechat/wechat-sticker-library.ts";
 import type { WechatStickerStorage } from "../apps/wechat/wechat-stickers.ts";
+
+const MapApp = deferredApp("地图", async () => (await import("../apps/map/ui/map-app.tsx")).MapApp);
+const NotesApp = deferredApp(
+  "备忘录",
+  async () => (await import("../apps/notes/ui/notes-app.tsx")).NotesApp,
+);
 
 export interface PhoneRuntime {
   readonly assertAppsIdle?: () => void;
