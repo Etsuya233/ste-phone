@@ -71,12 +71,13 @@ export class WechatMomentsService {
     return id;
   }
 
-  async comment(momentId: string, text: string, replyCommentId?: string): Promise<void> {
+  async comment(momentId: string, text: string, replyCommentId?: string): Promise<string> {
     const author = this.#accountForWriting();
     const body = text.trim();
     if (!body) {
       throw new Error("请填写评论内容");
     }
+    const record = createMomentRecord(author);
     await this.#dependencies.save((data) => {
       const moment = this.#moment(data, author.scopeId, momentId);
       const target = replyCommentId
@@ -86,12 +87,13 @@ export class WechatMomentsService {
         throw new Error("回复目标已删除或不属于当前动态");
       }
       const next = addMomentComment(moment, {
-        ...createMomentRecord(author),
+        ...record,
         text: body,
         ...(target ? { replyTo: { commentId: target.id, author: target.author } } : {}),
       });
       return this.#replace(data, author.scopeId, next);
     });
+    return record.id;
   }
 
   async generatePost(authorId: string, userDirection = ""): Promise<MomentDraft> {

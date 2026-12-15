@@ -16,7 +16,7 @@
 }
 :host .wechat-moment-generation {
   flex-shrink: 0;
-  min-height: calc(60px + var(--safe-bottom));
+  min-height: calc(var(--control-size) + var(--safe-bottom));
   max-height: calc(120px + var(--safe-bottom));
   padding: var(--ios-space-small) var(--ios-space-medium);
   padding-bottom: calc(var(--ios-space-small) + var(--safe-bottom));
@@ -42,21 +42,6 @@
   background: #07c160;
   color: var(--ios-on-accent);
 }
-:host .wechat-moment-ai-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  padding: 6px var(--ios-space-medium) 8px;
-  border-bottom: 1px solid var(--wechat-feed-line);
-  background: var(--ios-surface);
-}
-:host .wechat-moment-ai-toolbar .ios-button {
-  min-height: 30px;
-  padding: 0 12px;
-  border-radius: 15px;
-  background: var(--wechat-comment-surface);
-  color: var(--wechat-link-ink);
-  font-size: 13px;
-}
 :host .wechat-moments-empty {
   display: grid;
   justify-items: center;
@@ -77,12 +62,6 @@
 }
 :host .wechat-moments-empty .ios-button {
   min-height: 40px;
-}
-:host .wechat-moments-empty .wechat-moment-ai-empty {
-  padding: 0 16px;
-  border: 1px solid var(--wechat-feed-line);
-  border-radius: 8px;
-  color: var(--wechat-link-ink);
 }
 :host .wechat-moment {
   padding: var(--ios-space-medium);
@@ -108,17 +87,21 @@
 :host button.wechat-moment-author {
   color: var(--wechat-link-ink);
 }
+:host .wechat-moment-content--compact {
+  margin-left: 48px;
+}
 :host .wechat-moment-open {
   display: block;
   width: 100%;
   border: 0;
-  padding: 0 0 0 48px;
+  padding: 0;
   background: transparent;
   color: inherit;
   text-align: left;
   font: inherit;
 }
 :host .wechat-moment-content p,
+:host .wechat-moment-text,
 :host .wechat-moment-comment-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -159,7 +142,10 @@
   > span {
   font-size: var(--ios-caption-size);
 }
-:host .wechat-moment-content:not(.wechat-moment-content--compact) .wechat-moment-placeholder p {
+:host
+  .wechat-moment-content:not(.wechat-moment-content--compact)
+  .wechat-moment-placeholder
+  :is(p, .wechat-moment-description) {
   font-size: 13px;
 }
 :host .wechat-moment-placeholder {
@@ -174,13 +160,15 @@
 }
 :host .wechat-moment-placeholder--text {
   justify-content: center;
+  text-align: left;
 }
 :host .wechat-moment-placeholder > span {
   color: var(--ios-secondary-ink);
   font-size: 11px;
 }
-:host .wechat-moment-placeholder p {
+:host .wechat-moment-placeholder :is(p, .wechat-moment-description) {
   margin: 0;
+  color: var(--ios-ink);
   font-size: var(--ios-caption-size);
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -203,11 +191,16 @@
   aspect-ratio: 4 / 3;
   overflow: hidden;
 }
-:host .wechat-moment-content--compact .wechat-moment-placeholder p {
+:host .wechat-moment-content--compact .wechat-moment-placeholder .wechat-moment-description {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+@container (max-width: 360px) {
+  :host .wechat-moment-media--grid .wechat-moment-placeholder .wechat-moment-description {
+    -webkit-line-clamp: 2;
+  }
 }
 :host .wechat-moment-content--compact .wechat-moment-text {
   display: -webkit-box;
@@ -223,7 +216,10 @@
   margin-top: 6px;
   margin-left: 48px;
 }
-:host .wechat-moment-meta-row time {
+:host .wechat-moment-meta-row .wechat-moment-time {
+  min-height: 32px;
+  padding: 0;
+  text-align: left;
   color: var(--ios-secondary-ink);
   font-size: 12px;
 }
@@ -233,48 +229,58 @@
   font-size: 13px;
   color: var(--wechat-link-ink);
 }
-:host .wechat-moment-ai-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ios-space-small);
-  padding: 8px var(--ios-space-medium);
-  border-bottom: 1px solid var(--wechat-feed-line);
-  background: var(--ios-surface);
-}
-:host .wechat-moment-ai-actions > span {
-  color: var(--ios-secondary-ink);
-  font-size: 13px;
-}
-:host .wechat-moment-ai-actions .ios-button {
-  min-height: 32px;
-  padding: 0 4px;
-  font-size: 13px;
-  color: var(--wechat-link-ink);
-}
-:host .wechat-moment-ai-actions .wechat-notice {
-  flex-basis: 100%;
-  padding: 0;
-  text-align: left;
-}
+:host .wechat-moment-person,
 :host .wechat-moment-participant {
   display: flex;
   align-items: center;
   gap: var(--ios-space-small);
-  padding: var(--ios-space-medium);
-  border-bottom: 1px solid var(--wechat-feed-line);
+}
+:host .wechat-moment-participant {
+  padding: 12px 16px;
   cursor: pointer;
 }
+:host .wechat-moment-participant + .wechat-moment-participant {
+  border-top: var(--ios-hairline) solid var(--ios-line);
+}
+:host .wechat-moment-participant:has(input:disabled) {
+  opacity: var(--ios-disabled-opacity);
+  cursor: default;
+}
 :host .wechat-moment-participant > input {
+  appearance: none;
   flex-shrink: 0;
-  accent-color: var(--wechat-link-ink);
+  margin: 0 0 0 auto;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ios-secondary-ink);
+  cursor: inherit;
+  display: grid;
+  place-items: center;
 }
-:host .wechat-moment-participant > span:last-child {
+:host .wechat-moment-participant > input:checked {
+  background: var(--ios-blue);
+  border-color: var(--ios-blue);
+}
+:host .wechat-moment-participant > input:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--ios-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+:host .wechat-moment-person-copy {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
-:host .wechat-moment-participant small {
+:host .wechat-moment-person-copy strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+:host .wechat-moment-person-copy small {
   display: -webkit-box;
+  margin-top: 3px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;

@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { Fragment, type RefObject } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentComment, WechatMoment } from "../wechat-moments.ts";
 import type { WechatSnapshot } from "../wechat.ts";
@@ -11,7 +11,7 @@ export function MomentCommentsSection({
   locked,
   hasCandidates,
   reason,
-  newCommentCount,
+  generated,
   commentsRef,
   onReply,
   canDelete,
@@ -23,7 +23,7 @@ export function MomentCommentsSection({
   locked: boolean;
   hasCandidates: boolean;
   reason: string | null;
-  newCommentCount: number;
+  generated: readonly string[];
   commentsRef: RefObject<HTMLElement | null>;
   onReply?: (comment: MomentComment) => void;
   canDelete(comment: MomentComment): boolean;
@@ -44,21 +44,22 @@ export function MomentCommentsSection({
       </div>
       {reason ? <p className="wechat-notice">{reason}</p> : null}
       {!hasCandidates ? <p className="wechat-notice">没有可参与互动的其他人物。</p> : null}
-      {newCommentCount ? (
-        <p className="wechat-moment-new-comments" role="status">
-          AI 新增了 {newCommentCount} 条评论
-        </p>
-      ) : null}
       {!moment.comments.length ? <p className="wechat-notice">还没有评论。</p> : null}
       {moment.comments.map((comment) => (
-        <MomentCommentView
-          key={comment.id}
-          comment={comment}
-          moment={moment}
-          state={state}
-          onReply={onReply ? () => onReply(comment) : undefined}
-          onDelete={onDelete && canDelete(comment) ? () => onDelete(comment) : undefined}
-        />
+        <Fragment key={comment.id}>
+          {comment.id === generated[0] && (
+            <p className="wechat-moment-new-comments" role="status">
+              AI 新增了 {generated.length} 条评论
+            </p>
+          )}
+          <MomentCommentView
+            comment={comment}
+            moment={moment}
+            state={state}
+            onReply={onReply ? () => onReply(comment) : undefined}
+            onDelete={onDelete && canDelete(comment) ? () => onDelete(comment) : undefined}
+          />
+        </Fragment>
       ))}
     </section>
   );

@@ -1,4 +1,4 @@
-/* 内容和滚动定位共用同一份避让高度。仅标签导航悬浮，输入栏仍贴底。 */
+/* 标签导航的内容和滚动定位共用同一份避让高度。 */
 :host [data-system-style="ios26"] .ios-page:has(> .ios-footer > .ios-tab-bar) {
   --tab-bar-height: 62px;
   --tab-bar-bottom: max(14px, var(--safe-bottom) + 6px);

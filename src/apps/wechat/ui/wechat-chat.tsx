@@ -73,7 +73,9 @@ export function WechatChatTimeline({
           <NavBar
             title={
               reply?.status === "running"
-                ? "用户正在输入..."
+                ? conversation?.kind === "group"
+                  ? "群友正在输入…"
+                  : "对方正在输入…"
                 : reply?.status === "saving"
                   ? "正在保存回复…"
                   : name
@@ -90,18 +92,21 @@ export function WechatChatTimeline({
         footer={
           <>
             {speech.snapshot ? (
-              <ReadAloudPlayer
-                controller={readAloud}
-                snapshot={speech.snapshot}
-                title={speech.title ?? name}
-                tone="wechat"
-              />
+              <div className="wechat-chat-player wechat-floating-glass">
+                <ReadAloudPlayer
+                  controller={readAloud}
+                  snapshot={speech.snapshot}
+                  title={speech.title ?? name}
+                  tone="wechat"
+                />
+              </div>
             ) : null}
             <WechatChatComposer
               {...props}
               available={available}
               currentId={currentId}
-              group={conversation?.kind === "group"}
+              group={conversation?.kind === "group" ? conversation : undefined}
+              pendingCount={memory.pendingCount}
               onHeightChange={setComposerHeight}
             />
           </>

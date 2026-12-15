@@ -4,6 +4,7 @@ import type { WechatPreferences, WechatSendMode } from "../../settings/public.ts
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { WechatService } from "../wechat-service.ts";
 import type { WechatSnapshot } from "../wechat.ts";
+import type { WechatMoment } from "../wechat-moments.ts";
 import type { WechatStickerLibrary } from "../wechat-sticker-library.ts";
 
 export type WechatRoute =
@@ -13,9 +14,10 @@ export type WechatRoute =
   | { page: "chat-image"; id: string; messageId?: string }
   | { page: "chat-payment-compose"; id: string; kind: "redPacket" | "transfer" }
   | { page: "chat-payment"; id: string; messageId: string }
-  | { page: "moments" | "moment-ai-author"; scopeId: string }
-  | { page: "moment-compose"; scopeId: string; onPublished(): void }
-  | { page: "moment-detail"; scopeId: string; id: string }
+  | { page: "moments"; scopeId: string }
+  | { page: "moment-compose" | "moment-ai-author"; scopeId: string; onPublished(): void }
+  | { page: "moment-detail"; scopeId: string; id: string; showComments?: boolean }
+  | { page: "moment-photos"; media: WechatMoment["media"]; index: number }
   | { page: "moment-image"; scopeId: string; id: string; index: number }
   | { page: "moment-image-view"; imagePath: string; description: string }
   | {
@@ -27,7 +29,7 @@ export type WechatRoute =
       page: "moment-participants";
       scopeId: string;
       id: string;
-      onInteracted(count: number): void;
+      onInteracted(ids: readonly string[]): void;
     };
 export interface WechatPageProps {
   wechat: WechatService;

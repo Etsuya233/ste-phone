@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "../../../frontend/foundation/button.tsx";
 import { WechatChatAttachments } from "./wechat-chat-attachments.tsx";
 import { WechatAddIcon, WechatSmileIcon } from "./wechat-chat-icons.tsx";
 import { WechatStickerPanel } from "./wechat-sticker-panel.tsx";
@@ -8,26 +9,11 @@ import type { WechatStickerPack } from "../wechat-stickers.ts";
 
 type ComposerPanel = "none" | "stickers" | "attachments";
 
-// 输入框随内容长高，底栏高度以实际渲染结果为准，超过上限后改为内部滚动。
-// 表情与附件面板都属于底栏的一部分，打开时由同一个 ResizeObserver 通知页面避让。
-export function WechatComposer({
-  value,
-  disabled,
-  replying,
-  onStop,
-  delayed,
-  onQueue,
-  onChange,
-  onSend,
-  onHeightChange,
-  packs,
-  stickers,
-  onSendSticker,
-  onManageStickers,
-  onPickImage,
-  payments,
-}: {
+interface ComposerProps {
   value: string;
+  emptyAction: string | null;
+  pendingCount: number;
+  busyNotice: string | null;
   disabled: boolean;
   replying: boolean;
   onStop(): void;
@@ -42,11 +28,18 @@ export function WechatComposer({
   onManageStickers(): void;
   onPickImage(): void;
   payments?: { onRedPacket(): void; onTransfer(): void };
-}) {
+}
+
+// 草稿、状态提示和面板共用一次测量，避免安全区重复计入底栏高度。
+export function WechatComposer(props: ComposerProps) {
+  const { value, emptyAction, pendingCount, busyNotice, disabled, replying, delayed, payments } =
+    props;
   const form = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [panel, setPanel] = useState<ComposerPanel>("none");
-  useComposerHeight(textarea, form, value, onHeightChange);
+  const hasText = !!value.trim();
+  const canSubmit = !disabled && (hasText || emptyAction !== null);
+  useComposerHeight(textarea, form, value, props.onHeightChange);
   const toggle = (next: Exclude<ComposerPanel, "none">) => {
     textarea.current?.blur();
     setPanel((current) => (current === next ? "none" : next));
@@ -56,88 +49,103 @@ export function WechatComposer({
     open();
   };
   return (
-    <div ref={form}>
+    <div ref={form} className="wechat-compose-area">
+      {(pendingCount > 0 || busyNotice) && (
+        <div className="wechat-compose-status wechat-floating-glass" role="status">
+          {pendingCount > 0 && <span>{pendingCount} 条待回复</span>}
+          {busyNotice && <span>{busyNotice}，暂不能发送</span>}
+        </div>
+      )}
       <form
         className={`wechat-composer ${delayed ? "wechat-composer--delayed" : ""}`}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!disabled) {
-            onSend();
+          if (canSubmit) {
+            props.onSend();
           }
         }}
       >
-        <button
-          type="button"
-          className="wechat-composer-icon wechat-attachments-toggle"
+        <Button
+          className="wechat-composer-icon wechat-attachments-toggle wechat-floating-glass"
           aria-label="添加附件"
           aria-expanded={panel === "attachments"}
           disabled={disabled}
           onClick={() => toggle("attachments")}
         >
           <WechatAddIcon />
-        </button>
-        <textarea
-          ref={textarea}
-          aria-label="消息"
-          rows={1}
-          value={value}
-          placeholder="发消息"
-          onChange={(event) => onChange(event.target.value)}
-          onFocus={() => setPanel("none")}
-        />
-        <button
-          type="button"
-          className="wechat-composer-icon wechat-sticker-toggle"
-          aria-label="表情"
-          aria-expanded={panel === "stickers"}
-          onClick={() => toggle("stickers")}
-        >
-          <WechatSmileIcon />
-        </button>
-        <div className="wechat-composer-actions">
+        </Button>
+        <div className="wechat-composer-field wechat-floating-glass">
+          <textarea
+            ref={textarea}
+            aria-label="消息"
+            rows={1}
+            value={value}
+            placeholder="发消息"
+            onChange={(event) => props.onChange(event.target.value)}
+            onFocus={() => setPanel("none")}
+          />
+          <Button
+            className="wechat-composer-icon wechat-sticker-toggle"
+            aria-label="表情"
+            aria-expanded={panel === "stickers"}
+            onClick={() => toggle("stickers")}
+          >
+            <WechatSmileIcon />
+          </Button>
+        </div>
+        <div className="wechat-composer-actions wechat-floating-glass">
           {/* 停止与发送使用独立节点，避免停止后切回 submit 导致同一次点击提交草稿。 */}
           {replying ? (
-            <button key="stop" type="button" className="wechat-stop" onClick={onStop}>
+            <Button key="stop" variant="danger" className="wechat-stop" onClick={props.onStop}>
               停止
-            </button>
+            </Button>
           ) : (
-            <button key="send" type="submit" className="wechat-send" disabled={disabled}>
-              发送
-            </button>
+            <Button
+              key="send"
+              type="submit"
+              variant={delayed ? "plain" : "filled"}
+              className="wechat-send"
+              disabled={!canSubmit}
+            >
+              {hasText ? "发送" : (emptyAction ?? "发送")}
+            </Button>
           )}
-          {delayed && (
-            <button
-              type="button"
+          {delayed && hasText && !replying && (
+            <Button
+              variant="filled"
               className="wechat-queue-message"
               aria-label="加入消息队列"
-              disabled={disabled || !value.trim()}
-              onClick={onQueue}
+              disabled={disabled}
+              onClick={props.onQueue}
             >
-              队列
-            </button>
+              入队
+            </Button>
           )}
         </div>
       </form>
-      {panel === "stickers" && (
-        <WechatStickerPanel
-          packs={packs}
-          stickers={stickers}
-          disabled={disabled}
-          onSend={onSendSticker}
-          onManage={onManageStickers}
-        />
-      )}
-      {panel === "attachments" && (
-        <WechatChatAttachments
-          disabled={disabled}
-          onImage={() => pick(onPickImage)}
-          payments={
-            payments && {
-              onRedPacket: () => pick(payments.onRedPacket),
-              onTransfer: () => pick(payments.onTransfer),
-            }
-          }
-        />
+      {panel !== "none" && (
+        <div className="wechat-composer-panel wechat-floating-glass">
+          {panel === "stickers" ? (
+            <WechatStickerPanel
+              packs={props.packs}
+              stickers={props.stickers}
+              disabled={disabled}
+              onSend={props.onSendSticker}
+              onManage={props.onManageStickers}
+            />
+          ) : (
+            <WechatChatAttachments
+              disabled={disabled}
+              onImage={() => pick(props.onPickImage)}
+              payments={
+                payments && {
+                  onRedPacket: () => pick(payments.onRedPacket),
+                  onTransfer: () => pick(payments.onTransfer),
+                }
+              }
+            />
+          )}
+        </div>
       )}
     </div>
   );

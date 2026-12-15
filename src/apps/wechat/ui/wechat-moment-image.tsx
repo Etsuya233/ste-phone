@@ -1,4 +1,4 @@
-import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
+import { MomentPhoto, PhotoViewer } from "./wechat-moment-photos.tsx";
 import { galleryImageKey } from "../../gallery/public.ts";
 import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -208,17 +208,7 @@ export function WechatMomentImageView({
   description,
 }: Pick<WechatPageProps, "navigation"> & { imagePath: string; description: string }) {
   return (
-    <Page navBar={<NavBar title="图片" back={{ label: "返回", onClick: navigation.pop }} />}>
-      <figure className="wechat-moment-image-figure">
-        <GalleryPhoto
-          mode="full"
-          className="wechat-moment-full-photo"
-          path={imagePath}
-          alt={description}
-        />
-        <figcaption>{description}</figcaption>
-      </figure>
-    </Page>
+    <PhotoViewer navigation={navigation} photos={[{ imagePath, description }]} initialIndex={0} />
   );
 }
 
@@ -240,10 +230,11 @@ function MomentImagePreview({
           })
         }
       >
-        <GalleryPhoto
-          className="wechat-moment-full-photo"
-          path={image.image.imagePath}
-          alt={image.description}
+        <MomentPhoto
+          key={image.image.imagePath}
+          imagePath={image.image.imagePath}
+          description={image.description}
+          mode="detail"
         />
       </button>
       <p>{image.description}</p>

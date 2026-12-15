@@ -1,7 +1,7 @@
-import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
+import { MomentPhoto } from "./wechat-moment-photos.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentComment, WechatMoment } from "../wechat-moments.ts";
-import { formatWechatMomentFullTime, formatWechatMomentTime } from "../wechat-time.ts";
+import { formatWechatMomentFullTime } from "../wechat-time.ts";
 import type { WechatPerson, WechatSnapshot } from "../wechat.ts";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 
@@ -61,17 +61,15 @@ export function MomentAuthor({
   );
 }
 
+type ContentActions =
+  { onOpen(): void; onImage?: never } | { onOpen?: never; onImage(index: number): void };
+
 export function MomentContentView({
   moment,
-  compact = false,
-  showTime = true,
+  navigation,
+  onOpen,
   onImage,
-}: {
-  moment: WechatMoment;
-  compact?: boolean;
-  showTime?: boolean;
-  onImage?(index: number): void;
-}) {
+}: { moment: WechatMoment } & Pick<WechatPageProps, "navigation"> & ContentActions) {
   const layout =
     moment.media.length === 1
       ? "single"
@@ -80,58 +78,103 @@ export function MomentContentView({
         : "grid";
   const fullTime = formatWechatMomentFullTime(moment.createdAt);
   return (
-    <div className={`wechat-moment-content ${compact ? "wechat-moment-content--compact" : ""}`}>
-      {moment.text ? <p className="wechat-moment-text">{moment.text}</p> : null}
+    <div className={`wechat-moment-content ${onOpen ? "wechat-moment-content--compact" : ""}`}>
+      {moment.text &&
+        (onOpen ? (
+          <button
+            type="button"
+            className="wechat-moment-open"
+            aria-label={`查看动态：${moment.text}`}
+            onClick={onOpen}
+          >
+            <span className="wechat-moment-text">{moment.text}</span>
+          </button>
+        ) : (
+          <p className="wechat-moment-text">{moment.text}</p>
+        ))}
       {moment.media.length ? (
-        <div className={`wechat-moment-media ${compact ? `wechat-moment-media--${layout}` : ""}`}>
-          {moment.media.map((item, index) => {
-            const description = item.description;
-            const image = item.type === "image" ? item.image : undefined;
-            const placeholder = `wechat-moment-placeholder wechat-moment-placeholder--${
-              image ? "photo" : "text"
-            }`;
-            const content = image ? (
-              <>
-                <GalleryPhoto
-                  className="wechat-moment-photo"
-                  path={image.imagePath}
-                  alt={description}
-                  loading="lazy"
-                />
-                {!compact ? <p>{description}</p> : null}
-              </>
-            ) : (
-              <>
-                <span>
-                  {item.type === "video" ? "视频" : `图片 ${index + 1}/${moment.media.length}`}
-                </span>
-                <p>{description}</p>
-              </>
-            );
-            return onImage && item.type === "image" ? (
-              <button
-                className={`${placeholder} wechat-moment-image-open`}
-                type="button"
-                key={index}
-                onClick={() => onImage(index)}
-                aria-label={`编辑图片 ${index + 1}`}
-              >
-                {content}
-              </button>
-            ) : (
-              <div className={placeholder} key={index}>
-                {content}
-              </div>
-            );
-          })}
+        <div className={`wechat-moment-media ${onOpen ? `wechat-moment-media--${layout}` : ""}`}>
+          {moment.media.map((item, index) => (
+            <MomentAttachment
+              key={index}
+              item={item}
+              index={index}
+              total={moment.media.length}
+              onOpen={onOpen}
+              onView={() => navigation.push({ page: "moment-photos", media: moment.media, index })}
+              onEdit={onImage && (() => onImage(index))}
+            />
+          ))}
         </div>
       ) : null}
-      {showTime ? (
+      {!onOpen ? (
         <time dateTime={moment.createdAt} title={fullTime}>
-          {compact ? formatWechatMomentTime(moment.createdAt, new Date()) : fullTime}
+          {fullTime}
         </time>
       ) : null}
     </div>
+  );
+}
+
+function MomentAttachment({
+  item,
+  index,
+  total,
+  onOpen,
+  onView,
+  onEdit,
+}: {
+  item: WechatMoment["media"][number];
+  index: number;
+  total: number;
+  onOpen?: () => void;
+  onView(): void;
+  onEdit?: () => void;
+}) {
+  if (item.type === "image" && item.image) {
+    const path = item.image.imagePath;
+    return (
+      <div className="wechat-moment-placeholder wechat-moment-placeholder--photo">
+        <button
+          className="wechat-moment-image-open"
+          type="button"
+          onClick={onView}
+          aria-label={`查看原图 ${index + 1}：${item.description}`}
+        >
+          <MomentPhoto
+            key={path}
+            imagePath={path}
+            description={item.description}
+            mode={onOpen ? "preview" : "detail"}
+          />
+        </button>
+        {onEdit ? (
+          <div className="wechat-moment-photo-info">
+            <p>{item.description}</p>
+            <Button aria-label={`编辑或更换图片 ${index + 1}`} onClick={onEdit}>
+              编辑或换图
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+  const label = item.type === "video" ? "视频" : `图片 ${index + 1}/${total}`;
+  const action = item.type === "image" ? onEdit : undefined;
+  const placeholder = "wechat-moment-placeholder wechat-moment-placeholder--text";
+  const content = (
+    <>
+      <span>{label}</span>
+      <span className="wechat-moment-description">{item.description}</span>
+      {action ? <span className="wechat-moment-add-photo">添加配图</span> : null}
+    </>
+  );
+  return onOpen || action ? (
+    <button className={placeholder} type="button" onClick={onOpen ?? action}>
+      {content}
+    </button>
+  ) : (
+    <div className={placeholder}>{content}</div>
   );
 }
 

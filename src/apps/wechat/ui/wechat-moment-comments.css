@@ -52,7 +52,7 @@
   margin-top: -6px;
 }
 :host .wechat-moment-comment-actions .ios-button {
-  min-height: 28px;
+  min-height: 36px;
   padding: 0 4px;
   font-size: 13px;
   color: var(--wechat-link-ink);
@@ -76,8 +76,8 @@
   font-weight: 500;
 }
 :host .wechat-moment-ai-inline {
-  min-height: 30px;
-  padding: 0 4px;
+  min-height: var(--control-size);
+  padding: 0 8px;
   font-size: 13px;
   color: var(--wechat-link-ink);
 }
@@ -85,7 +85,7 @@
   padding: 0;
 }
 :host .wechat-moment-new-comments {
-  margin: 0 0 8px;
+  margin: 8px 0;
   padding: 6px 10px;
   border-radius: 5px;
   background: #eef7f0;
@@ -100,11 +100,13 @@
   border-bottom: 0;
 }
 :host .wechat-moment-comment-bar {
-  display: grid;
-  gap: 6px;
   padding: 8px 12px;
   border-top: 1px solid var(--wechat-feed-line);
   background: transparent;
+}
+:host .wechat-moment-comment-surface {
+  display: grid;
+  gap: 6px;
 }
 :host .wechat-moment-reply-target {
   display: flex;
@@ -135,18 +137,51 @@
   flex: 1;
   min-width: 0;
   resize: none;
-  padding: 7px 10px;
+  padding: 10px 12px;
   border: 1px solid var(--wechat-feed-line);
   border-radius: 6px;
   background: var(--ios-row-surface);
   color: var(--ios-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.4;
 }
 :host .wechat-moment-comment-form .ios-button {
   flex-shrink: 0;
-  min-height: 36px;
+  min-height: var(--control-size);
   padding: 0 14px;
   font-size: 15px;
+}
+:host .wechat-moment-comment-form .ios-button--filled:enabled {
+  background: #008545;
+}
+:host [data-system-style="ios26"] .wechat-moment-detail > .ios-footer {
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--ios-surface));
+  backdrop-filter: none;
+}
+:host [data-system-style="ios26"] .wechat-moment-comment-bar {
+  padding: 8px 10px;
+  border: 0;
+}
+:host [data-system-style="ios26"] .wechat-moment-comment-surface {
+  padding: 4px;
+  gap: 0;
+}
+:host [data-system-style="ios26"] .wechat-moment-comment-form textarea {
+  border: 0;
+  border-radius: var(--ios-control-radius);
+  background: transparent;
+}
+:host [data-system-style="ios26"] .wechat-moment-comment-form textarea:focus {
+  outline: 2px solid #07a55055;
+}
+:host [data-system-style="ios26"] .wechat-moment-comment-form .ios-button:disabled {
+  color: var(--ios-secondary-ink);
+  background: var(--ios-muted-fill);
+  opacity: 1;
+}
+:host [data-system-style="ios26"] .wechat-moment-reply-target,
+:host [data-system-style="ios26"] .wechat-moment-comment-error {
+  margin: 4px 12px 0;
 }

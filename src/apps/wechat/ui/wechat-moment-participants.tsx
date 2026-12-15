@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { readProfileSummary } from "../profile-fields.ts";
+import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import type { WechatSnapshot } from "../wechat.ts";
-import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
+import type { WechatPageProps } from "./wechat-page.tsx";
 import { momentWritingReason } from "./wechat-moment-content.tsx";
+import { MomentGenerationPage, MomentPersonList } from "./wechat-moment-generation.tsx";
 
 export function WechatMomentParticipants({
   wechat,
@@ -19,12 +18,13 @@ export function WechatMomentParticipants({
   scopeId: string;
   id: string;
   active: boolean;
-  onInteracted(count: number): void;
+  onInteracted(ids: readonly string[]): void;
 }) {
   const [selected, setSelected] = useState<readonly string[]>([]);
   const [userDirection, setUserDirection] = useState("");
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const request = useRef(0);
   const candidates = state.people.filter((person) => person.id !== state.data.account?.id);
   const reason = momentWritingReason(state, scopeId);
   useEffect(() => {
@@ -35,89 +35,84 @@ export function WechatMomentParticipants({
   }, [active, complete, navigation]);
   async function generate() {
     setError(null);
-    const before = commentCount(wechat.getSnapshot(), scopeId, id);
+    const current = ++request.current;
+    const before = commentsOf(wechat.getSnapshot(), scopeId, id).length;
     try {
       await wechat.moments.generateInteraction(id, selected, userDirection);
       const snapshot = wechat.getSnapshot();
-      if (snapshot.momentGeneration.status === "complete") {
-        onInteracted(commentCount(snapshot, scopeId, id) - before);
+      // 停止后可立即重试，迟到的旧请求不能消费下一次生成的结果。
+      if (current === request.current && snapshot.momentGeneration.status === "complete") {
+        const added = commentsOf(snapshot, scopeId, id).slice(before);
+        if (added.length) {
+          // 详情页会定位并标出新增评论，只为无人回应的批次保留全局提示。
+          wechat.moments.generation.dismiss();
+        }
+        onInteracted(added.map((comment) => comment.id));
         setComplete(true);
       }
     } catch (error) {
-      setError((error as Error).message);
+      if (current === request.current) {
+        setError((error as Error).message);
+      }
     }
   }
+  const generating =
+    state.momentGeneration.status === "running" || state.momentGeneration.status === "saving";
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="选择参与人物"
-          back={{ label: "返回", onClick: navigation.pop }}
-          right={
-            <Button disabled={!!reason || !candidates.length} onClick={() => void generate()}>
-              生成互动
-            </Button>
-          }
-        />
-      }
-    >
-      <p className="wechat-notice">最多选择 5 人，每人至少回复一条；不选则由 AI 自行挑选。</p>
-      {reason ? <p className="wechat-notice">{reason}</p> : null}
-      <div className="wechat-moment-ai-actions">
-        <span>{selected.length ? `已选 ${selected.length}/5 人` : "未指定，由 AI 自行挑选"}</span>
-        {selected.length ? (
-          <Button disabled={!!reason} onClick={() => setSelected([])}>
-            清空选择
+    <MomentGenerationPage
+      active={active}
+      wechat={wechat}
+      state={state}
+      title="AI 评论"
+      right={
+        selected.length > 0 && (
+          <Button aria-label="清空选择" disabled={!!reason} onClick={() => setSelected([])}>
+            清空
           </Button>
-        ) : null}
-      </div>
-      <details className="wechat-moment-optional">
-        <summary>本次用户指引（选填）</summary>
-        <textarea
-          rows={3}
-          aria-label="本次用户指引"
-          value={userDirection}
-          disabled={!!reason}
-          placeholder="例如围绕照片里的猫聊天，让大家自然接话"
-          onChange={(event) => setUserDirection(event.target.value)}
-        />
-      </details>
-      <div className="wechat-rows">
-        {candidates.map((person) => {
-          const checked = selected.includes(person.id);
-          return (
-            <label className="wechat-moment-participant" key={person.id}>
-              <input
-                type="checkbox"
-                aria-label={person.name}
-                checked={checked}
-                disabled={!!reason || (!checked && selected.length >= 5)}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  setSelected((current) =>
-                    checked ? [...current, person.id] : current.filter((id) => id !== person.id),
-                  );
-                }}
-              />
-              <PersonAvatar path={person.avatar?.imagePath} name={person.name} />
-              <span>
-                <strong>{person.name}</strong>
-                <small>{readProfileSummary(person.profileText)}</small>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {!candidates.length ? <p className="wechat-notice">没有可参与互动的其他人物。</p> : null}
-      {error ? (
+        )
+      }
+      action="生成并发布"
+      disabled={!!reason || complete || !candidates.length}
+      onReturn={navigation.pop}
+      onGenerate={() => void generate()}
+    >
+      {!generating && reason && <p className="wechat-notice">{reason}</p>}
+      {error && (
         <p className="wechat-notice" role="alert">
           {error}
         </p>
-      ) : null}
-    </Page>
+      )}
+      {candidates.length ? (
+        <MomentPersonList
+          people={candidates}
+          selected={selected}
+          disabled={!!reason}
+          onChoose={(personId) =>
+            setSelected((current) =>
+              current.includes(personId)
+                ? current.filter((item) => item !== personId)
+                : [...current, personId],
+            )
+          }
+        />
+      ) : (
+        <p className="wechat-notice">没有可参与互动的其他人物。</p>
+      )}
+      <GroupedList title="评论指引（选填）">
+        <textarea
+          className="wechat-moment-direction"
+          rows={3}
+          aria-label="本次指引"
+          value={userDirection}
+          disabled={!!reason}
+          placeholder="例如，聊聊照片里的猫"
+          onChange={(event) => setUserDirection(event.target.value)}
+        />
+      </GroupedList>
+    </MomentGenerationPage>
   );
 }
 
-function commentCount(snapshot: WechatSnapshot, scopeId: string, id: string): number {
-  return snapshot.data.moments?.[scopeId]?.find((moment) => moment.id === id)?.comments.length ?? 0;
+function commentsOf(snapshot: WechatSnapshot, scopeId: string, id: string) {
+  return snapshot.data.moments?.[scopeId]?.find((moment) => moment.id === id)?.comments ?? [];
 }

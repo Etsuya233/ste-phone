@@ -4,6 +4,7 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { PersonIdentity, ProfileFields } from "./wechat-profile.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
+import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 
 export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
   return (
@@ -62,17 +63,14 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
   const guidance = state.data.replyGuidance?.[state.scopeId!]?.[id];
   const content = person ? (
     <>
-      <PersonIdentity path={person.avatar?.imagePath} name={person.name} />
       <GroupedList>
-        <button
-          type="button"
-          className="wechat-field wechat-field--block"
+        <PersonIdentity path={person.avatar?.imagePath} name={person.name} />
+        <ListCell
+          title="回复指导"
+          value={guidance ? undefined : "未设置"}
+          subtitle={guidance}
           onClick={() => navigation.push({ page: "reply-guidance", id })}
-        >
-          <span>回复指导</span>
-          <span className="wechat-field-value wechat-guidance-preview">{guidance || "未设置"}</span>
-          <span className="wechat-field-toggle">编辑</span>
-        </button>
+        />
       </GroupedList>
       {person.profileText ? (
         <ProfileFields name={person.name} profileText={person.profileText} />
@@ -85,14 +83,17 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
   );
   const navBar = (
     <NavBar
-      title={self ? "个人信息" : "人物资料"}
+      title={self ? "个人资料" : "人物资料"}
       back={{ label: self ? "我" : "微信", onClick: navigation.pop }}
     />
   );
   return self ? (
-    <Page navBar={navBar}>{content}</Page>
+    <Page className="wechat-person-page" navBar={navBar}>
+      {content}
+    </Page>
   ) : (
     <Page
+      className="wechat-person-page"
       navBar={navBar}
       footerHeight={62}
       footer={

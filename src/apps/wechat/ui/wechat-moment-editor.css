@@ -1,6 +1,8 @@
 :host .wechat-moment-editor {
   padding: var(--ios-space-medium);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: var(--ios-space-medium);
 }
 :host .wechat-moment-editor .wechat-notice {
@@ -50,9 +52,10 @@
   align-items: center;
   gap: 10px;
 }
-:host .wechat-moment-author-line > span {
+:host .wechat-moment-author-line > span:not(.wechat-avatar) {
   display: grid;
   min-width: 0;
+  flex: 1;
   gap: 2px;
 }
 :host .wechat-moment-author-line strong {
@@ -62,6 +65,51 @@
 :host .wechat-moment-author-line small {
   color: var(--ios-secondary-ink);
   font-size: 12px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+:host .wechat-moment-author-line .ios-button {
+  flex-shrink: 0;
+  color: var(--wechat-link-ink);
+  font-size: var(--ios-caption-size);
+}
+:host [data-system-style="ios26"] .wechat-moment-author-line {
+  padding: 10px 4px 10px 14px;
+  background: var(--ios-row-surface);
+  border-radius: var(--ios-control-radius);
+}
+:host [data-system-style="ios26"] .wechat-moment-label textarea {
+  padding: 12px 16px;
+  border: 0;
+  resize: none;
+}
+:host .wechat-moment-generation-page .ios-group {
+  margin-block: 18px;
+}
+:host .wechat-moment-generation-page .ios-footer {
+  display: grid;
+  align-items: center;
+  padding-inline: 16px;
+}
+:host .wechat-moment-generation-page .wechat-generate-action {
+  height: 48px;
+  font-size: var(--ios-body-size);
+}
+:host .wechat-moment-generation-page .wechat-notice {
+  margin: 0;
+}
+:host .wechat-moment-generation-page .wechat-search input {
+  min-height: var(--control-size);
+  border-radius: var(--ios-control-radius);
+  padding-inline: var(--ios-space-large);
+  background: var(--ios-row-surface);
+  font-size: 16px;
+}
+:host .wechat-moment-editor .wechat-moment-text {
+  white-space: pre-wrap;
+  line-height: 1.55;
 }
 :host .wechat-moment-publish-hint {
   margin: 0;
@@ -91,8 +139,8 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--wechat-feed-line);
-  border-radius: 4px;
-  background: #f5f5f5;
+  border-radius: 10px;
+  background: var(--ios-row-surface);
   text-align: left;
 }
 :host .wechat-moment-media-tile:disabled {
@@ -107,9 +155,9 @@
 :host .wechat-moment-media-tile-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  padding: 6px;
+  padding: 0 8px;
   color: var(--ios-secondary-ink);
   font-size: 11px;
   line-height: 1.4;
@@ -130,6 +178,15 @@
   font-size: 10px;
   line-height: 16px;
   text-align: center;
+}
+:host .wechat-moment-media-tile:has(.wechat-moment-media-tile-text) {
+  padding-top: 18px;
+}
+:host .wechat-moment-media-editor .wechat-moment-image-tools .ios-button {
+  background: var(--ios-row-surface);
+  min-height: var(--control-size);
+  border-radius: var(--ios-control-radius);
+  padding-inline: var(--ios-space-large);
 }
 :host .wechat-moment-media-tile-dot {
   position: absolute;
@@ -190,31 +247,15 @@
 :host .wechat-moment-image-footer .wechat-moment-delete {
   margin-left: auto;
 }
-:host .wechat-moment-optional {
-  overflow: hidden;
-  border: 1px solid var(--wechat-feed-line);
-  border-radius: 6px;
-  background: var(--ios-row-surface);
-}
-:host .wechat-moment-optional summary {
-  padding: 10px 12px;
-  color: var(--ios-secondary-ink);
-  font-size: 13px;
-  cursor: pointer;
-}
-:host .wechat-moment-optional[open] summary {
-  border-bottom: 1px solid var(--wechat-feed-line);
-}
-:host .wechat-moment-optional textarea {
+:host .wechat-moment-direction {
   display: block;
   width: 100%;
-  min-width: 0;
-  resize: vertical;
-  padding: 10px 12px;
+  resize: none;
+  padding: 12px 16px;
   border: 0;
   background: transparent;
   color: var(--ios-ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }

@@ -195,8 +195,9 @@ test("共享朋友圈按追加排序，同名人物按身份评论回复，删�
   const first = await f.service.publish({ text: "第一条", media: [] });
   const second = await f.service.publish({ text: "第二条", media: [] });
   f.account("b");
-  await f.service.comment(first, "  评论\n内容  ");
+  const savedId = await f.service.comment(first, "  评论\n内容  ");
   const target = f.snapshot().data.moments!.stable![0]!.comments[0]!;
+  assert.equal(target.id, savedId);
   assert.equal(target.author.id, "b");
   assert.equal(target.author.name, "同名");
   f.account("a");

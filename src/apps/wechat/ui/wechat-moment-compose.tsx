@@ -2,13 +2,15 @@ import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { momentDraftIssue } from "../wechat-moments.ts";
+import { momentDraftIssue, type MomentDraft } from "../wechat-moments.ts";
 import { useMomentCompose, type MomentComposeProps } from "./use-wechat-moment-compose.ts";
 import { momentWritingReason } from "./wechat-moment-content.tsx";
 import { MomentComposeForm } from "./wechat-moment-compose-form.tsx";
 import { MomentComposeMedia } from "./wechat-moment-compose-media.tsx";
 
-export function WechatMomentCompose(props: MomentComposeProps) {
+export function WechatMomentCompose(
+  props: MomentComposeProps & { onRewrite?(draft: MomentDraft): void },
+) {
   const { state, scopeId, active } = props;
   const editor = useMomentCompose(props);
   const reason = momentWritingReason(state, scopeId);
@@ -42,6 +44,7 @@ export function WechatMomentCompose(props: MomentComposeProps) {
               reason={reason}
               locked={locked}
               issue={issue}
+              onRewrite={props.onRewrite}
             />
           </Page>
         ) : (

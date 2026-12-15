@@ -1,8 +1,8 @@
 import type { ImageHub, ImageRecord } from "../../src/core/image-hub/public.ts";
 
-export function previewImage(index: number, prompt: string): ImageRecord {
+export function previewImage(index: number, prompt: string, size = 600): ImageRecord {
   const colors = ["#788fa0", "#a58c81", "#7c9a8b"];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"><rect width="600" height="600" fill="${colors[index % 3]}"/><circle cx="440" cy="155" r="65" fill="#f8dfaa"/><path d="M0 480 180 230 350 410 470 290 600 460V600H0Z" fill="#344d55"/><path d="M0 540 240 400 410 500 600 380V600H0Z" fill="#b8c5bd"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 600 600"><rect width="600" height="600" fill="${colors[index % 3]}"/><circle cx="440" cy="155" r="65" fill="#f8dfaa"/><path d="M0 480 180 230 350 410 470 290 600 460V600H0Z" fill="#344d55"/><path d="M0 540 240 400 410 500 600 380V600H0Z" fill="#b8c5bd"/></svg>`;
   return {
     id: `preview-${index}`,
     imagePath: `data:image/svg+xml,${encodeURIComponent(svg)}`,
@@ -24,7 +24,18 @@ export function createPreviewImageHub(mode: string | null): ImageHub {
             previewImage(1, "黄昏的远山"),
             previewImage(2, "静静的山谷"),
           ];
+  // 用不同的自然尺寸区分信息流缩略图和详情原图，不依赖真实 Hub。
+  const thumbnails =
+    mode === "thumbnails"
+      ? new Map(
+          images.map((image, index) => [
+            image.imagePath,
+            previewImage(index, image.prompt, 96).imagePath,
+          ]),
+        )
+      : undefined;
   return {
+    thumbnailUrl: (path) => thumbnails?.get(path),
     async listImages() {
       if (mode === "missing") {
         throw new Error("请安装并启用 ST Image Hub，再刷新 SillyTavern。");

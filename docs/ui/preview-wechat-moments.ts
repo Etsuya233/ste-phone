@@ -1,7 +1,8 @@
 import type { WechatData, WechatPerson } from "../../src/apps/wechat/wechat.ts";
+import { previewImage } from "./preview-image-hub.ts";
 
 /** 仅在无已保存预览数据时使用，覆盖媒体、历史人物与删除目标回复。 */
-export function previewWechatMoments(): WechatData {
+export function previewWechatMoments(photos = false): WechatData {
   const red: WechatPerson = { id: "red", name: "小红", scopeId: "preview-space" };
   const blue: WechatPerson = { id: "blue", name: "小蓝", scopeId: "preview-space" };
   return {
@@ -18,10 +19,12 @@ export function previewWechatMoments(): WechatData {
             "窗边摊开的蓝色笔记本，纸上留着几行修改后的句子。",
             "图书馆外的树叶，阳光从叶片之间落下来。",
             "一杯热牛奶，杯沿上方有很淡的热气。",
-          ].map((description) => ({
+          ].map((description, index) => ({
             type: "image" as const,
             description,
             prompt: description.trim(),
+            // 中间保留纯描述，检查大图翻页跳过它，编辑仍按原来的媒体位置寻址。
+            image: photos && index !== 1 ? samplePhoto(index, description) : undefined,
           })),
           createdAt: "2026-11-03T08:00:00.000Z",
           comments: [
@@ -64,4 +67,9 @@ export function previewWechatMoments(): WechatData {
       ],
     },
   };
+}
+
+function samplePhoto(index: number, description: string) {
+  const { id, imagePath } = previewImage(index, description);
+  return { source: "hub" as const, id, imagePath };
 }

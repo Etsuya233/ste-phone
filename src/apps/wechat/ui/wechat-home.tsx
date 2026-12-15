@@ -11,7 +11,8 @@ import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import type { CharacterProfile } from "../../data-source/public.ts";
 import type { WechatConversation, WechatPerson } from "../wechat.ts";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
-import { PersonIdentity, ProfilePreview } from "./wechat-profile.tsx";
+import { PersonIdentity } from "./wechat-profile.tsx";
+import { readProfileSummary } from "../profile-fields.ts";
 import { formatWechatTime } from "../wechat-time.ts";
 import { describeWechatMessageContent } from "../wechat-message-content.ts";
 import { useWechatClock } from "./use-wechat-clock.ts";
@@ -265,8 +266,7 @@ function WechatMe({
 }) {
   return (
     <>
-      <PersonIdentity name={name} path={path} />
-      <ProfilePreview name={name} profileText={profileText} />
+      <PersonIdentity name={name} path={path} summary={readProfileSummary(profileText)} />
       <GroupedList>
         <ListCell title="个人资料" onClick={onOpenProfile} />
         <ListCell title="切换帐号" onClick={onSwitchAccount} />

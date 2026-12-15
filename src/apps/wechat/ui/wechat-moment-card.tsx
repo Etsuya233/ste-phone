@@ -11,28 +11,30 @@ export function MomentCard({
   state,
   navigation,
   onOpen,
+  onComment,
 }: {
   moment: WechatMoment;
   state: WechatSnapshot;
   navigation: WechatPageProps["navigation"];
   onOpen(): void;
+  onComment(): void;
 }) {
   const comments = moment.comments.slice(-3);
   return (
     <article className="wechat-moment">
       <MomentAuthor author={moment.author} state={state} navigation={navigation} />
-      <button
-        type="button"
-        className="wechat-moment-open"
-        aria-label={`查看动态：${moment.text || "媒体分享"}`}
-        onClick={onOpen}
-      >
-        <MomentContentView moment={moment} compact showTime={false} />
-      </button>
+      <MomentContentView moment={moment} navigation={navigation} onOpen={onOpen} />
       <div className="wechat-moment-meta-row">
-        <time dateTime={moment.createdAt} title={formatWechatMomentFullTime(moment.createdAt)}>
-          {formatWechatMomentTime(moment.createdAt, new Date())}
-        </time>
+        {/* 纯图片动态点图看原图，时间仍可进入详情编辑配图。 */}
+        <Button
+          className="wechat-moment-time"
+          onClick={onOpen}
+          aria-label={`动态详情，${formatWechatMomentFullTime(moment.createdAt)}`}
+        >
+          <time dateTime={moment.createdAt}>
+            {formatWechatMomentTime(moment.createdAt, new Date())}
+          </time>
+        </Button>
         <Button
           className="wechat-moment-more"
           aria-label={
@@ -40,7 +42,7 @@ export function MomentCard({
               ? `查看全部 ${moment.comments.length} 条评论`
               : "查看动态并发表评论"
           }
-          onClick={onOpen}
+          onClick={onComment}
         >
           {moment.comments.length ? `评论 ${moment.comments.length}` : "评论"}
         </Button>

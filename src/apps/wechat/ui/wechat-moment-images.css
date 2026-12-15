@@ -1,37 +1,119 @@
-:host .wechat-moment-photo {
-  display: block;
-  width: 100%;
-  height: 180px;
-  object-fit: cover;
-}
-:host .wechat-moment-content:not(.wechat-moment-content--compact) .wechat-moment-photo {
-  height: auto;
-  max-height: 520px;
-  background: #f5f5f5;
-  object-fit: contain;
-}
-:host .wechat-moment-content--compact .wechat-moment-media--single .wechat-moment-photo {
-  height: auto;
-  aspect-ratio: 4 / 3;
-}
-:host .wechat-moment-content--compact .wechat-moment-media--two .wechat-moment-photo,
-:host .wechat-moment-content--compact .wechat-moment-media--grid .wechat-moment-photo {
-  height: auto;
-  aspect-ratio: 1;
-}
-:host .wechat-moment-placeholder:has(.wechat-moment-photo) {
+:host .wechat-moment-placeholder--photo {
   padding: 0;
+  gap: 0;
   overflow: hidden;
 }
-:host .wechat-moment-placeholder:has(.wechat-moment-photo) p {
-  padding: 10px;
-}
-:host .wechat-moment-image-open {
-  text-align: left;
-  color: inherit;
-  font: inherit;
+:host .wechat-moment-image-open,
+:host .wechat-moment-image-view,
+:host .wechat-photo-slide {
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-width: 0;
   width: 100%;
-  cursor: pointer;
+  padding: 0;
+  border: 0;
+  background: var(--wechat-comment-surface);
+}
+:host .wechat-moment-image-open,
+:host .wechat-moment-image-view {
+  cursor: zoom-in;
+  /* 加载前就占好位置，从信息流直达评论时不因原图解码而跳动。 */
+  aspect-ratio: 1;
+}
+:host .wechat-moment-image-open:focus-visible {
+  outline-offset: calc(-1 * var(--ios-focus-offset));
+}
+:host .wechat-moment-content--compact .wechat-moment-image-open {
+  aspect-ratio: auto;
+  height: 100%;
+}
+:host .wechat-moment-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:host .wechat-moment-content--compact .wechat-moment-photo {
+  object-fit: cover;
+}
+:host .wechat-moment-photo-info {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-small);
+  padding-inline-start: var(--ios-space-medium);
+  background: var(--ios-row-surface);
+}
+:host .wechat-moment-photo-info p {
+  padding-block: var(--ios-space-small);
+  flex: 1;
+  min-width: 0;
+}
+:host .wechat-moment-photo-info .ios-button,
+:host .wechat-moment-placeholder .wechat-moment-add-photo {
+  color: var(--wechat-link-ink);
+  font-size: 13px;
+}
+:host .wechat-photo-message {
+  display: grid;
+  justify-items: center;
+  color: var(--ios-secondary-ink);
+  font-size: var(--ios-caption-size);
+}
+:host .wechat-photo-loading {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--ios-line);
+  border-top-color: var(--ios-secondary-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host .wechat-photo-loading {
+    animation: wechat-photo-spin 800ms linear infinite;
+  }
+}
+@keyframes wechat-photo-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+:host .wechat-photos-page .ios-page-content {
+  display: flex;
+  flex-direction: column;
+}
+/* 滑动轨道只接收翻页，左侧与 NavigationStack 相同的边缘区域留给返回手势。 */
+:host .wechat-photos-page .ios-page-content::after {
+  content: "";
+  position: absolute;
+  inset: var(--page-top) auto var(--page-bottom) 0;
+  width: 6.5%;
+}
+:host .wechat-photos-track {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:host .wechat-photo-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+:host .wechat-photo-caption {
+  max-height: 24%;
+  overflow: auto;
+  margin: 0;
+  padding: var(--ios-space-medium) var(--ios-space-large);
+  font-size: 14px;
+  line-height: var(--ios-copy-line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 :host .wechat-moment-draft-photo {
   width: 100%;
@@ -45,22 +127,8 @@
   height: auto;
   object-fit: contain;
 }
-:host .wechat-moment-image-view {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
-}
 :host .wechat-moment-image-tools {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-}
-:host .wechat-moment-image-figure {
-  margin: 16px;
-}
-:host .wechat-moment-image-figure figcaption {
-  padding-top: 12px;
-  white-space: pre-wrap;
 }

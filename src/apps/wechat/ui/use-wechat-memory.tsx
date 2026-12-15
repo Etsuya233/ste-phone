@@ -33,7 +33,7 @@ export function useWechatMemory({
       : selection;
   const [focus, setFocus] = useState<WechatTimelineFocus | null>(null);
   const accountId = state.data.account?.id;
-  const { boundaries, effective, skippedPending, error } = useMemo(
+  const { boundaries, effective, pendingCount, skippedPending, error } = useMemo(
     () => readMemoryMenuContext(conversation, accountId),
     [conversation, accountId],
   );
@@ -60,6 +60,7 @@ export function useWechatMemory({
   }
   return {
     boundaries,
+    pendingCount,
     effectiveId: effective?.barrier.id,
     error,
     focus,
@@ -110,22 +111,26 @@ function readMemoryMenuContext(
   let boundaries: ReturnType<typeof wechatMemoryBoundaries> = [];
   let effective: (typeof boundaries)[number] | undefined;
   let skippedPending = 0;
+  let pendingCount = 0;
   let error: string | null = null;
   try {
     if (conversation) {
       boundaries = wechatMemoryBoundaries(conversation);
       effective = boundaries.findLast(({ barrier }) => barrier.enabled);
-      if (effective && effective.position > 0 && accountId) {
-        const pending = new Set(pendingWechatMessages(conversation, accountId));
+      // 只随会话或帐号变化重算，输入草稿不遍历消息。计数排除本轮屏障前的消息。
+      const queued = accountId ? pendingWechatMessages(conversation, accountId) : [];
+      if (effective && effective.position > 0 && queued.length) {
+        const pending = new Set(queued);
         for (let index = 0; index < effective.position; index += 1) {
           skippedPending += Number(pending.has(conversation.messages[index]!));
         }
       }
+      pendingCount = queued.length - skippedPending;
     }
   } catch (failure) {
     error = (failure as Error).message;
   }
-  return { boundaries, effective, skippedPending, error };
+  return { boundaries, effective, pendingCount, skippedPending, error };
 }
 
 /** 屏障编辑与回复、消息保存共用写入互斥，就地说明当前不能修改的原因。 */

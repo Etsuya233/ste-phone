@@ -39,11 +39,30 @@ const SUMMARY_LABELS = [
 ];
 const NAME_LABELS = new Set(["name", "姓名"]);
 
+// 只在微信展示时翻译标准字段。保留资料源的自定义标题、顺序和原始提示词。
+const profileLabels = new Map([
+  ["name", "姓名"],
+  ["aliases", "别名"],
+  ["personality", "性格"],
+  ["background", "背景"],
+  ["current_status", "近况"],
+  ["current status", "近况"],
+]);
+
+export function readProfileDetails(profileText: string, name: string): ProfileField[] {
+  return readProfileFields(profileText)
+    .map(({ label, value }) => ({
+      label: profileLabels.get(label.trim().toLowerCase()) ?? label.trim(),
+      value: value.trim(),
+    }))
+    .filter((field) => field.label !== "姓名" || field.value !== name.trim());
+}
+
 export function readProfileSummary(profileText: string): string {
   const fields = readProfileFields(profileText);
   const preferred = SUMMARY_LABELS.map((label) =>
     fields.find((field) => field.label.toLowerCase() === label),
   ).find((field): field is ProfileField => field !== undefined);
   const fallback = fields.find((field) => !NAME_LABELS.has(field.label.toLowerCase()));
-  return (preferred ?? fallback)?.value.trim() ?? profileText.trim();
+  return (preferred ?? fallback)?.value.trim() ?? "";
 }

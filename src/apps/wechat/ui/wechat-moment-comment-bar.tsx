@@ -4,11 +4,12 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentComment } from "../wechat-moments.ts";
 import type { WechatSnapshot } from "../wechat.ts";
 
-const MIN_HEIGHT = 36;
+const MIN_HEIGHT = 44;
 const MAX_HEIGHT = 96;
 
 /** 固定底栏承载评论草稿和回复目标，页面正文只负责阅读和评论列表。 */
 export function MomentCommentBar({
+  textarea,
   text,
   replyTo,
   people,
@@ -20,11 +21,12 @@ export function MomentCommentBar({
   onSubmit,
   onHeightChange,
 }: {
+  textarea: RefObject<HTMLTextAreaElement | null>;
   text: string;
   replyTo: MomentComment | null;
   people: WechatSnapshot["people"];
   error: string | null;
-  status: "editing" | "saving" | "deleted";
+  status: "editing" | "saving" | "deleting" | "deleted";
   disabled: boolean;
   onTextChange(text: string): void;
   onCancelReply(): void;
@@ -32,7 +34,6 @@ export function MomentCommentBar({
   onHeightChange(height: number): void;
 }) {
   const bar = useRef<HTMLDivElement>(null);
-  const textarea = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(textarea, text);
   useBarHeight(bar, onHeightChange);
   const replyName = replyTo
@@ -40,46 +41,48 @@ export function MomentCommentBar({
     : null;
   return (
     <div ref={bar} className="wechat-moment-comment-bar">
-      {replyTo ? (
-        <div className="wechat-moment-reply-target">
-          <span>回复 {replyName}</span>
-          <Button disabled={status !== "editing"} onClick={onCancelReply}>
-            取消
-          </Button>
-        </div>
-      ) : null}
-      {error ? (
-        <p className="wechat-moment-comment-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      <form
-        className="wechat-moment-comment-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!disabled) {
-            onSubmit();
-          }
-        }}
-      >
-        <textarea
-          ref={textarea}
-          rows={1}
-          aria-label={replyName ? `回复 ${replyName}` : "评论"}
-          placeholder={replyName ? `回复 ${replyName}…` : "说点什么…"}
-          value={text}
-          disabled={status !== "editing"}
-          onChange={(event) => onTextChange(event.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="filled"
-          className="wechat-moment-primary"
-          disabled={disabled || !text.trim()}
+      <div className="wechat-moment-comment-surface wechat-floating-glass">
+        {replyTo ? (
+          <div className="wechat-moment-reply-target">
+            <span>回复 {replyName}</span>
+            <Button disabled={status !== "editing"} onClick={onCancelReply}>
+              取消
+            </Button>
+          </div>
+        ) : null}
+        {error ? (
+          <p className="wechat-moment-comment-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <form
+          className="wechat-moment-comment-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!disabled) {
+              onSubmit();
+            }
+          }}
         >
-          {status === "saving" ? "发送中" : "发送"}
-        </Button>
-      </form>
+          <textarea
+            ref={textarea}
+            rows={1}
+            aria-label={replyName ? `回复 ${replyName}` : "评论"}
+            placeholder={replyName ? "写下回复…" : "说点什么…"}
+            value={text}
+            disabled={status !== "editing"}
+            onChange={(event) => onTextChange(event.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="filled"
+            className="wechat-moment-primary"
+            disabled={disabled || !text.trim()}
+          >
+            {status === "saving" ? "发送中" : "发送"}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

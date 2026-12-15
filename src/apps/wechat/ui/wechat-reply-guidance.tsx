@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
+import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -20,7 +21,6 @@ export function WechatReplyGuidance({
   const [draft, setDraft] = useState(saved);
   const [save, setSave] = useState<SaveState>({ status: "editing" });
   const [discard, setDiscard] = useState(false);
-  const fieldId = useId();
   const saving = save.status === "saving";
   const dirty = draft.trim() !== saved;
 
@@ -55,54 +55,61 @@ export function WechatReplyGuidance({
   }
 
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="回复指导"
-          back={{ label: "资料", onClick: requestBack }}
-          right={
-            <Button
-              disabled={!person || saving || save.status === "saved"}
-              onClick={() => void saveGuidance()}
-            >
-              {saving ? "保存中" : "保存"}
-            </Button>
-          }
-        />
-      }
-    >
-      <GroupedList
-        title={person?.name ?? "人物不可用"}
-        description="控制该人物在微信中的 AI 回复，保存后从下一次生成起生效。清空并保存可恢复默认表现。"
+    <>
+      <Page
+        className="wechat-guidance-page"
+        inert={discard}
+        navBar={
+          <NavBar
+            title="回复指导"
+            back={{ label: "资料", onClick: requestBack }}
+            right={
+              <Button
+                disabled={!person || !dirty || saving || save.status === "saved"}
+                onClick={() => void saveGuidance()}
+              >
+                {saving ? "保存中" : "保存"}
+              </Button>
+            }
+          />
+        }
       >
-        <label className="wechat-guidance-label" htmlFor={fieldId}>
-          回复指导
-        </label>
-        <textarea
-          id={fieldId}
-          className="wechat-guidance-input"
-          rows={8}
-          value={draft}
-          disabled={!person || saving || save.status === "saved"}
-          placeholder="例如：多用 Emoji；不要提起某个话题；说话更加傲娇。"
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setDiscard(false);
-            setSave({ status: "editing" });
-          }}
-        />
-      </GroupedList>
-      {save.status === "error" ? (
-        <p className="wechat-notice" role="alert">
-          {save.message}
-        </p>
-      ) : null}
-      {discard ? (
-        <GroupedList description="尚有未保存的回复指导。">
-          <Button onClick={() => setDiscard(false)}>继续编辑</Button>
-          <Button onClick={navigation.pop}>舍弃修改</Button>
+        <GroupedList
+          title={person ? `${person.name}的回复风格` : "人物不可用"}
+          description="下次 AI 回复时生效。清空并保存可重置。"
+        >
+          <textarea
+            aria-label="回复指导"
+            className="wechat-guidance-input"
+            rows={8}
+            value={draft}
+            disabled={!person || saving || save.status === "saved"}
+            placeholder="例如，回复简短一些，偶尔用表情。"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setSave({ status: "editing" });
+            }}
+          />
         </GroupedList>
-      ) : null}
-    </Page>
+        {save.status === "error" ? (
+          <p className="wechat-notice" role="alert">
+            {save.message}
+          </p>
+        ) : null}
+      </Page>
+      {discard && (
+        <Alert
+          active={active}
+          title="舍弃修改？"
+          onDismiss={() => setDiscard(false)}
+          actions={[
+            { label: "继续编辑", onClick: () => setDiscard(false) },
+            { label: "舍弃修改", onClick: navigation.pop },
+          ]}
+        >
+          回复指导尚未保存。
+        </Alert>
+      )}
+    </>
   );
 }

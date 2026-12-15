@@ -11,7 +11,8 @@ export function createPreviewWechatStorage(
   contextChatId?: string,
 ): WechatStorage {
   const stress = mode === "stress" || momentsMode === "stress";
-  const prefix = stress ? "stress:" : mode === "long" ? "long:" : "";
+  const photos = momentsMode === "photos";
+  const prefix = stress ? "stress:" : mode === "long" ? "long:" : photos ? "photos:" : "";
   const key = (chatId: string) => `ste-phone-preview-wechat:${prefix}${chatId}`;
   // 样例只初始化普通预览的空聊天。模拟保存失败和延迟仅作用于用户操作。
   if (contextChatId !== undefined && !prefix && localStorage.getItem(key(contextChatId)) === null) {
@@ -33,8 +34,8 @@ export function createPreviewWechatStorage(
       if (!text) {
         return mode === "long"
           ? previewWechatLongHistory("long")
-          : momentsMode === "demo"
-            ? previewWechatMoments()
+          : momentsMode === "demo" || photos
+            ? previewWechatMoments(photos)
             : null;
       }
       return readWechatData(JSON.parse(text));

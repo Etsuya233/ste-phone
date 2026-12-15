@@ -6,6 +6,7 @@ import { chromium, webkit, type Page } from "playwright";
 import ts from "typescript";
 import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
+import { checkWechatMoments } from "./check-wechat-moments.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
 const countBubbles: Plugin = {
@@ -250,6 +251,12 @@ try {
   await checkList(page, "wechat=1&wechat-test=stress", ".wechat-moment");
   await checkList(page, "logs=1&logs-test=stress", ".logs-row");
   await checkList(page, "gallery=1&image-test=stress", ".image-grid button");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, "settings=1");
+  await page.getByRole("button", { name: "外观" }).click();
+  await page.getByRole("radio", { name: "iOS 26" }).check();
+  await open(page, "wechat=1&wechat-test=group&moments-test=photos&image-test=thumbnails");
+  await checkWechatMoments(page);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

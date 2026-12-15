@@ -133,12 +133,12 @@
   bottom: auto;
   right: 0;
 }
-/* Responsive mode retains the real power control as a slim edge target. */
+/* 全屏时按键叠在内容上，热区只占右侧边距，避免拦截列表行末的选择和操作。 */
 :host [data-device="iphone-17"].phone-panel--responsive .device-power {
   display: block;
   z-index: 19;
   right: 0;
-  width: 44px;
+  width: 12px;
 }
 :host [data-device="iphone-17"].phone-panel--responsive .device-power::before {
   right: 0;

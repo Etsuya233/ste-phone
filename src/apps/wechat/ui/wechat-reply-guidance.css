@@ -1,13 +1,3 @@
-:host .wechat-guidance-preview {
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-}
-:host .wechat-guidance-label {
-  display: block;
-  padding: var(--ios-space-medium) var(--ios-space-large) 0;
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-}
 :host .wechat-guidance-input {
   display: block;
   width: 100%;
@@ -19,7 +9,8 @@
   color: var(--ios-ink);
   font: inherit;
   line-height: var(--ios-copy-line-height);
-  resize: vertical;
+  resize: none;
+  font-size: 16px;
 }
 :host .wechat-guidance-input:focus-visible {
   outline: var(--ios-focus-width) solid var(--ios-blue);

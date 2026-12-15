@@ -1,4 +1,5 @@
 import { WechatMomentImage, WechatMomentImageView } from "./wechat-moment-image.tsx";
+import { WechatMomentPhotos } from "./wechat-moment-photos.tsx";
 import { WechatMomentImagePicker } from "./wechat-moment-image-picker.tsx";
 import type { WechatPreferences } from "../../settings/public.ts";
 import { useEffect, useSyncExternalStore } from "react";
@@ -99,6 +100,14 @@ export function WechatApp({
                     active={active && navigation.current}
                   />
                 );
+              case "moment-photos":
+                return (
+                  <WechatMomentPhotos
+                    navigation={navigation}
+                    media={route.media}
+                    index={route.index}
+                  />
+                );
               case "moment-image-view":
                 return (
                   <WechatMomentImageView
@@ -122,6 +131,7 @@ export function WechatApp({
                   <WechatMomentAiAuthor
                     {...props}
                     scopeId={route.scopeId}
+                    onPublished={route.onPublished}
                     active={active && navigation.current}
                   />
                 );
@@ -142,6 +152,7 @@ export function WechatApp({
                     {...props}
                     scopeId={route.scopeId}
                     id={route.id}
+                    showComments={route.showComments}
                     active={active && navigation.current}
                   />
                 );
@@ -231,7 +242,7 @@ export function WechatApp({
           }}
         </NavigationStack>
       </div>
-      <MomentGenerationNotice wechat={wechat} state={state} />
+      <MomentGenerationNotice wechat={wechat} state={state} active={active} />
       {state.operationError ? (
         <Alert
           title="记忆屏障保存失败"

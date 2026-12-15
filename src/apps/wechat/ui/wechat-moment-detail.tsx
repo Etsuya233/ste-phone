@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -9,6 +9,7 @@ import type { WechatPageProps } from "./wechat-page.tsx";
 import { MomentAuthor, MomentContentView, momentWritingReason } from "./wechat-moment-content.tsx";
 import { MomentCommentBar } from "./wechat-moment-comment-bar.tsx";
 import { MomentCommentsSection } from "./wechat-moment-comments-section.tsx";
+import { useRevealComments } from "./use-reveal-comments.ts";
 
 type Confirmation = { type: "discard" | "moment" } | { type: "comment"; id: string } | null;
 
@@ -17,11 +18,14 @@ function useMomentDetail({
   navigation,
   active,
   id,
-}: WechatPageProps & { active: boolean; id: string }) {
+  showComments,
+}: WechatPageProps & { active: boolean; id: string; showComments?: boolean }) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const reveal = useRevealComments(active, showComments);
   const [text, setText] = useState("");
   const [replyTo, setReplyTo] = useState<MomentComment | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<"editing" | "saving" | "deleted">("editing");
+  const [status, setStatus] = useState<"editing" | "saving" | "deleting" | "deleted">("editing");
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -29,13 +33,19 @@ function useMomentDetail({
       navigation.pop();
     }
   }, [active, status, navigation]);
+  function reply(target: MomentComment) {
+    setReplyTo(target);
+    setError(null);
+    input.current!.focus({ preventScroll: true });
+  }
   async function comment() {
     setStatus("saving");
     setError(null);
     try {
-      await wechat.moments.comment(id, text, replyTo?.id);
+      const commentId = await wechat.moments.comment(id, text, replyTo?.id);
       setText("");
       setReplyTo(null);
+      reveal.sent(commentId);
     } catch (error) {
       setError((error as Error).message);
     } finally {
@@ -49,7 +59,7 @@ function useMomentDetail({
       navigation.pop();
       return;
     }
-    setStatus("saving");
+    setStatus("deleting");
     setError(null);
     try {
       if (action?.type === "moment") {
@@ -74,6 +84,9 @@ function useMomentDetail({
     }
   }
   return {
+    input,
+    reveal,
+    reply,
     text,
     setText,
     replyTo,
@@ -90,55 +103,12 @@ function useMomentDetail({
   };
 }
 
-function useRevealComments(active: boolean) {
-  const commentsRef = useRef<HTMLElement>(null);
-  const [pendingCount, setPendingCount] = useState<number | null>(null);
-  const [newCommentCount, setNewCommentCount] = useState(0);
-  useLayoutEffect(() => {
-    if (!active || pendingCount === null) {
-      return;
-    }
-    setPendingCount(null);
-    setNewCommentCount(pendingCount);
-    if (pendingCount <= 0) {
-      return;
-    }
-    // 等新增提示渲染后再定位，避免提示自身高度把目标挤出视口。
-    requestAnimationFrame(() => {
-      const section = commentsRef.current;
-      const scroller = section?.closest<HTMLElement>(".ios-page-content");
-      if (!section || !scroller) {
-        return;
-      }
-      const comments = section.querySelectorAll<HTMLElement>("[data-comment-id]");
-      const firstNew = comments[comments.length - pendingCount];
-      if (!firstNew) {
-        return;
-      }
-      const target = firstNew.getBoundingClientRect();
-      const viewport = scroller.getBoundingClientRect();
-      // 内容容器铺满整页，顶部导航通过 padding 占位，定位时要把这段高度算进去。
-      const style = getComputedStyle(scroller);
-      const visibleTop = viewport.top + parseFloat(style.paddingTop);
-      scroller.scrollTo({
-        top: scroller.scrollTop + target.top - visibleTop - 12,
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      });
-    });
-  }, [active, pendingCount]);
-  return {
-    commentsRef,
-    newCommentCount,
-    revealComments: (count: number) => setPendingCount(count),
-  };
-}
-
 export function WechatMomentDetail(
-  props: WechatPageProps & { id: string; scopeId: string; active: boolean },
+  props: WechatPageProps & { id: string; scopeId: string; active: boolean; showComments?: boolean },
 ) {
   const { state, navigation, id, scopeId, active } = props;
   const editor = useMomentDetail(props);
-  const reveal = useRevealComments(active);
+  const { input, reveal } = editor;
   const [commentBarHeight, setCommentBarHeight] = useState(60);
   const moment = state.data.moments?.[scopeId]?.find((item) => item.id === id);
   const reason = momentWritingReason(state, scopeId);
@@ -146,11 +116,14 @@ export function WechatMomentDetail(
   const candidates = state.people.filter((person) => person.id !== state.data.account?.id);
   const own = (personId: string) =>
     state.data.account?.scopeId === scopeId && state.data.account.id === personId;
-  const showBar = !!moment && !reason;
+  // 保存过程中保留输入区高度和回复上下文，避免页面在写入期间跳动。
+  const writing = editor.status === "saving" || editor.status === "deleting";
+  const showBar = !!moment && (!reason || writing);
   return (
     <>
       <div className="wechat-moment-page" inert={!!editor.confirmation || editor.menuOpen}>
         <Page
+          className="wechat-moment-detail"
           navBar={
             <NavBar
               title="动态详情"
@@ -171,6 +144,7 @@ export function WechatMomentDetail(
           footer={
             showBar ? (
               <MomentCommentBar
+                textarea={input}
                 text={editor.text}
                 replyTo={editor.replyTo}
                 people={state.people}
@@ -192,6 +166,7 @@ export function WechatMomentDetail(
                 <MomentAuthor author={moment.author} state={state} navigation={navigation} />
                 <MomentContentView
                   moment={moment}
+                  navigation={navigation}
                   onImage={(index) => navigation.push({ page: "moment-image", scopeId, id, index })}
                 />
               </article>
@@ -200,10 +175,10 @@ export function WechatMomentDetail(
                 state={state}
                 locked={locked}
                 hasCandidates={candidates.length > 0}
-                reason={reason}
-                newCommentCount={reveal.newCommentCount}
+                reason={writing ? null : reason}
+                generated={reveal.generated}
                 commentsRef={reveal.commentsRef}
-                onReply={locked ? undefined : (comment) => editor.setReplyTo(comment)}
+                onReply={locked ? undefined : editor.reply}
                 canDelete={(comment) => !locked && own(comment.author.id)}
                 onDelete={(comment) => editor.setConfirmation({ type: "comment", id: comment.id })}
                 onInteract={() =>
@@ -211,7 +186,7 @@ export function WechatMomentDetail(
                     page: "moment-participants",
                     scopeId,
                     id,
-                    onInteracted: reveal.revealComments,
+                    onInteracted: reveal.interacted,
                   })
                 }
               />
