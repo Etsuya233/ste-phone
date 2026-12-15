@@ -1,10 +1,11 @@
+import { appData, storyWithSummary } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.ts";
 import { relatedBackgroundSnapshot } from "../../../tests/fixtures/related-background-snapshot.ts";
 import { MemoryDatabaseProvider } from "../../infrastructure/ste-memory/memory-database-provider.ts";
 import { PhoneDataService } from "../data-source/data-service.ts";
-import { readWechatPrompt } from "./wechat-context.ts";
+import { readWechatParticipants, readWechatPrompt } from "./wechat-context.ts";
 import type { WechatConversation } from "./wechat.ts";
 
 test("SQL-backed prompt includes one-hop context while preserving summary and ten/thirty windows", async () => {
@@ -40,9 +41,10 @@ test("SQL-backed prompt includes one-hop context while preserving summary and te
   );
   try {
     const scope = data.getSnapshot().context;
-    const roster = await data.readBackground(scope);
-    const sender = roster.characters.find((person) => person.id === "red")!;
-    const recipient = roster.characters.find((person) => person.id === "blue")!;
+    const roster = await data.identity(scope);
+    const characters = await data.readCharacters(scope);
+    const sender = characters.find((person) => person.id === "red")!;
+    const recipient = characters.find((person) => person.id === "blue")!;
     const conversation: WechatConversation = {
       id: "pair",
       people: [
@@ -70,9 +72,9 @@ test("SQL-backed prompt includes one-hop context while preserving summary and te
       name: recipient.name,
       profileText: recipient.profileText,
     });
-    assert.match(payload.剧情总结, /必须保留的完整总结/);
-    assert.match(payload.剧情总结, /借出的笔记本/);
-    assert.doesNotMatch(payload.剧情总结, /放学后，小红与小蓝在图书馆讨论/);
+    assert.match(payload.剧情前情, /必须保留的完整总结/);
+    assert.match(payload.剧情前情, /借出的笔记本/);
+    assert.doesNotMatch(payload.剧情前情, /放学后，小红与小蓝在图书馆讨论/);
     assert.equal(payload.当前微信历史.length, 29);
     assert.equal(payload.当前微信历史[0].text, "微信5");
     assert.equal(payload.本轮输入.at(-1).text, "微信34");
@@ -95,4 +97,24 @@ test("SQL-backed prompt includes one-hop context while preserving summary and te
     data.dispose();
     memory.dispose();
   }
+});
+
+test("单次查询均成功时仍拒绝整轮取材跨越资料更新", async () => {
+  const data = appData({
+    readCharacters: async () => [],
+    readRelatedBackground: async () => ({
+      relationships: [],
+      importantEvents: [],
+      heldItems: [],
+      otherCharacters: [],
+    }),
+    readStoryContext: async () => {
+      version++;
+      return storyWithSummary("更新后的总结");
+    },
+  });
+  const snapshot = data.getSnapshot();
+  let version = snapshot.revision;
+  data.getSnapshot = () => ({ ...snapshot, revision: version });
+  await assert.rejects(readWechatParticipants(data, snapshot.context, ["a", "b"]), /资料已变化/);
 });

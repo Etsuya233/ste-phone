@@ -1,5 +1,5 @@
 import type { CharacterProfile } from "../data-source/public.ts";
-import type { DataAppPublic, DataScope, DatabaseSchema } from "../data-source/public.ts";
+import type { DataAppPublic, DataScope, DataIdentity } from "../data-source/public.ts";
 
 export interface CampusAuthor {
   id: string;
@@ -7,7 +7,7 @@ export interface CampusAuthor {
   avatar?: CharacterProfile["avatar"];
 }
 
-export function campusSpace(schema: DatabaseSchema): string {
+export function campusSpace(schema: DataIdentity): string {
   return JSON.stringify([schema.sourceId, schema.stableScopeId]);
 }
 

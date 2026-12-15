@@ -1,3 +1,4 @@
+import { openMemoryReader } from "./memory-reader.ts";
 import type { DatabaseProvider } from "../../apps/data-source/ports/database-provider.ts";
 import type { DatabaseSchema, QueryResult, SqlValue } from "../../apps/data-source/database.ts";
 import type { SourceContext } from "../../apps/data-source/ports/background-provider.ts";
@@ -10,6 +11,7 @@ declare global {
 
 /** Memory 公开数据库 capability 的适配边界。Phone 从未调用公开快照 read。 */
 export class MemoryDatabaseProvider implements DatabaseProvider {
+  readonly openReader = openMemoryReader;
   readonly #listeners = new Set<() => void>();
   #api: MemoryReadApi | undefined;
   #unsubscribe: (() => void) | undefined;
@@ -108,11 +110,8 @@ export class MemoryDatabaseProvider implements DatabaseProvider {
       spaceId: schema.scopeId,
       schemaKey: schema.schemaKey,
       namespace: "ste_phone",
-      views: schema.objects.map((object) => ({
-        name: object.name,
-        select: object.select!,
-        columns: object.columns.map((column) => column.name),
-      })),
+      // database v1 要求先绑定命名空间。空注册可直接查询公开表，同时清除旧版视图。
+      views: [],
     });
     if (api !== this.#api) {
       throw new Error("Memory 接口已重新连接，请重新查询");

@@ -22,7 +22,7 @@
 :host .data-error {
   color: var(--ios-red);
 }
-:host .data-detail,
+
 :host .data-empty,
 :host .data-message {
   margin: 0;
@@ -34,15 +34,22 @@
 :host .data-empty {
   color: var(--ios-secondary-ink);
 }
-:host .data-story h2 {
-  margin: 0 0 var(--ios-space-medium);
-  font-size: 20px;
-}
-:host .data-story h2:not(:first-child) {
-  margin-top: var(--ios-space-large);
-}
 :host .data-story {
-  line-height: 1.7;
+  display: grid;
+  white-space: pre-wrap;
+  gap: var(--ios-space-small);
+  line-height: var(--ios-copy-line-height);
+}
+:host .data-story small {
+  color: var(--ios-secondary-ink);
+  font-size: var(--ios-caption-size);
+}
+:host .data-page .data-more {
+  display: block;
+  margin: var(--ios-space-medium) auto;
+}
+:host .data-record > span:last-child {
+  min-width: 0;
 }
 :host .data-page .ios-cell--action {
   content-visibility: auto;
@@ -99,6 +106,7 @@
   gap: var(--ios-space-medium);
 }
 :host .data-category svg {
+  flex-shrink: 0;
   width: 22px;
   color: var(--ios-blue);
 }

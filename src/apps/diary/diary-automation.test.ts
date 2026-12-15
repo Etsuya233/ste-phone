@@ -259,6 +259,7 @@ test("只给相关且启用的作者写作，22 点串行生成，不切换手�
   assert.equal(data.author?.id, "another-red");
   assert.equal(f.inputs.length, 2);
   assert.match(f.inputs[0]!, /图书馆里的约定/);
+  assert.ok(JSON.parse(f.inputs[0]!).有效信息差);
   assert.doesNotMatch(f.inputs[0]!, /借出的笔记本/);
   f.reload();
   f.change("2026-10-30 23:59:00");
@@ -284,7 +285,10 @@ test("跨天补写忽略启用前旧事，不带次日场景和聊天，保存�
   assert.equal(failed.generation.status, "save-error");
   assert.deepEqual(failed.data.automation?.[0]?.recordedIds, ["event-1"]);
   assert.match(f.inputs[0]!, /借出的笔记本/);
-  assert.doesNotMatch(f.inputs[0]!, /今天的聊天|学校图书馆|图书馆里的约定|正在准备周五的朗读会/);
+  assert.doesNotMatch(
+    f.inputs[0]!,
+    /今天的聊天|学校图书馆|图书馆里的约定|正在准备周五的朗读会|有效信息差/,
+  );
   f.setSaveFailure(false);
   await f.diary.retrySave();
   assert.equal(f.inputs.length, 1);

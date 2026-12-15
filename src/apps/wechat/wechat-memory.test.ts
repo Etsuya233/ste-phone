@@ -22,6 +22,7 @@ const promptInput = {
   sender: { id: "a", name: "甲", profileText: "人物甲" },
   recipient: { id: "b", name: "乙", profileText: "人物乙" },
   summary: "背景",
+  gaps: { available: true as const, records: [] },
   related: { relationships: [], heldItems: [], importantEvents: [], otherCharacters: [] },
   recent: {
     chatIdentity: "st",

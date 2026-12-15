@@ -1,10 +1,46 @@
-/** Phone 拥有查询结构，来源执行 SQL；这里不保存源记录。 */
+/** 资料来源公开的字段、显示策略与只读查询结构，记录按需获取。 */
+export interface SourceField {
+  readonly [key: string]: unknown;
+  readonly id: string;
+  readonly tableId: string;
+  readonly key: string;
+  readonly name: string;
+  readonly type:
+    | "short_text"
+    | "long_text"
+    | "short_text_list"
+    | "integer"
+    | "decimal"
+    | "boolean"
+    | "date"
+    | "datetime"
+    | "single_select"
+    | "multi_select"
+    | "single_reference"
+    | "multi_reference";
+  readonly enabled: boolean;
+  readonly position: number;
+  readonly referenceTableId: string | null;
+}
+
+export interface SourceTable {
+  readonly [key: string]: unknown;
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly enabled: boolean;
+  readonly displayStrategy:
+    | { readonly type: "field"; readonly fieldId: string }
+    | { readonly type: "template"; readonly template: string }
+    | null;
+}
+
 export type SqlValue = string | number | null;
 export interface DatabaseColumn {
   readonly name: string;
   readonly type: "TEXT" | "INTEGER" | "REAL";
   readonly description: string;
-  readonly sourceFieldId?: string;
+  readonly field?: SourceField;
   readonly reference?: {
     readonly table: string;
     readonly column: string;
@@ -13,10 +49,10 @@ export interface DatabaseColumn {
 }
 export interface DatabaseObject {
   readonly name: string;
-  readonly kind: "table" | "view";
+  readonly kind: "table";
   readonly description: string;
   readonly columns: readonly DatabaseColumn[];
-  readonly select?: string;
+  readonly table?: SourceTable;
 }
 export interface DatabaseSchema {
   readonly sourceId: string;

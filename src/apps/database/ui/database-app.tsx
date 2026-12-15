@@ -168,10 +168,7 @@ function DatabasePage({
             selected ? (
               <>
                 <GroupedList title={selected.name} description={selected.description}>
-                  <ListCell
-                    title={selected.kind === "view" ? "标准视图" : "数据表"}
-                    value={`${selected.columns.length} 列`}
-                  />
+                  <ListCell title="数据表" value={`${selected.columns.length} 列`} />
                   <ListCell
                     title="查看数据"
                     subtitle="只读预览前 50 行"
@@ -184,15 +181,10 @@ function DatabasePage({
                       key={column.name}
                       title={column.name}
                       value={column.type}
-                      subtitle={`${column.description}${column.sourceFieldId ? ` · 字段 ID=${column.sourceFieldId}` : ""}${column.reference ? ` · → ${column.reference.table}.${column.reference.column}${column.reference.multiple ? "（多值）" : ""}` : ""}`}
+                      subtitle={`${column.description}${column.field ? ` · 字段 ID=${column.field.id}` : ""}${column.reference ? ` · → ${column.reference.table}.${column.reference.column}${column.reference.multiple ? "（多值）" : ""}` : ""}`}
                     />
                   ))}
                 </GroupedList>
-                {selected.select ? (
-                  <GroupedList title="视图 SQL">
-                    <pre className="database-definition">{selected.select}</pre>
-                  </GroupedList>
-                ) : null}
               </>
             ) : (
               <p className="database-empty">
@@ -205,20 +197,20 @@ function DatabasePage({
                 <input
                   type="search"
                   aria-label="搜索数据库对象"
-                  placeholder="搜索表、视图或说明"
+                  placeholder="搜索表名或说明"
                   value={editor.search}
                   onChange={(event) => database.edit({ search: event.target.value })}
                 />
               </div>
               <GroupedList
                 title={`对象 · ${matches?.length ?? 0}`}
-                description="src_ 映射公开业务表，phone_ 提供标准视图与映射能力。"
+                description="查询 Memory 已提交的原始记录，人物资料不含手机内的覆写。"
               >
                 {matches?.map((object) => (
                   <ListCell
                     key={object.name}
                     title={object.name}
-                    value={object.kind === "view" ? "VIEW" : "TABLE"}
+                    value="TABLE"
                     subtitle={object.description}
                     onClick={() => {
                       database.edit({ selected: object.name });
@@ -226,19 +218,20 @@ function DatabasePage({
                     }}
                   />
                 ))}
-                {matches?.length === 0 && <p className="database-empty">未找到匹配的表或视图。</p>}
+                {matches?.length === 0 && <p className="database-empty">未找到匹配的数据表。</p>}
                 {!state.schema ? (
                   <p className="database-empty">
                     {state.status === "loading"
-                      ? "正在连接 Memory 并注册查询视图…"
+                      ? "正在读取 Memory 表结构…"
                       : "读取来源后查看数据库结构。"}
                   </p>
                 ) : null}
               </GroupedList>
               {state.schema ? (
-                <GroupedList title="持久身份">
+                <GroupedList title="记忆空间">
                   <ListCell title="来源" subtitle={state.schema.sourceId} />
-                  <ListCell title="范围" subtitle={state.schema.scopeId} />
+                  <ListCell title="当前实例" subtitle={state.schema.scopeId} />
+                  <ListCell title="稳定身份" subtitle={state.schema.stableScopeId} />
                 </GroupedList>
               ) : null}
             </>

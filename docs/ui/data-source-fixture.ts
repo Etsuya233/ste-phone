@@ -1,6 +1,6 @@
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
-import { memorySnapshotFixture } from "../../tests/fixtures/memory-snapshot.ts";
-import { relatedBackgroundSnapshot } from "../../tests/fixtures/related-background-snapshot.ts";
+import { previewStory } from "./preview-story.ts";
+import { mapMemoryDatabase } from "../../src/infrastructure/ste-memory/map-database.ts";
 import type { DatabaseObject, SqlValue } from "../../src/apps/data-source/public.ts";
 import type {
   MemoryDatabaseDescription,
@@ -10,8 +10,7 @@ import { SqliteDatabase } from "./preview-sqlite.ts";
 
 /** 独立预览的 Memory capability；SQLite 和样例 records 仅进入预览 bundle。 */
 export function createPreviewMemory(mode: string | null): MemoryReadApi {
-  const fixture =
-    mode === "related" ? relatedBackgroundSnapshot(true) : memorySnapshotFixture(mode === "empty");
+  const fixture = previewStory(mode);
   const tables = fixture.tables;
   const fields = fixture.fields.filter(
     (field) => field.enabled && !(mode === "unsupported" && field.key === "details"),
@@ -46,41 +45,36 @@ export function createPreviewMemory(mode: string | null): MemoryReadApi {
     message: mode === "unavailable" ? "预览：当前未连接资料来源" : null,
   };
   const engine = sqlite3InitModule().then((sqlite) => new SqliteDatabase(sqlite));
-  const source = tables.map((table): DatabaseObject & { rows: SqlValue[][] } => {
-    const tableFields = fields.filter((field) => field.tableId === table.id);
-    return {
-      name: table.key,
-      kind: "table",
-      description: table.name,
-      columns: description.columns[table.key]!.map((name) => ({
-        name,
-        type: "TEXT",
-        description: name,
-      })),
-      rows: fixture.records
-        .filter((record) => record.tableId === table.id)
-        .map((record) => [
-          record.id,
-          record.stableId,
-          record.displayText,
-          record.createdAt,
-          record.createdAt,
-          ...tableFields.map((field) => {
-            const value = record.payload[field.id];
-            if (value === undefined || value === null) {
-              return null;
-            }
-            if (Array.isArray(value)) {
-              return JSON.stringify(value);
-            }
-            if (typeof value === "boolean") {
-              return Number(value);
-            }
-            return value as SqlValue;
-          }),
-        ]),
-    };
-  });
+  const source = mapMemoryDatabase(description).objects.map(
+    (object): DatabaseObject & { rows: SqlValue[][] } => {
+      const tableFields = object.columns.flatMap((column) => (column.field ? [column.field] : []));
+      return {
+        ...object,
+        rows: fixture.records
+          .filter((record) => record.tableId === object.table!.id)
+          .map((record) => [
+            record.id,
+            record.stableId,
+            record.displayText,
+            record.createdAt,
+            record.createdAt,
+            ...tableFields.map((field) => {
+              const value = record.payload[field.id];
+              if (value === undefined || value === null) {
+                return null;
+              }
+              if (Array.isArray(value)) {
+                return JSON.stringify(value);
+              }
+              if (typeof value === "boolean") {
+                return Number(value);
+              }
+              return value as SqlValue;
+            }),
+          ]),
+      };
+    },
+  );
   return {
     version: 1,
     identity: { version: 1 },
@@ -132,22 +126,10 @@ export function createPreviewMemory(mode: string | null): MemoryReadApi {
       },
       async registerViews({ views }) {
         const db = await engine;
-        db.replace("preview", {
-          objects: [
-            ...source,
-            ...views.map((view) => ({
-              name: view.name,
-              kind: "view" as const,
-              description: "",
-              select: view.select,
-              columns: view.columns!.map((name) => ({
-                name,
-                type: "TEXT" as const,
-                description: name,
-              })),
-            })),
-          ],
-        });
+        if (views.length) {
+          throw new Error("预览仅允许直接查询 Memory 公开表");
+        }
+        db.replace("preview", { objects: source });
       },
       async query({ sql, params, maxRows, budgetMs }) {
         return (await engine).query("preview", sql, { params, maxRows, budgetMs });

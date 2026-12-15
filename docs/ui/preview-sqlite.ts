@@ -4,7 +4,7 @@ import type { DatabaseObject, QueryResult, SqlValue } from "../../src/apps/data-
 
 interface PreviewDatabase {
   readonly objects: readonly (DatabaseObject & {
-    readonly rows?: readonly (readonly SqlValue[])[];
+    readonly rows: readonly (readonly SqlValue[])[];
   })[];
 }
 
@@ -45,32 +45,21 @@ export class SqliteDatabase {
           }
           columns.add(key);
         }
-        if (object.kind === "view") {
-          if (!object.select) {
-            throw new Error(`视图缺少 SELECT：${object.name}`);
+        db.exec(
+          `CREATE TABLE ${quoteIdentifier(object.name)} (${object.columns.map((column) => `${quoteIdentifier(column.name)} ${column.type}`).join(",")}) STRICT`,
+        );
+        const insert = db.prepare(
+          `INSERT INTO ${quoteIdentifier(object.name)} VALUES(${object.columns.map(() => "?").join(",")})`,
+        );
+        try {
+          for (const row of object.rows) {
+            insert.bind([...row]);
+            insert.step();
+            insert.reset();
           }
-          db.exec(`CREATE VIEW ${quoteIdentifier(object.name)} AS ${object.select}`);
-        } else {
-          db.exec(
-            `CREATE TABLE ${quoteIdentifier(object.name)} (${object.columns.map((column) => `${quoteIdentifier(column.name)} ${column.type}`).join(",")}) STRICT`,
-          );
-          const insert = db.prepare(
-            `INSERT INTO ${quoteIdentifier(object.name)} VALUES(${object.columns.map(() => "?").join(",")})`,
-          );
-          try {
-            for (const row of object.rows!) {
-              insert.bind([...row]);
-              insert.step();
-              insert.reset();
-            }
-          } finally {
-            insert.finalize();
-          }
+        } finally {
+          insert.finalize();
         }
-      }
-      // 提前编译全部视图，错误不能延迟到成功发布后才暴露。
-      for (const object of snapshot.objects) {
-        db.exec(`SELECT * FROM ${quoteIdentifier(object.name)} LIMIT 0`);
       }
       db.exec("COMMIT");
     } catch (error) {

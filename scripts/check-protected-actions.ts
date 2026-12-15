@@ -17,8 +17,8 @@ export async function checkProtectedActions(page: Page, open: Open) {
   await click("执行 SQL");
   await page.getByRole("cell", { name: "42" }).waitFor();
   await tab("数据库");
-  await page.getByRole("searchbox").fill("src_characters");
-  await click(/src_characters/);
+  await page.getByRole("searchbox").fill("characters");
+  await click(/characters/);
   await click(/查看数据/);
   await page.locator(".database-result-scroll:visible").last().waitFor();
   await click("结构");

@@ -1,5 +1,5 @@
 import type {
-  DataAppPublic,
+  DatabaseAccess,
   SourceContext,
   DatabaseSchema,
   QueryResult,
@@ -30,7 +30,7 @@ const emptyEditor = (): DatabaseEditor => ({
   tab: "objects",
   search: "",
   selected: null,
-  sql: "SELECT * FROM phone_characters LIMIT 50;",
+  sql: "SELECT * FROM characters LIMIT 50;",
   result: null,
   resultStale: false,
   queryError: null,
@@ -39,9 +39,21 @@ const emptyEditor = (): DatabaseEditor => ({
 });
 const binding = (context: SourceContext) => JSON.stringify([context.chatIdentity, context.scopeId]);
 
+function queryMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  // 仅在数据库确认对象不存在时提示迁移，保留同名前缀的自定义表和 SQL 草稿。
+  if (/no such (?:table|column): (?:\w+\.)?(?:src_|_?phone_)/i.test(message)) {
+    return (
+      message +
+      '\n旧版别名和标准视图已移除。请从数据库列表选用 Memory 原表，例如 characters。记录身份列为 "$record_id" 和 "$stable_id"。'
+    );
+  }
+  return message;
+}
+
 /** SQL 草稿与导航按范围保留，查询结果只在当前范围可用。 */
 export class DatabaseWorkspace {
-  readonly #data: DataAppPublic;
+  readonly #data: DatabaseAccess;
   readonly #listeners = new Set<() => void>();
   readonly #sessions = new Map<string, EditorSession>();
   readonly #unsubscribe: () => void;
@@ -49,7 +61,7 @@ export class DatabaseWorkspace {
   #generation = 0;
   #revision: number;
   #loadedRevision = -1;
-  constructor(data: DataAppPublic) {
+  constructor(data: DatabaseAccess) {
     this.#data = data;
     const snapshot = data.getSnapshot();
     this.#revision = snapshot.revision;
@@ -129,7 +141,7 @@ export class DatabaseWorkspace {
       if (generation === this.#generation) {
         this.edit({
           running: false,
-          queryError: error instanceof Error ? error.message : String(error),
+          queryError: queryMessage(error),
         });
       }
     }

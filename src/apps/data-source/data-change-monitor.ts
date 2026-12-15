@@ -41,50 +41,19 @@ export async function readStoryIndex(data: DataAppPublic): Promise<StoryIndex> {
     throw new Error("当前聊天的资料尚未就绪");
   }
   const scope = { chatIdentity: context.chatIdentity, scopeId: context.scopeId };
-  const { sourceId, stableScopeId } = await data.describe(scope);
-  const world = await data.query({
-    ...scope,
-    sql: "SELECT world_time,datetime(world_time) FROM phone_world_state LIMIT 2",
-  });
-  const worldTime = world.rows[0]?.[0];
-  if (world.rows.length !== 1 || typeof worldTime !== "string" || !world.rows[0]?.[1]) {
+  const version = data.captureVersion(scope);
+  const { sourceId, stableScopeId } = await data.identity(scope);
+  const states = await data.readWorldState(scope);
+  const worldTime = states[0]?.worldTime;
+  if (
+    states.length !== 1 ||
+    !worldTime ||
+    !Number.isFinite(Date.parse(worldTime.replace(" ", "T")))
+  ) {
     throw new Error("需要一条包含有效剧情时间的世界状态");
   }
-  const chronicles: ChronicleReference[] = [];
-  // 一页按纪要计数，多人关联不会在分页边界被切断。
-  for (;;) {
-    const page = await data.query({
-      ...scope,
-      sql: `SELECT c.stable_record_id,c.end_time,s._phone_updated_at,
-        json_group_array(DISTINCT l.stable_character_id) FILTER (WHERE l.stable_character_id IS NOT NULL) AS people
-        FROM phone_chronicles c
-        JOIN src_chronicle s ON s._phone_record_id=c.record_id
-        LEFT JOIN phone_chronicle_characters l ON l.chronicle_id=c.record_id
-        WHERE datetime(c.start_time)<=datetime(c.end_time) AND datetime(c.end_time)<=datetime(:now)
-        GROUP BY c.stable_record_id ORDER BY c.stable_record_id LIMIT 200 OFFSET :offset`,
-      params: { now: worldTime, offset: chronicles.length },
-    });
-    if (data.getSnapshot().revision !== revision || data.getSnapshot().hostChatId !== hostChatId) {
-      throw new Error("读取纪要期间资料已变化，请重试");
-    }
-    if (page.truncated) {
-      throw new Error("纪要索引读取被截断");
-    }
-    for (const [id, endTime, updatedAt, people] of page.rows) {
-      if (typeof id !== "string" || typeof endTime !== "string" || typeof people !== "string") {
-        throw new Error("纪要身份、时间或人物关联无效");
-      }
-      chronicles.push({
-        id,
-        endTime,
-        updatedAt: String(updatedAt),
-        characterIds: JSON.parse(people).sort(),
-      });
-    }
-    if (page.rows.length < 200) {
-      break;
-    }
-  }
+  const chronicles = await data.readChronicleIndex({ ...scope, endedBy: worldTime });
+  data.assertVersion(scope, version);
   return { hostChatId, scope, sourceId, stableScopeId, revision, worldTime, chronicles };
 }
 

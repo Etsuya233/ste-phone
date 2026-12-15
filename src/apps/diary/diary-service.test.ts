@@ -1,13 +1,10 @@
 import type { ImageHub, ImageRecord } from "../../core/image-hub/public.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DatabaseSync } from "node:sqlite";
-import type {
-  DataChangeSource,
-  DataAppPublic,
-  DataSourceSnapshot,
-  SqlValue,
-} from "../data-source/public.ts";
+import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.ts";
+import { memorySnapshotFixture } from "../../../tests/fixtures/memory-snapshot.ts";
+import { MemoryDatabaseProvider } from "../../infrastructure/ste-memory/memory-database-provider.ts";
+import { PhoneDataService } from "../data-source/data-service.ts";
 import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
 import type { DiaryData } from "./diary.ts";
 import { DiaryService } from "./diary-service.ts";
@@ -36,46 +33,36 @@ function fixture(
   fetchImpl: typeof fetch = async () => reply(),
   imageHub: ImageHub = { listImages: async () => [], generate: async () => [] },
 ) {
-  const db = new DatabaseSync(":memory:");
-  db.exec(`CREATE TABLE phone_characters(record_id TEXT,stable_record_id TEXT,name TEXT,profile_text TEXT);
-    INSERT INTO phone_characters VALUES ('author','author','林','沉静，喜欢散步');
-    CREATE TABLE phone_world_state(world_time TEXT,current_location TEXT,weather TEXT,clothing TEXT,other_scenes TEXT);
-    INSERT INTO phone_world_state VALUES ('2026-10-31 23:00:00','海边','有风','外套','远处有人等车');
-    CREATE TABLE phone_chronicles(record_id TEXT,title TEXT,content TEXT,start_time TEXT,end_time TEXT);
-    CREATE TABLE phone_chronicle_characters(chronicle_id TEXT,character_id TEXT);
-    INSERT INTO phone_chronicles VALUES ('bad','坏日期','不能输入','未知','未知'),('future','未来','不能输入','2026-11-01','2026-11-02'),('other','他人','不能输入','2026-10-30','2026-10-30');
-    INSERT INTO phone_chronicle_characters VALUES ('bad','author'),('future','author'),('other','other');`);
+  const empty = memorySnapshotFixture(true);
+  const memory = memoryDatabaseFixture({ ...empty, space: { ...empty.space, stableId: "scope" } });
+  memory.install();
+  const { db } = memory;
+  db.exec(`INSERT INTO characters("$record_id","$stable_id",name,personality) VALUES ('author','author','林','沉静，喜欢散步');
+    INSERT INTO story_state("$record_id","$stable_id",name,"current_time",current_location,weather,clothing,other_scenes) VALUES ('world','world','世界','2026-10-31 23:00:00','海边','有风','外套','远处有人等车');`);
+  const insert = db.prepare(
+    `INSERT INTO chronicle("$record_id","$stable_id",summary,details,start_time,end_time,related_characters) VALUES(?,?,?,?,?,?,?)`,
+  );
+  for (const [id, start, end, character] of [
+    ["bad", "未知", "未知", "author"],
+    ["future", "2026-11-01", "2026-11-02", "author"],
+    ["other", "2026-10-30", "2026-10-30", "other"],
+  ] as const) {
+    insert.run(id, id, id, "不能输入", start, end, JSON.stringify([character]));
+  }
   for (let day = 20; day <= 26; day++) {
-    db.prepare("INSERT INTO phone_chronicles VALUES (?,?,?,?,?)").run(
+    const date = `2026-10-${day}`;
+    insert.run(
+      `day-${day}`,
       `day-${day}`,
       `纪要${day}`,
       `正文${day}`,
-      `2026-10-${day}`,
-      `2026-10-${day}`,
+      date,
+      date,
+      JSON.stringify(["author"]),
     );
-    db.prepare("INSERT INTO phone_chronicle_characters VALUES (?,?)").run(`day-${day}`, "author");
   }
-  const sourceListeners = new Set<() => void>();
   const chatListeners = new Set<() => void>();
   let current: PhoneChat | null = { id: "phone-A", name: "A" };
-  let snapshot: DataSourceSnapshot = {
-    sourceId: "ste-memory",
-    context: {
-      sourceName: "Memory",
-      chatIdentity: "memory-A",
-      chatName: "A",
-      scopeId: "scope",
-      spaceName: "剧情",
-      available: true,
-      message: null,
-    },
-    status: "idle",
-    data: null,
-    stale: false,
-    error: null,
-    loadedAt: null,
-    revision: 0,
-  };
   const chat: ChatContext = {
     getSnapshot: () => current,
     subscribe: (listener) => {
@@ -83,74 +70,37 @@ function fixture(
       return () => chatListeners.delete(listener);
     },
   };
-  let stableScopeId = "scope";
-  const data: DataAppPublic & DataChangeSource = {
-    subscribeChanges: () => {
-      throw new Error("未启用自动日记，不应监听资料变化");
+  let overrides: unknown;
+  const data = new PhoneDataService(
+    new MemoryDatabaseProvider(),
+    {
+      read: () => overrides,
+      write: async (_chatId, value) => {
+        overrides = value;
+      },
     },
-    readCharacters: async (scope, ids) => {
-      const page = await data.query({
-        ...scope,
-        sql: ids
-          ? "SELECT stable_record_id,name,profile_text,record_id FROM phone_characters WHERE stable_record_id=:author"
-          : "SELECT stable_record_id,name,profile_text,record_id FROM phone_characters LIMIT 200 OFFSET 0",
-        params: ids ? { author: ids[0]! } : undefined,
-      });
-      return page.rows.map(([id, name, profileText, recordId]) => ({
-        id: String(id),
-        name: String(name),
-        profileText: String(profileText),
-        recordId: String(recordId),
-      }));
-    },
-    readWorldState: async () => {
-      throw new Error("日记使用自己的世界状态取材");
-    },
-    readRelatedBackground: async () => {
-      throw new Error("日记不应依赖关联资料能力");
-    },
-    readSummary: async () => {
-      throw new Error("日记不应读取剧情总结");
-    },
-    getSnapshot: () => snapshot,
-    subscribe: (listener) => {
-      sourceListeners.add(listener);
-      return () => sourceListeners.delete(listener);
-    },
-    readBackground: async () => {
-      throw new Error("日记不应依赖背景展示或物品表");
-    },
-    describe: async () => ({
-      sourceId: "ste-memory",
-      scopeId: snapshot.context.scopeId!,
-      stableScopeId: stableScopeId,
-      name: "剧情",
-      schemaVersion: 1,
-      schemaKey: "schema",
-      databaseKey: "db",
-      objects: [],
-    }),
-    query: async ({ sql, params }) => {
-      const statement = db.prepare(sql);
-      const records = params ? statement.all(params) : statement.all();
-      return {
-        columns: statement.columns().map((column) => column.name),
-        rows: records.map((row) => Object.values(row) as SqlValue[]),
-        elapsedMs: 0,
-        truncated: false,
-        maxRows: 200,
-      };
-    },
-    readRecentChat: async (request) => {
-      assert.equal(request.chatIdentity, "memory-A");
-      assert.equal(request.count, 20);
-      return {
-        chatIdentity: "memory-A",
-        messages: [{ floor: 5, name: "林", role: "assistant", content: "清洗后的海边散步正文" }],
-        cleaning: { enabled: true, ruleId: "clean", ruleName: "正文" },
-      };
-    },
+    chat,
+    () => true,
+  );
+  data.readRecentChat = async (request) => {
+    assert.equal(request.chatIdentity, "chat-a");
+    assert.equal(request.count, 20);
+    return {
+      chatIdentity: "chat-a",
+      messages: [{ floor: 5, name: "林", role: "assistant", content: "清洗后的海边散步正文" }],
+      cleaning: { enabled: true, ruleId: "clean", ruleName: "正文" },
+    };
   };
+  function reloadSpace(id: string, stableId: string) {
+    const previous = memory.description;
+    memory.setDescription({
+      ...previous,
+      databaseKey: "db-v2",
+      schemaKey: "schema-v2",
+      space: { ...previous.space, id, stableId },
+    });
+    memory.change({ spaceId: id });
+  }
   const saved = new Map<string, DiaryData>();
   let failSave = false;
   const service = new DiaryService({
@@ -177,20 +127,12 @@ function fixture(
     service,
     data,
     rebuildScope() {
-      stableScopeId = "new-preset-origin";
-      snapshot = { ...snapshot, revision: snapshot.revision + 1 };
-      for (const listener of sourceListeners) {
-        listener();
-      }
+      reloadSpace(memory.description.space.id, "new-preset-origin");
     },
     importScope(nextStableScopeId = "scope") {
-      stableScopeId = nextStableScopeId;
-      db.exec(`UPDATE phone_characters SET record_id='imported-author';
-        UPDATE phone_chronicle_characters SET character_id='imported-author' WHERE character_id='author'`);
-      snapshot = { ...snapshot, context: { ...snapshot.context, scopeId: "imported-scope" } };
-      for (const listener of sourceListeners) {
-        listener();
-      }
+      db.exec(`UPDATE characters SET "$record_id"='imported-author';
+        UPDATE chronicle SET related_characters='["imported-author"]' WHERE related_characters='["author"]'`);
+      reloadSpace("imported-scope", nextStableScopeId);
     },
     saved,
     db,
@@ -206,22 +148,14 @@ function fixture(
         listener();
       }
     },
-    renameCharacter: (name: string) => {
-      db.prepare("UPDATE phone_characters SET name=? WHERE stable_record_id='author'").run(name);
-      snapshot = { ...snapshot, characterRevision: (snapshot.characterRevision ?? 0) + 1 };
-      for (const listener of sourceListeners) {
-        listener();
-      }
+    renameCharacter(name: string) {
+      return data.saveCharacter(data.getSnapshot().context, "phone-A", "author", { name });
     },
-    updateSource: () => {
-      snapshot = { ...snapshot, revision: snapshot.revision + 1 };
-      for (const listener of sourceListeners) {
-        listener();
-      }
-    },
+    updateSource: () => memory.change(),
     close: () => {
       service.dispose();
-      db.close();
+      data.dispose();
+      memory.dispose();
     },
   };
 }
@@ -402,7 +336,7 @@ test("saved character edits refresh the diary roster during generation without c
         }
       });
     });
-    app.renameCharacter("新署名");
+    await app.renameCharacter("新署名");
     await refreshed;
     assert.equal(app.service.getSnapshot().generation.status, "generating");
     finish(reply());
@@ -472,15 +406,13 @@ test("ambiguous world state and cleaned-chat read failure stop before any model 
   try {
     await app.service.prepare();
     await app.service.selectAuthor("author");
-    app.db.exec("INSERT INTO phone_world_state SELECT * FROM phone_world_state");
+    app.db.exec("INSERT INTO story_state SELECT * FROM story_state");
     await app.service.generate();
     const invalidWorld = app.service.getSnapshot().generation;
     assert.equal(invalidWorld.status, "error");
     assert.match(invalidWorld.error.message, /恰好有一条/);
     assert.equal(requests, 0);
-    app.db.exec(
-      "DELETE FROM phone_world_state WHERE rowid=(SELECT max(rowid) FROM phone_world_state)",
-    );
+    app.db.exec("DELETE FROM story_state WHERE rowid=(SELECT max(rowid) FROM story_state)");
     app.data.readRecentChat = async () => {
       throw new Error("Memory 聊天接口读取失败");
     };
@@ -531,10 +463,10 @@ test("generation uses fresh author material and rejects a removed author before 
   try {
     await app.service.prepare();
     await app.service.selectAuthor("author");
-    app.db.exec("UPDATE phone_characters SET profile_text='刚刚更新的作者资料'");
+    app.db.exec("UPDATE characters SET personality='刚刚更新的作者资料'");
     await app.service.generate();
     assert.match(prompts[0]!, /刚刚更新的作者资料/);
-    app.db.exec("DELETE FROM phone_characters");
+    app.db.exec("DELETE FROM characters");
     await app.service.generate();
     const failed = app.service.getSnapshot().generation;
     assert.equal(failed.status, "error");
@@ -558,13 +490,13 @@ test("a late author refresh cannot overwrite an active generation", async () => 
   try {
     await app.service.prepare();
     await app.service.selectAuthor("author");
-    const query = app.data.query;
-    app.data.query = async (request) => {
-      if (request.sql.includes("LIMIT 200 OFFSET")) {
+    const query = app.data.readCharacters.bind(app.data);
+    app.data.readCharacters = async (request, ids) => {
+      if (!ids) {
         read();
         await waiting;
       }
-      return query(request);
+      return query(request, ids);
     };
     const refreshing = app.service.prepare();
     await started;
@@ -595,13 +527,13 @@ test("retrying a save supersedes an unfinished refresh without leaving the page 
     await app.service.selectAuthor("author");
     app.failSave();
     await app.service.generate();
-    const query = app.data.query;
-    app.data.query = async (request) => {
-      if (request.sql.includes("LIMIT 200 OFFSET")) {
+    const query = app.data.readCharacters.bind(app.data);
+    app.data.readCharacters = async (request, ids) => {
+      if (!ids) {
         read();
         await waiting;
       }
-      return query(request);
+      return query(request, ids);
     };
     const refreshing = app.service.prepare();
     await started;
@@ -852,7 +784,7 @@ test("image prompt extraction uses only saved author and text without reading li
     await app.service.generate();
     const entry = app.saved.get("phone-A")!.entries[0]!;
     extract = true;
-    app.data.query = async () => {
+    app.data.readCharacters = async () => {
       throw new Error("不能读取当前背景");
     };
     await app.service.createImagePrompt(entry.id);

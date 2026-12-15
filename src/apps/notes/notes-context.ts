@@ -1,3 +1,4 @@
+import { formatStoryContext } from "../data-source/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type { NotesRole } from "./notes.ts";
 
@@ -8,16 +9,18 @@ export async function readNotesContext(data: DataAppPublic, role: NotesRole, sig
     throw new Error(context.message ?? "当前剧情资料不可用，请打开该角色所在的 ST 聊天");
   }
   const scope = { chatIdentity, scopeId };
-  const schema = await data.describe(scope);
+  const version = data.captureVersion(scope);
+  const schema = await data.identity(scope);
   signal.throwIfAborted();
   if (schema.sourceId !== role.sourceId || schema.stableScopeId !== role.scopeId) {
     throw new Error(`角色「${role.name}」不在当前剧情资料中，请打开该角色所在的 ST 聊天`);
   }
 
   // 笔记跨聊天保存，取材只使用发起写作时的聊天和笔记所属角色。
-  const [characters, summary, world, recent] = await Promise.all([
+  const [characters, story, informationGaps, world, recent] = await Promise.all([
     data.readCharacters(scope, [role.id]),
-    data.readSummary(scope),
+    data.readStoryContext(scope),
+    data.readActiveInformationGaps(scope),
     data.readWorldState(scope),
     data.readRecentChat({ ...scope, count: 10 }),
   ]);
@@ -26,8 +29,9 @@ export async function readNotesContext(data: DataAppPublic, role: NotesRole, sig
   if (!character) {
     throw new Error(`角色「${role.name}」已不在当前剧情资料中`);
   }
-  const currentSchema = await data.describe(scope);
+  const currentSchema = await data.identity(scope);
   signal.throwIfAborted();
+  data.assertVersion(scope, version);
   const current = data.getSnapshot();
   if (
     current.hostChatId !== hostChatId ||
@@ -40,7 +44,8 @@ export async function readNotesContext(data: DataAppPublic, role: NotesRole, sig
   }
   return {
     character: { name: character.name, profile: character.profileText },
-    summary,
+    summary: formatStoryContext(story),
+    informationGaps,
     world,
     recent: recent.messages,
   };

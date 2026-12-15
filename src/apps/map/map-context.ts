@@ -1,4 +1,4 @@
-import type { DataAppPublic, DataScope, DatabaseSchema } from "../data-source/public.ts";
+import type { DataAppPublic, DataScope, DataIdentity } from "../data-source/public.ts";
 
 export function mapScope(data: DataAppPublic): DataScope {
   const { context } = data.getSnapshot();
@@ -7,5 +7,5 @@ export function mapScope(data: DataAppPublic): DataScope {
   }
   return { chatIdentity: context.chatIdentity, scopeId: context.scopeId };
 }
-export const stableMapKey = (schema: DatabaseSchema): string =>
+export const stableMapKey = (schema: DataIdentity): string =>
   JSON.stringify([schema.sourceId, schema.stableScopeId]);

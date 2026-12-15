@@ -5,40 +5,41 @@ import {
 } from "./data-change-monitor.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import {
-  effectiveBackground,
-  effectiveCharacter,
-  readSourceCharacters,
-} from "./character-profiles.ts";
-import {
   characterSpaceOverrides,
   readCharacterOverrides,
   updateCharacterOverrides,
   type CharacterChanges,
 } from "./character-overrides.ts";
 import type { CharacterOverrideStorage } from "./ports/character-override-storage.ts";
-import { readStorySummary } from "./story-summary.ts";
+
 import { readRelatedBackground } from "./read-related-background.ts";
 import type { RelatedBackgroundRequest } from "./related-background.ts";
-import { readWorldState } from "./world-state.ts";
 import type { DatabaseProvider } from "./ports/database-provider.ts";
-import { BackgroundDataSource } from "./data-source.ts";
-import { QueryBackgroundProvider } from "./query-background-provider.ts";
-import type { DatabaseSchema } from "./database.ts";
+import { DatabaseSession } from "./database-session.ts";
 import type {
   DataAppPublic,
   DataScope,
   DataQuery,
-  BackgroundRead,
   DataSourceSnapshot,
+  DataVersion,
+  DatabaseAccess,
 } from "./public.ts";
+import type {
+  BrowseRequest,
+  TablePage,
+  RecordFilter,
+  ChronicleFilter,
+  ParticipantFilter,
+} from "./story-model.ts";
+import { StoryRecords } from "./story-records.ts";
+import { browse, catalog } from "./browse.ts";
 const binding = (scope: DataScope) => JSON.stringify([scope.chatIdentity, scope.scopeId]);
 
-/** Owns external query structures and caches independently of every editor session. */
-export class PhoneDataService implements DataAppPublic, DataChangeSource {
+/** 统一绑定当前来源、宿主聊天及人物覆写。每次组合读取复用相同的归属校验。 */
+export class PhoneDataService implements DataAppPublic, DatabaseAccess, DataChangeSource {
   readonly #changes = new DataChangeMonitor(this, (identity) => this.#matchesMemoryChat(identity));
   subscribeChanges = (listener: (change: DataChanges) => void) => this.#changes.subscribe(listener);
   readonly #provider: DatabaseProvider;
-  readonly #background: BackgroundDataSource;
   readonly #listeners = new Set<() => void>();
   readonly #unsubscribe: (() => void)[];
   #snapshot: DataSourceSnapshot;
@@ -48,11 +49,10 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
   #characterRevision = 0;
   #hostGeneration = 0;
   readonly #matchesMemoryChat: (memoryChatIdentity: string | null) => boolean;
-  #schema: DatabaseSchema | null = null;
-  #dirty = true;
+  readonly #database: DatabaseSession;
   #generation = 0;
   #revision = 0;
-  #pending: Promise<DatabaseSchema> | undefined;
+
   constructor(
     provider: DatabaseProvider,
     characterStorage: CharacterOverrideStorage,
@@ -63,20 +63,14 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
     this.#chat = chat;
     this.#characterStorage = characterStorage;
     this.#provider = provider;
-    // Register invalidation before the background cache so subscribers receive one coherent revision.
-    const unsubscribeProvider = provider.subscribe(this.#sourceChanged);
-    this.#background = new BackgroundDataSource(new QueryBackgroundProvider(this, provider));
-    this.#snapshot = Object.freeze({
-      ...this.#background.getState(),
-      context: Object.freeze({ ...provider.getContext() }),
-      revision: 0,
-      characterRevision: 0,
-      hostChatId: chat.getSnapshot()?.id ?? null,
-      sourceId: null,
-    });
+    this.#database = new DatabaseSession(
+      provider,
+      (scope) => this.#assertScope(scope),
+      () => this.#publish(),
+    );
+    this.#snapshot = this.#currentState();
     this.#unsubscribe = [
-      unsubscribeProvider,
-      this.#background.subscribe(() => this.#publish()),
+      provider.subscribe(this.#sourceChanged),
       chat.subscribe(this.#hostChanged),
     ];
   }
@@ -86,35 +80,114 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   };
-  async readBackground(request: BackgroundRead) {
-    request = { ...request };
-    this.#assertScope(request);
-    const hostChatId = this.#characterChat();
-    const hostGeneration = this.#hostGeneration;
-    const overrides = this.#readOverrides(hostChatId);
-    const result = await this.#background.load({ force: request.force });
-    this.#assertScope(request);
-    this.#assertHostChat(hostChatId, hostGeneration);
-    return effectiveBackground(result, overrides);
-  }
-  async readCharacters(request: DataScope, ids?: readonly string[]) {
-    const scope = { ...request };
+
+  captureVersion(scope: DataScope): DataVersion {
     this.#assertScope(scope);
-    const hostChatId = this.#characterChat();
-    const hostGeneration = this.#hostGeneration;
-    const overrideSnapshot = this.#readOverrides(hostChatId);
+    this.#characterChat();
+    return {
+      revision: this.#revision,
+      characterRevision: this.#characterRevision,
+      hostGeneration: this.#hostGeneration,
+    };
+  }
+  assertVersion(scope: DataScope, version: DataVersion) {
+    this.#assertScope(scope);
+    if (
+      version.revision !== this.#revision ||
+      version.characterRevision !== this.#characterRevision ||
+      version.hostGeneration !== this.#hostGeneration
+    ) {
+      throw new Error("取材期间资料或聊天已变化，请重新读取");
+    }
+    this.#characterChat();
+  }
+  async identity(scope: DataScope) {
+    const { sourceId, scopeId, stableScopeId, name, schemaVersion, schemaKey, databaseKey } =
+      await this.describe(scope);
+    return { sourceId, scopeId, stableScopeId, name, schemaVersion, schemaKey, databaseKey };
+  }
+  directory(scope: DataScope) {
+    return this.describe(scope);
+  }
+  async refresh(scope: DataScope) {
+    this.#assertScope(scope);
+    this.#sourceChanged();
+    await this.describe(scope, { force: true });
+  }
+  /** 一个调用只读一个来源版本。包括分页和引用解析在内的每次查询都受同一绑定约束。 */
+  async #read<R extends DataScope, T>(
+    request: R,
+    operation: (records: StoryRecords, input: R) => Promise<T>,
+  ): Promise<T> {
+    // 在等待结构前固定筛选数组。浏览参数只有标量和用于取消搜索的原始 AbortSignal。
+    const input = "signal" in request ? { ...request } : structuredClone(request);
+    const scope = { chatIdentity: request.chatIdentity, scopeId: request.scopeId };
+    const version = this.captureVersion(scope);
     const schema = await this.describe(scope);
-    const characters = await readSourceCharacters(
-      this,
-      scope,
-      ids && {
-        column: "stable_record_id",
-        ids: [...ids],
-      },
-    );
-    const overrides = characterSpaceOverrides(overrideSnapshot, schema.stableScopeId);
-    this.#assertHostChat(hostChatId, hostGeneration);
-    return Object.freeze(characters.map((character) => effectiveCharacter(character, overrides)));
+    this.assertVersion(scope, version);
+    const source = this.#provider.openReader(schema, async (sql, params) => {
+      this.assertVersion(scope, version);
+      const result = await this.query({ ...scope, sql, params });
+      this.assertVersion(scope, version);
+      return result;
+    });
+    const overrides = () =>
+      characterSpaceOverrides(this.#readOverrides(this.#characterChat()), schema.stableScopeId);
+    const result = await operation(new StoryRecords(source, overrides), input);
+    this.assertVersion(scope, version);
+    return result;
+  }
+  records(request: DataScope & TablePage) {
+    return this.#read(request, (r, input) => r.source.page(input));
+  }
+  catalog(scope: DataScope) {
+    return this.#read(scope, (r) => catalog(r.source));
+  }
+  browse(request: BrowseRequest) {
+    return this.#read(request, (r, input) => browse(r.source, r.overrides(), input));
+  }
+  readCharacters(scope: DataScope, ids?: readonly string[]) {
+    const selected = ids && [...ids];
+    return this.#read(scope, (r) => r.people(selected));
+  }
+  readChronicles(request: DataScope & ChronicleFilter) {
+    return this.#read(request, (r, input) => r.chronicles(input));
+  }
+  readChronicleIndex(request: DataScope & { endedBy: string }) {
+    return this.#read(request, (r, input) => r.index(input.endedBy));
+  }
+  readPlotSummaries(request: DataScope & RecordFilter) {
+    return this.#read(request, (r, input) => r.summaries(input));
+  }
+  readPlotRecap(scope: DataScope) {
+    return this.#read(scope, (r) => r.recaps());
+  }
+  readStoryContext(scope: DataScope) {
+    return this.#read(scope, (r) => r.story());
+  }
+  readInformationGaps(request: DataScope & ParticipantFilter & { status?: string }) {
+    return this.#read(request, (r, input) => r.gaps(input));
+  }
+  readActiveInformationGaps(scope: DataScope) {
+    return this.#read(scope, (r) => r.activeGaps());
+  }
+  readWorldState(scope: DataScope) {
+    return this.#read(scope, (r) => r.world());
+  }
+  readRelationships(request: DataScope & ParticipantFilter) {
+    return this.#read(request, (r, input) => r.relationships(input));
+  }
+  readLocations(request: DataScope & RecordFilter) {
+    return this.#read(request, (r, input) => r.locations(input));
+  }
+  readItems(request: DataScope & RecordFilter & { holderIds?: readonly string[] }) {
+    return this.#read(request, (r, input) => r.items(input));
+  }
+  readImportantEvents(request: DataScope & ParticipantFilter) {
+    return this.#read(request, (r, input) => r.events(input));
+  }
+  readRelatedBackground(request: RelatedBackgroundRequest) {
+    return this.#read(request, (r, input) => readRelatedBackground(r, input.participantIds));
   }
   async saveCharacter(
     request: DataScope,
@@ -138,10 +211,7 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
     try {
       const schema = await this.describe(scope);
       const revision = this.#revision;
-      const people = await readSourceCharacters(this, scope, {
-        column: "stable_record_id",
-        ids: [id],
-      });
+      const people = await this.readCharacters(scope, [id]);
       if (!people.length) {
         throw new Error("人物已不在当前资料范围内");
       }
@@ -171,24 +241,6 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
       this.#savingChats.delete(hostChatId);
     }
   }
-  readSummary(request: DataScope): Promise<string> {
-    return readStorySummary(this, { ...request });
-  }
-  async readRelatedBackground(request: RelatedBackgroundRequest) {
-    request = { ...request, participantIds: [...request.participantIds] };
-    this.#assertScope(request);
-    const hostChatId = this.#characterChat();
-    const hostGeneration = this.#hostGeneration;
-    const overrideSnapshot = this.#readOverrides(hostChatId);
-    const schema = await this.describe(request);
-    const overrides = characterSpaceOverrides(overrideSnapshot, schema.stableScopeId);
-    const result = await readRelatedBackground(this, request, overrides);
-    this.#assertHostChat(hostChatId, hostGeneration);
-    return result;
-  }
-  readWorldState(request: DataScope) {
-    return readWorldState(this, { ...request });
-  }
   async readRecentChat(request: DataScope & { readonly count: number }) {
     request = { ...request };
     this.#assertScope(request);
@@ -210,72 +262,11 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
       messages: Object.freeze(result.messages.map((message) => Object.freeze({ ...message }))),
     });
   }
-  async describe(
-    request: DataScope,
-    options: { readonly force?: boolean } = {},
-  ): Promise<DatabaseSchema> {
-    request = { ...request };
-    this.#assertScope(request);
-    if (!this.#provider.getContext().available) {
-      throw new Error(this.#provider.getContext().message ?? "数据源不可用");
-    }
-    if (this.#pending) {
-      return this.#pending;
-    }
-    if (!options.force && !this.#dirty && this.#schema) {
-      return this.#schema;
-    }
-    const generation = this.#generation;
-    const revision = this.#revision;
-    const pending = (async () => {
-      const schema = await this.#provider.describe();
-      this.#assertScope(request, generation);
-      if (schema.scopeId !== request.scopeId) {
-        throw new Error("数据源返回了其他记忆空间的结构");
-      }
-      await this.#provider.register(schema);
-      this.#assertScope(request, generation);
-      for (const object of schema.objects) {
-        for (const column of object.columns) {
-          if (column.reference) {
-            Object.freeze(column.reference);
-          }
-          Object.freeze(column);
-        }
-        Object.freeze(object.columns);
-        Object.freeze(object);
-      }
-      Object.freeze(schema.objects);
-      Object.freeze(schema);
-      this.#schema = schema;
-      this.#dirty = revision !== this.#revision;
-      if (this.#snapshot.sourceId !== schema.sourceId) {
-        this.#publish();
-      }
-      return schema;
-    })().finally(() => {
-      if (this.#pending === pending) {
-        this.#pending = undefined;
-      }
-    });
-    this.#pending = pending;
-    return pending;
+  describe(request: DataScope, options?: { readonly force?: boolean }) {
+    return this.#database.describe(request, options);
   }
-  async query(request: DataQuery) {
-    // SQL and parameters belong to the invocation, even while schema preparation awaits.
-    request = { ...request, params: request.params ? { ...request.params } : undefined };
-    this.#assertScope(request);
-    const generation = this.#generation;
-    const schema = await this.describe(request);
-    this.#assertScope(request, generation);
-    const result = await this.#provider.query(schema, request.sql, request.params);
-    this.#assertScope(request, generation);
-    // Caller-owned results never share writable arrays with the adapter.
-    return Object.freeze({
-      ...result,
-      columns: Object.freeze([...result.columns]),
-      rows: Object.freeze(result.rows.map((row) => Object.freeze([...row]))),
-    });
+  query(request: DataQuery) {
+    return this.#database.query(request);
   }
   dispose(): void {
     this.#generation++;
@@ -283,7 +274,7 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
       unsubscribe();
     }
     this.#changes.reset();
-    this.#background.dispose();
+    this.#database.invalidate(true);
     this.#listeners.clear();
   }
   #hostChanged = (): void => {
@@ -297,11 +288,10 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
     this.#changes.invalidate(changed);
     if (changed) {
       this.#generation++;
-      this.#pending = undefined;
-      this.#schema = null;
     }
     this.#revision++;
-    this.#dirty = true;
+    this.#database.invalidate(changed);
+    this.#publish();
   };
   #assertScope(request: DataScope, generation?: number): void {
     const context = this.#provider.getContext();
@@ -310,7 +300,6 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
       context.available !== this.#snapshot.context.available
     ) {
       this.#sourceChanged();
-      this.#background.synchronize();
     }
     if (
       (generation !== undefined && generation !== this.#generation) ||
@@ -335,35 +324,23 @@ export class PhoneDataService implements DataAppPublic, DataChangeSource {
       chatId === null ? undefined : this.#characterStorage.read(chatId),
     );
   }
-  #publish(): void {
-    const background = this.#background.getState();
+
+  #currentState(): DataSourceSnapshot {
     const context = this.#provider.getContext();
-    const hostChatId = this.#chat.getSnapshot()?.id ?? null;
-    const matchingBackground = binding(background.context) === binding(context);
-    let data =
-      matchingBackground && this.#matchesMemoryChat(context.chatIdentity) ? background.data : null;
-    let error = background.error;
-    let status = background.status;
-    if (data) {
-      try {
-        data = effectiveBackground(data, this.#readOverrides(hostChatId));
-      } catch (cause) {
-        data = null;
-        status = "error";
-        error = cause instanceof Error ? cause.message : String(cause);
-      }
-    }
-    this.#snapshot = Object.freeze({
-      ...background,
-      data,
-      error,
-      status,
+    return Object.freeze({
       context: Object.freeze({ ...context }),
+      sourceId: this.#database.sourceId,
       revision: this.#revision,
       characterRevision: this.#characterRevision,
-      hostChatId,
-      sourceId: this.#schema?.sourceId ?? this.#background.getState().data?.sourceId ?? null,
+      hostChatId: this.#chat.getSnapshot()?.id ?? null,
+      status: !context.available ? "unavailable" : this.#database.sourceId ? "ready" : "idle",
+      stale: this.#database.stale,
+      error: null,
+      loadedAt: this.#database.loadedAt,
     });
+  }
+  #publish(): void {
+    this.#snapshot = this.#currentState();
     for (const listener of this.#listeners) {
       listener();
     }

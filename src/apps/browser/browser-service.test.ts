@@ -8,7 +8,7 @@ import {
 } from "@earendil-works/pi-ai";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
-import type { DataAppPublic } from "../data-source/public.ts";
+import { appData } from "../../../tests/fixtures/app-data.ts";
 import type { ModelConnectionsReader, ModelConnectionSnapshot } from "../settings/public.ts";
 import { BrowserService } from "./browser-service.ts";
 import { readBrowserData, type BrowserData, type BrowserStorage } from "./browser.ts";
@@ -29,17 +29,39 @@ function setup() {
       return () => {};
     },
   };
-  const data = {
+  const data = appData({
     getSnapshot: () => ({
-      context: { available: true, sourceName: "Memory", scopeId, chatIdentity: chat.id },
+      sourceId: author.sourceId,
+      revision: 0,
+      status: "ready",
+      stale: false,
+      error: null,
+      loadedAt: null,
+      context: {
+        available: true,
+        sourceName: "Memory",
+        scopeId,
+        chatIdentity: chat.id,
+        chatName: "聊天",
+        spaceName: "剧情",
+        message: null,
+      },
     }),
     subscribe(listener: () => void) {
       dataChanged = listener;
       return () => {};
     },
-    describe: async () => ({ sourceId: author.sourceId, stableScopeId: author.scopeId }),
+    identity: async () => ({
+      sourceId: author.sourceId,
+      scopeId,
+      stableScopeId: author.scopeId,
+      name: "剧情",
+      schemaVersion: 1,
+      schemaKey: "schema",
+      databaseKey: "db",
+    }),
     readCharacters: async () => [{ ...author, profileText: "文学社成员" }],
-  } as unknown as DataAppPublic;
+  });
   const saved = new Map<string, BrowserData>();
   const workReads: string[] = [];
   const storage: BrowserStorage = {

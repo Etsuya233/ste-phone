@@ -1,3 +1,4 @@
+import { appData, storyWithSummary } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
@@ -86,7 +87,6 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
     hostChatId: "st-chat",
     sourceId: role.sourceId,
     status: "idle",
-    data: null,
     stale: false,
     error: null,
     loadedAt: null,
@@ -98,10 +98,10 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
   const prompts: string[] = [];
   const service = new NotesService({
     storage: { read: async () => null, write: async () => assert.fail("生成不应写入笔记") },
-    data: {
+    data: appData({
       getSnapshot: () => ({ ...snapshot, hostChatId }),
       subscribe: () => () => {},
-      describe: async () => ({
+      identity: async () => ({
         sourceId: role.sourceId,
         scopeId: scope.scopeId,
         stableScopeId: role.scopeId,
@@ -109,17 +109,23 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
         schemaVersion: 1,
         schemaKey: "schema",
         databaseKey: "db",
-        objects: [],
       }),
-      readBackground: async () => assert.fail("只读取写作所需资料"),
-      readRelatedBackground: async () => assert.fail("只读取写作所需资料"),
-      query: async () => assert.fail("应通过资料应用读取剧情"),
       readCharacters: async (request, ids) => {
         assert.deepEqual(request, scope);
         return (ids ?? []).map((id) => ({ id, name: role.name, profileText: `角色档案-${id}` }));
       },
-      readSummary: async () => "书已经借出",
-      readWorldState: async () => [{ worldTime: "2026-10-30", location: "图书馆", weather: null }],
+      readStoryContext: async () => storyWithSummary("书已经借出"),
+      readWorldState: async () => [
+        {
+          id: "world",
+          name: null,
+          clothing: null,
+          otherScenes: null,
+          worldTime: "2026-10-30",
+          location: "图书馆",
+          weather: null,
+        },
+      ],
       readRecentChat: async (request) => {
         assert.deepEqual(request, { ...scope, count: 10 });
         if (switchDuringRead) {
@@ -131,7 +137,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
           messages: [{ floor: 4, name: "旁白", role: "narrator", content: "她把伞放在门口" }],
         };
       },
-    },
+    }),
     connections: {
       getSnapshot: () => ({ connections: [], defaultModelConnectionId: "model" }),
       getConnection: () => ({
@@ -181,6 +187,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
     assert.match(prompt, /写待办/);
     assert.doesNotMatch(prompt, /editing|selected/);
     assert.match(prompt, /书已经借出/);
+    assert.match(prompt, /乙不知道礼物/);
     assert.match(prompt, /图书馆/);
     assert.match(prompt, /她把伞放在门口/);
   }

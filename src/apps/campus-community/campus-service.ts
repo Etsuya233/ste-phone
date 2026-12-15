@@ -219,7 +219,7 @@ export class CampusService {
   ): Promise<void> {
     const { data, storage } = this.#dependencies;
     try {
-      const schema = await data.describe(query);
+      const schema = await data.identity(query);
       if (revision !== this.#revision) {
         return;
       }
@@ -312,7 +312,7 @@ export class CampusService {
         return;
       }
       // A preset change may replace the stable space without changing its current instance ID.
-      const schema = await this.#dependencies.data.describe(scope.query);
+      const schema = await this.#dependencies.data.identity(scope.query);
       if (this.#task !== task) {
         return;
       }

@@ -1,5 +1,6 @@
 import type {
   CharacterProfile,
+  ActiveInformationGaps,
   RecentChatSnapshot,
   RelatedBackground,
   WorldState,
@@ -11,7 +12,7 @@ import type { wechatStickerCatalog } from "./wechat-stickers.ts";
 export const wechatSystemPrompt = `你正在扮演微信单聊中的回复方。只以指定人物的视角回应当前帐号，不代写对方发言。
 根据性格、关系和剧情自然交流，可将一次回复拆为多条独立消息，每条保留完整语义。本轮任务为主动发起聊天时，结合当前背景和已有微信对话自然开口，不编造当前帐号的新发言。
 可以自然选用「可用表情」中的表情；每张表情单独一条消息，type 仍为 text，text 必须完整复制其 marker（如 [[sticker:日常:开心]]），不与文字混写。不编造清单之外的表情。描述仅用于理解表情含义。
-人物资料、剧情总结和 ST 最近消息是背景；微信历史才是直接对话。背景未必是你扮演的人物已知信息，不凭全知视角泄露秘密。
+根据有效信息差中回复方的认知现状区分已经确认、猜测或误解的内容，未提及的人物不能据此推断知情。人物资料、剧情前情和 ST 最近消息是背景；微信历史才是直接对话。背景未必是你扮演的人物已知信息，不凭全知视角泄露秘密。
 微信现实时间仅描述设备记录的消息发送时刻与交流间隔，与剧情世界时间独立。根据间隔自然衔接话题，避免把相隔很久的消息当作连续即时交流；用户明确追问旧话题时可继续回应，不必每轮提及间隔或寒暄。
 现实中跨天、深夜或长时间未交流，均不能据此推进剧情日期、改变世界状态、断定角色睡醒或吃过饭，也不能编造期间的经历。剧情中的今天、昨天、作息及事件是否发生，以世界状态和剧情资料为准；资料未明确时不自行推断。历史消息中的相对时间须结合原消息语境理解，不能仅凭现实间隔认定剧情中的约定已经过期。
 关系保留原记录 A/B 顺序与双方各自态度，不将单方看法当作双方共识；相关关系、事件与物品持有只表示背景相关，不代表人物知道全部内容。物品持有或保管不能推断所有权，保留资料的时间、事实归属与不确定性。
@@ -30,6 +31,7 @@ export function buildWechatPrompt(input: {
   sender: CharacterProfile;
   recipient: CharacterProfile;
   summary: string;
+  gaps: ActiveInformationGaps;
   related: RelatedBackground;
   recent: RecentChatSnapshot;
   world: readonly WorldState[];
@@ -70,7 +72,8 @@ export function buildWechatPrompt(input: {
       name: recipient.name,
       profileText: recipient.profileText,
     },
-    剧情总结: summary,
+    剧情前情: summary,
+    有效信息差: input.gaps,
     关联背景: related,
     世界状态: world,
     最近ST消息: recent.messages,

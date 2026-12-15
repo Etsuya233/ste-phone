@@ -73,8 +73,8 @@ test("related background maps stable identities before selecting either particip
       /instance-|远方关系事实|不应递归取到|无关钢笔|无人持有的钥匙/,
     );
     const queries = f.memory.stats.queries;
-    assert.ok(queries.some((sql) => sql.includes("stable_record_id IN")));
-    assert.ok(queries.some((sql) => sql.includes("character_b_id IN")));
+    assert.ok(queries.some((sql) => sql.includes('"$stable_id" IN')));
+    assert.ok(queries.some((sql) => sql.includes("character_b IN")));
   } finally {
     f.close();
   }
@@ -125,9 +125,9 @@ test("all record categories and third-party profiles paginate completely", async
     assert.equal(result.heldItems.length, 207);
     assert.equal(result.importantEvents.length, 207);
     assert.equal(result.otherCharacters.length, 206);
-    for (const view of ["phone_relationships", "phone_items", "phone_important_events"]) {
+    for (const view of ["relationships", "items", "important_events"]) {
       assert.equal(
-        f.memory.stats.queries.filter((sql) => sql.includes(`FROM ${view} WHERE`)).length,
+        f.memory.stats.queries.filter((sql) => sql.includes(`FROM "${view}" WHERE`)).length,
         2,
       );
     }
@@ -182,10 +182,10 @@ test("new capability absence or field mismatch does not affect existing backgrou
             ? /类型不符/
             : /引用目标不兼容/,
       );
-      assert.equal((await f.data.readBackground(f.request)).characters.length, 3);
-      assert.match(await f.data.readSummary(f.request), /图书馆里的约定/);
+      assert.equal((await f.data.readCharacters(f.request)).length, 3);
+      assert.match(JSON.stringify(await f.data.readStoryContext(f.request)), /图书馆里的约定/);
       const schema = await f.data.describe(f.request);
-      assert.ok(schema.objects.some((object) => object.name === "phone_chronicles"));
+      assert.ok(schema.objects.some((object) => object.name === "chronicle"));
     } finally {
       f.close();
     }

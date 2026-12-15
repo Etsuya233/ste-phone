@@ -10,7 +10,7 @@ Phone 以 App 模块组织业务。每个模块拥有自己的数据、业务流
 | -------------- | ----------------------------------------------------------------- | ---------------------------------------------------- |
 | Core           | AI 传输契约、宿主聊天身份与通知契约、数据迁移链执行               | 创建绑定连接快照的 Pi `streamFn`；读取和订阅当前聊天 |
 | 设置 App       | 全局壁纸选择、图库操作、模型连接及默认连接；连接测试流程          | 壁纸读取与订阅、连接摘要、连接配置快照               |
-| 资料 App       | 外部资料接入、Phone 查询结构、查询缓存、背景资料快照              | 背景读取、SQL 结构描述、只读查询、来源变化订阅       |
+| 资料 App       | 外部资料接入、业务查询、结构缓存与人物覆写                        | 资料读取、原表浏览、只读查询、来源变化订阅           |
 | 数据库 App     | SQL 草稿、对象搜索、选中项、查询结果展示和滚动状态                | 首期仅消费资料接口，无需专门跨应用接口               |
 | 日志 App       | Phone 运行日志、来源应用、LocalStorage 持久化与查看页面           | 写入日志、读取最近 1000 条、订阅与清空               |
 | AI App         | 自己的模型选择、Agent、提示词、工具、运行策略、业务内容及保存时机 | 按实际业务声明，例如消息查询或日记读取               |
@@ -105,24 +105,9 @@ interface ModelConnectionsReader {
 
 ### 资料 App
 
-资料模块负责来源接入、只读 SQL、背景读取和人物资料覆写。它在模块内查询来源并合并已保存的覆写，通过公开接口提供有效人物资料。
+[资料模块](data-source.md) 拥有 TypeScript 资料模型、人物覆写、查询条件和取材规则。业务应用通过 `DataAppPublic` 查询当前资料，按需组合前情、信息差、人物、地点和事件。适配器在 Memory 已提交数据库上执行只读 SQL，直接访问公开表。地图经目录和分页接口读源记录，数据库工作区单独使用 `DatabaseAccess`。
 
-```ts
-interface DataAppPublic {
-  getSnapshot(): DataSourceSnapshot;
-  subscribe(listener: () => void): () => void;
-  readBackground(request: BackgroundRead): Promise<PhoneBackground>;
-  readCharacters(request: DataScope, ids?: readonly string[]): Promise<readonly CharacterProfile[]>;
-  describe(request: DataScope, options?: { readonly force?: boolean }): Promise<DatabaseSchema>;
-  query(request: DataQuery): Promise<QueryResult>;
-}
-```
-
-`DataSourceSnapshot` 表达当前聊天、来源、资料范围、背景读取状态及数据是否过期。`sourceId` 在取得结构或背景前为 `null`，`revision` 表示来源变更，`characterRevision` 表示人物覆写保存成功。`DataScope` 显式携带请求的来源聊天和资料范围，`DataQuery` 另外包含 SQL 与参数，`BackgroundRead` 另外表达是否强制刷新。`describe` 的 `force` 保留数据库手动刷新的行为。查询结果沿用现有列、行和截断信息，背景快照在交付后固定。
-
-显式请求归属用于校验请求与结果。当前 Memory 只承诺活动上下文查询，切换后可以拒绝旧请求；这个接口不承诺随时查询历史聊天。数据更新使缓存过期，新读取按现有规则重新加载。已交付的背景快照保持不变，应用自行决定正在进行的生成是否继续使用它。
-
-Memory 已提交数据库上的 `src_*` 与 `phone_*` 结构提供来源数据。人物覆写归资料 App，写入 ST 聊天元数据。SQL 草稿、编辑器查询错误、搜索和滚动归数据库 App。
+`DataScope` 绑定 Memory 聊天和实例空间。资料快照记录来源修订、人物覆写版本与宿主聊天。各应用在组合取材前后通过 `captureVersion`、`assertVersion` 检查归属。结构缓存独立于页面，查询期间切换聊天或来源更新会使业务结果失效。详见 [ADR 0018](adr/0018-typed-story-data.md)。
 
 ST 聊天记录由资料模块通过 Memory 的公开 `chat v1` 能力读取清洗后的固定消息快照；Phone 不读取 Memory 私有运行时或自行回退到 ST 原文。清洗与消息筛选归 Memory，日记决定取最近多少条及如何用于生成。聊天 SQL、与 Memory 查询联合执行仍为后续功能，不添加假表或跨来源 JOIN。
 
@@ -173,7 +158,8 @@ src/
     data-source/
       public.ts
       data-service.ts              # 来源上下文、查询与结构管理
-      background.ts               # 背景类型与快照读取
+      story-records.ts            # 业务资料映射与稳定身份转换
+      database-session.ts         # 查询归属与结构缓存
       ports/                      # 外部来源契约
       ui/
     database/

@@ -37,7 +37,7 @@ test("person overrides preserve source order, ownership and the previous effecti
   );
   try {
     const scope = data.getSnapshot().context;
-    const previous = await data.readBackground(scope);
+    const previous = { characters: await data.readCharacters(scope) };
     const source = previous.characters.find(({ id }) => id === "red")!;
     const rawRevision = data.getSnapshot().revision;
     await data.saveCharacter(scope, chatId, "red", {
@@ -47,7 +47,7 @@ test("person overrides preserve source order, ownership and the previous effecti
     });
     assert.equal(data.getSnapshot().revision, rawRevision);
     assert.equal(data.getSnapshot().characterRevision, 1);
-    const background = await data.readBackground(scope);
+    const background = { characters: await data.readCharacters(scope) };
     const person = background.characters.find(({ id }) => id === "red")!;
     assert.equal(person.name, "新小红");
     assert.equal(person.avatar?.id, "portrait");
@@ -64,7 +64,7 @@ test("person overrides preserve source order, ownership and the previous effecti
       (
         await data.query({
           ...scope,
-          sql: "SELECT name FROM phone_characters WHERE stable_record_id = 'red'",
+          sql: `SELECT name FROM characters WHERE "$stable_id" = 'red'`,
         })
       ).rows[0]?.[0],
       "小红",
@@ -93,7 +93,7 @@ test("person overrides preserve source order, ownership and the previous effecti
 
     chatId = "st-chat-b";
     notify();
-    assert.equal(data.getSnapshot().data, null);
+    assert.equal(data.getSnapshot().hostChatId, chatId);
     await assert.rejects(data.readCharacters(scope), /切换聊天资料/);
     memory.change({ chatIdentity: "chat-b" });
     const second = data.getSnapshot().context;
@@ -104,7 +104,7 @@ test("person overrides preserve source order, ownership and the previous effecti
     );
     memory.change({ chatIdentity: "chat-a" });
     const returning = data.getSnapshot().context;
-    assert.equal(data.getSnapshot().data, null);
+    assert.equal(data.getSnapshot().hostChatId, chatId);
     await assert.rejects(data.readCharacters(returning), /切换聊天资料/);
     chatId = "st-chat-a";
     notify();

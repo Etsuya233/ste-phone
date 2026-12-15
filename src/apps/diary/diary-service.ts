@@ -445,7 +445,7 @@ export class DiaryService {
     task: DiaryTask,
   ): Promise<void> {
     // 普通资料更新保留已取材料；同实例重建成其他稳定空间时禁止保存旧作者结果。
-    const schema = await this.#dependencies.data.describe(
+    const schema = await this.#dependencies.data.identity(
       currentDiaryScope(this.#dependencies.data),
     );
     if (!this.#ownsTask(task)) {

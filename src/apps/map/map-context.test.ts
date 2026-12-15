@@ -1,9 +1,10 @@
+import { appData, storyWithSummary } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createMapStoryReader } from "./map-tool-story.ts";
-import type { DataAppPublic, DatabaseSchema } from "../data-source/public.ts";
+import type { DatabaseSchema } from "../data-source/public.ts";
 
-test("default story reading exposes every src table and its stable record identity", async () => {
+test("default story reading exposes every public table and its stable record identity", async () => {
   const queried: string[] = [];
   const schema: DatabaseSchema = {
     sourceId: "memory",
@@ -13,34 +14,40 @@ test("default story reading exposes every src table and its stable record identi
     schemaVersion: 1,
     schemaKey: "schema",
     databaseKey: "db",
-    objects: [{ name: "src_setting_archive", kind: "view", description: "设定集", columns: [] }],
+    objects: [{ name: "setting_archive", kind: "table", description: "设定集", columns: [] }],
   };
-  const data = {
-    getSnapshot: () => ({
-      context: { available: true, chatIdentity: "chat", scopeId: "instance" },
-    }),
-    describe: async () => schema,
-    readSummary: async () => "剧情回顾",
-    query: async ({ sql }: { sql: string }) => {
-      queried.push(sql);
+  const data = appData({
+    identity: async () => schema,
+    directory: async () => schema,
+    readStoryContext: async () => storyWithSummary("剧情回顾"),
+    records: async ({ table, limit, offset }) => {
+      if (!schema.objects.some((item) => item.name === table)) {
+        throw new Error("表不存在");
+      }
+      queried.push(table);
+      assert.equal(limit, 1);
       return {
-        columns: ["_phone_stable_record_id", "name"],
-        rows: [["stable-library", "图书馆"]],
-        truncated: false,
+        table,
+        offset,
+        nextOffset: null,
+        rows: [{ $stable_id: "stable-library", name: "图书馆" }],
       };
     },
-  } as unknown as DataAppPublic;
+  });
   const reader = createMapStoryReader(data, new AbortController().signal);
   assert.deepEqual(
     (await reader.directory()).tables.map((table) => table.name),
-    ["src_setting_archive"],
+    ["setting_archive"],
   );
   assert.deepEqual(queried, []);
-  await assert.rejects(reader.records("src_private", 1, 0), /不存在/);
+  await assert.rejects(reader.records("src_setting_archive", 1, 0), /不存在/);
   assert.deepEqual(queried, []);
-  const page = await reader.records("src_setting_archive", 1, 0);
-  assert.match(queried[0]!, /"src_setting_archive"/);
-  assert.deepEqual(page.rows, [{ _phone_stable_record_id: "stable-library", name: "图书馆" }]);
+  const page = await reader.records("setting_archive", 1, 0);
+  assert.equal(queried[0], "setting_archive");
+  assert.deepEqual(page.rows, [{ $stable_id: "stable-library", name: "图书馆" }]);
   assert.deepEqual([...reader.memoryIds], ["stable-library"]);
-  assert.equal((await reader.summary()).summary, "剧情回顾");
+  assert.match((await reader.summary()).summary, /剧情回顾/);
+  await assert.rejects(reader.records("setting_archive", 51, 0), /分页/);
+  Object.assign(schema, { databaseKey: "new" });
+  await assert.rejects(reader.directory(), /资料空间已变化/);
 });

@@ -40,6 +40,7 @@ test("prompt retains all pending messages and carries explicit background", () =
       recipient: { id: "B", name: "乙", profileText: "人物乙" },
       historyMessageLimit: 30,
       summary: "全部总结",
+      gaps: { available: true as const, records: [] },
       related: { relationships: [], heldItems: [], importantEvents: [], otherCharacters: [] },
       recent: {
         chatIdentity: "chat",
@@ -65,5 +66,5 @@ test("prompt retains all pending messages and carries explicit background", () =
   assert.equal(prompt.本轮输入.length, 31);
   assert.equal(prompt.本轮输入[0].text, "消息0");
   assert.equal(prompt.本轮输入.at(-1).text, "消息30");
-  assert.equal(prompt.剧情总结, "全部总结");
+  assert.equal(prompt.剧情前情, "全部总结");
 });

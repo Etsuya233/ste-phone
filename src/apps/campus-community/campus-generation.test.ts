@@ -1,6 +1,6 @@
+import { appData } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { DataAppPublic } from "../data-source/public.ts";
 import {
   createCampusPost,
   emptyCampus,
@@ -165,20 +165,18 @@ test("取材只公开账号资料，私有小号档案只附于本账号，并�
       ],
     },
   };
-  const source = {
-    readBackground: async () => ({
-      characters: [{ id: privateOwnerId, profileText: privateProfile }],
-    }),
-    readSummary: async () => "",
+  const source = appData({
+    readCharacters: async () => [{ id: privateOwnerId, name: "作者", profileText: privateProfile }],
     readWorldState: async () => [],
-    readRecentChat: async () => [],
+
     readRelatedBackground: async () => {
       throw new Error("小号归属不进入公开背景查询");
     },
-  } as unknown as DataAppPublic;
+  });
   const context = await readCampusPrompt(source, request);
   assert.deepEqual(context.publicAccounts, [{ id: "alt", nickname: "小号", bio: "公开简介" }]);
   assert.equal(context.accounts[0]?.privateWritingProfile, privateProfile);
+  assert.match(JSON.stringify(context.informationGaps), /乙不知道礼物/);
   assert.equal(context.targetPost?.comments.length, 51);
   assert.deepEqual(context.targetPost?.comments[0], {
     id: "0",
@@ -220,12 +218,10 @@ test("长讨论补齐跨窗口祖先链，保留删除锚点并按原顺序排�
     postId: post.id,
     data: { ...emptyCampus(), posts: [post] },
   };
-  const source = {
-    readBackground: async () => ({ characters: [] }),
-    readSummary: async () => "",
+  const source = appData({
+    readCharacters: async () => [],
     readWorldState: async () => [],
-    readRecentChat: async () => [],
-  } as unknown as DataAppPublic;
+  });
 
   const context = await readCampusPrompt(source, request);
   const comments = context.targetPost!.comments;

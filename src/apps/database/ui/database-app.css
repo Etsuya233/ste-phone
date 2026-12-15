@@ -149,10 +149,3 @@
   margin: var(--ios-space-large);
   color: var(--ios-secondary-ink);
 }
-:host .database-definition {
-  margin: 0;
-  padding: var(--ios-space-large);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-}

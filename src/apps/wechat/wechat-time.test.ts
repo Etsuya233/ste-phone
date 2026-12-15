@@ -69,6 +69,7 @@ const input: Parameters<typeof buildWechatPrompt>[0] = {
   recipient: { id: "B", name: "乙", profileText: "人物乙" },
   historyMessageLimit: 30,
   summary: "剧情仍停在同一天",
+  gaps: { available: true as const, records: [] },
   related: { relationships: [], heldItems: [], importantEvents: [], otherCharacters: [] },
   recent: {
     chatIdentity: "chat",
@@ -104,7 +105,7 @@ test("pending batches retain their gap before the window and timestamps within t
   assert.equal(prompt.微信现实时间.当前时刻, input.now!.toISOString());
   assert.equal(prompt.微信现实时间.设备时区, Intl.DateTimeFormat().resolvedOptions().timeZone);
   assert.deepEqual(prompt.世界状态, input.world);
-  assert.equal(prompt.剧情总结, input.summary);
+  assert.equal(prompt.剧情前情, input.summary);
   assert.match(wechatSystemPrompt, /不能据此推进剧情日期/);
 });
 

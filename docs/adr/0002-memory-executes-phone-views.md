@@ -1,6 +1,6 @@
 # Phone 标准视图由 Memory committed 数据库执行
 
-状态：接受，取代 [0001](0001-phone-owned-readonly-projection.md)。
+状态：标准视图部分已由 [0018](0018-typed-story-data.md) 取代，保留 Memory 执行已提交数据查询的决定。原决策取代 [0001](0001-phone-owned-readonly-projection.md)。
 
 Phone 自有内存 SQLite 会复制完整公开 records，刷新还会同时保留旧库与候选库。Memory 已拥有已提交数据库并提供公开 SQL capability，重复导入增加了内存、执行链路和更新状态的复杂度。
 

@@ -2,32 +2,26 @@ import type {
   DataAppPublic,
   DataScope,
   RecentChatSnapshot,
-  SqlValue,
+  ActiveInformationGaps,
+  WorldState,
+  StoryEntry,
 } from "../data-source/public.ts";
+import { readDiaryMoment } from "./diary-time.ts";
 import type { DiaryBookAuthor } from "./diary-books.ts";
 import type { AutomaticPage } from "./diary-automation.ts";
 import type { DiaryAuthor } from "./diary.ts";
 
-export interface DiaryWorld {
-  readonly worldTime: string;
-  readonly location: SqlValue;
-  readonly weather: SqlValue;
-  readonly clothing: SqlValue;
-  readonly otherScenes: SqlValue;
-}
-
-export interface DiaryChronicle {
-  readonly title: SqlValue;
-  readonly content: SqlValue;
-  readonly startTime: SqlValue;
-  readonly endTime: SqlValue;
-}
+type DiaryWorld = Pick<WorldState, "location" | "weather" | "clothing" | "otherScenes"> & {
+  worldTime: string;
+};
+type DiaryChronicle = Omit<StoryEntry, "id">;
 
 /** 一次生成已经取得的材料；普通资料更新不会重读或替换它们。 */
 export interface DiaryContext {
   readonly author: DiaryAuthor;
   readonly world: DiaryWorld;
   readonly chronicles: readonly DiaryChronicle[];
+  readonly gaps?: ActiveInformationGaps;
   readonly chat?: RecentChatSnapshot;
   readonly previous?: string;
 }
@@ -44,8 +38,9 @@ export async function readDiaryAuthors(
   data: DataAppPublic,
   scope: DataScope,
 ): Promise<DiaryAuthor[]> {
-  const schema = await data.describe(scope);
-  const authors = await data.readCharacters(scope);
+  const version = data.captureVersion(scope);
+  const [schema, authors] = await Promise.all([data.identity(scope), data.readCharacters(scope)]);
+  data.assertVersion(scope, version);
   return authors
     .map(({ id, name, profileText, avatar }) => ({
       id,
@@ -59,60 +54,75 @@ export async function readDiaryAuthors(
 }
 
 export async function readDiaryWorld(data: DataAppPublic, scope: DataScope): Promise<DiaryWorld> {
-  const state = await data.query({
-    ...scope,
-    sql: "SELECT world_time,datetime(world_time),current_location,weather,clothing,other_scenes FROM phone_world_state LIMIT 2",
-  });
-  if (state.truncated || state.rows.length !== 1) {
+  const states = await data.readWorldState(scope);
+  if (states.length !== 1) {
     throw new Error("世界状态必须恰好有一条记录，才能确定日记时刻");
   }
-  const [worldTime, validTime, location, weather, clothing, otherScenes] = state.rows[0]!;
-  if (typeof worldTime !== "string" || typeof validTime !== "string") {
+  const { worldTime, location, weather, clothing, otherScenes } = states[0]!;
+  if (
+    !worldTime ||
+    !readDiaryMoment(worldTime) ||
+    !Number.isFinite(Date.parse(worldTime.replace(" ", "T")))
+  ) {
     throw new Error("世界状态缺少有效的剧情时间");
   }
-  return {
-    worldTime,
-    location: location!,
-    weather: weather!,
-    clothing: clothing!,
-    otherScenes: otherScenes!,
-  };
+  return { worldTime, location, weather, clothing, otherScenes };
 }
 
 async function readDiaryChronicles(
   data: DataAppPublic,
   scope: DataScope,
-  currentRecordId: string,
+  authorId: string,
   worldTime: string,
   ids?: readonly string[],
 ): Promise<readonly DiaryChronicle[]> {
   // 手动写作取最近五条，自动写作只读这次分配的纪要。两者都按剧情顺序返回。
-  const chronicles = await data.query({
+  const entries = await data.readChronicles({
     ...scope,
-    sql: `SELECT c.title,c.content,c.start_time,c.end_time FROM phone_chronicles c
-      WHERE EXISTS (SELECT 1 FROM phone_chronicle_characters l WHERE l.chronicle_id=c.record_id AND l.character_id=:author)
-      AND datetime(c.start_time) IS NOT NULL AND datetime(c.end_time) IS NOT NULL
-      AND datetime(c.start_time)<=datetime(c.end_time) AND datetime(c.end_time)<=datetime(:now)
-      ${ids ? "AND c.stable_record_id IN (SELECT value FROM json_each(:ids))" : ""}
-      ORDER BY datetime(c.end_time) DESC,c.record_id DESC ${ids ? "" : "LIMIT 5"}`,
-    params: {
-      author: currentRecordId,
-      now: worldTime,
-      ...(ids ? { ids: JSON.stringify(ids) } : {}),
-    },
+    characterIds: [authorId],
+    endedBy: worldTime,
+    order: "endTimeDesc",
+    ...(ids ? { ids } : { limit: 5 }),
   });
-  if (chronicles.truncated) {
-    throw new Error("最近纪要查询被截断");
-  }
-  if (ids && chronicles.rows.length !== ids.length) {
+  if (ids && entries.length !== ids.length) {
     throw new Error("待写纪要已变化，请重新取材");
   }
-  return [...chronicles.rows].reverse().map(([title, content, startTime, endTime]) => ({
-    title: title!,
-    content: content!,
-    startTime: startTime!,
-    endTime: endTime!,
-  }));
+  return [...entries]
+    .reverse()
+    .map(({ title, content, startTime, endTime }) => ({ title, content, startTime, endTime }));
+}
+
+async function readDiaryAuthor(
+  data: DataAppPublic,
+  scope: DataScope,
+  selected: DiaryBookAuthor,
+  backfill: boolean,
+): Promise<DiaryAuthor> {
+  const schema = await data.identity(scope);
+  if (selected.sourceId !== schema.sourceId || selected.scopeId !== schema.stableScopeId) {
+    throw new Error("原日记作者已不在当前资料中，请重新选择");
+  }
+  const [person] = await data.readCharacters(scope, [selected.id]);
+  if (!person) {
+    throw new Error("原日记作者资料不完整，请重新选择");
+  }
+  let profileText = person.profileText;
+  if (backfill) {
+    if (!person.fields) {
+      throw new Error("补写日记时需要可排除近况的结构化人物资料");
+    }
+    profileText = person.fields
+      .filter((field) => field.key !== "current_status" && field.value)
+      .map((field) => field.label + "：" + field.value)
+      .join("\n");
+  }
+  return {
+    id: selected.id,
+    name: person.name,
+    profileText,
+    sourceId: schema.sourceId,
+    scopeId: schema.stableScopeId,
+  };
 }
 
 export async function readDiaryContext(
@@ -122,30 +132,8 @@ export async function readDiaryContext(
   page?: AutomaticPage,
 ): Promise<DiaryContext> {
   const scope = currentDiaryScope(data);
-  const schema = await data.describe(scope);
-  if (selected.sourceId !== schema.sourceId || selected.scopeId !== schema.stableScopeId) {
-    throw new Error("原日记作者已不在当前资料中，请重新选择");
-  }
-  // 持久作者通过稳定身份找到当前实例；后续关系查询使用此次取得的实例 ID。
-  const people = await data.readCharacters(scope, [selected.id]);
-  const person = people[0];
-  if (people.length !== 1 || !person?.recordId) {
-    throw new Error("原日记作者已不在当前资料中，请重新选择");
-  }
-  const { recordId: currentRecordId, name, profileText } = person;
-  const author = {
-    id: selected.id,
-    name,
-    profileText:
-      page?.backfill && person.fields
-        ? person.fields
-            .filter((field) => field.key !== "current_status" && field.value)
-            .map((field) => field.label + "：" + field.value)
-            .join("\n")
-        : profileText,
-    sourceId: schema.sourceId,
-    scopeId: schema.stableScopeId,
-  };
+  const version = data.captureVersion(scope);
+  const author = await readDiaryAuthor(data, scope, selected, page?.backfill === true);
   // 补写时没有历史世界状态和按剧情日期过滤的聊天，避免引入后续剧情。
   const world = page?.backfill
     ? {
@@ -160,25 +148,26 @@ export async function readDiaryContext(
   const chronicles = await readDiaryChronicles(
     data,
     scope,
-    currentRecordId,
+    selected.id,
     world.worldTime,
     page?.chronicleIds,
   );
-  const chat = page?.backfill ? undefined : await data.readRecentChat({ ...scope, count: 20 });
+  // 当前认知可能含后续揭密，不能作为补写日期的知情状态。
+  const [chat, gaps] = page?.backfill
+    ? []
+    : await Promise.all([
+        data.readRecentChat({ ...scope, count: 20 }),
+        data.readActiveInformationGaps(scope),
+      ]);
   signal.throwIfAborted();
   // 同一实例空间也可能应用新预设；整份材料必须仍属于作者的稳定空间。
-  const current = await data.describe(scope);
-  if (current.sourceId !== schema.sourceId || current.stableScopeId !== schema.stableScopeId) {
+  const current = await data.identity(scope);
+  if (current.sourceId !== author.sourceId || current.stableScopeId !== author.scopeId) {
     throw new Error("取材期间稳定资料空间已变化，请重新选择日记作者");
   }
   if (page && page.revision !== data.getSnapshot().revision) {
     throw new Error("自动日记取材期间资料已变化");
   }
-  return {
-    previous: page?.previous,
-    author,
-    world,
-    chronicles,
-    chat,
-  };
+  data.assertVersion(scope, version);
+  return { previous: page?.previous, author, world, chronicles, chat, gaps };
 }

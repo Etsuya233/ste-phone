@@ -1,3 +1,4 @@
+import { formatStoryContext } from "../data-source/public.ts";
 import type { DataAppPublic, DataScope, CharacterProfile } from "../data-source/public.ts";
 import { buildWechatPrompt } from "./wechat-prompt.ts";
 import type { WechatConversation } from "./wechat.ts";
@@ -9,14 +10,29 @@ export async function readWechatRoster(data: DataAppPublic) {
   if (!scope.available) {
     throw new Error(scope.message ?? "当前人物资料不可用");
   }
-  const background = await data.readBackground(scope);
-  if (background.backgroundError) {
-    throw new Error(background.backgroundError);
-  }
-  return {
-    people: background.characters,
-    scopeId: background.stableScopeId,
-  };
+  const version = data.captureVersion(scope);
+  const [people, identity] = await Promise.all([data.readCharacters(scope), data.identity(scope)]);
+  data.assertVersion(scope, version);
+  return { people, scopeId: identity.stableScopeId };
+}
+
+/** 单聊和群聊按参与人物取材，避免混用两次发布的资料。 */
+export async function readWechatParticipants(
+  data: DataAppPublic,
+  scope: DataScope,
+  participantIds: readonly string[],
+) {
+  const version = data.captureVersion(scope);
+  const [people, related, story, gaps, recent, world] = await Promise.all([
+    data.readCharacters(scope, participantIds),
+    data.readRelatedBackground({ ...scope, participantIds }),
+    data.readStoryContext(scope),
+    data.readActiveInformationGaps(scope),
+    data.readRecentChat({ ...scope, count: 10 }),
+    data.readWorldState(scope),
+  ]);
+  data.assertVersion(scope, version);
+  return { people, related, summary: formatStoryContext(story), gaps, recent, world };
 }
 
 /** 每轮只取一次材料；微信历史已包含刚保存的用户消息。 */
@@ -29,13 +45,11 @@ export async function readWechatPrompt(
   historyMessageLimit: number,
   stickers: ReturnType<typeof wechatStickerCatalog> = [],
 ): Promise<string> {
-  const [people, related, summary, recent, world] = await Promise.all([
-    data.readCharacters(scope, [sender.id, recipient.id]),
-    data.readRelatedBackground({ ...scope, participantIds: [sender.id, recipient.id] }),
-    data.readSummary(scope),
-    data.readRecentChat({ ...scope, count: 10 }),
-    data.readWorldState(scope),
-  ]);
+  const { people, related, summary, gaps, recent, world } = await readWechatParticipants(
+    data,
+    scope,
+    [sender.id, recipient.id],
+  );
   const freshSender = people.find((person) => person.id === sender.id);
   const freshRecipient = people.find((person) => person.id === recipient.id);
   if (!freshSender || !freshRecipient) {
@@ -45,6 +59,7 @@ export async function readWechatPrompt(
     sender: freshSender,
     recipient: freshRecipient,
     summary,
+    gaps,
     related,
     recent,
     world,

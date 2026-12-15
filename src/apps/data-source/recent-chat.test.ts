@@ -18,6 +18,9 @@ function fixture(readRecentChat?: DatabaseProvider["readRecentChat"]) {
   const listeners = new Set<() => void>();
   const service = new PhoneDataService(
     {
+      openReader: () => {
+        throw new Error("聊天读取不应访问表");
+      },
       getContext: () => context,
       subscribe: (listener) => {
         listeners.add(listener);

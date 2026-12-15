@@ -1,10 +1,11 @@
+import { appData, storyWithSummary } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { WechatService } from "./wechat-service.ts";
 import { WechatStickerLibrary } from "./wechat-sticker-library.ts";
 import { pendingWechatMessages } from "./wechat.ts";
 import type { WechatData, WechatMessage } from "./wechat.ts";
-import type { DataAppPublic, DataSourceSnapshot } from "../data-source/public.ts";
+import type { DataSourceSnapshot } from "../data-source/public.ts";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
 
 function messageText({ content }: WechatMessage): string {
@@ -29,7 +30,6 @@ function fixture() {
   };
   let snapshot: DataSourceSnapshot = {
     context,
-    data: null,
     status: "ready",
     sourceId: "ste-memory",
     stale: false,
@@ -38,7 +38,7 @@ function fixture() {
     revision: 1,
   };
   const sourceListeners = new Set<() => void>();
-  const data: DataAppPublic = {
+  const data = appData({
     getSnapshot: () => snapshot,
     subscribe: (listener) => {
       sourceListeners.add(listener);
@@ -47,16 +47,18 @@ function fixture() {
       };
     },
     readCharacters: async (_, ids) => people.filter(({ id }) => !ids || ids.includes(id)),
-    readBackground: async () => ({
-      sourceId: "ste-memory",
-      scopeId: "instance",
-      stableScopeId,
-      characters: people,
-      chronicles: [],
-      items: [],
-    }),
-    readSummary: async () => "全部剧情总结",
-    readWorldState: async () => [{ worldTime: "2026-11-02", location: "图书馆", weather: "晴" }],
+    readStoryContext: async () => storyWithSummary("全部剧情总结"),
+    readWorldState: async () => [
+      {
+        id: "world",
+        name: null,
+        clothing: null,
+        otherScenes: null,
+        worldTime: "2026-11-02",
+        location: "图书馆",
+        weather: "晴",
+      },
+    ],
     readRelatedBackground: async (request) => {
       assert.ok(
         request.participantIds.length >= 1 &&
@@ -64,22 +66,14 @@ function fixture() {
       );
       return { relationships: [], heldItems: [], importantEvents: [], otherCharacters: [] };
     },
-    describe: async () => ({
+    identity: async () => ({
       sourceId: "ste-memory",
       scopeId: "instance",
-      stableScopeId: "stable",
+      stableScopeId,
       name: "剧情",
       schemaVersion: 1,
       schemaKey: "schema",
       databaseKey: "db",
-      objects: [],
-    }),
-    query: async () => ({
-      rows: [["2026-11-02", "图书馆", "晴"]],
-      columns: ["world_time", "current_location", "weather"],
-      truncated: false,
-      maxRows: 200,
-      elapsedMs: 0,
     }),
     readRecentChat: async (request) => {
       assert.equal(request.count, 10);
@@ -89,7 +83,7 @@ function fixture() {
         messages: [],
       };
     },
-  };
+  });
   let stored: WechatData | null = null;
   const saved = new Map<string, WechatData>();
   let chatId = "st-chat";
@@ -356,6 +350,7 @@ test("send persists explicit identities and account switch reads the same two-wa
     ["a", "b", "b"],
   );
   assert.match(f.prompt, /全部剧情总结/);
+  assert.match(f.prompt, /乙不知道礼物/);
   await f.service.selectAccount("b");
   assert.equal(f.service.getConversation("a")!.messages.length, 3);
   await f.service.send("a", "轮到我发言");
@@ -867,18 +862,18 @@ test("guidance is fixed before background reads and edits apply to the next gene
   await f.service.prepare();
   await f.service.selectAccount("a");
   await f.service.saveReplyGuidance("b", "原本的指导");
-  const readSummary = f.data.readSummary;
+  const readStoryContext = f.data.readStoryContext;
   let release!: () => void;
   let started!: () => void;
   const waiting = new Promise<void>((resolve) => {
     started = resolve;
   });
-  f.data.readSummary = async () => {
+  f.data.readStoryContext = async () => {
     started();
     await new Promise<void>((resolve) => {
       release = resolve;
     });
-    return "全部剧情总结";
+    return storyWithSummary("全部剧情总结");
   };
   const replying = f.service.requestReply("b");
   await waiting;
@@ -889,7 +884,7 @@ test("guidance is fixed before background reads and edits apply to the next gene
   assert.doesNotMatch(f.prompt, /修改后的指导/);
   assert.equal(f.stored!.replyGuidance!.stable!.b, "修改后的指导");
   assert.equal(f.stored!.conversations[0]!.messages.length, 2);
-  f.data.readSummary = readSummary;
+  f.data.readStoryContext = readStoryContext;
   f.invalid(true);
   await f.service.send("b", "触发失败");
   assert.match(f.prompt, /修改后的指导/);
@@ -1103,18 +1098,18 @@ test("history limit is fixed before async background reads and retries read the 
   await f.service.selectAccount("a");
   await f.service.send("b", "初次消息");
   f.preferences.setHistoryMessageLimit(1);
-  const read = f.data.readSummary;
+  const read = f.data.readStoryContext;
   let release!: () => void;
   let started!: () => void;
   const waiting = new Promise<void>((resolve) => {
     started = resolve;
   });
-  f.data.readSummary = async () => {
+  f.data.readStoryContext = async () => {
     started();
     await new Promise<void>((resolve) => {
       release = resolve;
     });
-    return "背景";
+    return storyWithSummary("背景");
   };
   const replying = f.service.requestReply("b");
   await waiting;
@@ -1122,7 +1117,7 @@ test("history limit is fixed before async background reads and retries read the 
   release();
   await replying;
   assert.equal(latestPayload(f.prompt).当前微信历史.length, 1);
-  f.data.readSummary = read;
+  f.data.readStoryContext = read;
   await f.service.requestReply("b");
   assert.equal(latestPayload(f.prompt).当前微信历史.length, 5);
   f.service.dispose();
@@ -1859,6 +1854,7 @@ test("群回复固定一次取材，隔离私聊、其他群和屏障前消息�
   assert.match(failed.status === "error" ? failed.error : "", /缺少本轮指定人物/);
   assert.equal(f.calls, 1);
   assert.match(f.prompt, /屏障以后|简洁回答/);
+  assert.match(f.prompt, /乙不知道礼物/);
   assert.match(f.prompt, /乙专用指导/);
   assert.match(f.prompt, /丙专用指导/);
   assert.doesNotMatch(f.prompt, /私聊不外传|其他群不外传|屏障以前/);

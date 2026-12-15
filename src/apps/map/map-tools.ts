@@ -189,15 +189,15 @@ export function createMapTools(
           defineTool(
             "map_story_records",
             "读取剧情记录",
-            "分页读取授权表中的记录。",
+            "使用当前目录中的表名分页读取记录。memoryId 只取返回的 $stable_id，$record_id 仅用于当前实例的引用。",
             mapToolSchemas.records,
             ({ table, limit, offset }) => story.records(table, limit, offset),
             signal,
           ),
           defineTool(
             "map_story_summary",
-            "读取剧情总结",
-            "按需读取当前剧情总结。",
+            "读取剧情前情",
+            "按需读取前情提要、未覆盖的总结和未总结纪要。",
             mapToolSchemas.empty,
             () => story.summary(),
             signal,

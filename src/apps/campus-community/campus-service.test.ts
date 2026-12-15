@@ -1,8 +1,9 @@
+import { appData } from "../../../tests/fixtures/app-data.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
 import type { PhoneChat } from "../../core/chat/public.ts";
-import type { DataAppPublic, DataSourceSnapshot } from "../data-source/public.ts";
+import type { DataSourceSnapshot } from "../data-source/public.ts";
 import { createCampusPost, emptyCampus, type CampusData } from "./campus-domain.ts";
 import { CampusService } from "./campus-service.ts";
 
@@ -45,7 +46,7 @@ function fixture() {
   let chatChanged = () => {};
   let sourceChanged = () => {};
   let stableScopeId = "stable";
-  let queryAuthors = async () => [["red", "小红"]];
+  let queryAuthors = async (): Promise<[string, string][]> => [["red", "小红"]];
   let source: DataSourceSnapshot = {
     sourceId: "memory",
     context: {
@@ -58,26 +59,31 @@ function fixture() {
       message: null,
     },
     status: "idle",
-    data: null,
     stale: false,
     error: null,
     loadedAt: null,
     revision: 0,
   };
-  const data = {
+  const data = appData({
     getSnapshot: () => source,
     subscribe: (listener: () => void) => {
       sourceChanged = listener;
       return () => {};
     },
-    describe: async () => ({ sourceId: "memory", stableScopeId }),
+    identity: async () => ({
+      sourceId: "memory",
+      scopeId: "instance",
+      stableScopeId,
+      name: "校园",
+      schemaVersion: 1,
+      schemaKey: "schema",
+      databaseKey: "db",
+    }),
     readCharacters: async () =>
       (await queryAuthors()).map(([id, name]) => ({ id, name, profileText: "" })),
-    readBackground: async () => ({ characters: [] }),
-    readSummary: async () => "",
+
     readWorldState: async () => [],
-    readRecentChat: async () => ({ messages: [] }),
-  } as unknown as DataAppPublic;
+  });
   const service = new CampusService({
     chat: {
       getSnapshot: () => current,
@@ -324,7 +330,7 @@ test("人物刷新完成前禁止批量创建，完成后拒绝已移除人物�
     authorIds: ["red"],
     scopeKey: f.service.getSnapshot().scopeKey!,
   };
-  const pending = Promise.withResolvers<string[][]>();
+  const pending = Promise.withResolvers<[string, string][]>();
   f.authorsWith(() => pending.promise);
   await tick();
   assert.equal(f.service.getSnapshot().authorsReady, false);

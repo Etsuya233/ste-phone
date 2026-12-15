@@ -1,65 +1,48 @@
+import { createPreviewMemory } from "../../../docs/ui/data-source-fixture.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.ts";
-import { mapMemoryDatabase } from "./map-database.ts";
 import { memorySnapshotFixture } from "../../../tests/fixtures/memory-snapshot.ts";
+import { mapMemoryDatabase } from "./map-database.ts";
+import { MemoryDatabaseProvider } from "./memory-database-provider.ts";
 
-test("missing summary mapping does not disable existing characters or chronicles", () => {
-  const f = memoryDatabaseFixture();
-  try {
-    const schema = mapMemoryDatabase({
-      ...f.description,
-      tables: f.description.tables.filter((table) => table.key !== "plot_summaries"),
-    });
-    for (const name of ["phone_characters", "phone_chronicles"]) {
-      assert.ok(schema.objects.some((object) => object.name === name));
-    }
-    assert.equal(
-      schema.objects.some((object) => object.name === "phone_plot_summaries"),
-      false,
-    );
-  } finally {
-    f.dispose();
-  }
-});
-
-test("generated views execute directly on source tables, with current references, raw JSON and world date", async () => {
+test("source metadata preserves raw keys, system columns and current reference strategies", () => {
   const f = memoryDatabaseFixture();
   try {
     const schema = mapMemoryDatabase(f.description);
-    assert.equal(
-      schema.objects.every((object) => object.kind === "view" && !("rows" in object)),
-      true,
+    assert.deepEqual(
+      schema.objects.map((object) => object.name),
+      f.description.tables.map((table) => table.key),
     );
-    await f.api.database!.registerViews({
-      chatIdentity: "chat-a",
-      spaceId: schema.scopeId,
-      schemaKey: schema.schemaKey,
-      namespace: "ste_phone",
-      views: schema.objects.map((object) => ({ name: object.name, select: object.select! })),
+    for (const object of schema.objects) {
+      assert.equal(object.kind, "table");
+      assert.deepEqual(
+        object.columns.map((column) => column.name),
+        f.description.columns[object.name],
+      );
+      assert.ok(!("rows" in object));
+      assert.ok(!("select" in object));
+      assert.ok(!("prompt" in object.table!));
+    }
+    const leads = schema.objects.find((object) => object.name === "relationships")!;
+    assert.deepEqual(leads.table!.displayStrategy, {
+      type: "template",
+      template: "{relationships.character_a} / {relationships.character_b}",
     });
+    const related = schema.objects
+      .find((object) => object.name === "chronicle")!
+      .columns.find((column) => column.name === "related_characters")!;
+    assert.equal(related.field?.type, "multi_reference");
+    assert.deepEqual(related.reference, {
+      table: "characters",
+      column: "$record_id",
+      multiple: true,
+    });
+    const custom = schema.objects.find((object) => object.name === "custom_notes")!;
+    assert.equal(custom.columns.find((column) => column.name === "active")!.type, "INTEGER");
+    assert.equal(custom.columns.find((column) => column.name === "score")!.type, "REAL");
     assert.equal(
-      f.db.prepare("SELECT date(world_time) AS day FROM phone_world_state").get()!.day,
-      "2026-10-30",
-    );
-    assert.equal(
-      f.db.prepare("SELECT count(*) AS count FROM phone_chronicle_characters").get()!.count,
-      4,
-    );
-    assert.equal(f.db.prepare("SELECT tags FROM src_custom_notes").get()!.tags, '["线索","校园"]');
-    assert.match(
-      String(f.db.prepare("SELECT profile_text FROM phone_items").get()!.profile_text),
-      /owner：小蓝/,
-    );
-    f.db.exec("UPDATE characters SET name='蓝同学' WHERE \"$record_id\"='blue'");
-    assert.match(
-      String(f.db.prepare("SELECT profile_text FROM phone_items").get()!.profile_text),
-      /owner：蓝同学/,
-    );
-    assert.equal(
-      schema.objects
-        .flatMap((object) => object.columns)
-        .some((column) => ["_phone_payload_json", "_phone_record_json"].includes(column.name)),
+      custom.columns.some((column) => column.name === "archived"),
       false,
     );
   } finally {
@@ -67,60 +50,48 @@ test("generated views execute directly on source tables, with current references
   }
 });
 
-test("unsupported mappings retain raw source visibility and explain missing fields without empty placeholder views", () => {
+test("provider registers an empty namespace and reads public tables without a snapshot", async () => {
   const f = memoryDatabaseFixture();
   try {
-    const schema = mapMemoryDatabase({
-      ...f.description,
-      fields: f.description.fields.filter((field) => field.key !== "details"),
-    });
+    f.install();
+    const provider = new MemoryDatabaseProvider();
+    const schema = await provider.describe();
+    await provider.register(schema);
+    assert.equal(f.stats.registrations, 1);
     assert.equal(
-      schema.objects.some((object) => object.name === "phone_chronicles"),
-      false,
+      f.db.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type='view'").get()!.n,
+      0,
     );
-    assert.equal(
-      schema.objects.some((object) => object.name === "src_chronicle"),
-      true,
-    );
-    assert.match(
-      schema.objects.find((object) => object.name === "phone_capabilities")!.select!,
-      /chronicle.details/,
-    );
+    const rows = await provider.query(schema, 'SELECT date("current_time") FROM story_state');
+    assert.deepEqual(rows.rows, [["2026-10-30"]]);
+    const custom = await provider.query(schema, "SELECT tags FROM custom_notes");
+    assert.deepEqual(custom.rows, [['["线索","校园"]']]);
+    assert.equal(f.stats.reads, 0);
   } finally {
     f.dispose();
   }
 });
 
-test("raw alias collisions fail at schema construction", () => {
-  const f = memoryDatabaseFixture();
+test("real source names can use previous alias prefixes and SQL punctuation", () => {
+  const original = memorySnapshotFixture();
+  const f = memoryDatabaseFixture({
+    ...original,
+    tables: original.tables.map((table) =>
+      table.key === "custom_notes" ? { ...table, key: 'src_笔"记' } : table,
+    ),
+    fields: original.fields.map((field) =>
+      field.key === "score" ? { ...field, key: "_phone_score" } : field,
+    ),
+  });
   try {
-    assert.throws(
-      () =>
-        mapMemoryDatabase({
-          ...f.description,
-          tables: [
-            ...f.description.tables,
-            { ...f.description.tables[0]!, id: "collision", key: "src_characters" },
-          ],
-          columns: {
-            ...f.description.columns,
-            src_characters: [
-              "$stable_id",
-              "$record_id",
-              "$display_text",
-              "$created_at",
-              "$updated_at",
-            ],
-          },
-        }),
-      /碰撞/,
-    );
+    const notes = mapMemoryDatabase(f.description).objects.find((obj) => obj.name === 'src_笔"记')!;
+    assert.equal(notes.columns.find((col) => col.name === "_phone_score")!.type, "REAL");
   } finally {
     f.dispose();
   }
 });
 
-test("raw references to disabled target tables remain queryable with explicit metadata", async () => {
+test("raw references to disabled target tables remain queryable with explicit metadata", () => {
   const snapshot = memorySnapshotFixture();
   const f = memoryDatabaseFixture({
     ...snapshot,
@@ -131,24 +102,40 @@ test("raw references to disabled target tables remain queryable with explicit me
   try {
     const schema = mapMemoryDatabase(f.description);
     const owner = schema.objects
-      .find((object) => object.name === "src_items")!
+      .find((object) => object.name === "items")!
       .columns.find((column) => column.name === "owner")!;
     assert.match(owner.description, /目标表未公开/);
     assert.equal(owner.reference, undefined);
+    assert.equal(owner.field?.referenceTableId, "table-characters");
     assert.equal(
-      schema.objects.some((object) => object.name === "phone_items"),
+      schema.objects.some((object) => object.name === "characters"),
       false,
     );
-    await f.api.database!.registerViews({
-      chatIdentity: "chat-a",
-      spaceId: schema.scopeId,
-      schemaKey: schema.schemaKey,
-      namespace: "ste_phone",
-      views: schema.objects.map((object) => ({ name: object.name, select: object.select! })),
-    });
-    assert.equal(f.db.prepare("SELECT owner FROM src_items").get()!.owner, "blue");
-    assert.throws(() => f.db.prepare("SELECT * FROM characters"), /no such table/);
+    assert.equal(f.db.prepare("SELECT owner FROM items").get()!.owner, "blue");
   } finally {
     f.dispose();
   }
+});
+
+test("SQLite WASM preview reads the full story preset through the same read-only namespace", async () => {
+  const api = createPreviewMemory("related");
+  globalThis.window = new EventTarget() as unknown as Window & typeof globalThis;
+  globalThis.STE_MEMORY_API = api;
+  const provider = new MemoryDatabaseProvider();
+  const schema = await provider.describe();
+  assert.equal(schema.objects.length, 11);
+  await provider.register(schema);
+  const reader = provider.openReader(schema, (sql, params) => provider.query(schema, sql, params));
+  const story = await reader.story();
+  assert.equal(story.recap?.coveredSummaryId, "summary-1");
+  assert.deepEqual(
+    story.summaries.map((item) => item.id),
+    ["summary-2"],
+  );
+  assert.equal((await reader.rows("items", { characterIds: ["blue"] }))[0]!.name, "蓝色笔记本");
+  const notes = await reader.page({ table: "custom_notes", limit: 1, offset: 0 });
+  const row = notes.rows[0]!;
+  assert.deepEqual([row.score, row.count, row.active], [9.5, 2, 1]);
+  await assert.rejects(provider.query(schema, "UPDATE characters SET name='test'"));
+  assert.equal(await reader.count("characters"), 4);
 });

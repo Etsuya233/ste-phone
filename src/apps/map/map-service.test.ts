@@ -1,9 +1,10 @@
+import { appData } from "../../../tests/fixtures/app-data.ts";
 import { createMapConversationStorage } from "../../infrastructure/host/map-conversation-storage.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MapService } from "./map-service.ts";
 import { emptyMap, type MapData, type MapDocument, type MapFeature, type MapReply } from "./map.ts";
-import type { DataAppPublic, DatabaseSchema, DataSourceSnapshot } from "../data-source/public.ts";
+import type { DatabaseSchema, DataSourceSnapshot } from "../data-source/public.ts";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
 
 const key = JSON.stringify(["ste-memory", "scope"]);
@@ -103,7 +104,7 @@ function fixture(initial: MapDocument = emptyMap(), disk = new Map<string, strin
     schemaVersion: 1,
     schemaKey: "schema",
     databaseKey: "db",
-    objects: [{ name: "src_locations", kind: "view", description: "地点", columns: [] }],
+    objects: [{ name: "locations", kind: "table", description: "地点", columns: [] }],
   };
   const source = (): DataSourceSnapshot => ({
     sourceId: "ste-memory",
@@ -117,36 +118,25 @@ function fixture(initial: MapDocument = emptyMap(), disk = new Map<string, strin
       message: available ? null : "资料离线",
     },
     status: "idle",
-    data: null,
     stale: false,
     error: null,
     loadedAt: null,
     revision: 0,
   });
-  const unused = async (): Promise<never> => {
-    throw new Error("unexpected data call");
-  };
-  const data: DataAppPublic = {
+  const data = appData({
     getSnapshot: source,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    describe: async () => {
+    identity: async () => {
       const gate = describeGate;
       if (gate) {
         await gate;
       }
       return { ...schema, stableScopeId };
     },
-    readBackground: unused,
-    readRelatedBackground: unused,
-    readCharacters: unused,
-    readWorldState: unused,
-    readRecentChat: unused,
-    query: unused,
-    readSummary: unused,
-  };
+  });
   const service = new MapService({
     conversations: createMapConversationStorage(
       {

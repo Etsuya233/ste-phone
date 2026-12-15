@@ -1,70 +1,82 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DatabaseSync } from "node:sqlite";
-import { readStorySummary } from "./story-summary.ts";
-import type { DataAppPublic, SqlValue } from "./public.ts";
+import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.ts";
+import { previewStory } from "../../../docs/ui/preview-story.ts";
+import { MemoryDatabaseProvider } from "../../infrastructure/ste-memory/memory-database-provider.ts";
+import { PhoneDataService } from "./data-service.ts";
+import { formatStoryContext } from "./public.ts";
 
-function fixture() {
-  const db = new DatabaseSync(":memory:");
-  db.exec(`CREATE TABLE phone_plot_summaries(record_id TEXT,title TEXT,start_time TEXT,end_time TEXT,content TEXT,created_at TEXT);
-    CREATE TABLE phone_summary_sources(record_id TEXT,title TEXT,start_time TEXT,end_time TEXT,content TEXT,created_at TEXT,summary_id TEXT);
-    INSERT INTO phone_plot_summaries VALUES ('s1','开篇','2026-01-01','2026-01-02','早期总结','1'),('s2','后篇',NULL,NULL,'后期总结','2');
-    INSERT INTO phone_summary_sources VALUES ('c1','已覆盖',NULL,NULL,'不应重复','1','s1'),('c2','未总结',NULL,NULL,'新纪要','2',NULL);`);
-  const queries: string[] = [];
-  const data = {
-    describe: async () => ({
-      objects: [{ name: "phone_plot_summaries" }, { name: "phone_summary_sources" }],
-    }),
-    query: async ({ sql, params }: { sql: string; params?: Record<string, SqlValue> }) => {
-      queries.push(sql);
-      const statement = db.prepare(sql);
-      const result = params ? statement.all(params) : statement.all();
-      return { rows: result.map((row) => Object.values(row)), truncated: false };
-    },
-  } as unknown as DataAppPublic;
-  return { db, data, queries };
+function setup(t: test.TestContext, mode = "related") {
+  const memory = memoryDatabaseFixture(previewStory(mode));
+  memory.install();
+  const data = new PhoneDataService(
+    new MemoryDatabaseProvider(),
+    { read: () => undefined, write: async () => {} },
+    { getSnapshot: () => null, subscribe: () => () => {} },
+    () => true,
+  );
+  t.after(() => {
+    data.dispose();
+    memory.dispose();
+  });
+  return { data, db: memory.db, scope: data.getSnapshot().context };
 }
-const scope = { chatIdentity: "chat", scopeId: "scope" };
-
-test("summary includes every large summary, excludes covered chronicles and preserves source order", async () => {
-  const { db, data } = fixture();
-  try {
-    const result = await readStorySummary(data, scope);
-    assert.match(result, /早期总结/);
-    assert.match(result, /后期总结/);
-    assert.match(result, /新纪要/);
-    assert.doesNotMatch(result, /不应重复/);
-    assert.ok(result.indexOf("早期总结") < result.indexOf("后期总结"));
-  } finally {
-    db.close();
-  }
+test("前情按创建时间和稳定 ID 判断边界，原始总结和全部信息差仍可浏览", async (t) => {
+  const { data, db, scope } = setup(t);
+  db.exec(`UPDATE chronicle SET plot_summary='instance-summary-1' WHERE "$stable_id"='event-2'`);
+  const context = await data.readStoryContext(scope);
+  assert.equal(context.recap?.coveredSummaryId, "summary-1");
+  assert.deepEqual(
+    context.summaries.map((s) => s.id),
+    ["summary-2"],
+  );
+  assert.deepEqual(
+    context.chronicles.map((s) => s.id),
+    ["event-1"],
+  );
+  assert.equal((await data.readPlotSummaries(scope)).length, 2);
+  const output = formatStoryContext(context);
+  assert.match(output, /【前情提要】[^]*校刊发稿[^]*图书馆里的约定/);
+  assert.doesNotMatch(output, /文学社成立|借出的笔记本/);
+  db.exec("UPDATE plot_recap SET covered_summary='instance-summary-2'");
+  assert.equal((await data.readStoryContext(scope)).summaries.length, 0);
+  db.exec("DELETE FROM plot_recap");
+  assert.equal((await data.readStoryContext(scope)).summaries.length, 2);
+  assert.equal((await data.readInformationGaps(scope)).length, 2);
+  const gaps = await data.readActiveInformationGaps(scope);
+  assert.ok(gaps.available);
+  assert.deepEqual(
+    gaps.records.map((g) => g.characterIds),
+    [["red", "blue"]],
+  );
+  assert.match(gaps.records[0]!.knowledge!, /还不知道/);
+  db.exec("UPDATE information_gap SET status='已失效'");
+  assert.deepEqual(await data.readActiveInformationGaps(scope), { available: true, records: [] });
 });
-test("summary reads beyond a full page and reports dangling ownership", async () => {
-  const { db, data, queries } = fixture();
-  try {
-    const insert = db.prepare("INSERT INTO phone_summary_sources VALUES (?,?,NULL,NULL,?,?,NULL)");
-    for (let index = 0; index < 205; index++) {
-      insert.run(`extra-${index}`, `纪要${index}`, `内容${index}`, String(index));
-    }
-    assert.match(await readStorySummary(data, scope), /内容204/);
-    assert.equal(
-      queries.filter((sql) => sql.includes("FROM phone_summary_sources WHERE")).length,
-      2,
-    );
-    db.exec("UPDATE phone_summary_sources SET summary_id='missing' WHERE record_id='c2'");
-    await assert.rejects(readStorySummary(data, scope), /不存在/);
-  } finally {
-    db.close();
+test("旧空间与正常空表分别报告，未总结纪要跨页保留", async (t) => {
+  const { data, db, scope } = setup(t, "legacy");
+  assert.equal((await data.readActiveInformationGaps(scope)).available, false);
+  const insert = db.prepare(
+    `INSERT INTO chronicle("$record_id","$stable_id",summary,details) VALUES(?,?,?,?)`,
+  );
+  for (let i = 0; i < 205; i++) {
+    insert.run("c" + i, "c" + i, "纪要" + i, "内容" + i);
   }
+  const result = await data.readStoryContext(scope);
+  assert.equal(result.recapAvailable, false);
+  assert.equal(result.chronicles.length, 207);
+  assert.match(formatStoryContext(result), /内容204/);
+  db.exec("DELETE FROM chronicle;DELETE FROM plot_summaries;");
+  assert.equal(formatStoryContext(await data.readStoryContext(scope)), "");
 });
-test("summary empty data is normal; missing mapping is explicit", async () => {
-  const { db, data } = fixture();
-  try {
-    db.exec("DELETE FROM phone_summary_sources; DELETE FROM phone_plot_summaries;");
-    assert.equal(await readStorySummary(data, scope), "");
-    data.describe = async () => ({ objects: [] }) as never;
-    await assert.rejects(readStorySummary(data, scope), /结构不可用/);
-  } finally {
-    db.close();
-  }
+test("多条提要、无效覆盖边界或纪要归属须报告记录", async (t) => {
+  const { data, db, scope } = setup(t);
+  db.exec(`INSERT INTO plot_recap("$stable_id",details) VALUES('other','重复')`);
+  await assert.rejects(data.readStoryContext(scope), /多条.*other/);
+  db.exec(
+    `DELETE FROM plot_recap WHERE "$stable_id"='other';UPDATE plot_recap SET covered_summary='missing'`,
+  );
+  await assert.rejects(data.readStoryContext(scope), /覆盖目标.*recap/);
+  db.exec("UPDATE chronicle SET plot_summary='missing'");
+  await assert.rejects(data.readStoryContext(scope), /不存在.*event/);
 });

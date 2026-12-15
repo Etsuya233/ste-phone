@@ -78,10 +78,9 @@ test("data notifications mark results stale without reading records or rebuildin
     assert.equal(f.database.getState().editor.resultStale, true);
     assert.equal(f.memory.stats.describes, describes);
     assert.equal(f.memory.stats.registrations, 1);
-    const current = await f.database.query(
-      "SELECT name FROM phone_characters WHERE record_id = :id",
-      { id: "red" },
-    );
+    const current = await f.database.query('SELECT name FROM characters WHERE "$record_id" = :id', {
+      id: "red",
+    });
     assert.equal(current.rows[0]![0], "新名字");
     assert.equal(f.memory.stats.registrations, 1);
     assert.equal(f.memory.stats.reads, 0);
@@ -101,7 +100,7 @@ test("late query responses are discarded across chats sharing a scope and editor
   try {
     await f.database.load();
     f.database.edit({
-      sql: "SELECT name FROM phone_characters",
+      sql: "SELECT name FROM characters",
       search: "人物",
       scroll: { sql: 42 },
     });
@@ -123,7 +122,7 @@ test("late query responses are discarded across chats sharing a scope and editor
     f.memory.change({ chatIdentity: "chat-a", chatName: "A" });
     assert.equal(f.database.getState().editor.search, "人物");
     assert.equal(f.database.getState().editor.scroll.sql, 42);
-    assert.equal(f.database.getState().editor.sql, "SELECT name FROM phone_characters");
+    assert.equal(f.database.getState().editor.sql, "SELECT name FROM characters");
     assert.equal(f.database.getState().editor.running, false);
   } finally {
     f.dispose();
@@ -153,7 +152,7 @@ test("switching chats releases query rows while keeping SQL drafts and editor na
     f.dispose();
   }
 });
-test("background queries paginate complete required data and never query custom-table records", async () => {
+test("character queries paginate and do not load unrelated tables", async () => {
   const f = fixture();
   try {
     const insert = f.memory.db.prepare(
@@ -170,21 +169,19 @@ test("background queries paginate complete required data and never query custom-
         "近况",
       );
     }
-    const data = await f.source.readBackground(f.source.getSnapshot().context);
-    assert.equal(data.characters.length, 408);
-    assert.match(data.items[0]!.description, /小蓝/);
+    const people = await f.source.readCharacters(f.source.getSnapshot().context);
+    assert.equal(people.length, 408);
     assert.equal(
-      f.memory.stats.queries.filter((sql) => sql.includes("FROM phone_characters")).length,
+      f.memory.stats.queries.filter((sql) => /FROM "?characters"?/i.test(sql)).length,
       3,
     );
     assert.equal(
-      f.memory.stats.queries.some((sql) => sql.includes("custom_notes")),
+      f.memory.stats.queries.some((sql) => /custom_notes|items|chronicle/.test(sql)),
       false,
     );
     assert.equal(f.memory.stats.reads, 0);
     const queries = f.memory.stats.queries.length;
     f.memory.change();
-    assert.equal(f.source.getSnapshot().stale, true);
     assert.equal(f.memory.stats.queries.length, queries);
   } finally {
     f.dispose();
@@ -230,8 +227,8 @@ test("public data reads own no editor state and remain available after workspace
     const editor = f.database.getState().editor;
     const snapshot = f.source.getSnapshot();
     assert.equal(f.source.getSnapshot(), snapshot);
-    const background = await f.source.readBackground(snapshot.context);
-    assert.ok(Object.isFrozen(background));
+    const people = await f.source.readCharacters(snapshot.context);
+    assert.ok(Object.isFrozen(people));
     const schema = await f.source.describe(snapshot.context);
     assert.ok(Object.isFrozen(schema.objects));
     assert.equal(f.database.getState().editor, editor);
@@ -251,7 +248,7 @@ test("public requests reject a different chat even when it shares the active mem
     const request = { ...f.source.getSnapshot().context, chatIdentity: "another-chat" };
     await assert.rejects(f.source.describe(request), /聊天已变化/);
     await assert.rejects(f.source.query({ ...request, sql: "SELECT 42" }), /聊天已变化/);
-    await assert.rejects(f.source.readBackground(request), /聊天已变化/);
+    await assert.rejects(f.source.readCharacters(request), /聊天已变化/);
     assert.equal(f.memory.stats.describes, 0);
     assert.equal(f.memory.stats.queries.length, 0);
     const active = f.source.getSnapshot().context;
@@ -310,7 +307,7 @@ test("missing stable identity capability exposes an upgrade requirement without 
   }
 });
 
-test("stable view identities remain separate from imported space and record query bindings", async () => {
+test("stable source identities remain separate from imported space and record query bindings", async () => {
   const f = fixture();
   try {
     const before = f.memory.description;
@@ -327,23 +324,36 @@ test("stable view identities remain separate from imported space and record quer
     assert.equal(schema.stableScopeId, before.space.stableId);
     const result = await f.source.query({
       ...scope,
-      sql: "SELECT scope_id,stable_scope_id,record_id,stable_record_id FROM phone_characters WHERE stable_record_id='red'",
+      sql: 'SELECT "$record_id","$stable_id" FROM characters WHERE "$stable_id"=:id',
+      params: { id: "red" },
     });
-    assert.deepEqual(result.rows, [
-      ["imported-space", before.space.stableId, "imported-red", "red"],
-    ]);
-    const alias = await f.source.query({
-      ...scope,
-      sql: "SELECT _phone_stable_scope_id,_phone_stable_record_id FROM src_characters WHERE _phone_record_id='imported-red'",
-    });
-    assert.deepEqual(alias.rows, [[before.space.stableId, "red"]]);
-    const background = await f.source.readBackground(scope);
-    assert.equal(background.stableScopeId, before.space.stableId);
-    assert.ok(background.characters.some((person) => person.id === "red"));
+    assert.deepEqual(result.rows, [["imported-red", "red"]]);
+    const people = await f.source.readCharacters(scope);
+    assert.ok(people.some((person) => person.id === "red"));
     await assert.rejects(
       f.source.describe({ ...scope, scopeId: before.space.stableId }),
       /聊天已变化/,
     );
+  } finally {
+    f.dispose();
+  }
+});
+
+test("retired SQL explains migration and preserves the draft and last successful result", async () => {
+  const f = fixture();
+  try {
+    f.database.edit({ sql: "SELECT 42" });
+    await f.database.execute();
+    const sql = "SELECT * FROM phone_characters";
+    f.database.edit({ sql });
+    await f.database.execute();
+    const editor = f.database.getState().editor;
+    assert.equal(editor.sql, sql);
+    assert.deepEqual(editor.result?.rows, [[42]]);
+    assert.match(editor.queryError!, /旧版别名.*characters/);
+    f.database.edit({ sql: "SELECT * FROM unknown_table" });
+    await f.database.execute();
+    assert.doesNotMatch(f.database.getState().editor.queryError!, /旧版别名/);
   } finally {
     f.dispose();
   }

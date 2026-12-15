@@ -89,8 +89,12 @@ export class NotesService {
         throw new Error(context.message ?? "当前 Memory 资料不可用");
       }
       const scope = { chatIdentity, scopeId };
-      const schema = await data.describe(scope);
-      const characters = await data.readCharacters(scope);
+      const version = data.captureVersion(scope);
+      const [schema, characters] = await Promise.all([
+        data.identity(scope),
+        data.readCharacters(scope),
+      ]);
+      data.assertVersion(scope, version);
       currentRoles = characters.map(({ id, name }) => ({
         sourceId: schema.sourceId,
         scopeId: schema.stableScopeId,

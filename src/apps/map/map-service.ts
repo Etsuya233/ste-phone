@@ -91,7 +91,7 @@ export class MapService {
   async prepare(): Promise<boolean> {
     const version = ++this.#preparing;
     try {
-      const schema = await this.#deps.data.describe(mapScope(this.#deps.data));
+      const schema = await this.#deps.data.identity(mapScope(this.#deps.data));
       if (version !== this.#preparing) {
         return false;
       }
@@ -246,7 +246,7 @@ export class MapService {
       if (!this.#owns(task)) {
         return;
       }
-      const currentSchema = await this.#deps.data.describe(mapScope(this.#deps.data));
+      const currentSchema = await this.#deps.data.identity(mapScope(this.#deps.data));
       if (!this.#owns(task)) {
         return;
       }
@@ -364,7 +364,7 @@ export class MapService {
     this.#saving = true;
     this.#publish({ status: "saving", error: null });
     try {
-      const schema = await this.#deps.data.describe(mapScope(this.#deps.data));
+      const schema = await this.#deps.data.identity(mapScope(this.#deps.data));
       if (
         session !== this.#session ||
         chatId !== this.#chatId ||

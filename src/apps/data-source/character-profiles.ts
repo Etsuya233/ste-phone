@@ -1,120 +1,51 @@
-import type { CharacterProfile, PhoneBackground } from "./background.ts";
-import {
-  characterSpaceOverrides,
-  type CharacterOverride,
-  type CharacterOverrides,
-  type CharacterTextField,
-} from "./character-overrides.ts";
-import type { DataAppPublic, DataScope, SqlValue } from "./public.ts";
+import type { CharacterProfile } from "./background.ts";
+import type { CharacterOverride, CharacterTextField } from "./character-overrides.ts";
+import type { DisplayField } from "./story-model.ts";
+import type { Row } from "./ports/source-reader.ts";
+import type { SqlValue } from "./database.ts";
 
-export interface CharacterProfileField {
-  readonly key: string;
-  readonly label: string;
-  readonly value: string | null;
-}
-export interface SourceCharacter extends CharacterProfile {
-  readonly recordId: string;
-  readonly fields: readonly CharacterProfileField[];
-}
-
-export async function readSourceCharacters(
-  data: Pick<DataAppPublic, "query">,
-  scope: DataScope,
-  filter?: { readonly column: "record_id" | "stable_record_id"; readonly ids: readonly string[] },
-): Promise<readonly SourceCharacter[]> {
-  if (filter && !filter.ids.length) {
+export function strings(value: SqlValue | undefined): string[] {
+  if (value == null) {
     return [];
   }
-  const characters: SourceCharacter[] = [];
-  const where = filter ? `WHERE ${filter.column} IN (SELECT value FROM json_each(:ids))` : "";
-  for (let offset = 0; ; offset += 200) {
-    const page = await data.query({
-      ...scope,
-      sql: `SELECT stable_record_id,name,profile_text,record_id,profile_fields FROM phone_characters ${where} ORDER BY created_at,record_id LIMIT 200 OFFSET :offset`,
-      params: filter ? { offset, ids: JSON.stringify(filter.ids) } : { offset },
-    });
-    if (page.truncated) {
-      throw new Error("人物资料分页被截断");
-    }
-    for (const [id, name, profileText, recordId, fieldJson] of page.rows) {
-      const fields: unknown = JSON.parse(readText(fieldJson));
-      if (!Array.isArray(fields)) {
-        throw new Error("人物资料字段应为数组");
-      }
-      characters.push(
-        Object.freeze({
-          id: readText(id),
-          name: readText(name),
-          profileText: readText(profileText),
-          recordId: readText(recordId),
-          fields: Object.freeze(
-            fields.map(([key, label, value]: SqlValue[]) =>
-              Object.freeze({
-                key: readText(key),
-                label: readText(label),
-                value: value === null ? null : readText(value),
-              }),
-            ),
-          ),
-        }),
-      );
-    }
-    if (page.rows.length < 200) {
-      return Object.freeze(characters);
-    }
+  const result: unknown = JSON.parse(String(value));
+  if (!Array.isArray(result) || result.some((v) => typeof v !== "string")) {
+    throw new Error("资料多值字段格式错误");
   }
+  return result;
 }
-
-export function effectiveCharacter(
-  character: CharacterProfile,
-  overrides: Readonly<Record<string, CharacterOverride>>,
-): CharacterProfile {
-  const override = Object.hasOwn(overrides, character.id) ? overrides[character.id] : undefined;
-  if (!override) {
-    return character;
-  }
-  const fields = character.fields?.map((field) => {
-    const value = override[field.key as CharacterTextField];
-    return typeof value === "string" ? Object.freeze({ ...field, value }) : field;
-  });
-  if (!fields) {
-    throw new Error("缺少结构化人物资料");
-  }
-  const profileText = fields
+export function profileText(fields: readonly DisplayField[]) {
+  return fields
     .flatMap(({ label, value }) => (value ? [`${label}：${value}`] : []))
     .join("\n")
-    .replace(/\n+$/, "");
-  return Object.freeze({
-    ...character,
-    name: override.name ?? character.name,
-    fields: Object.freeze(fields),
-    profileText,
-    overriddenFields: Object.freeze(
-      Object.keys(override).filter((key) => key !== "avatar") as CharacterTextField[],
-    ),
-    avatar: override.avatar && Object.freeze({ ...override.avatar }),
-  });
+    .trimEnd();
 }
-
-export function effectiveBackground(
-  data: PhoneBackground,
-  snapshot: CharacterOverrides,
-): PhoneBackground {
-  const overrides = characterSpaceOverrides(snapshot, data.stableScopeId);
-  if (!Object.keys(overrides).length) {
-    return data;
+export function characterProfile(
+  row: Row,
+  fields: readonly DisplayField[],
+  override?: CharacterOverride,
+): CharacterProfile {
+  const name = fields.find((f) => f.key === "name")?.value;
+  if (!name) {
+    throw new Error("人物缺少姓名");
   }
+  const values = Object.fromEntries(fields.map((f) => [f.key, f.value]));
   return Object.freeze({
-    ...data,
-    characters: Object.freeze(
-      data.characters.map((character) => effectiveCharacter(character, overrides)),
+    id: String(row.$stable_id),
+    name,
+    profileText: profileText(fields),
+    aliases: strings(row.aliases),
+    role: values.role ?? null,
+    appearance: values.appearance ?? null,
+    personality: values.personality ?? null,
+    background: values.background ?? null,
+    currentStatus: values.current_status ?? null,
+    fields: Object.freeze(
+      fields.map(({ key, label, value }) => Object.freeze({ key, label, value })),
     ),
+    overriddenFields: override
+      ? (Object.keys(override).filter((k) => k !== "avatar") as CharacterTextField[])
+      : undefined,
+    avatar: override?.avatar && Object.freeze({ ...override.avatar }),
   });
-}
-
-function readText(value: SqlValue | undefined): string {
-  if (typeof value !== "string") {
-    throw new Error("人物资料字段应为文本");
-  }
-  return value;
 }

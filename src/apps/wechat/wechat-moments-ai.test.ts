@@ -1,3 +1,4 @@
+import { appData, storyWithSummary } from "../../../tests/fixtures/app-data.ts";
 import { momentImagePromptInput } from "./wechat-moments-image-prompt.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -8,7 +9,6 @@ import {
   readMomentPrompt,
   type MomentGenerationInput,
 } from "./wechat-moments-prompt.ts";
-import type { DataAppPublic } from "../data-source/public.ts";
 import type { WechatMoment } from "./wechat-moments.ts";
 import { generateWechatOutput } from "./wechat-ai-output.ts";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
@@ -147,31 +147,45 @@ test("互动最近50条仅补直接目标，删除目标保留事实且不递归
 
 test("朋友圈分别取单人关联与多人公开资料，固定历史窗口并隔离单聊", async () => {
   const reads: string[] = [];
-  const data = {
-    readCharacters: async (_scope: unknown, ids: string[]) =>
+  const data = appData({
+    readCharacters: async (_scope, ids) =>
       [
         { id: "a", name: "甲", profileText: "完整甲资料" },
         { id: "b", name: "乙", profileText: "完整乙资料" },
-      ].filter(({ id }) => ids.includes(id)),
-    readSummary: async () => {
+      ].filter(({ id }) => ids?.includes(id)),
+    readStoryContext: async () => {
       reads.push("summary");
-      return "全部summary";
+      return storyWithSummary("全部summary");
     },
     readWorldState: async () => {
       reads.push("world");
-      return [{ worldTime: "剧情日期", location: "地点", weather: "天气" }];
+      return [
+        {
+          id: "world",
+          name: null,
+          clothing: null,
+          otherScenes: null,
+          worldTime: "剧情日期",
+          location: "地点",
+          weather: "天气",
+        },
+      ];
     },
     readRecentChat: async (request: { count: number }) => {
       assert.equal(request.count, 10);
       reads.push("recent");
-      return { messages: [{ content: "清洗ST" }] };
+      return {
+        chatIdentity: "chat",
+        cleaning: { enabled: false, ruleId: null, ruleName: null },
+        messages: [{ floor: 1, name: "旁白", role: "narrator", content: "清洗ST" }],
+      };
     },
     readRelatedBackground: async (request: { participantIds: readonly string[] }) => {
       assert.deepEqual(request.participantIds, ["a"]);
       reads.push("related");
-      return { relationships: ["关联背景"] };
+      return { relationships: [], otherCharacters: [], heldItems: [], importantEvents: [] };
     },
-  } as unknown as DataAppPublic;
+  });
   const common = {
     scope: { chatIdentity: "chat", scopeId: "instance" },
     scopeId: "stable",
@@ -185,6 +199,7 @@ test("朋友圈分别取单人关联与多人公开资料，固定历史窗口�
   };
   const post = JSON.parse(await readMomentPrompt(data, postInput));
   assert.equal(post.history.length, 10);
+  assert.equal(post.informationGaps.records[0].knowledge, "乙不知道礼物");
   assert.equal(post.history[0].id, "p2");
   assert.equal(post.history[0].comments, undefined);
   assert.equal(post.author.profileText, "完整甲资料");
@@ -202,6 +217,7 @@ test("朋友圈分别取单人关联与多人公开资料，固定历史窗口�
   const interaction = JSON.parse(await readMomentPrompt(data, input));
   assert.deepEqual(reads.sort(), ["recent", "summary", "world"]);
   assert.equal(interaction.comments.length, 50);
+  assert.equal(interaction.informationGaps.records[0].fact, "甲准备礼物");
   assert.equal(interaction.directTargets.length, 1);
   assert.equal(interaction.moment.media[0].description, "视频描述");
   assert.equal(interaction.account.profileText, "完整甲资料");
@@ -352,16 +368,17 @@ test("朋友圈提示词只包含媒体文字，过滤图库路径与data URL", 
       },
     ],
   };
-  const data = {
+  const data = appData({
     readCharacters: async () => [
-      { id: "a", name: "甲", profileText: "", avatar: { id: "a", imagePath: "PRIVATE_AVATAR" } },
+      {
+        id: "a",
+        name: "甲",
+        profileText: "",
+        avatar: { source: "hub", id: "a", imagePath: "PRIVATE_AVATAR" },
+      },
       { id: "b", name: "乙", profileText: "" },
     ],
-    readSummary: async () => "",
-    readWorldState: async () => "",
-    readRecentChat: async () => [],
-    readRelatedBackground: async () => null,
-  } as unknown as DataAppPublic;
+  });
   const result = await readMomentPrompt(data, {
     kind: "interaction",
     scope: {} as MomentGenerationInput["scope"],
