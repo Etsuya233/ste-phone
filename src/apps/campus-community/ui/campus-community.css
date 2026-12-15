@@ -1,11 +1,7 @@
-:host .campus-page > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host [data-app="campus-community"] .ios-alert-overlay {
   grid-template-columns: minmax(0, 1fr);
 }
+/* 沿用 Page 的全屏滚动和内边距，让内容能经过半透明导航栏与悬浮标签栏下方。 */
 :host .campus-page {
   --campus-ink: #0f1419;
   --campus-muted: #536471;

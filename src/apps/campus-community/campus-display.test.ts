@@ -1,6 +1,33 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatCampusCount, formatCampusFullTime, formatCampusTime } from "./campus-display.ts";
+import {
+  campusPostCounts,
+  formatCampusCount,
+  formatCampusFullTime,
+  formatCampusTime,
+} from "./campus-display.ts";
+
+test("帖子总数叠加背景热度和实际互动，已删除的评论不计入，楼内回复仍计入", () => {
+  const post = {
+    id: "notice",
+    authorId: "school",
+    createdAt: 0,
+    text: "公告",
+    images: [],
+    backgroundLikes: 1200,
+    backgroundComments: 1000,
+    likes: ["a", "b"],
+    comments: [
+      { id: "first", authorId: "a", text: "", replyTo: null, deleted: true },
+      { id: "second", authorId: "b", text: "回复", replyTo: "first", deleted: false },
+    ],
+  };
+  assert.deepEqual(campusPostCounts(post), { likeCount: 1202, commentCount: 1001 });
+  assert.deepEqual(campusPostCounts({ ...post, likes: [], comments: [] }), {
+    likeCount: 1200,
+    commentCount: 1000,
+  });
+});
 
 const now = new Date("2026-11-11T12:00:00+08:00");
 

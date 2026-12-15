@@ -4,7 +4,7 @@ import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { createCampusId, type CampusPost } from "../campus-domain.ts";
-import { formatCampusCount } from "../campus-display.ts";
+import { campusPostCounts, formatCampusCount } from "../campus-display.ts";
 import { CampusComments } from "./campus-comments.tsx";
 import { MoreIcon, SparkleIcon } from "./campus-icons.tsx";
 import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
@@ -50,7 +50,7 @@ function CampusDiscussion(
     selected && !invalid
       ? state.data.accounts.find(({ id }) => id === selected.authorId)!.nickname
       : null;
-  const commentCount = post.comments.filter(({ deleted }) => !deleted).length;
+  const { commentCount } = campusPostCounts(post);
   const savedBatchId = state.lastSaved?.batchId;
   const revealedBatchId = state.revealedBatchId;
 

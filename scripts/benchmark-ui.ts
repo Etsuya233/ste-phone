@@ -226,6 +226,28 @@ async function checkList(page: Page, query: string, selector: string) {
   console.log(selector, counts);
 }
 
+async function checkTwitter(page: Page) {
+  await open(page, "twitter=1");
+  const feed = page.locator(".campus-page > .ios-page-content");
+  await page.getByRole("button", { name: "查看 1,001 条评论" }).waitFor();
+  // 只检查 backdrop-filter 无法发现玻璃后方的滚动内容被裁掉。
+  assert(
+    await feed.evaluate((el) => {
+      const content = el.getBoundingClientRect();
+      const nav = el.parentElement!.querySelector(".ios-nav")!.getBoundingClientRect();
+      const tab = el.parentElement!.querySelector(".ios-tab-bar")!.getBoundingClientRect();
+      return content.top <= nav.top && content.bottom >= tab.bottom;
+    }),
+    "Twitter 信息流应延伸到导航栏和标签栏背后",
+  );
+  await page.getByRole("button", { name: "点赞，1,200 个赞" }).click();
+  await page.getByRole("button", { name: "取消点赞，1,201 个赞" }).waitFor();
+  await page.getByRole("button", { name: "查看 1,001 条评论" }).click();
+  await page.getByRole("heading", { name: "评论 1,001" }).waitFor();
+  await page.getByRole("button", { name: "生成评论" }).click();
+  await page.getByText("1,001 条评论", { exact: true }).waitFor();
+}
+
 const useWebkit = process.argv.includes("--webkit");
 const browser = useWebkit
   ? await webkit.launch()
@@ -257,6 +279,7 @@ try {
   await open(page, "settings=1");
   await page.getByRole("button", { name: "外观" }).click();
   await page.getByRole("radio", { name: "iOS 26" }).check();
+  await checkTwitter(page);
   await open(page, "wechat=1&wechat-test=group&moments-test=photos&image-test=thumbnails");
   await checkWechatMoments(page);
   await checkProtectedActions(page, open);

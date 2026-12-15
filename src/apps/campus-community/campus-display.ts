@@ -1,3 +1,14 @@
+import type { CampusPost } from "./campus-domain.ts";
+
+/** 帖子各处都展示背景热度与实际互动之和。删除占位只维护回复关系，不计入总数。 */
+export function campusPostCounts(post: CampusPost) {
+  return {
+    likeCount: post.backgroundLikes + post.likes.length,
+    commentCount:
+      post.backgroundComments + post.comments.filter((comment) => !comment.deleted).length,
+  };
+}
+
 /** 信息流使用相对时间；跨本地日期后回到“昨天/日期”，避免出现“25 小时前”。 */
 export function formatCampusTime(createdAt: number, now: Date): string {
   const date = new Date(createdAt);

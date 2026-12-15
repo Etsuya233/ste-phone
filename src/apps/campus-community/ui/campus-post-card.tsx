@@ -1,6 +1,11 @@
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusPost } from "../campus-domain.ts";
-import { formatCampusCount, formatCampusFullTime, formatCampusTime } from "../campus-display.ts";
+import {
+  campusPostCounts,
+  formatCampusCount,
+  formatCampusFullTime,
+  formatCampusTime,
+} from "../campus-display.ts";
 import { AccountAvatar, AccountName } from "./campus-avatar.tsx";
 import { CommentIcon, HeartIcon } from "./campus-icons.tsx";
 import { CampusMedia } from "./campus-media.tsx";
@@ -26,8 +31,7 @@ export function CampusPostCard({
   const openPost = () => navigation.push({ page: "post", postId: post.id });
   const openImage = (index: number) => navigation.push({ page: "image", postId: post.id, index });
   const date = new Date(post.createdAt);
-  const commentCount = post.comments.filter((item) => !item.deleted).length;
-  const likeCount = post.likes.length;
+  const { commentCount, likeCount } = campusPostCounts(post);
   const fullTime = formatCampusFullTime(post.createdAt);
 
   return (
@@ -56,12 +60,6 @@ export function CampusPostCard({
           )
         ) : null}
         <CampusMedia post={post} detail={detail} onOpen={openImage} />
-        {post.backgroundComments || post.backgroundLikes ? (
-          <p className="campus-meta">
-            背景热度 · {formatCampusCount(post.backgroundLikes)} 赞 ·{" "}
-            {formatCampusCount(post.backgroundComments)} 评论
-          </p>
-        ) : null}
         <div className="campus-card-actions">
           {detail ? (
             <span className="campus-action campus-action--static">

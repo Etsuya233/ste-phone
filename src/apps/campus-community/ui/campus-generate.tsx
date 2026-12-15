@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
+import { campusPostCounts } from "../campus-display.ts";
 import { AccountAvatar, AccountName } from "./campus-avatar.tsx";
 import { SparkleIcon } from "./campus-icons.tsx";
 import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
@@ -87,8 +88,7 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
                 onClick={() => navigation.push({ page: "profile", accountId: post.authorId })}
               />
               <span className="campus-meta">
-                {post.comments.filter(({ deleted }) => !deleted).length.toLocaleString("zh-CN")}{" "}
-                条评论
+                {campusPostCounts(post).commentCount.toLocaleString("zh-CN")} 条评论
               </span>
             </div>
             <p>{post.text || post.images[0]?.description || "（仅配图）"}</p>
