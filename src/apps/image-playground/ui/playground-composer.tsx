@@ -14,7 +14,7 @@ export function PlaygroundComposer({
 }) {
   return (
     <form
-      className="playground-composer"
+      className="ios-composer playground-composer"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();

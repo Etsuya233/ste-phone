@@ -5,8 +5,7 @@
 :host .map-app {
   isolation: isolate;
   --map-ground: #eeeae0;
-  display: flex;
-  flex-direction: column;
+  --map-top: calc(var(--status-height) + var(--nav-height));
   position: absolute;
   inset: 0;
   color: var(--ios-ink);
@@ -14,7 +13,7 @@
   background: var(--ios-row-surface);
   overflow: hidden;
 }
-:host .map-app button {
+:host .map-app button:where(:not(.ios-button)) {
   font: inherit;
   cursor: pointer;
   border: 0;
@@ -33,14 +32,13 @@
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
 }
-:host .map-app .map-header {
-  position: relative;
-  display: flex;
-  align-items: center;
+:host .map-app > .ios-nav {
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
-  height: calc(var(--status-height) + var(--nav-height));
-  padding: var(--status-height) 10px 0;
-  z-index: 900;
+  z-index: 901;
+}
+:host .map-app .ios-nav:has(.map-search-cancel) .ios-nav-back-label {
+  display: none;
 }
 :host .map-app-title {
   position: absolute;
@@ -52,44 +50,42 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-:host .map-app .map-home {
-  flex: none;
-}
-:host .map-app .map-search-cancel {
-  flex: none;
-}
 :host .map-revision {
   color: #6d6d72;
   font-size: 11px;
   min-width: 38px;
   text-align: right;
 }
+/* 画布铺满屏幕，内边距标出 OpenLayers 取景及放置控件的可见区域。 */
 :host .map-world {
-  flex: 1 1 auto;
+  position: absolute;
+  inset: 0;
+  padding-block: var(--map-top) var(--map-agent-height);
   container-type: size;
-  min-height: 120px;
-  position: relative;
   isolation: isolate;
   overflow: hidden;
   background: var(--map-ground);
 }
-:host .map-agent-spacer {
-  flex: 0 0 auto;
-  height: var(--map-agent-height);
-}
-:host .map-app[data-agent-size="full"] .map-header,
-:host .map-app[data-agent-size="full"] .map-world,
-:host .map-app[data-agent-size="full"] .map-agent-spacer {
-  visibility: hidden;
-}
-:host .map-app[data-agent-size="full"] .map-world,
-:host .map-app[data-agent-size="full"] .map-agent-spacer {
+:host .map-app[data-agent-size="full"] > :is(.ios-nav, .map-world) {
   display: none;
 }
 :host .map-canvas {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   background: var(--map-ground);
+}
+:host [data-system-style="ios26"] .map-agent:not([data-size="full"]) {
+  background: var(--ios-glass-surface);
+  backdrop-filter: blur(var(--ios-footer-blur)) saturate(1.3);
+}
+:host [data-system-style="ios26"] .map-agent:not([data-size="full"]) .map-agent-composer {
+  background: transparent;
+}
+:host [data-system-style="ios26"] .map-search-field {
+  height: 40px;
+  border-radius: var(--ios-control-radius);
+  background: var(--ios-glass-surface);
+  box-shadow: var(--ios-glass-shadow);
 }
 :host .map-search {
   flex: 1;
@@ -192,7 +188,7 @@
   position: absolute;
   z-index: 800;
   right: 12px;
-  bottom: calc(2 * var(--control-size) + 18px);
+  bottom: calc(var(--map-agent-height) + 2 * var(--control-size) + 18px);
   display: grid;
   place-items: center;
   width: var(--control-size);
@@ -214,7 +210,7 @@
 @container (max-height: 155px) {
   :host .map-app .map-fit {
     right: calc(var(--control-size) + 18px);
-    bottom: 12px;
+    bottom: calc(var(--map-agent-height) + 12px);
   }
 }
 :host .map-world:has(.map-empty) :is(.map-fit, .ol-zoom) {
@@ -222,7 +218,7 @@
 }
 :host .map-empty {
   position: absolute;
-  inset: 12px 32px 20px;
+  inset: calc(var(--map-top) + 12px) 32px calc(var(--map-agent-height) + 20px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -251,7 +247,7 @@
   position: absolute;
   z-index: 800;
   left: 12px;
-  bottom: 12px;
+  bottom: calc(var(--map-agent-height) + 12px);
   padding: 5px 9px;
   background: #fff7e6;
   color: #946012;
@@ -263,7 +259,7 @@
   position: absolute;
   z-index: 800;
   left: 12px;
-  bottom: 10px;
+  bottom: calc(var(--map-agent-height) + 10px);
   color: #7d8a86;
   font-size: 10px;
   pointer-events: none;
@@ -271,7 +267,7 @@
 :host .map-pending {
   position: absolute;
   z-index: 800;
-  top: 12px;
+  top: calc(var(--map-top) + 12px);
   left: 12px;
   display: flex;
   align-items: center;

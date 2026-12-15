@@ -41,7 +41,6 @@
 }
 :host .playground-page .ios-nav {
   border-bottom-color: var(--playground-line);
-  box-shadow: 0 1px 0 #ffffffa6;
 }
 :host .playground-page .ios-nav h1 {
   letter-spacing: 0.14em;
@@ -49,7 +48,7 @@
 :host .playground-page .ios-nav .ios-button {
   color: var(--playground-accent-deep);
 }
-:host .playground-page .ios-footer {
+:host [data-system-style]:not([data-system-style="ios26"]) .playground-page .ios-footer {
   border-top: var(--ios-hairline) solid #e4ddefcc;
 }
 

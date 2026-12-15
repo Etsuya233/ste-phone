@@ -8,6 +8,7 @@ import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
+import { checkOverlayBars, checkScrollBounds } from "./check-page-layout.ts";
 import { checkUtilityApps } from "./check-utility-apps.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
@@ -202,6 +203,7 @@ async function checkList(page: Page, query: string, selector: string) {
     await scroller.evaluate((element) => element.scrollHeight > 10 * element.clientHeight),
     `${selector} 未加载长列表`,
   );
+  await checkScrollBounds(scroller);
   const counts = [];
   for (const fraction of [0, 0.5, 1]) {
     await scroller.evaluate(async (element, fraction) => {
@@ -276,9 +278,7 @@ try {
   await checkList(page, "logs=1&logs-test=stress", ".logs-row");
   await checkList(page, "gallery=1&image-test=stress", ".image-grid button");
   await page.setViewportSize({ width: 320, height: 568 });
-  await open(page, "settings=1");
-  await page.getByRole("button", { name: "外观" }).click();
-  await page.getByRole("radio", { name: "iOS 26" }).check();
+  await checkOverlayBars(page, open);
   await checkTwitter(page);
   await open(page, "wechat=1&wechat-test=group&moments-test=photos&image-test=thumbnails");
   await checkWechatMoments(page);

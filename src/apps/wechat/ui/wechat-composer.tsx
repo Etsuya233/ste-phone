@@ -51,7 +51,7 @@ export function WechatComposer(props: ComposerProps) {
   return (
     <div ref={form} className="wechat-compose-area">
       {(pendingCount > 0 || busyNotice) && (
-        <div className="wechat-compose-status wechat-floating-glass" role="status">
+        <div className="wechat-compose-status ios-glass" role="status">
           {pendingCount > 0 && <span>{pendingCount} 条待回复</span>}
           {busyNotice && <span>{busyNotice}，暂不能发送</span>}
         </div>
@@ -66,7 +66,7 @@ export function WechatComposer(props: ComposerProps) {
         }}
       >
         <Button
-          className="wechat-composer-icon wechat-attachments-toggle wechat-floating-glass"
+          className="wechat-composer-icon wechat-attachments-toggle ios-glass"
           aria-label="添加附件"
           aria-expanded={panel === "attachments"}
           disabled={disabled}
@@ -74,7 +74,7 @@ export function WechatComposer(props: ComposerProps) {
         >
           <WechatAddIcon />
         </Button>
-        <div className="wechat-composer-field wechat-floating-glass">
+        <div className="wechat-composer-field ios-glass">
           <textarea
             ref={textarea}
             aria-label="消息"
@@ -93,7 +93,7 @@ export function WechatComposer(props: ComposerProps) {
             <WechatSmileIcon />
           </Button>
         </div>
-        <div className="wechat-composer-actions wechat-floating-glass">
+        <div className="wechat-composer-actions ios-glass">
           {/* 停止与发送使用独立节点，避免停止后切回 submit 导致同一次点击提交草稿。 */}
           {replying ? (
             <Button key="stop" variant="danger" className="wechat-stop" onClick={props.onStop}>
@@ -124,7 +124,7 @@ export function WechatComposer(props: ComposerProps) {
         </div>
       </form>
       {panel !== "none" && (
-        <div className="wechat-composer-panel wechat-floating-glass">
+        <div className="wechat-composer-panel ios-glass">
           {panel === "stickers" ? (
             <WechatStickerPanel
               packs={props.packs}

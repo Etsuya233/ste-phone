@@ -1,8 +1,10 @@
 @import "./ios26-tab-bar.css";
+@import "./ios26-footer.css";
 
 /* System appearance is scoped to the panel and independent of device geometry.
    Opaque reading surfaces retain contrast; glass belongs to navigation and controls. */
 :host [data-system-style="ios26"] {
+  --nav-height: 56px;
   --ios-ink: #000;
   --ios-blue: #0088ff;
   --ios-green: #34c759;
@@ -33,7 +35,6 @@
   --ios-glass-shadow: 0 5px 20px #3030400c, inset 0 0 0 1px var(--ios-glass-edge);
 }
 :host [data-system-style="ios26"] .ios-nav {
-  --nav-height: 56px;
   padding-inline: 12px;
   border: 0;
   isolation: isolate;
@@ -60,9 +61,6 @@
   background: color-mix(in srgb, var(--ios-surface) 68%, transparent);
   backdrop-filter: blur(7px);
   mask-image: linear-gradient(#000 var(--status-height), transparent);
-}
-:host [data-system-style="ios26"] .ios-page {
-  --nav-height: 56px;
 }
 :host [data-system-style="ios26"] .ios-nav .ios-button {
   min-width: 44px;

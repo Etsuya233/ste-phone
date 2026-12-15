@@ -84,9 +84,11 @@ export function createMapLabelLayer(map: OlMap) {
           const pixel = map.getPixelFromCoordinate(center);
           const size = map.getSize();
           const width = size?.[0] ?? 0;
-          const height = size?.[1] ?? 0;
+          const padding = map.getView().padding;
+          const top = padding?.[0] ?? 0;
+          const height = (size?.[1] ?? 0) - top - (padding?.[2] ?? 0);
           // 与 map.css 的 44px 缩放和全图按钮对应，短地图的全图按钮排在缩放左侧。
-          const clearance = height - pixel[1]!;
+          const clearance = height + top - pixel[1]!;
           const controls =
             height <= 155
               ? clearance < 64
@@ -102,7 +104,7 @@ export function createMapLabelLayer(map: OlMap) {
             return undefined;
           }
           // 位置待定胶囊停在地图左上角，避免注记从它下面露出来。
-          if (hasPending && pixel[0]! < 140 && pixel[1]! < 68) {
+          if (hasPending && pixel[0]! < 140 && pixel[1]! < top + 68) {
             return undefined;
           }
           const selected = item.id === selectedId;

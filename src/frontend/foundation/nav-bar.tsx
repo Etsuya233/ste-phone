@@ -12,10 +12,12 @@ export function NavBarActionGroup({ label, children }: { label: string; children
 
 export function NavBar({
   title,
+  center,
   back,
   right,
 }: {
   title?: string;
+  center?: ReactNode;
   back?: { label: string; onClick: () => void; disabled?: boolean };
   right?: ReactNode;
 }) {
@@ -43,7 +45,8 @@ export function NavBar({
           </Button>
         ) : null}
       </div>
-      {title === undefined ? <div aria-hidden="true" /> : <h1 title={title}>{title}</h1>}
+      {center ??
+        (title === undefined ? <div aria-hidden="true" /> : <h1 title={title}>{title}</h1>)}
       <div className="ios-nav-side ios-nav-side--right">{right}</div>
     </header>
   );

@@ -161,16 +161,7 @@
   stroke-width: 2.6;
 }
 
-:host .browser-new-footer {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  padding: 8px 16px;
-}
-
 :host .browser-new-footer .ios-button {
-  width: 100%;
-  min-height: 44px;
   border-radius: var(--browser-action-radius);
   font-weight: 600;
 }

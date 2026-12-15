@@ -163,7 +163,7 @@ function NotesListFooter({
   onAiCreate: () => void;
 }) {
   return (
-    <div className="notes-list-footer">
+    <div className="ios-toolbar notes-list-footer">
       <span className="notes-list-total">{count} 条</span>
       <div className="notes-footer-actions" role="group" aria-label="新建备忘录">
         <Button className="notes-footer-ai" onClick={onAiCreate}>

@@ -51,6 +51,15 @@
   height: var(--page-footer-height);
   padding-bottom: 0;
 }
+:host .ios-action-bar {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  padding: 8px var(--ios-space-large);
+}
+:host .ios-action-bar > .ios-button {
+  width: 100%;
+}
 :host .ios-page--wallpaper {
   color: var(--ios-wallpaper-ink);
   background: var(--ios-wallpaper);

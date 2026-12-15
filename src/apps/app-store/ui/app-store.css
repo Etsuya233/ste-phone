@@ -2,17 +2,15 @@
   background: var(--ios-row-surface);
 }
 :host .app-store > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 64px 0;
-  background: var(--ios-row-surface);
+  scroll-padding-top: calc(var(--page-top) + var(--control-size) + 20px);
 }
 :host .store-search {
   position: sticky;
   top: 0;
   z-index: 1;
   padding: 10px var(--ios-space-large);
-  background: var(--ios-row-surface);
+  background: var(--ios-bar);
+  backdrop-filter: blur(var(--ios-bar-blur));
 }
 :host .store-search svg {
   position: absolute;

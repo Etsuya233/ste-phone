@@ -48,7 +48,16 @@ export function MapSearch({
     return () => globalThis.document.removeEventListener("pointerdown", dismiss, true);
   }, [open, onClose]);
   return (
-    <div className="map-search" ref={container}>
+    <div
+      className="map-search"
+      ref={container}
+      onMouseDown={(event) => {
+        // WebKit 点按钮时可能先把焦点交给外层 dialog，导致 blur 提前卸载搜索结果。
+        if ((event.target as Element).closest("button")) {
+          event.preventDefault();
+        }
+      }}
+    >
       <div className="map-search-field" onClick={() => inputRef.current?.focus()}>
         <svg className="map-search-icon" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.4" />

@@ -98,7 +98,7 @@
 }
 
 :host .notes-ai-page .ios-page-content {
-  padding-bottom: 32px;
+  padding-bottom: calc(var(--page-bottom) + 32px);
 }
 
 :host .notes-ai-intro {

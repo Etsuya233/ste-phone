@@ -48,7 +48,7 @@ export function CampusCreateAccounts(props: CampusPageProps) {
       title="批量建号"
       back={navigation.pop}
       footer={
-        <div className="campus-row campus-bulk-footer">
+        <div className="ios-toolbar campus-row campus-bulk-footer">
           <span>已选 {selected.length} 人</span>
           <Button
             variant="filled"

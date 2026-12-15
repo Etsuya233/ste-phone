@@ -130,6 +130,26 @@ export function PhotoViewer({
   return (
     <Page
       className="gallery-viewer-page"
+      footerHeight={52}
+      footer={
+        <div className="ios-toolbar gallery-viewer-controls">
+          {images.length > 1 && (
+            <Button aria-label="上一张" disabled={!index} onClick={() => goTo(index - 1, "auto")}>
+              ‹
+            </Button>
+          )}
+          <Button onClick={() => setZoomed(!zoomed)}>{zoomed ? "还原" : "放大"}</Button>
+          {images.length > 1 && (
+            <Button
+              aria-label="下一张"
+              disabled={index === images.length - 1}
+              onClick={() => goTo(index + 1, "auto")}
+            >
+              ›
+            </Button>
+          )}
+        </div>
+      }
       navBar={
         <NavBar
           title={images.length > 1 ? `${index + 1} / ${images.length}` : "图片"}
@@ -187,23 +207,6 @@ export function PhotoViewer({
         ) : null}
       </div>
       {details && <PhotoInfo key={index} image={images[index]!} />}
-      <div className="gallery-viewer-controls">
-        {images.length > 1 && (
-          <Button aria-label="上一张" disabled={!index} onClick={() => goTo(index - 1, "auto")}>
-            ‹
-          </Button>
-        )}
-        <Button onClick={() => setZoomed(!zoomed)}>{zoomed ? "还原" : "放大"}</Button>
-        {images.length > 1 && (
-          <Button
-            aria-label="下一张"
-            disabled={index === images.length - 1}
-            onClick={() => goTo(index + 1, "auto")}
-          >
-            ›
-          </Button>
-        )}
-      </div>
     </Page>
   );
 }

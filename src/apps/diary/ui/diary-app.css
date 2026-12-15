@@ -53,15 +53,8 @@
     radial-gradient(120% 70% at 100% 0%, #f3e0c7aa 0%, transparent 55%),
     radial-gradient(90% 60% at 0% 100%, #f7e7d2 0%, transparent 60%), var(--diary-paper);
 }
-/* 阅读和表单只在导航栏与底部控件之间滚动，朗读播放器出现时同步缩短视口。 */
-:host .diary-page:not(.diary-home) > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host .diary-page .ios-nav {
   border-bottom-color: var(--diary-sheet-line);
-  box-shadow: 0 1px 0 #ffffff80;
 }
 :host .diary-page .ios-nav h1 {
   font-family: var(--diary-serif);

@@ -58,7 +58,7 @@
 :host .campus-tab-bar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-height: 50px;
+  height: 100%;
   border-top: 1px solid var(--campus-line);
 }
 
@@ -69,8 +69,9 @@
   justify-content: center;
   gap: 2px;
   min-width: 0;
-  min-height: 50px;
-  padding: 4px 0;
+  min-height: var(--control-size);
+  line-height: 1.2;
+  padding: 2px 0;
   color: var(--campus-muted);
   font-size: 10px;
   font-weight: 500;

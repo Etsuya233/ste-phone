@@ -64,7 +64,7 @@ export function BrowserNewWork({
       navBar={<NavBar title="新建网页" back={{ label: "作品", onClick: onBack }} />}
       footerHeight={64}
       footer={
-        <div className="browser-new-footer">
+        <div className="ios-action-bar browser-new-footer">
           <Button
             variant="filled"
             disabled={!author}

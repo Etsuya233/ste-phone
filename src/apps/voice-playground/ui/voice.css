@@ -65,12 +65,7 @@
 :host .voice-playground .ios-group {
   margin-block: var(--ios-space-medium);
 }
-:host .voice-generate {
-  display: flex;
-  padding: 8px var(--ios-space-large);
-}
 :host .voice-generate .ios-button {
-  width: 100%;
   font-size: var(--ios-body-size);
   font-weight: 500;
 }

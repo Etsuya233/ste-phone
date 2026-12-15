@@ -13,8 +13,7 @@ import { MapCanvas } from "./map-canvas.tsx";
 import { MapSearch } from "./map-browser.tsx";
 import { MapAgentPanel } from "./map-agent-panel.tsx";
 import { MapAgentActions, type MapAction } from "./map-agent-actions.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { Icon } from "../../../frontend/foundation/icon.tsx";
+import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { useAgentSheet } from "./use-agent-sheet.ts";
 import type { MapModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
 import type { MapModelOptions } from "./map-model-selector.tsx";
@@ -145,7 +144,6 @@ function MapWorkspace({
             onSelect={selectFeature}
           />
         </div>
-        <div className="map-agent-spacer" aria-hidden="true" />
         <MapAgentPanel
           service={service}
           state={state}
@@ -260,30 +258,29 @@ function MapHeader({
     [onSelect],
   );
   return (
-    <header className="ios-nav map-header">
-      <h1 className="map-app-title">{document.title}</h1>
-      <Button className="map-home" onClick={onHome} aria-label="主屏幕">
-        <Icon>
-          <svg viewBox="0 0 12 22">
-            <path d="m10 2-8 9 8 9" />
-          </svg>
-        </Icon>
-        {open ? null : <span>主屏幕</span>}
-      </Button>
-      <MapSearch
-        document={document}
-        query={query}
-        open={open}
-        inputRef={input}
-        onQuery={setQuery}
-        onOpen={() => setOpen(true)}
-        onClose={close}
-        onCancel={cancel}
-        onSelect={choose}
-      />
-      {open ? null : (
-        <span className="map-revision">{proposal ? "预览" : `v${document.revision}`}</span>
-      )}
-    </header>
+    <NavBar
+      back={{ label: "主屏幕", onClick: onHome }}
+      center={
+        <>
+          <h1 className="map-app-title">{document.title}</h1>
+          <MapSearch
+            document={document}
+            query={query}
+            open={open}
+            inputRef={input}
+            onQuery={setQuery}
+            onOpen={() => setOpen(true)}
+            onClose={close}
+            onCancel={cancel}
+            onSelect={choose}
+          />
+        </>
+      }
+      right={
+        open ? null : (
+          <span className="map-revision">{proposal ? "预览" : `v${document.revision}`}</span>
+        )
+      }
+    />
   );
 }

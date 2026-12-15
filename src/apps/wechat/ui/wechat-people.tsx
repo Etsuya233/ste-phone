@@ -97,7 +97,7 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
       navBar={navBar}
       footerHeight={62}
       footer={
-        <div className="wechat-action">
+        <div className="ios-action-bar wechat-action">
           <Button
             variant="filled"
             disabled={!person}

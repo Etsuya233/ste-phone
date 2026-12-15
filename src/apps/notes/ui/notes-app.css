@@ -43,7 +43,6 @@
   --notes-line: #e6ddc9;
   --ios-surface: var(--notes-paper);
   --ios-bar: #f4f0e5cc;
-  --ios-footer-surface: #f7f3e9e0;
 }
 
 :host .notes-icon {
@@ -61,11 +60,6 @@
   stroke: none;
 }
 
-:host .notes-page > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host .notes-page {
   background:
     radial-gradient(120% 56% at 100% 0%, #ffe9a266 0%, transparent 55%),
@@ -198,7 +192,7 @@
 }
 
 :host .notes-image-page .ios-page-content {
-  padding-bottom: 32px;
+  padding-bottom: calc(var(--page-bottom) + 32px);
 }
 
 :host .notes-image-preview {

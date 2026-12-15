@@ -55,7 +55,7 @@ export function BrowserConversation({
         footerHeight={88}
         footer={
           <form
-            className="browser-composer"
+            className="ios-composer browser-composer"
             onSubmit={(event) => {
               event.preventDefault();
               if (!connection) {

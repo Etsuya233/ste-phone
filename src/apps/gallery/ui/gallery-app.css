@@ -92,12 +92,6 @@
   inline-size: var(--gallery-tile-size);
 }
 
-:host .gallery-page > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
-
 /* 320px 响应式预览下导航左栏只有 80px，收紧返回按钮以保留「主屏幕」全文。 */
 @media (max-width: 340px) {
   :host .gallery-page .ios-nav .ios-button {

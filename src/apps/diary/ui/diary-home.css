@@ -264,6 +264,7 @@
   box-shadow: 0 -1px 0 var(--diary-sheet-line);
 }
 :host .diary-book-page-arrow {
+  flex: none;
   width: 44px;
   height: 44px;
   border: 0;
@@ -277,6 +278,7 @@
   opacity: 0.26;
 }
 :host .diary-book-dots {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 2px;

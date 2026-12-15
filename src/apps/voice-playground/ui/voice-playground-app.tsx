@@ -111,7 +111,7 @@ function VoiceSession({
       navBar={navBar}
       footerHeight={60}
       footer={
-        <div className="voice-generate">
+        <div className="ios-action-bar voice-generate">
           {pending ? (
             <Button variant="danger" onClick={cancel}>
               停止等待

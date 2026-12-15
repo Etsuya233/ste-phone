@@ -92,7 +92,7 @@ export function WechatChatTimeline({
         footer={
           <>
             {speech.snapshot ? (
-              <div className="wechat-chat-player wechat-floating-glass">
+              <div className="wechat-chat-player ios-glass">
                 <ReadAloudPlayer
                   controller={readAloud}
                   snapshot={speech.snapshot}

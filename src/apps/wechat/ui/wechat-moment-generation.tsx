@@ -64,14 +64,16 @@ export function MomentGenerationPage({
           action &&
           task.status !== "running" &&
           task.status !== "saving" && (
-            <Button
-              className="wechat-generate-action"
-              variant="filled"
-              disabled={disabled}
-              onClick={onGenerate}
-            >
-              {action}
-            </Button>
+            <div className="ios-action-bar">
+              <Button
+                className="wechat-generate-action"
+                variant="filled"
+                disabled={disabled}
+                onClick={onGenerate}
+              >
+                {action}
+              </Button>
+            </div>
           )
         }
       >

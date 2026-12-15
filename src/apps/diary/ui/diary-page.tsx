@@ -103,7 +103,7 @@ export function DiaryPage({
             right={right}
           />
         }
-        footer={footer.content}
+        footer={<div className="ios-toolbar">{footer.content}</div>}
         footerHeight={footer.height}
       >
         {content}

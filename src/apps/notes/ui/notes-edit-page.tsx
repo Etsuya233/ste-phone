@@ -115,7 +115,7 @@ export function NotesEditPage({
           />
         }
         footer={
-          <div className="notes-edit-footer">
+          <div className="ios-toolbar notes-edit-footer">
             <div className="notes-edit-tools" role="group" aria-label="备忘录编辑">
               <Button className="notes-edit-tool" disabled={readonly} onClick={pickImage}>
                 <NotesImageIcon />

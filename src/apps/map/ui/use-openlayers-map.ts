@@ -27,47 +27,36 @@ export function useOpenLayersMap(input: MapInput) {
   const callbacks = useRef({ onSelect: input.onSelect, onPoint: input.onPoint });
   callbacks.current = { onSelect: input.onSelect, onPoint: input.onPoint };
 
-  // Hidden workspaces have no usable pixel size. Keep the latest view request until the canvas returns.
-  const applyPendingView = () => {
-    const current = scene.current;
-    const element = container.current;
-    if (
-      !current ||
-      !element ||
-      !active.current ||
-      element.clientWidth <= 80 ||
-      element.clientHeight <= 105 ||
-      !pendingView.current
-    ) {
+  // 尺寸变化、初次挂载和地图更新共用一次取景。等助手面板测完高度再定位。
+  const frame = useRef<number | null>(null);
+  const scheduleView = () => {
+    if (frame.current !== null) {
       return;
     }
-    const intent = pendingView.current;
-    current.map.updateSize();
-    if (intent.kind === "query") {
-      current.fitQuery(intent.ids);
-    } else {
-      current.panToFeature(intent.id);
-    }
-    pendingView.current = null;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      const current = scene.current!;
+      if (!active.current || !current.updateViewport()) {
+        // 后台或助手全屏时保留最新定位请求，重新可见后执行。
+        return;
+      }
+      const intent = pendingView.current;
+      if (intent?.kind === "query") {
+        current.fitQuery(intent.ids);
+      } else if (intent?.kind === "selected") {
+        current.panToFeature(intent.id);
+      }
+      pendingView.current = null;
+      current.fitInitial();
+    });
   };
 
   useEffect(() => {
     const current = new OpenLayersMapScene(container.current!, input.document);
     scene.current = current;
-    let resizeFrame: number | null = null;
-    const scheduleResize = () => {
-      if (resizeFrame !== null) {
-        return;
-      }
-      resizeFrame = requestAnimationFrame(() => {
-        resizeFrame = null;
-        current.map.updateSize();
-        applyPendingView();
-        current.fitInitial();
-      });
-    };
-    const observer = new ResizeObserver(scheduleResize);
+    const observer = new ResizeObserver(scheduleView);
     observer.observe(container.current!);
+    observer.observe(container.current!.parentElement!);
     const click = current.map.on("singleclick", (event) => {
       const feature = current.map.forEachFeatureAtPixel(
         event.pixel,
@@ -84,11 +73,11 @@ export function useOpenLayersMap(input: MapInput) {
         ]);
       }
     });
-    scheduleResize();
     return () => {
       observer.disconnect();
-      if (resizeFrame !== null) {
-        cancelAnimationFrame(resizeFrame);
+      if (frame.current !== null) {
+        cancelAnimationFrame(frame.current);
+        frame.current = null;
       }
       unByKey(click);
       current.destroy();
@@ -105,24 +94,22 @@ export function useOpenLayersMap(input: MapInput) {
   useEffect(() => {
     if (input.selectedId) {
       pendingView.current = { kind: "selected", id: input.selectedId };
-      applyPendingView();
+      scheduleView();
     }
   }, [input.selectedId]);
   useEffect(() => {
     if (input.queryIds.length) {
       pendingView.current = { kind: "query", ids: input.queryIds };
-      applyPendingView();
+      scheduleView();
     } else if (pendingView.current?.kind === "query") {
       pendingView.current = null;
     }
   }, [input.queryIds]);
   useEffect(() => {
     if (input.active) {
-      scene.current!.map.updateSize();
-      applyPendingView();
-      scene.current!.fitInitial();
+      scheduleView();
     }
-  }, [input.active]);
+  }, [input.active, input.document]);
 
   return { container, fit: () => scene.current!.fit() };
 }

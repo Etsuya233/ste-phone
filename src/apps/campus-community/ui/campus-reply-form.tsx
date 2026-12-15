@@ -22,7 +22,7 @@ export function CampusReplyForm({
 }) {
   return (
     <form
-      className="campus-reply"
+      className="ios-composer campus-reply"
       onSubmit={async (event) => {
         event.preventDefault();
         if (!busy && !invalid && text.trim()) {

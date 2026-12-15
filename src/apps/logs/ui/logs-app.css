@@ -1,10 +1,8 @@
-:host [data-app="logs"] .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host .logs-page .ios-page-content {
   background: var(--ios-muted-fill);
+  scroll-padding-top: calc(
+    var(--page-top) + 2 * var(--control-size) + 3 * var(--ios-space-small) + 3 * var(--ios-hairline)
+  );
 }
 :host .logs-filters {
   position: sticky;

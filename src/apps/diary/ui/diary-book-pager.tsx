@@ -15,7 +15,7 @@ export function DiaryBookPager({
   const next = books[index + 1];
 
   return (
-    <div className="diary-book-pager">
+    <div className="ios-toolbar diary-book-pager">
       <button
         type="button"
         className="diary-book-page-arrow"

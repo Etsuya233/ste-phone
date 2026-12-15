@@ -18,13 +18,6 @@
   height: 100%;
   color: var(--ios-ink);
 }
-:host [data-system-style="ios26"] .wechat-floating-glass {
-  pointer-events: auto;
-  border-radius: var(--ios-control-radius);
-  background: var(--ios-glass-surface);
-  backdrop-filter: blur(16px) saturate(1.3);
-  box-shadow: var(--ios-glass-shadow);
-}
 /* 微信页面采用纵向阅读；横向内容由各自内部容器管理，页面不开放横向滚动。 */
 :host .wechat-app .ios-page-content {
   overflow-x: hidden;
@@ -204,13 +197,6 @@
   font-size: 15px;
   outline: none;
 }
-/* 资料页的滚动区域止于导航栏和安全区，滚动时头像不会透进玻璃标题。 */
-:host .wechat-person-page > .ios-page-content,
-:host .wechat-guidance-page > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host .wechat-person-page .ios-group {
   margin-block: 16px;
 }
@@ -291,12 +277,6 @@
   :host .wechat-person-page .wechat-field {
     padding-block: 9px;
   }
-}
-:host .wechat-action {
-  display: flex;
-  align-items: center;
-  height: 100%;
-  padding: 8px 16px;
 }
 :host .wechat-action .ios-button {
   flex: 1;

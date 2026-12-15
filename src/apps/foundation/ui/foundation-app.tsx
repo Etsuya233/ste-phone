@@ -85,7 +85,7 @@ function FoundationRoot({
       footerHeight={showFooter ? 56 : 0}
       footer={
         showFooter ? (
-          <div className="foundation-app-footer">
+          <div className="ios-toolbar foundation-app-footer">
             <Button onClick={onHome}>主屏幕</Button>
             <output>{footerCount > 0 && `已执行 ${footerCount} 次`}</output>
             <Button onClick={() => setFooterCount(footerCount + 1)}>底栏操作</Button>
@@ -199,7 +199,7 @@ function ComposerDemo({ onBack }: { onBack: () => void }) {
       footerHeight={60}
       footer={
         <form
-          className="foundation-composer"
+          className="ios-composer foundation-composer"
           onSubmit={(event) => {
             event.preventDefault();
             if (draft.trim()) {

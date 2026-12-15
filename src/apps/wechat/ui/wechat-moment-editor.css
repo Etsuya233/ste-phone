@@ -88,11 +88,6 @@
 :host .wechat-moment-generation-page .ios-group {
   margin-block: 18px;
 }
-:host .wechat-moment-generation-page .ios-footer {
-  display: grid;
-  align-items: center;
-  padding-inline: 16px;
-}
 :host .wechat-moment-generation-page .wechat-generate-action {
   height: 48px;
   font-size: var(--ios-body-size);

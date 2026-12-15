@@ -41,7 +41,7 @@ export function MomentCommentBar({
     : null;
   return (
     <div ref={bar} className="wechat-moment-comment-bar">
-      <div className="wechat-moment-comment-surface wechat-floating-glass">
+      <div className="wechat-moment-comment-surface ios-glass">
         {replyTo ? (
           <div className="wechat-moment-reply-target">
             <span>回复 {replyName}</span>

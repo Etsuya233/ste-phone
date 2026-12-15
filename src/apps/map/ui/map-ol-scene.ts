@@ -113,7 +113,6 @@ export class OpenLayersMapScene {
     replace(this.#previous, previousGeometryFeatures(previousFeatures, document.features));
     this.#labels.update(document);
     this.updateSelection(this.#selectedId, this.#highlightedIds, this.#selectedPoint);
-    this.fitInitial();
   }
 
   updateSelection(id: string | null, highlightedIds: string[], point: MapPoint | null): void {
@@ -125,6 +124,30 @@ export class OpenLayersMapScene {
       selectionFeatures(this.#document.features, id, highlightedIds, point),
     );
     this.#labels.select(id, highlightedIds);
+  }
+
+  /** 面板拖动只改变取景范围，保留用户选定的地理中心和缩放。 */
+  updateViewport(): boolean {
+    this.map.updateSize();
+    const target = this.map.getTargetElement()!;
+    if (!target.clientHeight) {
+      return false;
+    }
+    const style = getComputedStyle(target.parentElement!);
+    const top = parseFloat(style.paddingTop);
+    const bottom = parseFloat(style.paddingBottom);
+    const padding = this.view.padding;
+    if (top + bottom >= target.clientHeight) {
+      return false;
+    }
+    if (padding?.[0] === top && padding[2] === bottom) {
+      return true;
+    }
+    // OpenLayers 修改 padding 时会反向移动中心以固定画面。
+    const center = this.view.getCenter();
+    this.view.padding = [top, 0, bottom, 0];
+    this.view.setCenter(center);
+    return true;
   }
 
   fitInitial(): void {
@@ -141,7 +164,7 @@ export class OpenLayersMapScene {
     if (!coordinates.length) {
       return false;
     }
-    const fitted = this.fitCoordinates(coordinates, [35, 70], [45, 35]);
+    const fitted = this.fitCoordinates(coordinates, [35, 40], [45, 24]);
     // 全图分辨率作为注记数量基准，放大后逐步放出次级地名。
     if (fitted) {
       this.#labels.setBaseResolution(this.view.getResolution() ?? null);
@@ -154,7 +177,7 @@ export class OpenLayersMapScene {
     const coordinates = this.#document.features
       .filter((feature) => wanted.has(feature.id))
       .flatMap((feature) => feature.geometry ?? []);
-    return coordinates.length > 0 && this.fitCoordinates(coordinates, [45, 70], [45, 35]);
+    return coordinates.length > 0 && this.fitCoordinates(coordinates, [45, 40], [45, 24]);
   }
 
   panToFeature(id: string): void {
@@ -173,13 +196,13 @@ export class OpenLayersMapScene {
 
   /** OL owns the fit resolution and asymmetric screen padding. */
   fitCoordinates(points: MapPoint[], topLeft: MapPoint, bottomRight: MapPoint): boolean {
-    this.map.updateSize();
     const size = this.map.getSize()!;
-    if (size[0]! <= topLeft[0] + bottomRight[0] || size[1]! <= topLeft[1] + bottomRight[1]) {
+    const padding = this.view.padding;
+    const height = size[1]! - (padding ? padding[0]! + padding[2]! : 0);
+    if (size[0]! <= topLeft[0] + bottomRight[0] || height <= topLeft[1] + bottomRight[1]) {
       return false;
     }
     this.view.fit(boundingExtent(points), {
-      size,
       padding: [topLeft[1], bottomRight[0], bottomRight[1], topLeft[0]],
       minResolution: 0.5,
     });

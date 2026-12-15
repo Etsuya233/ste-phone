@@ -22,18 +22,16 @@ async function checkWechatProfile(page: Page) {
     "背景",
     "近况",
   ]);
-  // 即使滚到最底部，内容的可见范围也不能进入标题或 Home 条。
+  // 内容应滚入栏后，滚到底时最后一个字段仍完整停在安全区上方。
   assert(
     await profile.evaluate((root) => {
       const content = root.querySelector<HTMLElement>(".ios-page-content")!;
       content.scrollTop = content.scrollHeight;
-      const bounds = content.getBoundingClientRect();
+      const bottom = root.querySelector(".ios-safe-area")!.getBoundingClientRect().top;
       return (
-        // 完整机身会按窗口缩放，按同一页面的逻辑像素比较，避免缩放后的浮点误差。
-        content.offsetTop >= root.querySelector<HTMLElement>(".ios-nav")!.offsetHeight &&
-        bounds.bottom < root.getBoundingClientRect().bottom &&
-        root.querySelector(".wechat-field:last-child")!.getBoundingClientRect().bottom <=
-          bounds.bottom + 1
+        content.offsetTop === 0 &&
+        content.offsetHeight === root.clientHeight &&
+        root.querySelector(".wechat-field:last-child")!.getBoundingClientRect().bottom <= bottom + 1
       );
     }),
   );
@@ -64,6 +62,16 @@ export async function checkWechatMoments(page: Page) {
   await page.getByRole("heading", { name: "2 / 2" }).waitFor();
   const viewer = page.getByRole("region", { name: "原图浏览" });
   await checkPhoto(viewer.getByRole("img", { name: /牛奶/ }), 600);
+  assert(
+    await viewer.evaluate((track) => {
+      const page = track.closest(".ios-page")!;
+      return (
+        track.clientHeight === page.clientHeight &&
+        page.querySelector(".ios-footer .gallery-viewer-controls") !== null
+      );
+    }),
+    "大图应铺满页面，翻页控件应由系统底栏承载",
+  );
   await button("上一张").click();
   await checkPhoto(viewer.getByRole("img", { name: /笔记本/ }), 600);
   await page.keyboard.press("ArrowRight");

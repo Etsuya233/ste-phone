@@ -127,7 +127,7 @@ export function BrowserPreview({
       footerHeight={fullscreen ? 0 : 60}
       footer={
         fullscreen ? null : (
-          <div className="browser-preview-actions">
+          <div className="ios-toolbar browser-preview-actions">
             <Button variant="filled" className="browser-preview-action" onClick={onChat}>
               <BrowserChatIcon />
               <span>创作对话</span>

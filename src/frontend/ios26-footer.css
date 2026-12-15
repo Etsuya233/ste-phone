@@ -1,0 +1,43 @@
+/* 底栏的渐隐区允许滚动穿过，只有实际控件接收指针。 */
+:host
+  [data-system-style="ios26"]
+  .ios-footer:has(> :is(.ios-toolbar, .ios-composer, .ios-action-bar)) {
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--ios-surface));
+  backdrop-filter: none;
+}
+:host [data-system-style="ios26"] .ios-action-bar > .ios-button {
+  pointer-events: auto;
+}
+/* 禁用时仅改变配色，降低整个按钮的透明度会让列表文字与按钮叠字。 */
+:host [data-system-style="ios26"] .ios-action-bar > .ios-button:disabled {
+  opacity: 1;
+  background: var(--ios-muted-fill);
+  color: var(--ios-secondary-ink);
+}
+
+/* 与 Page 共享控件高度，额外为玻璃边缘和底部留出间距。 */
+:host
+  [data-system-style="ios26"]
+  .ios-page:has(> .ios-footer--attached > :is(.ios-toolbar, .ios-composer)) {
+  --toolbar-bottom: max(8px, var(--safe-bottom));
+  --page-bottom: calc(8px + var(--page-footer-height) + var(--toolbar-bottom));
+}
+:host [data-system-style="ios26"] .ios-footer--attached:has(> :is(.ios-toolbar, .ios-composer)) {
+  height: var(--page-bottom);
+  padding: 8px 10px var(--toolbar-bottom);
+}
+:host [data-system-style="ios26"] .ios-glass,
+:host [data-system-style="ios26"] .ios-footer > :is(.ios-toolbar, .ios-composer) {
+  pointer-events: auto;
+  border-radius: var(--ios-control-radius);
+  background: var(--ios-glass-surface);
+  backdrop-filter: blur(var(--ios-footer-blur)) saturate(1.3);
+  box-shadow: var(--ios-glass-shadow);
+}
+:host [data-system-style="ios26"] .ios-footer--attached > :is(.ios-toolbar, .ios-composer) {
+  height: 100%;
+}
+:host [data-system-style="ios26"] .ios-composer :is(textarea, input) {
+  background: transparent;
+}

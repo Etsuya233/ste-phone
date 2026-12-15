@@ -50,14 +50,8 @@
   --browser-radius: 22px;
   --browser-action-radius: 22px;
   --ios-bar: #f0f3f9cc;
-  --ios-footer-surface: #f8fafff0;
 }
 
-:host .browser-page > .ios-page-content {
-  inset-block: var(--page-top) var(--page-bottom);
-  padding-block: 0;
-  scroll-padding-block: 0;
-}
 :host .browser-page {
   background:
     radial-gradient(120% 58% at 100% 0%, #dbe9ff8f 0%, transparent 58%),
