@@ -3,7 +3,6 @@ import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
-import type { WritingContext } from "../notes-generation.ts";
 import type { NotesService } from "../notes-service.ts";
 import type { NotesRole } from "../notes.ts";
 import { NotesSparkleIcon } from "./notes-icons.tsx";
@@ -17,8 +16,6 @@ export function NotesWriting({
   onOpen,
   disabled = false,
   focusInstruction = false,
-  context,
-  containsImage,
 }: {
   writing: ReturnType<typeof useNotesWriting>;
   onGenerate: () => void;
@@ -26,17 +23,8 @@ export function NotesWriting({
   onOpen: (app: AppId) => void;
   disabled?: boolean;
   focusInstruction?: boolean;
-  context?: WritingContext;
-  containsImage?: boolean;
 }) {
   const { state, instruction, setInstruction, discard } = writing;
-  const rewrite = context?.mode === "rewrite";
-  const original = rewrite ? (
-    <blockquote className="notes-original">
-      <strong>原文</strong>
-      {context.selected}
-    </blockquote>
-  ) : null;
   if (state.stage === "prompt") {
     return (
       <form
@@ -50,15 +38,11 @@ export function NotesWriting({
           <span className="notes-writing-mark" aria-hidden="true">
             <NotesSparkleIcon />
           </span>
-          <h2>{rewrite ? "改写选区" : context ? "在光标处插入" : "写作指令"}</h2>
+          <h2>写作指令</h2>
         </div>
-        {original}
-        {containsImage ? (
-          <p className="notes-writing-hint">选区含图片，将在选区末尾插入，保留图文。</p>
-        ) : null}
         <textarea
           aria-label="写作指令"
-          placeholder={rewrite ? "想怎样改写这段文字？" : "想写些什么？"}
+          placeholder="想写些什么？"
           rows={3}
           value={instruction}
           autoFocus={focusInstruction}
@@ -77,7 +61,7 @@ export function NotesWriting({
             className="notes-writing-primary"
             disabled={disabled || !instruction.trim()}
           >
-            {state.error ? "重新生成" : rewrite ? "生成改写" : "生成文字"}
+            {state.error ? "重新生成" : "生成文字"}
           </Button>
         </div>
       </form>
@@ -89,13 +73,9 @@ export function NotesWriting({
         <span className="notes-writing-mark" aria-hidden="true">
           <NotesSparkleIcon />
         </span>
-        <h2>{rewrite ? "改写对照" : "候选文字"}</h2>
+        <h2>候选文字</h2>
       </div>
-      {original}
-      <p className="notes-writing-text">
-        {rewrite ? <strong>改写后</strong> : null}
-        {state.text || <span role="status">正在生成文字…</span>}
-      </p>
+      <p className="notes-writing-text">{state.text || <span role="status">正在生成文字…</span>}</p>
       <div className="notes-actions">
         {state.stage === "generating" ? (
           <Button onClick={discard}>停止</Button>
@@ -103,7 +83,7 @@ export function NotesWriting({
           <>
             <Button onClick={discard}>放弃</Button>
             <Button className="notes-writing-primary" onClick={() => onAccept(state.text)}>
-              {rewrite ? "替换选区" : context ? "插入文字" : "使用文字"}
+              使用文字
             </Button>
           </>
         )}

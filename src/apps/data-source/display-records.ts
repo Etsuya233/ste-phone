@@ -6,6 +6,8 @@ export interface DisplayRecord {
   id: string;
   category: Category;
   title: string;
+  // 复制和搜索使用原始正文，中文标签和去重只用于展示。
+  text: string;
   fields: { label: string; value: string }[];
   person?: CharacterProfile;
 }
@@ -59,6 +61,7 @@ export function displayRecords(data: PhoneBackground, category: Category): Displ
       return data.characters.map((person) => ({
         id: person.id,
         title: person.name,
+        text: person.profileText,
         category,
         person,
         fields:
@@ -70,6 +73,7 @@ export function displayRecords(data: PhoneBackground, category: Category): Displ
       return data.chronicles.map((entry) => ({
         id: entry.id,
         title: entry.title,
+        text: entry.content,
         category,
         fields: textFields(entry.content, entry.title),
       }));
@@ -77,12 +81,9 @@ export function displayRecords(data: PhoneBackground, category: Category): Displ
       return data.items.map((entry) => ({
         id: entry.id,
         title: entry.name,
+        text: entry.description,
         category,
         fields: textFields(entry.description, entry.name),
       }));
   }
-}
-
-export function recordText(entry: DisplayRecord) {
-  return [entry.title, ...entry.fields.map((field) => field.label + "：" + field.value)].join("\n");
 }

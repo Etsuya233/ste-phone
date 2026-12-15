@@ -1,7 +1,7 @@
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type { ModelConnectionsReader } from "../settings/public.ts";
-import { generateNoteText, type WritingContext } from "./notes-generation.ts";
+import { generateNoteText } from "./notes-generation.ts";
 import {
   noteHasContent,
   noteRoleKey,
@@ -188,7 +188,6 @@ export class NotesService {
     instruction: string,
     signal: AbortSignal,
     onText: (text: string) => void,
-    editing?: WritingContext,
   ): Promise<string> {
     const { connections, transport, data } = this.dependencies;
     return generateNoteText({
@@ -197,7 +196,6 @@ export class NotesService {
       data,
       role,
       instruction,
-      editing,
       signal,
       onText,
     });

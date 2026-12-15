@@ -4,42 +4,7 @@ import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.t
 import { relatedBackgroundSnapshot } from "../../../tests/fixtures/related-background-snapshot.ts";
 import { MemoryDatabaseProvider } from "../../infrastructure/ste-memory/memory-database-provider.ts";
 import { PhoneDataService } from "./data-service.ts";
-import {
-  characterEdits,
-  readCharacterOverrides,
-  type CharacterOverrides,
-} from "./character-overrides.ts";
-import type { CharacterProfile } from "./background.ts";
-
-test("改回有效值不会锁定来源，混合编辑只提交差异，空白字段和头像可还原", () => {
-  const person: CharacterProfile = {
-    id: "red",
-    name: "小红",
-    profileText: "",
-    fields: [
-      { key: "personality", label: "性格", value: null },
-      { key: "background", label: "背景", value: "校刊" },
-    ],
-  };
-  assert.deepEqual(
-    characterEdits(person, { name: " 小红 ", background: "校刊", personality: "", avatar: null }),
-    {},
-  );
-  assert.deepEqual(characterEdits(person, { name: "小红", background: "", personality: "活泼" }), {
-    background: "",
-    personality: "活泼",
-  });
-  const avatar = { source: "phone", id: "1", imagePath: "/one" } as const;
-  const saved: CharacterProfile = { ...person, avatar, overriddenFields: ["name"] };
-  assert.deepEqual(characterEdits(saved, { name: "小红", avatar: { ...avatar } }), {});
-  assert.deepEqual(characterEdits(saved, { name: null, avatar: null }), {
-    name: null,
-    avatar: null,
-  });
-  assert.deepEqual(characterEdits(saved, { avatar: { ...avatar, source: "hub" } }), {
-    avatar: { ...avatar, source: "hub" },
-  });
-});
+import { readCharacterOverrides, type CharacterOverrides } from "./character-overrides.ts";
 
 test("person overrides preserve source order, ownership and the previous effective snapshot", async () => {
   const memory = memoryDatabaseFixture(relatedBackgroundSnapshot(true));
@@ -145,6 +110,14 @@ test("person overrides preserve source order, ownership and the previous effecti
     notify();
     assert.equal((await data.readCharacters(returning, ["red"]))[0]?.name, "新小红");
     assert.equal(saved.size, 1);
+
+    // 显式保存与来源相同的姓名后，后续来源更新不会替换该姓名。
+    await data.saveCharacter(returning, chatId, "red", { name: source.name });
+    memory.db.exec("UPDATE characters SET name = '来源新姓名' WHERE \"$stable_id\" = 'red'");
+    memory.change();
+    assert.equal((await data.readCharacters(returning, ["red"]))[0]?.name, source.name);
+    await data.saveCharacter(returning, chatId, "red", { name: null });
+    assert.equal((await data.readCharacters(returning, ["red"]))[0]?.name, "来源新姓名");
   } finally {
     data.dispose();
     memory.dispose();

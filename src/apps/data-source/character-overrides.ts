@@ -1,10 +1,5 @@
 import { migrateData, type MigrationPlan } from "../../core/storage/migrations.ts";
-import {
-  galleryImageKey,
-  isGalleryImageReference,
-  type GalleryImageReference,
-} from "../gallery/public.ts";
-import type { CharacterProfile } from "./background.ts";
+import { isGalleryImageReference, type GalleryImageReference } from "../gallery/public.ts";
 
 export type CharacterAvatar = GalleryImageReference;
 
@@ -19,46 +14,6 @@ export type CharacterChanges = Partial<Record<CharacterTextField, string | null>
 export interface CharacterOverrides {
   readonly version: 2;
   readonly spaces: Readonly<Record<string, Readonly<Record<string, CharacterOverride>>>>;
-}
-
-/** 只提交相对打开编辑页时的有效资料发生变化的字段。恢复来源必须由用户显式指定。 */
-export function characterEdits(
-  person: CharacterProfile,
-  draft: CharacterChanges,
-): CharacterChanges {
-  const changes: Partial<Record<CharacterTextField, string | null>> = {};
-  for (const key of characterTextFields) {
-    const value = draft[key];
-    if (value === undefined) {
-      continue;
-    }
-    if (value === null) {
-      if (person.overriddenFields?.includes(key)) {
-        changes[key] = null;
-      }
-      continue;
-    }
-    const previous =
-      key === "name"
-        ? person.name
-        : (person.fields?.find((field) => field.key === key)?.value ?? "");
-    const next = key === "name" ? value.trim() : value;
-    if (next !== previous) {
-      changes[key] = next;
-    }
-  }
-  if (draft.avatar === undefined || (!draft.avatar && !person.avatar)) {
-    return changes;
-  }
-  if (
-    draft.avatar &&
-    person.avatar &&
-    galleryImageKey(draft.avatar) === galleryImageKey(person.avatar) &&
-    draft.avatar.imagePath === person.avatar.imagePath
-  ) {
-    return changes;
-  }
-  return { ...changes, avatar: draft.avatar };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

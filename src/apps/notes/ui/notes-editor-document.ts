@@ -4,7 +4,6 @@ import type { Node } from "prosemirror-model";
 import { TextSelection } from "prosemirror-state";
 import type { EditorState, Transaction } from "prosemirror-state";
 import type { GalleryImageReference } from "../../gallery/public.ts";
-import type { WritingContext } from "../notes-generation.ts";
 import type { NotesBlock } from "../notes.ts";
 
 const schema = new Schema({
@@ -86,28 +85,4 @@ export function insertNoteImage(
   return transaction.setSelection(
     TextSelection.create(transaction.doc, position + node.nodeSize + 1),
   );
-}
-
-/** 面板打开后正文只读，保留当时的坐标，输入指令时焦点变化不会移动替换范围。 */
-export function captureWritingTarget(state: EditorState) {
-  const {
-    doc,
-    selection: { from, to },
-  } = state;
-  let containsImage = false;
-  doc.nodesBetween(from, to, (node) => {
-    if (node.type === photo) {
-      containsImage = true;
-    }
-  });
-  // 跨图片的选区不能作为纯文字覆盖，改为在选区末尾插入。
-  const selected = containsImage ? "" : doc.textBetween(from, to, "\n");
-  const start = selected.trim() ? from : to;
-  const context: WritingContext = {
-    mode: start === to ? "insert" : "rewrite",
-    before: doc.textBetween(Math.max(0, start - 800), start, "\n", "[图片]"),
-    selected: start === to ? "" : selected,
-    after: doc.textBetween(to, Math.min(doc.content.size, to + 800), "\n", "[图片]"),
-  };
-  return { from: start, to, context, containsImage };
 }

@@ -5,7 +5,6 @@ import type { PhoneBackground } from "../public.ts";
 import {
   categoryNames,
   displayRecords,
-  recordText,
   type Category,
   type DisplayRecord,
 } from "../display-records.ts";
@@ -43,7 +42,7 @@ export function RecordList({
     .map((key) => ({
       key,
       entries: displayRecords(data, key).filter(
-        (entry) => !query || recordText(entry).toLocaleLowerCase().includes(query),
+        (entry) => !query || `${entry.title}\n${entry.text}`.toLocaleLowerCase().includes(query),
       ),
     }))
     .filter((group) => group.entries.length > 0);

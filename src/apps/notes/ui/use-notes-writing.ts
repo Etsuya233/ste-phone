@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import type { WritingContext } from "../notes-generation.ts";
 import type { NotesService } from "../notes-service.ts";
 import type { NotesRole } from "../notes.ts";
 
@@ -17,7 +16,7 @@ export function useNotesWriting(notes: NotesService, role: NotesRole, draft = "c
 
   useEffect(() => () => request.current?.abort(), []);
 
-  async function generate(editing?: WritingContext) {
+  async function generate() {
     if (request.current || !instruction.trim()) {
       return;
     }
@@ -25,17 +24,11 @@ export function useNotesWriting(notes: NotesService, role: NotesRole, draft = "c
     request.current = controller;
     setState({ stage: "generating", text: "" });
     try {
-      const text = await notes.generate(
-        role,
-        instruction,
-        controller.signal,
-        (text) => {
-          if (!controller.signal.aborted) {
-            setState({ stage: "generating", text });
-          }
-        },
-        editing,
-      );
+      const text = await notes.generate(role, instruction, controller.signal, (text) => {
+        if (!controller.signal.aborted) {
+          setState({ stage: "generating", text });
+        }
+      });
       if (!controller.signal.aborted) {
         setState({ stage: "preview", text });
       }

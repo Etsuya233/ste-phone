@@ -124,30 +124,6 @@
   }
 }
 
-:host .notes-original,
-:host .notes-writing-hint {
-  margin: 0 0 10px;
-  max-height: 16cqh;
-  overflow: auto;
-  padding: 6px 10px;
-  border-left: 3px solid var(--notes-accent);
-  color: var(--notes-ink-soft);
-  font-size: 14px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-}
-:host .notes-writing strong {
-  display: block;
-  font-size: 12px;
-  color: var(--notes-accent-deep);
-}
-:host .notes-writing--preview:has(.notes-original) .notes-writing-text {
-  max-height: 27cqh;
-  padding: 8px 10px;
-  font-size: 15px;
-  line-height: 1.5;
-}
 :host .notes-edit-body > .notes-writing {
   margin-bottom: 12px;
 }

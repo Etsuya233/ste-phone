@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
-import { EditorState, TextSelection } from "prosemirror-state";
-import { captureWritingTarget, createNotesDocument } from "./ui/notes-editor-document.ts";
 import { NotesService } from "./notes-service.ts";
 import { noteRoleKey, type NotesData, type NotesRole } from "./notes.ts";
 import type { DataAppPublic, DataSourceSnapshot } from "../data-source/public.ts";
@@ -173,12 +171,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
     },
   });
   const write = (author: NotesRole) =>
-    service.generate(author, "写待办", new AbortController().signal, () => {}, {
-      mode: "rewrite",
-      before: "今天",
-      selected: "借书",
-      after: "回家",
-    });
+    service.generate(author, "写待办", new AbortController().signal, () => {});
   assert.equal(await write(role), "写好了一段文字");
   assert.equal(await write(second), "写好了一段文字");
   assert.match(prompts[0]!, /角色档案-1/);
@@ -186,7 +179,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
   assert.match(prompts[1]!, /角色档案-2/);
   for (const prompt of prompts) {
     assert.match(prompt, /写待办/);
-    assert.match(prompt, /借书/);
+    assert.doesNotMatch(prompt, /editing|selected/);
     assert.match(prompt, /书已经借出/);
     assert.match(prompt, /图书馆/);
     assert.match(prompt, /她把伞放在门口/);
@@ -207,34 +200,4 @@ test("会话指令按人物、资料空间和编辑对象隔离，采用后只�
   service.setInstruction(role, "create", "");
   assert.equal(service.readInstruction(role, "create"), "");
   assert.equal(service.readInstruction(role, "note:1"), "续写");
-});
-
-test("选区携带前后文，空光标只插入，跨图片禁止替换", () => {
-  const doc = createNotesDocument([{ type: "paragraph", text: "去图书馆还书" }]);
-  const select = (from: number, to: number) =>
-    captureWritingTarget(
-      EditorState.create({ doc, selection: TextSelection.create(doc, from, to) }),
-    );
-  assert.deepEqual(select(2, 5).context, {
-    mode: "rewrite",
-    before: "去",
-    selected: "图书馆",
-    after: "还书",
-  });
-  assert.deepEqual(select(2, 2).context, {
-    mode: "insert",
-    before: "去",
-    selected: "",
-    after: "图书馆还书",
-  });
-  const photoDoc = createNotesDocument([
-    { type: "paragraph", text: "前" },
-    { type: "image", image: { imagePath: "a.png", source: "phone", id: "a" } },
-    { type: "paragraph", text: "后" },
-  ]);
-  const target = captureWritingTarget(
-    EditorState.create({ doc: photoDoc, selection: TextSelection.create(photoDoc, 1, 6) }),
-  );
-  assert.equal(target.containsImage, true);
-  assert.equal(target.from, target.to);
 });

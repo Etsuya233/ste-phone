@@ -12,7 +12,7 @@ import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { StorySummaryPage } from "./story-summary-page.tsx";
-import { categoryNames, displayRecords, recordText, type Category } from "../display-records.ts";
+import { categoryNames, displayRecords, type Category } from "../display-records.ts";
 
 import { CategoryTitle, RecordList, categories } from "./data-record-list.tsx";
 type Route =
@@ -197,7 +197,7 @@ function RecordDetail({
   async function copyText() {
     setCopyResult(null);
     try {
-      await navigator.clipboard.writeText(recordText(selected!));
+      await navigator.clipboard.writeText(selected!.text);
       setCopyResult("已复制正文");
     } catch (error) {
       setCopyResult("复制失败：" + (error instanceof Error ? error.message : String(error)));

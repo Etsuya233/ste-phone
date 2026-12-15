@@ -16,7 +16,6 @@ import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import type { CharacterProfile } from "../background.ts";
 import {
   characterTextFields,
-  characterEdits,
   type CharacterAvatar,
   type CharacterChanges,
   type CharacterTextField,
@@ -44,8 +43,8 @@ export function CharacterEditor({
   const [saving, setSaving] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [error, setError] = useState<string>();
-  const changes = characterEdits(person, draft);
-  const changed = Object.keys(changes).length > 0;
+  // 编辑过的字段即使改回原值，也要按用户保存的值覆盖来源。
+  const changed = Object.keys(draft).length > 0;
   const avatar = draft.avatar === undefined ? person.avatar : draft.avatar;
   const name = draft.name ?? person.name;
   const fields = person.fields!.filter((item) =>
@@ -56,7 +55,7 @@ export function CharacterEditor({
     setSaving(true);
     setError(undefined);
     try {
-      await onSave(changes);
+      await onSave(draft);
       onBack();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
