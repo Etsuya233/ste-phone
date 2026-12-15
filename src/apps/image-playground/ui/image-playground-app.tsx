@@ -12,8 +12,6 @@ import { usePlayground } from "./use-playground.ts";
 
 type PlaygroundRoute = { page: "create" } | { page: "detail"; image: ImageRecord };
 
-const FOOTER_HEIGHT = 98;
-
 export function ImagePlaygroundApp({
   active,
   hub,
@@ -73,7 +71,6 @@ function PlaygroundPage({
     <Page
       className="image-page playground-page"
       navBar={<NavBar title="图乐园" back={{ label: "主屏幕", onClick: onHome }} />}
-      footerHeight={FOOTER_HEIGHT}
       footer={
         <PlaygroundComposer
           value={prompt}

@@ -342,7 +342,7 @@ Edge 无头独立预览在 390×844 与 320×568 完成拖动收起 / 全屏、�
 
 iPhone 17 小白条区域恢复完整矩形取样范围与明确上边界，保留 20px Backdrop，去掉渐退遮罩和额外浅色覆盖。屏幕通过零模糊 Backdrop 建立内部取样边界，防止小白条的模糊采样到机身黑边。
 
-`Page` 底栏默认采用 `footerLayout="attached"`：表面与模糊延伸到屏幕底边，安全区通过 padding 留给 Home，`footerHeight` 仍只描述控件高度，内容与滚动避让继续预留控件加安全区的总高度。有贴底栏时不再单独叠加 `SafeArea`；主屏 Dock 显式使用 `floating`，保持原高度和安全区上方位置。微信统一用 `--ios-footer-surface` 绘制底栏，聊天沿用原有 #f7f7f7，避免安全区接出不同底色。
+`Page` 自动测量底栏并预留安全区。`pnpm bench:ui` 在 iOS 26 下检查微信聊天换行、展开和收起附件后末条消息仍可见，并验证日记朗读栏出现和关闭时滚动留白与实际遮挡一致。主屏 Dock 用 `footerLayout="floating"`，底栏与 Home 条之间的间距也计入避让。
 
 Edge 独立预览完成 320×568、390×1000、1280×1000 下日记、微信、图乐园与经典 6s 日记共 12 项几何检查，贴底栏抵达屏幕底边，控件高度保持，安全区不重复计入，悬浮 Dock 仍为 112px。320px 微信另验多行输入和表情面板展开，动态高度、底栏背景和 Home 避让正确。截图已视检，脚本与报告在忽略目录 `tmp/appearance-switch/footers.mjs`、`tmp/appearance-switch/footer-composer.mjs`、`tmp/footer-safe-area/`。
 

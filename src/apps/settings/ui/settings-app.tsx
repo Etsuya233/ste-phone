@@ -8,6 +8,7 @@ import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
 import type { ModelConnection } from "../model-connections.ts";
 import type { TestModelConnection } from "../model-connection-test.ts";
@@ -317,6 +318,7 @@ function WallpaperPreview({
   return (
     <Page
       className="wallpaper-preview-page"
+      layout="immersive"
       navBar={
         <NavBar
           title="预览"
@@ -337,16 +339,15 @@ function WallpaperPreview({
           }
         />
       }
-      footerHeight={error ? 100 : 64}
       footer={
-        <div className="wallpaper-preview-controls">
+        <Toolbar variant="panel" className="wallpaper-preview-controls">
           {error ? (
             <p className="wallpaper-save-error" role="alert">
               {error}
             </p>
           ) : null}
           <Switch label="模糊" checked={blur} onCheckedChange={setBlur} />
-        </div>
+        </Toolbar>
       }
     >
       <div

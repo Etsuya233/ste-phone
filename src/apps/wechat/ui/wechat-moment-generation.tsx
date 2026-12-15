@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState, type ReactNode } from "react";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -59,12 +60,11 @@ export function MomentGenerationPage({
             right={right}
           />
         }
-        footerHeight={64}
         footer={
           action &&
           task.status !== "running" &&
           task.status !== "saving" && (
-            <div className="ios-action-bar">
+            <Toolbar variant="action">
               <Button
                 className="wechat-generate-action"
                 variant="filled"
@@ -73,7 +73,7 @@ export function MomentGenerationPage({
               >
                 {action}
               </Button>
-            </div>
+            </Toolbar>
           )
         }
       >

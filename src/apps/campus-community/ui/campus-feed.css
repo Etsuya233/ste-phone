@@ -56,38 +56,13 @@
 }
 
 :host .campus-tab-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  height: 100%;
-  border-top: 1px solid var(--campus-line);
+  --ios-secondary-ink: var(--campus-muted);
+  border-top-color: var(--campus-line);
 }
-
-:host .campus-tab-bar .ios-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 0;
-  min-height: var(--control-size);
-  line-height: 1.2;
-  padding: 2px 0;
-  color: var(--campus-muted);
-  font-size: 10px;
-  font-weight: 500;
-}
-
-:host .campus-tab-bar .ios-button[aria-current="page"] {
-  color: var(--campus-accent);
-  font-weight: 650;
-}
-
-:host .campus-tab-icon {
-  display: inline-flex;
+:host .campus-tab-bar .ios-tab-icon {
   width: 22px;
   height: 22px;
 }
-
 :host .campus-card {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);

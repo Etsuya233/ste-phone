@@ -53,6 +53,11 @@
     radial-gradient(120% 70% at 100% 0%, #f3e0c7aa 0%, transparent 55%),
     radial-gradient(90% 60% at 0% 100%, #f7e7d2 0%, transparent 60%), var(--diary-paper);
 }
+:host .diary-playback {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
 :host .diary-page .ios-nav {
   border-bottom-color: var(--diary-sheet-line);
 }

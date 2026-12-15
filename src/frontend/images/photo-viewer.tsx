@@ -1,3 +1,4 @@
+import { Toolbar } from "../foundation/toolbar.tsx";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GalleryPhoto } from "./gallery-photo.tsx";
 import { gallerySourceLabels, type GallerySource } from "../../apps/gallery/public.ts";
@@ -129,10 +130,10 @@ export function PhotoViewer({
   const end = Math.min(images.length, index + SNAP_OVERSCAN + 1);
   return (
     <Page
+      layout="immersive"
       className="gallery-viewer-page"
-      footerHeight={52}
       footer={
-        <div className="ios-toolbar gallery-viewer-controls">
+        <Toolbar variant="panel" className="gallery-viewer-controls">
           {images.length > 1 && (
             <Button aria-label="上一张" disabled={!index} onClick={() => goTo(index - 1, "auto")}>
               ‹
@@ -148,7 +149,7 @@ export function PhotoViewer({
               ›
             </Button>
           )}
-        </div>
+        </Toolbar>
       }
       navBar={
         <NavBar

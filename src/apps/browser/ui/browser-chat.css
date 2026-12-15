@@ -175,7 +175,6 @@
 
 :host .browser-composer {
   display: flex;
-  height: 100%;
   align-items: flex-end;
   gap: 8px;
   padding: 8px 10px;

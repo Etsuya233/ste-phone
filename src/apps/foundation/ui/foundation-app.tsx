@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -82,14 +83,13 @@ function FoundationRoot({
           />
         ) : undefined
       }
-      footerHeight={showFooter ? 56 : 0}
       footer={
         showFooter ? (
-          <div className="ios-toolbar foundation-app-footer">
+          <Toolbar className="foundation-app-footer">
             <Button onClick={onHome}>主屏幕</Button>
             <output>{footerCount > 0 && `已执行 ${footerCount} 次`}</output>
             <Button onClick={() => setFooterCount(footerCount + 1)}>底栏操作</Button>
-          </div>
+          </Toolbar>
         ) : undefined
       }
     >
@@ -196,10 +196,10 @@ function ComposerDemo({ onBack }: { onBack: () => void }) {
     <Page
       navBar={<NavBar title="悬浮输入栏" back={{ label: "组件", onClick: onBack }} />}
       footerLayout="floating"
-      footerHeight={60}
       footer={
-        <form
-          className="ios-composer foundation-composer"
+        <Toolbar
+          variant="composer"
+          className="foundation-composer"
           onSubmit={(event) => {
             event.preventDefault();
             if (draft.trim()) {
@@ -217,7 +217,7 @@ function ComposerDemo({ onBack }: { onBack: () => void }) {
           <Button type="submit" variant="filled" disabled={!draft.trim()}>
             发送
           </Button>
-        </form>
+        </Toolbar>
       }
     >
       <GroupedList title="发送预览" description="仅在本页展示，返回后清空。">

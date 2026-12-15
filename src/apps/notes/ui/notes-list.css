@@ -236,10 +236,6 @@
 }
 
 :host .notes-list-footer {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 0 16px;
 }
@@ -270,6 +266,10 @@
 :host .notes-footer-actions .notes-icon {
   width: 17px;
   height: 17px;
+}
+
+:host [data-system-style="ios26"] .notes-footer-actions .notes-icon {
+  color: var(--notes-accent-deep);
 }
 
 :host .notes-footer-ai {

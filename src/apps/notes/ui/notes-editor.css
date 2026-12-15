@@ -131,12 +131,7 @@
 }
 
 :host .notes-edit-footer {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 0 12px;
 }
 
 :host .notes-edit-tools {

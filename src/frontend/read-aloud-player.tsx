@@ -1,8 +1,6 @@
 import type { ReadAloudController, ReadAloudSnapshot } from "../core/speech/read-aloud.ts";
 import { Icon } from "./foundation/icon.tsx";
 
-export const READ_ALOUD_PLAYER_HEIGHT = 48;
-
 export function ReadAloudPlayer({
   controller,
   snapshot,
@@ -31,7 +29,6 @@ export function ReadAloudPlayer({
     <div
       className={`read-aloud-player read-aloud-player--${tone}`}
       data-status={status}
-      style={{ height: READ_ALOUD_PLAYER_HEIGHT }}
       role="region"
       aria-label={`${title}，${stateText}，第 ${snapshot.segment} 段，共 ${snapshot.total} 段`}
     >

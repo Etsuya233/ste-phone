@@ -5,7 +5,6 @@
 :host .map-app {
   isolation: isolate;
   --map-ground: #eeeae0;
-  --map-top: calc(var(--status-height) + var(--nav-height));
   position: absolute;
   inset: 0;
   color: var(--ios-ink);
@@ -32,7 +31,7 @@
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
 }
-:host .map-app > .ios-nav {
+:host .map-app .ios-nav {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   z-index: 901;
@@ -60,13 +59,13 @@
 :host .map-world {
   position: absolute;
   inset: 0;
-  padding-block: var(--map-top) var(--map-agent-height);
+  padding-block: var(--page-top) var(--map-agent-height);
   container-type: size;
   isolation: isolate;
   overflow: hidden;
   background: var(--map-ground);
 }
-:host .map-app[data-agent-size="full"] > :is(.ios-nav, .map-world) {
+:host .map-app[data-agent-size="full"] :is(.ios-nav, .map-world) {
   display: none;
 }
 :host .map-canvas {
@@ -218,7 +217,7 @@
 }
 :host .map-empty {
   position: absolute;
-  inset: calc(var(--map-top) + 12px) 32px calc(var(--map-agent-height) + 20px);
+  inset: calc(var(--page-top) + 12px) 32px calc(var(--map-agent-height) + 20px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -267,7 +266,7 @@
 :host .map-pending {
   position: absolute;
   z-index: 800;
-  top: calc(var(--map-top) + 12px);
+  top: calc(var(--page-top) + 12px);
   left: 12px;
   display: flex;
   align-items: center;

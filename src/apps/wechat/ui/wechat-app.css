@@ -26,29 +26,8 @@
   color: var(--ios-red);
 }
 :host .wechat-tabs {
-  display: flex;
-  height: 50px;
+  --ios-blue: #087f40;
   background: var(--ios-surface);
-  border-top: 1px solid var(--ios-line);
-}
-:host .wechat-tabs button {
-  flex: 1;
-  border: 0;
-  background: transparent;
-  color: var(--ios-secondary-ink);
-  font: inherit;
-  font-size: 11px;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-}
-:host .wechat-tabs .wechat-tab-icon {
-  width: 26px;
-  height: 26px;
-}
-:host .wechat-tabs button[aria-current] {
-  color: #087f40;
 }
 :host .wechat-rows {
   background: var(--ios-surface);

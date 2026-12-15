@@ -113,7 +113,6 @@ function CampusDiscussion(
           {...props}
           title="帖子"
           back={navigation.pop}
-          footerHeight={target ? 82 : 50}
           right={
             <Button aria-label="帖子操作" onClick={() => setMenu(true)}>
               <span className="campus-button-icon">

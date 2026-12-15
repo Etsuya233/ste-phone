@@ -18,13 +18,17 @@ Shadow DOM 内部仍会继承宿主节点的可继承属性。ST 的全局文字
 
 字体按界面分工：手机外壳使用 Inter 并优先使用 Apple 平台字体；日记界面使用 Noto Serif SC 衬线体，正文与署名使用 LXGW WenKai 手写体。首次打开手机时加载 Inter，首次使用日记或图乐园时加载衬线体和手写体。字体由 `use-phone-fonts.ts` 通过 Google Fonts 与 jsDelivr 声明，不打包字体文件；字体网络请求不阻塞手机使用，加载失败时回退到 Georgia、楷体或本机衬线字体。资料搜索只展示 Placeholder，并保留 `aria-label`，聚焦时不显示 outline。资料首页的来源信息在连接正常时收起，异常时展开。展开后用静态 `ListCell` 显示来源字段。
 
-`Page` 使用 `navBar` 和 `footer` 插槽。导航栏独立使用 `NavBar`，返回文案及行为由调用方传入，右侧操作使用 `right` 插槽。提供底栏时必须指定控件区域的逻辑像素高度 `footerHeight`，不包含安全区。默认 `footerLayout="attached"` 将底栏背景与模糊铺到屏幕底边，再用安全区 padding 避让 Home 条；内容 padding 与 scroll-padding 仍预留控件高度和安全区之和，不额外绘制 `SafeArea`。日记、经典 iOS 和 Material 3 的微信输入框等贴底栏直接沿用默认值，背景统一通过页面的 `--ios-footer-surface` 指定，子组件避免重复铺不同底色。悬浮 Dock 显式使用 `footerLayout="floating"`，保留原高度并位于安全区上方；无底栏或悬浮底栏由 `SafeArea` 统一消费安全区。业务页面不重复增加安全区高度。内容层为唯一滚动容器，顶栏、底栏和系统状态栏固定叠放。
+`Page` 的 `navBar` 插槽使用 `NavBar`，返回文案、行为及 `right` 操作由调用方传入。`footer` 插槽直接放底栏组件。`Page` 用 `ResizeObserver` 跟踪底栏实际高度，同步更新内容的 `padding-bottom` 和 `scroll-padding-bottom`。输入框换行、附件展开或播放器出现时，业务页面无需上报高度或额外预留安全区。
 
-滚动页面保留 `Page` 的全屏内容层和上下内边距，让文字、图片能滚到栏后，首尾内容停在可操作范围内。搜索栏放在 `NavBar` 的 `center` 插槽时会替代标题。固定在列表上方的筛选器需计入滚动定位的顶部避让高度。
+默认 `footerLayout="attached"` 把 Home 条的安全区放在底栏内部，测量结果已包含这段留白。悬浮 Dock 使用 `footerLayout="floating"`，`Page` 将底栏下方的间距和安全区一并计入避让。没有底栏时只保留系统安全区。
 
-普通工具栏、输入栏和整行主操作分别在 `footer` 直接子元素上使用 `.ios-toolbar`、`.ios-composer` 和 `.ios-action-bar`。iOS 26 由 `ios26-footer.css` 统一绘制悬浮材质和底部渐隐，并将实际占用高度计入 `--page-bottom`。多组独立输入控件可分别用 `.ios-glass`。经典 iOS 和 Material 3 保持原有布局。
+默认 `layout="scroll"` 让内容层铺满屏幕。文字、图片可以滚到栏后，首尾内容和聚焦目标停在可操作范围内。搜索框放进 `NavBar` 的 `center` 插槽替代标题。固定在列表上方的筛选器需计入滚动定位的顶部避让高度。内部自行滚动的浏览器、日记书架使用 `layout="viewport"`。照片和地图使用 `layout="immersive"`，在 iOS 26 下画面延伸至栏后，浮动控件仍按 `--page-top` 和 `--page-bottom` 避让。
 
-微信与 Twitter 的底部标签导航在 `footer` 内直接使用 `nav.ios-tab-bar`，用 `aria-current="page"` 标记当前项。经典 iOS 与 Material 3 沿用应用提供的高度。iOS 26 由 `ios26-tab-bar.css` 统一设置悬浮胶囊、底部渐隐和列表的 `--page-bottom`，避免最后一行被遮住。图标使用 `ios-tab-icon`，实心图标内部需要反白的细节标为 `ios-tab-icon-detail`。
+工具栏使用 `footer={<Toolbar>…</Toolbar>}`。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。
+
+整行主操作使用 `variant="action"`，输入表单使用 `variant="composer"`。有多组独立控件时使用 `variant="grouped"`，在各组容器上加 `data-toolbar-group`。iOS 26 由 `ios26-footer.css` 统一绘制玻璃背景和底部渐隐，渐隐区域允许触摸滚动。
+
+微信与 Twitter 的底部导航使用 `TabBar`，传入 `label`、`items`、`value` 和 `onSelect`。每项提供 `name` 和 `icon`，组件自动为当前项设置 `aria-current="page"`。实心图标内部需反白的细节标为 `ios-tab-icon-detail`。iOS 26 的悬浮样式由 `ios26-tab-bar.css` 统一提供。
 
 `Switch` 使用受控 `checked` / `onCheckedChange`，`SegmentedControl` 使用受控 `value` / `onValueChange`；状态属于调用页面，不在组件内部复制或持久化。分段控件使用同组原生 radio 的键盘行为。`ListCell` 的点击行与带尾部交互控件的静态行分开使用，避免嵌套按钮。按钮默认 `type="button"`，用于表单提交时显式指定 `type="submit"`。
 
@@ -82,7 +86,7 @@ Foundation Alert 在当前 App 的页面坐标内绘制遮罩、圆角半透明�
 
 发现页、信息流、发布和详情分别拥有页面职责，路由由微信入口选择。发布页由作者行、正文和三列媒体网格组成，直接添加图片或视频，合计最多 9 个，可混排。点按媒体进入同一路由内的编辑页，图片编辑描述与 Prompt，视频编辑描述；各项均可排序和删除，修改实时写回草稿，返回不会丢失。发布与评论草稿留在页面生命周期中，NavigationStack 保留 Home、关闭与返回前的状态；未保存离开显式确认。发布按钮在正文与媒体均为空、媒体超过 9 个或任一描述为空时禁用，缺失描述同时在网格红点和字段提示中定位。历史阅读范围 `momentsScopeId` 与当前有效人物范围分别维护，资料断开仍可读历史，新增操作始终核对当前帐号与有效范围。
 
-iOS 26 的微信聊天与评论输入框共用 `.ios-glass`，页面按实际高度预留滚动空间，贴底背景保持透明。朋友圈从导航栏「发布」选择自己写或 AI 起草。信息流只读缩略图，详情按需加载原图，点实图进入 `WechatMomentPhotos`，按媒体顺序在已有实图之间翻页。编辑配图单独进入编辑页。`useRevealComments` 只在从评论入口打开或新评论写入后定位，避免刷新时打断阅读。
+微信聊天与评论输入框共用分组式 `Toolbar`。朋友圈从导航栏「发布」选择自己写或 AI 起草。信息流只读缩略图，详情按需加载原图，点实图进入 `WechatMomentPhotos`，按媒体顺序在已有实图之间翻页。编辑配图单独进入编辑页。`useRevealComments` 只在从评论入口打开或新评论写入后定位，避免刷新时打断阅读。
 
 朋友圈数据与纯规则集中于 `wechat-moments.ts`，按稳定空间分组，追加顺序决定显示顺序；媒体以数组顺序展示，每项自身区分图片或视频，动态不再保存整体媒体类型；图片项包含短描述、可选绘图 Prompt 和可选 Hub 图片引用，视频保留文本描述。图片任务按完整媒体列表的位置寻址。`wechat-moments-service.ts` 接收语义操作并复用 `WechatWrites`，不让页面提交微信整体快照。`wechat-moments-storage.ts` 在宿主与预览读写边界校验，微信当前数据版本为 v2，宿主与预览统一通过 `wechat-migrations.ts` 读取；v1 缺朋友圈字段表示空朋友圈，旧无媒体、图片描述数组、图片项数组和单视频结构仅在 v1→v2 中转换。已使用媒体数组的 v1 同样升级版本，v2 只校验当前结构。读取不写盘，下次正常保存时持久化，损坏或未来版本直接报错。
 

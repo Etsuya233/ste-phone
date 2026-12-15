@@ -359,6 +359,7 @@
 :host [data-system-style="ios26"] .wechat-chat {
   --ios-footer-surface: #f2f2f2eb;
   --wechat-chat-surface: #f1f1f3;
+  --toolbar-fade: var(--wechat-chat-surface);
 }
 
 :host [data-system-style="ios26"] .wechat-chat .wechat-message-bubble--text > p {

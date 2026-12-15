@@ -34,7 +34,6 @@ export function CampusPage({
   home = false,
   right,
   footer,
-  footerHeight = 50,
   children,
 }: Pick<CampusPageProps, "service" | "state"> & {
   title: string;
@@ -42,7 +41,6 @@ export function CampusPage({
   home?: boolean;
   right?: ReactNode;
   footer?: ReactNode;
-  footerHeight?: number;
   children: ReactNode;
 }) {
   return (
@@ -55,7 +53,7 @@ export function CampusPage({
           right={right}
         />
       }
-      {...(footer ? { footer, footerHeight } : { footer: undefined, footerHeight: undefined })}
+      footer={footer}
     >
       <CampusFeedback service={service} state={state} />
       {children}

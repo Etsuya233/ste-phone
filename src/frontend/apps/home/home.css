@@ -10,7 +10,7 @@
   text-shadow: var(--ios-home-app-text-shadow);
 }
 :host .home-dock {
-  height: 100%;
+  min-height: 92px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;

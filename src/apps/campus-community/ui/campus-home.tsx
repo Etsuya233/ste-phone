@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TabBar } from "../../../frontend/foundation/toolbar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { CampusFeed, type CampusTab } from "./campus-feed.tsx";
 import { FollowingIcon, HomeIcon, PersonIcon } from "./campus-icons.tsx";
@@ -43,18 +44,13 @@ export function CampusHome(props: CampusPageProps) {
         </Button>
       }
       footer={
-        <nav className="ios-tab-bar campus-tab-bar" aria-label="Twitter">
-          {tabs.map(({ name, icon }) => (
-            <Button
-              key={name}
-              aria-current={tab === name ? "page" : undefined}
-              onClick={() => setTab(name)}
-            >
-              <span className="ios-tab-icon campus-tab-icon">{icon}</span>
-              <span>{name}</span>
-            </Button>
-          ))}
-        </nav>
+        <TabBar<CampusTab>
+          label="Twitter"
+          className="campus-tab-bar"
+          items={tabs}
+          value={tab}
+          onSelect={setTab}
+        />
       }
     >
       <div ref={top}>

@@ -232,9 +232,11 @@
   font-weight: 300;
 }
 /* Float the dock as a single glass surface; reserve its existing footer footprint. */
+:host [data-system-style="ios26"] .home-screen {
+  --floating-gap: 8px;
+}
 :host [data-system-style="ios26"] .home-screen .ios-footer {
   inset-inline: 12px;
-  bottom: calc(var(--safe-bottom) + 8px);
   border-radius: 34px;
   background: #ffffff38;
   border: 0;

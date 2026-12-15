@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -95,9 +96,8 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
     <Page
       className="wechat-person-page"
       navBar={navBar}
-      footerHeight={62}
       footer={
-        <div className="ios-action-bar wechat-action">
+        <Toolbar variant="action" className="wechat-action">
           <Button
             variant="filled"
             disabled={!person}
@@ -105,7 +105,7 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
           >
             发消息
           </Button>
-        </div>
+        </Toolbar>
       }
     >
       {content}

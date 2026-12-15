@@ -82,38 +82,14 @@ export function DiaryPage({
   right?: ReactNode;
   inert?: boolean;
   error?: string | null;
-  footer?: { content: ReactNode; height: number };
+  footer?: ReactNode;
   children: ReactNode;
 }) {
-  const content = (
-    <>
-      <DiaryNotices state={state} error={error} />
-      {children}
-    </>
-  );
-  if (footer) {
-    return (
-      <Page
-        inert={inert}
-        className="diary-page"
-        navBar={
-          <NavBar
-            title={title}
-            back={{ label: backLabel, onClick: onBack, disabled: backDisabled }}
-            right={right}
-          />
-        }
-        footer={<div className="ios-toolbar">{footer.content}</div>}
-        footerHeight={footer.height}
-      >
-        {content}
-      </Page>
-    );
-  }
   return (
     <Page
       inert={inert}
       className="diary-page"
+      footer={footer}
       navBar={
         <NavBar
           title={title}
@@ -122,7 +98,8 @@ export function DiaryPage({
         />
       }
     >
-      {content}
+      <DiaryNotices state={state} error={error} />
+      {children}
     </Page>
   );
 }

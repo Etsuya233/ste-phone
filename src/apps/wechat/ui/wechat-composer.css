@@ -147,13 +147,6 @@
   outline-offset: 1px;
 }
 
-/* 仅控件本身拦截触摸，输入栏边缘仍可滚动消息。安全区由 Page 保留。 */
-:host [data-system-style="ios26"] .wechat-chat > .ios-footer {
-  backdrop-filter: none;
-  background: linear-gradient(transparent, var(--wechat-chat-surface));
-  pointer-events: none;
-}
-
 :host [data-system-style="ios26"] .wechat-composer {
   gap: 6px;
   padding: 8px 10px;

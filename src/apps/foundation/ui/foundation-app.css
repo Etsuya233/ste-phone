@@ -33,13 +33,6 @@
   outline: var(--ios-focus-width) solid var(--ios-blue);
   outline-offset: -2px;
 }
-:host .foundation-app-footer {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: var(--ios-space-medium);
-}
 :host .foundation-app-buttons {
   display: flex;
   justify-content: space-between;

@@ -1,12 +1,38 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { SafeArea } from "./safe-area.tsx";
+
+// 用布局尺寸避开机身缩放。只改变滚动层的留白，底栏本身始终按内容排版。
+function observeFooter(footer: HTMLElement) {
+  const page = footer.parentElement!;
+  const reserve = (height: number) => {
+    page.style.setProperty("--page-footer-height", `${height}px`);
+  };
+  reserve(footer.offsetHeight);
+  let frame = 0;
+  const observer = new ResizeObserver(([entry]) => {
+    const { blockSize, inlineSize } = entry!.borderBoxSize[0]!;
+    // 导航栈隐藏页面时保留上次高度，避免丢失滚动位置。
+    if (inlineSize > 0) {
+      // 下一帧更新同级滚动区，避免在本次尺寸通知中再次触发它的观察器。
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => reserve(blockSize));
+    }
+  });
+  observer.observe(footer, { box: "border-box" });
+  return () => {
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+    page.style.removeProperty("--page-footer-height");
+  };
+}
+
 export function Page({
   children,
   navBar,
   largeTitle,
   footer,
-  footerHeight,
   footerLayout = "attached",
+  layout = "scroll",
   className = "",
   appearance = "surface",
   inert = false,
@@ -14,18 +40,17 @@ export function Page({
   children: ReactNode;
   navBar?: ReactNode;
   largeTitle?: string;
+  footer?: ReactNode;
+  footerLayout?: "attached" | "floating";
+  layout?: "scroll" | "viewport" | "immersive";
   className?: string;
   appearance?: "surface" | "wallpaper";
   inert?: boolean;
-} & (
-  | { footer: ReactNode; footerHeight: number; footerLayout?: "attached" | "floating" }
-  | { footer?: never; footerHeight?: never; footerLayout?: never }
-)) {
+}) {
   return (
     <section
       inert={inert}
-      className={`ios-page ios-page--${appearance} ${navBar ? "ios-page--nav" : ""} ${largeTitle ? "ios-page--large-title" : ""} ${className}`}
-      style={{ "--page-footer-height": footer ? `${footerHeight}px` : "0px" } as CSSProperties}
+      className={`ios-page ios-page--${appearance} ios-page--${layout} ${navBar ? "ios-page--nav" : ""} ${largeTitle ? "ios-page--large-title" : ""} ${className}`}
     >
       {navBar}
       <div className="ios-page-content">
@@ -33,9 +58,10 @@ export function Page({
         {children}
       </div>
       {footer ? (
-        <footer className={`ios-footer ios-footer--${footerLayout}`}>{footer}</footer>
+        <footer ref={observeFooter} className={`ios-footer ios-footer--${footerLayout}`}>
+          {footer}
+        </footer>
       ) : null}
-      {/* Attached footers paint through the safe area while their controls stay above it. */}
       {!footer || footerLayout === "floating" ? <SafeArea /> : null}
     </section>
   );

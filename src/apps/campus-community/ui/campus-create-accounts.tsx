@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { publicCampusOwners } from "../campus-accounts.ts";
@@ -48,8 +49,8 @@ export function CampusCreateAccounts(props: CampusPageProps) {
       title="批量建号"
       back={navigation.pop}
       footer={
-        <div className="ios-toolbar campus-row campus-bulk-footer">
-          <span>已选 {selected.length} 人</span>
+        <Toolbar className="campus-row campus-bulk-footer">
+          <output>已选 {selected.length} 人</output>
           <Button
             variant="filled"
             disabled={busy || !selected.length}
@@ -57,7 +58,7 @@ export function CampusCreateAccounts(props: CampusPageProps) {
           >
             创建 {selected.length} 个账号
           </Button>
-        </div>
+        </Toolbar>
       }
     >
       <section className="campus-section">

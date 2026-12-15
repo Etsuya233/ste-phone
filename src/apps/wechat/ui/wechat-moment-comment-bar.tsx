@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import { useLayoutEffect } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentComment } from "../wechat-moments.ts";
 import type { WechatSnapshot } from "../wechat.ts";
@@ -19,7 +20,6 @@ export function MomentCommentBar({
   onTextChange,
   onCancelReply,
   onSubmit,
-  onHeightChange,
 }: {
   textarea: RefObject<HTMLTextAreaElement | null>;
   text: string;
@@ -31,17 +31,14 @@ export function MomentCommentBar({
   onTextChange(text: string): void;
   onCancelReply(): void;
   onSubmit(): void;
-  onHeightChange(height: number): void;
 }) {
-  const bar = useRef<HTMLDivElement>(null);
   useAutoGrow(textarea, text);
-  useBarHeight(bar, onHeightChange);
   const replyName = replyTo
     ? (people.find((person) => person.id === replyTo.author.id)?.name ?? replyTo.author.name)
     : null;
   return (
-    <div ref={bar} className="wechat-moment-comment-bar">
-      <div className="wechat-moment-comment-surface ios-glass">
+    <Toolbar variant="grouped" className="wechat-moment-comment-bar">
+      <div className="wechat-moment-comment-surface" data-toolbar-group>
         {replyTo ? (
           <div className="wechat-moment-reply-target">
             <span>回复 {replyName}</span>
@@ -83,7 +80,7 @@ export function MomentCommentBar({
           </Button>
         </form>
       </div>
-    </div>
+    </Toolbar>
   );
 }
 
@@ -98,24 +95,4 @@ function useAutoGrow(textarea: RefObject<HTMLTextAreaElement | null>, text: stri
     element.style.height = `${Math.max(next, MIN_HEIGHT)}px`;
     element.style.overflowY = element.scrollHeight + 2 > MAX_HEIGHT ? "auto" : "hidden";
   }, [text, textarea]);
-}
-
-function useBarHeight(
-  bar: RefObject<HTMLDivElement | null>,
-  onHeightChange: (height: number) => void,
-) {
-  useLayoutEffect(() => {
-    const element = bar.current;
-    if (!element) {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
-      if (element.offsetHeight > 0) {
-        onHeightChange(element.offsetHeight);
-      }
-    });
-    observer.observe(element);
-    onHeightChange(element.offsetHeight);
-    return () => observer.disconnect();
-  }, [bar, onHeightChange]);
 }

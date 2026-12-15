@@ -1,9 +1,3 @@
-:host .browser-source-page .ios-page-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 :host .browser-source {
   display: flex;
   flex: 1;

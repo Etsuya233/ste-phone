@@ -3,7 +3,11 @@ import type { Locator, Page } from "playwright";
 
 // 只看 backdrop-filter 会漏掉滚动视口被应用自己的 CSS 裁短的情况。
 export async function checkScrollBounds(content: Locator) {
-  const result = await content.evaluate((node) => {
+  const result = await content.evaluate(async (node) => {
+    // 等待 ResizeObserver 和依赖内容尺寸的滚动定位生效。
+    for (let frame = 0; frame < 3; frame++) {
+      await new Promise(requestAnimationFrame);
+    }
     const page = node.parentElement!;
     const nav = page.querySelector<HTMLElement>(".ios-nav")!;
     const footer = page.querySelector<HTMLElement>(
@@ -17,10 +21,10 @@ export async function checkScrollBounds(content: Locator) {
         node.offsetTop === 0 &&
         node.offsetHeight === page.clientHeight,
       firstRow: parseFloat(style.paddingTop) >= nav.offsetHeight,
-      lastRow: parseFloat(style.paddingBottom) >= bottom,
+      lastRow: parseFloat(style.paddingBottom) >= bottom - 1,
       focus:
         parseFloat(style.scrollPaddingTop) >= nav.offsetHeight &&
-        parseFloat(style.scrollPaddingBottom) >= bottom,
+        Math.abs(parseFloat(style.scrollPaddingBottom) - bottom) <= 1,
     };
   });
   assert.deepEqual(
@@ -30,10 +34,87 @@ export async function checkScrollBounds(content: Locator) {
   );
 }
 
-export async function checkOverlayBars(
-  page: Page,
-  open: (page: Page, query: string) => Promise<void>,
-) {
+// 空隙必须透给内容层，只有真实操作组接收点击。
+async function checkFloatingTools(toolbar: Locator) {
+  const result = await toolbar.evaluate((bar) => {
+    const [left, right] = Array.from(bar.children, (child) => child.getBoundingClientRect());
+    const group = bar.querySelector('[role="group"]')!;
+    const style = getComputedStyle(bar);
+    return {
+      transparent:
+        style.backgroundColor === "rgba(0, 0, 0, 0)" &&
+        style.boxShadow === "none" &&
+        style.backdropFilter === "none",
+      separated: left!.right < right!.left && left!.bottom > right!.top,
+      scrollableGap: style.pointerEvents === "none",
+      interactive:
+        getComputedStyle(group).pointerEvents === "auto" &&
+        getComputedStyle(group).backdropFilter !== "none",
+    };
+  });
+  assert.deepEqual(
+    result,
+    { transparent: true, separated: true, scrollableGap: true, interactive: true },
+    toolbar.toString(),
+  );
+}
+
+type OpenPreview = (page: Page, query: string) => Promise<void>;
+
+async function checkComposer(page: Page, open: OpenPreview) {
+  await open(page, "wechat=1&wechat-test=long");
+  await page.getByText("小蓝", { exact: true }).first().click();
+  const content = page.locator(".wechat-chat > .ios-page-content");
+  const draft = page.locator(".wechat-composer textarea");
+  const toggle = page.getByRole("button", { name: "添加附件" });
+  await content.locator(".wechat-timeline-row").last().waitFor({ state: "attached" });
+  const checkEnd = async () => {
+    await checkScrollBounds(content);
+    return content.evaluate((node) => {
+      const end = node.scrollHeight - node.clientHeight - node.scrollTop;
+      if (Math.abs(end) > 1) {
+        throw new Error("输入栏高度变化后末条消息未保持可见");
+      }
+      return parseFloat(getComputedStyle(node).paddingBottom);
+    });
+  };
+  const initial = await checkEnd();
+  await draft.fill("第一行\n第二行\n第三行\n第四行");
+  const expanded = await checkEnd();
+  assert(expanded > initial);
+  await toggle.click();
+  assert((await checkEnd()) > expanded);
+  await toggle.click();
+  await draft.fill("");
+  assert.equal(await checkEnd(), initial);
+}
+
+async function checkPlayer(page: Page, open: OpenPreview) {
+  // 通过预览入口配置模拟语音服务。
+  await open(page, "voice-playground=1");
+  await open(page, "diary=1&diary-test=demo&data-state=related");
+  const pager = page.locator(".diary-book-pager");
+  assert.equal(
+    await pager.evaluate((el) => getComputedStyle(el).backgroundColor),
+    "rgba(0, 0, 0, 0)",
+  );
+  await page.locator(".diary-book-open[aria-current]").click();
+  await page.locator(".diary-entry-list button").first().click();
+  const content = page
+    .locator(".diary-page > .ios-page-content")
+    .filter({ has: page.locator(".diary-reader") });
+  await checkScrollBounds(content);
+  await page.locator(".diary-more").click();
+  await page.getByText("朗读", { exact: true }).click();
+  const stop = page.getByRole("button", { name: "结束朗读" });
+  await stop.waitFor();
+  await checkScrollBounds(content);
+  await stop.click();
+  await page.locator(".diary-playback").waitFor({ state: "detached" });
+  await checkScrollBounds(content);
+}
+
+export async function checkOverlayBars(page: Page, open: OpenPreview) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await open(page, "settings=1");
   await button("外观").click();
@@ -41,12 +122,18 @@ export async function checkOverlayBars(
   await page.getByRole("radio", { name: "iOS 26" }).check();
   await checkScrollBounds(page.locator(".appearance-page > .ios-page-content"));
 
+  await checkComposer(page, open);
+  await checkPlayer(page, open);
+
   await open(page, "notes=1&notes-test=demo");
   const note = page.locator(".notes-entry-list button").first();
   await note.waitFor();
   await checkScrollBounds(page.locator(".notes-list-page > .ios-page-content"));
+  await checkFloatingTools(page.locator(".notes-list-footer"));
   await note.click();
   await checkScrollBounds(page.locator(".notes-edit-page > .ios-page-content"));
+
+  await checkFloatingTools(page.locator(".notes-edit-footer"));
 
   await open(page, "browser=1&browser-test=demo");
   await button("新建").click();

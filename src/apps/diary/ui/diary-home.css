@@ -1,8 +1,3 @@
-:host .diary-home .ios-page-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
 :host .diary-home-layout {
   display: flex;
   flex-direction: column;
@@ -259,9 +254,16 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 100%;
+  min-height: 48px;
   padding: 0 16px;
   box-shadow: 0 -1px 0 var(--diary-sheet-line);
+}
+:host [data-system-style="ios26"] .diary-home > .ios-footer {
+  background: transparent;
+  backdrop-filter: none;
+}
+:host [data-system-style="ios26"] .diary-book-pager {
+  box-shadow: none;
 }
 :host .diary-book-page-arrow {
   flex: none;

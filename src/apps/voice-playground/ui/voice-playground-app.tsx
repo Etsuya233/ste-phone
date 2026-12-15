@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import {
   useId,
   useState,
@@ -109,9 +110,8 @@ function VoiceSession({
     <Page
       className="voice-playground"
       navBar={navBar}
-      footerHeight={60}
       footer={
-        <div className="ios-action-bar voice-generate">
+        <Toolbar variant="action" className="voice-generate">
           {pending ? (
             <Button variant="danger" onClick={cancel}>
               停止等待
@@ -125,7 +125,7 @@ function VoiceSession({
               生成语音
             </Button>
           )}
-        </div>
+        </Toolbar>
       }
     >
       <GroupedList>

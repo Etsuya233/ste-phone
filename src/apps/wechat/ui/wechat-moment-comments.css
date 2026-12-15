@@ -155,11 +155,6 @@
 :host .wechat-moment-comment-form .ios-button--filled:enabled {
   background: #008545;
 }
-:host [data-system-style="ios26"] .wechat-moment-detail > .ios-footer {
-  pointer-events: none;
-  background: linear-gradient(transparent, var(--ios-surface));
-  backdrop-filter: none;
-}
 :host [data-system-style="ios26"] .wechat-moment-comment-bar {
   padding: 8px 10px;
   border: 0;

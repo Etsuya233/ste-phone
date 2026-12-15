@@ -6,7 +6,7 @@ import { NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
 import { canReadWechatGroup } from "../wechat-group.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { Icon } from "../../../frontend/foundation/icon.tsx";
+import { TabBar } from "../../../frontend/foundation/toolbar.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import type { CharacterProfile } from "../../data-source/public.ts";
 import type { WechatConversation, WechatPerson } from "../wechat.ts";
@@ -70,8 +70,15 @@ export function WechatHome({
           }
         />
       }
-      footerHeight={50}
-      footer={<WechatTabs tab={tab} onSelect={setTab} />}
+      footer={
+        <TabBar
+          label="微信导航"
+          className="wechat-tabs"
+          items={tabs}
+          value={tab}
+          onSelect={setTab}
+        />
+      }
     >
       {state.loading && <p className="wechat-notice">正在读取人物…</p>}
       {state.error && (
@@ -278,29 +285,12 @@ function WechatMe({
   );
 }
 
-function WechatTabs({ tab, onSelect }: { tab: string; onSelect(tab: string): void }) {
-  const tabs = [
-    { name: "微信", icon: <ChatTabIcon /> },
-    { name: "通讯录", icon: <ContactsTabIcon /> },
-    { name: "发现", icon: <DiscoverTabIcon /> },
-    { name: "我", icon: <MeTabIcon /> },
-  ];
-  return (
-    <nav className="ios-tab-bar wechat-tabs" aria-label="微信导航">
-      {tabs.map(({ name, icon }) => (
-        <button
-          type="button"
-          key={name}
-          aria-current={tab === name ? "page" : undefined}
-          onClick={() => onSelect(name)}
-        >
-          <Icon className="ios-tab-icon wechat-tab-icon">{icon}</Icon>
-          {name}
-        </button>
-      ))}
-    </nav>
-  );
-}
+const tabs = [
+  { name: "微信", icon: <ChatTabIcon /> },
+  { name: "通讯录", icon: <ContactsTabIcon /> },
+  { name: "发现", icon: <DiscoverTabIcon /> },
+  { name: "我", icon: <MeTabIcon /> },
+];
 
 function ChatTabIcon() {
   return (

@@ -46,11 +46,12 @@ export async function checkProtectedActions(page: Page, open: Open) {
 
   await open(page, "settings=1");
   await click("语音连接");
-  await click("保存");
   const endpoint = input("Speech 接口");
+  await endpoint.clear();
+  await click("保存");
   await page.locator('[aria-invalid="true"]').waitFor();
   assert(await endpoint.evaluate((element) => element.matches(":focus")));
-  const address = "https://preview.invalid/v1/audio/speech";
+  const address = "https://draft.invalid/v1/audio/speech";
   await endpoint.fill(address);
   await click("设置");
   await click("继续编辑");

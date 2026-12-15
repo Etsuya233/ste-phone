@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useRef, useState } from "react";
 import {
   Button,
@@ -81,6 +82,7 @@ export function BrowserPreview({
 
   return (
     <Page
+      layout="viewport"
       className={`browser-page browser-preview-page${fullscreen ? " browser-preview-page--fullscreen" : ""}`}
       navBar={
         <NavBar
@@ -124,23 +126,24 @@ export function BrowserPreview({
           }
         />
       }
-      footerHeight={fullscreen ? 0 : 60}
       footer={
         fullscreen ? null : (
-          <div className="ios-toolbar browser-preview-actions">
+          <Toolbar className="browser-preview-actions">
             <Button variant="filled" className="browser-preview-action" onClick={onChat}>
               <BrowserChatIcon />
               <span>创作对话</span>
             </Button>
-            <Button className="browser-preview-action" onClick={onSource}>
-              <BrowserCodeIcon />
-              <span>源码</span>
-            </Button>
-            <Button className="browser-preview-action" onClick={onVersions}>
-              <BrowserHistoryIcon />
-              <span>版本</span>
-            </Button>
-          </div>
+            <div role="group" aria-label="作品管理">
+              <Button className="browser-preview-action" onClick={onSource}>
+                <BrowserCodeIcon />
+                <span>源码</span>
+              </Button>
+              <Button className="browser-preview-action" onClick={onVersions}>
+                <BrowserHistoryIcon />
+                <span>版本</span>
+              </Button>
+            </div>
+          </Toolbar>
         )
       }
     >

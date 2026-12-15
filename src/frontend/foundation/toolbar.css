@@ -1,0 +1,43 @@
+:host .ios-toolbar {
+  display: flex;
+  min-height: calc(var(--control-size) + 12px);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ios-space-small);
+  padding-inline: var(--ios-space-medium);
+}
+:host .ios-action-bar {
+  display: flex;
+  align-items: center;
+  padding: 8px var(--ios-space-large);
+}
+:host .ios-action-bar > .ios-button {
+  width: 100%;
+}
+:host .ios-tab-bar {
+  display: flex;
+  min-height: 50px;
+  border-top: var(--ios-hairline) solid var(--ios-line);
+}
+:host .ios-tab-bar > .ios-button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+  padding: 2px 0;
+  color: var(--ios-secondary-ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+:host .ios-tab-bar > .ios-button[aria-current="page"] {
+  color: var(--ios-blue);
+  font-weight: 600;
+}
+:host .ios-tab-icon {
+  width: 26px;
+  height: 26px;
+}

@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useId, useState } from "react";
 import { Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserAuthor } from "../browser-authors.ts";
@@ -62,9 +63,8 @@ export function BrowserNewWork({
       className="browser-page browser-new-page"
       largeTitle="新建网页"
       navBar={<NavBar title="新建网页" back={{ label: "作品", onClick: onBack }} />}
-      footerHeight={64}
       footer={
-        <div className="ios-action-bar browser-new-footer">
+        <Toolbar variant="action" className="browser-new-footer">
           <Button
             variant="filled"
             disabled={!author}
@@ -91,7 +91,7 @@ export function BrowserNewWork({
           >
             开始创作
           </Button>
-        </div>
+        </Toolbar>
       }
     >
       <section className="browser-new">

@@ -13,6 +13,7 @@ import { MapCanvas } from "./map-canvas.tsx";
 import { MapSearch } from "./map-browser.tsx";
 import { MapAgentPanel } from "./map-agent-panel.tsx";
 import { MapAgentActions, type MapAction } from "./map-agent-actions.tsx";
+import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { useAgentSheet } from "./use-agent-sheet.ts";
 import type { MapModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
@@ -120,46 +121,52 @@ function MapWorkspace({
         data-agent-size={sheet.size}
         style={{ "--map-agent-height": sheet.cssHeight } as CSSProperties}
       >
-        <MapHeader
-          document={document}
-          proposal={state.proposal !== null}
-          onHome={onHome}
-          onSelect={selectFeature}
-        />
-        <div className="map-world">
-          <MapCanvas
+        <Page
+          layout="immersive"
+          navBar={
+            <MapHeader
+              document={document}
+              proposal={state.proposal !== null}
+              onHome={onHome}
+              onSelect={selectFeature}
+            />
+          }
+        >
+          <div className="map-world">
+            <MapCanvas
+              document={document}
+              selectedId={selectedId}
+              highlightedIds={highlightedIds}
+              previousFeatures={previousFeatures}
+              selectedPoint={selectedPoint}
+              queryIds={state.proposal ? EMPTY_IDS : state.highlightIds}
+              active={active}
+              onSelect={selectFeature}
+              onPoint={selectPoint}
+            />
+            <MapAnnotations
+              document={document}
+              proposal={!!state.proposal}
+              onSelect={selectFeature}
+            />
+          </div>
+          <MapAgentPanel
+            service={service}
+            state={state}
             document={document}
-            selectedId={selectedId}
-            highlightedIds={highlightedIds}
-            previousFeatures={previousFeatures}
+            model={model}
+            sheet={sheet}
+            instruction={instruction}
+            onInstruction={setInstruction}
+            onMenu={() => setAction("menu")}
+            selected={selected ?? null}
+            detailsOpen={detailsOpen}
             selectedPoint={selectedPoint}
-            queryIds={state.proposal ? EMPTY_IDS : state.highlightIds}
-            active={active}
-            onSelect={selectFeature}
-            onPoint={selectPoint}
+            onClearPoint={() => setSelectedPoint(null)}
+            onClearSelection={clearSelection}
+            onCloseDetails={() => setDetailsOpen(false)}
           />
-          <MapAnnotations
-            document={document}
-            proposal={!!state.proposal}
-            onSelect={selectFeature}
-          />
-        </div>
-        <MapAgentPanel
-          service={service}
-          state={state}
-          document={document}
-          model={model}
-          sheet={sheet}
-          instruction={instruction}
-          onInstruction={setInstruction}
-          onMenu={() => setAction("menu")}
-          selected={selected ?? null}
-          detailsOpen={detailsOpen}
-          selectedPoint={selectedPoint}
-          onClearPoint={() => setSelectedPoint(null)}
-          onClearSelection={clearSelection}
-          onCloseDetails={() => setDetailsOpen(false)}
-        />
+        </Page>
       </div>
       <MapAgentActions
         active={active}

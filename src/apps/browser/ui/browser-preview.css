@@ -1,9 +1,3 @@
-:host .browser-preview-page .ios-page-content {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 :host .browser-preview {
   display: flex;
   flex: 1;
@@ -197,11 +191,11 @@
 }
 
 :host .browser-preview-actions {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  gap: 6px;
   padding: 8px;
+}
+
+:host .browser-preview-actions > [role="group"] {
+  display: contents;
 }
 
 :host .browser-preview-actions .browser-preview-action {

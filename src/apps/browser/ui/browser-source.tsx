@@ -40,6 +40,7 @@ export function BrowserSource({
   const message = error || snapshot.error;
   return (
     <Page
+      layout="viewport"
       className="browser-page browser-source-page"
       navBar={
         <NavBar

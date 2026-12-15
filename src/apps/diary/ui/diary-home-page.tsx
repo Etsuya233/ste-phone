@@ -43,6 +43,7 @@ export function DiaryHomePage({ state, navigation, onHome }: DiaryPageProps) {
 
   return (
     <Page
+      layout="viewport"
       className="diary-page diary-home"
       navBar={
         <NavBar
@@ -57,7 +58,6 @@ export function DiaryHomePage({ state, navigation, onHome }: DiaryPageProps) {
         />
       }
       footer={<DiaryBookPager books={books} activeKey={activeBook.key} onChange={showBook} />}
-      footerHeight={48}
     >
       <div className="diary-home-layout">
         <DiaryNotices state={state} />

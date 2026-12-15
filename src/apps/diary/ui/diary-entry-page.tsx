@@ -12,7 +12,8 @@ import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiarySheet, DiarySheetHeading, useDiaryCopy } from "./diary-paper.tsx";
 import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
 import { readAloudSegmentRanges } from "../../../core/speech/read-aloud-segments.ts";
-import { READ_ALOUD_PLAYER_HEIGHT, ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import { ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
 import { usePageReadAloud } from "../../../frontend/use-page-read-aloud.ts";
 
 type DiaryEntryPageProps = Pick<DiaryPageProps, "diary" | "state" | "navigation"> & {
@@ -132,19 +133,16 @@ export function DiaryEntryPage({
         inert={confirm !== null || actionsOpen}
         error={error}
         footer={
-          speech.snapshot
-            ? {
-                height: READ_ALOUD_PLAYER_HEIGHT,
-                content: (
-                  <ReadAloudPlayer
-                    controller={readAloud}
-                    snapshot={speech.snapshot}
-                    title={entry.author.name}
-                    tone="diary"
-                  />
-                ),
-              }
-            : undefined
+          speech.snapshot ? (
+            <Toolbar variant="panel" className="diary-playback">
+              <ReadAloudPlayer
+                controller={readAloud}
+                snapshot={speech.snapshot}
+                title={entry.author.name}
+                tone="diary"
+              />
+            </Toolbar>
+          ) : null
         }
         right={
           <Button

@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import type { RefObject } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 
@@ -21,8 +22,9 @@ export function CampusReplyForm({
   onSend: (text: string) => Promise<boolean>;
 }) {
   return (
-    <form
-      className="ios-composer campus-reply"
+    <Toolbar
+      variant="composer"
+      className="campus-reply"
       onSubmit={async (event) => {
         event.preventDefault();
         if (!busy && !invalid && text.trim()) {
@@ -55,6 +57,6 @@ export function CampusReplyForm({
           发送
         </Button>
       </div>
-    </form>
+    </Toolbar>
   );
 }

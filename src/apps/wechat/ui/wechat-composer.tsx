@@ -21,7 +21,6 @@ interface ComposerProps {
   onQueue(): void;
   onChange(value: string): void;
   onSend(): void;
-  onHeightChange(height: number): void;
   packs: readonly WechatStickerPack[];
   stickers: WechatStickerLibrary;
   onSendSticker(marker: string): void;
@@ -30,16 +29,14 @@ interface ComposerProps {
   payments?: { onRedPacket(): void; onTransfer(): void };
 }
 
-// 草稿、状态提示和面板共用一次测量，避免安全区重复计入底栏高度。
 export function WechatComposer(props: ComposerProps) {
   const { value, emptyAction, pendingCount, busyNotice, disabled, replying, delayed, payments } =
     props;
-  const form = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const [panel, setPanel] = useState<ComposerPanel>("none");
   const hasText = !!value.trim();
   const canSubmit = !disabled && (hasText || emptyAction !== null);
-  useComposerHeight(textarea, form, value, props.onHeightChange);
+  useDraftHeight(textarea, value);
   const toggle = (next: Exclude<ComposerPanel, "none">) => {
     textarea.current?.blur();
     setPanel((current) => (current === next ? "none" : next));
@@ -49,9 +46,9 @@ export function WechatComposer(props: ComposerProps) {
     open();
   };
   return (
-    <div ref={form} className="wechat-compose-area">
+    <div className="wechat-compose-area">
       {(pendingCount > 0 || busyNotice) && (
-        <div className="wechat-compose-status ios-glass" role="status">
+        <div className="wechat-compose-status" data-toolbar-group role="status">
           {pendingCount > 0 && <span>{pendingCount} 条待回复</span>}
           {busyNotice && <span>{busyNotice}，暂不能发送</span>}
         </div>
@@ -66,7 +63,8 @@ export function WechatComposer(props: ComposerProps) {
         }}
       >
         <Button
-          className="wechat-composer-icon wechat-attachments-toggle ios-glass"
+          className="wechat-composer-icon wechat-attachments-toggle"
+          data-toolbar-group
           aria-label="添加附件"
           aria-expanded={panel === "attachments"}
           disabled={disabled}
@@ -74,7 +72,7 @@ export function WechatComposer(props: ComposerProps) {
         >
           <WechatAddIcon />
         </Button>
-        <div className="wechat-composer-field ios-glass">
+        <div className="wechat-composer-field" data-toolbar-group>
           <textarea
             ref={textarea}
             aria-label="消息"
@@ -93,7 +91,7 @@ export function WechatComposer(props: ComposerProps) {
             <WechatSmileIcon />
           </Button>
         </div>
-        <div className="wechat-composer-actions ios-glass">
+        <div className="wechat-composer-actions" data-toolbar-group>
           {/* 停止与发送使用独立节点，避免停止后切回 submit 导致同一次点击提交草稿。 */}
           {replying ? (
             <Button key="stop" variant="danger" className="wechat-stop" onClick={props.onStop}>
@@ -124,7 +122,7 @@ export function WechatComposer(props: ComposerProps) {
         </div>
       </form>
       {panel !== "none" && (
-        <div className="wechat-composer-panel ios-glass">
+        <div className="wechat-composer-panel" data-toolbar-group>
           {panel === "stickers" ? (
             <WechatStickerPanel
               packs={props.packs}
@@ -151,13 +149,7 @@ export function WechatComposer(props: ComposerProps) {
   );
 }
 
-/** 统一维护输入框增高、底栏测量和隐藏页面的尺寸约定。 */
-function useComposerHeight(
-  textarea: RefObject<HTMLTextAreaElement | null>,
-  form: RefObject<HTMLDivElement | null>,
-  value: string,
-  onHeightChange: (height: number) => void,
-) {
+function useDraftHeight(textarea: RefObject<HTMLTextAreaElement | null>, value: string) {
   useLayoutEffect(() => {
     if (!CSS.supports("field-sizing", "content")) {
       resizeDraft(textarea.current!);
@@ -182,17 +174,6 @@ function useComposerHeight(
     observer.observe(element, { box: "border-box" });
     return () => observer.disconnect();
   }, [textarea]);
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      // 页面隐藏在导航栈中时尺寸为零，保留上一次的前台高度。
-      const height = Math.round(entry!.contentRect.height);
-      if (height > 0) {
-        onHeightChange(height);
-      }
-    });
-    observer.observe(form.current!);
-    return () => observer.disconnect();
-  }, [onHeightChange, form]);
 }
 
 // 高度上下限由 CSS 控制，scrollHeight 不包含边框。

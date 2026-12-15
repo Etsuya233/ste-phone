@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { AppId } from "../../../core/launcher/catalog.ts";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
@@ -115,7 +116,7 @@ export function NotesEditPage({
           />
         }
         footer={
-          <div className="ios-toolbar notes-edit-footer">
+          <Toolbar className="notes-edit-footer">
             <div className="notes-edit-tools" role="group" aria-label="备忘录编辑">
               <Button className="notes-edit-tool" disabled={readonly} onClick={pickImage}>
                 <NotesImageIcon />
@@ -147,9 +148,8 @@ export function NotesEditPage({
                 删除
               </Button>
             ) : null}
-          </div>
+          </Toolbar>
         }
-        footerHeight={56}
       >
         <div className="notes-edit-body" ref={body}>
           {showWriting ? (

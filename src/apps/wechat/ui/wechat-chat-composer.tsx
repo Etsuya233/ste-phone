@@ -16,14 +16,12 @@ export function WechatChatComposer({
   currentId,
   group,
   pendingCount,
-  onHeightChange,
 }: WechatPageProps & {
   id: string;
   available: boolean;
   currentId: string | null;
   group?: WechatGroupConversation;
   pendingCount: number;
-  onHeightChange(height: number): void;
 }) {
   const draft = useSyncExternalStore(wechat.subscribeDraft, () => wechat.getDraft(id));
   const reply = state.reply;
@@ -51,7 +49,6 @@ export function WechatChatComposer({
       onQueue={() => void wechat.enqueue(id, draft)}
       onChange={(text) => wechat.setDraft(id, text)}
       onSend={() => void wechat.send(id, draft)}
-      onHeightChange={onHeightChange}
       packs={stickerState.packs}
       stickers={stickers}
       onSendSticker={(marker) =>

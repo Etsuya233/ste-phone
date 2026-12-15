@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
@@ -110,7 +111,6 @@ export function NotesListPage({
           onAiCreate={() => navigation.push({ page: "ai-new", role })}
         />
       }
-      footerHeight={56}
     >
       <header className="notes-masthead">
         <div className="notes-masthead-row">
@@ -163,8 +163,8 @@ function NotesListFooter({
   onAiCreate: () => void;
 }) {
   return (
-    <div className="ios-toolbar notes-list-footer">
-      <span className="notes-list-total">{count} 条</span>
+    <Toolbar className="notes-list-footer">
+      <output className="notes-list-total">{count} 条</output>
       <div className="notes-footer-actions" role="group" aria-label="新建备忘录">
         <Button className="notes-footer-ai" onClick={onAiCreate}>
           <NotesSparkleIcon />
@@ -175,7 +175,7 @@ function NotesListFooter({
           新建
         </Button>
       </div>
-    </div>
+    </Toolbar>
   );
 }
 

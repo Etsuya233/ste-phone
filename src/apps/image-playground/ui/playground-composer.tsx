@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 
 /** 底部便签输入区；生成中仍可编辑，Enter 提交、Shift+Enter 换行。 */
@@ -13,8 +14,9 @@ export function PlaygroundComposer({
   onSubmit: () => void;
 }) {
   return (
-    <form
-      className="ios-composer playground-composer"
+    <Toolbar
+      variant="composer"
+      className="playground-composer"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
@@ -45,6 +47,6 @@ export function PlaygroundComposer({
       >
         {generating ? "正在生成…" : "生成图片"}
       </Button>
-    </form>
+    </Toolbar>
   );
 }

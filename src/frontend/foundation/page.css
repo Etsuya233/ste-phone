@@ -16,7 +16,9 @@
   position: absolute;
   inset: 0;
   --page-top: var(--status-height);
-  --page-bottom: calc(var(--page-footer-height) + var(--safe-bottom));
+  --page-footer-height: initial;
+  --footer-offset: 0px;
+  --page-bottom: calc(var(--page-footer-height, var(--safe-bottom)) + var(--footer-offset));
 }
 /* Only the heading displayed by the current system style enters the accessibility tree. */
 :host .ios-page-large-title {
@@ -35,30 +37,30 @@
   scroll-padding-top: var(--page-top);
   scroll-padding-bottom: var(--page-bottom);
 }
-/* footerHeight measures the controls; only their shared surface extends into the safe area. */
+/* 固定画布由内部控件滚动。沉浸式页面可在玻璃栏后铺满图片和地图。 */
+:host :is(.ios-page--viewport, .ios-page--immersive) > .ios-page-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+:host [data-system-style="ios26"] .ios-page--immersive > .ios-page-content {
+  padding-block: 0;
+}
+/* 贴底栏的实测高度包含安全区。悬浮栏把底部间距同时用于定位和滚动避让。 */
+:host .ios-page:has(> .ios-footer--floating) {
+  --footer-offset: calc(var(--safe-bottom) + var(--floating-gap, 0px));
+}
 :host .ios-footer {
   position: absolute;
   z-index: 2;
-  bottom: 0;
+  bottom: var(--footer-offset);
   inset-inline: 0;
-  height: calc(var(--page-footer-height) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
   background: var(--ios-footer-surface);
   backdrop-filter: blur(var(--ios-footer-blur));
 }
 :host .ios-footer--floating {
-  bottom: var(--safe-bottom);
-  height: var(--page-footer-height);
   padding-bottom: 0;
-}
-:host .ios-action-bar {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  padding: 8px var(--ios-space-large);
-}
-:host .ios-action-bar > .ios-button {
-  width: 100%;
 }
 :host .ios-page--wallpaper {
   color: var(--ios-wallpaper-ink);

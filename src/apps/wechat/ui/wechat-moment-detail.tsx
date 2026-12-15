@@ -109,7 +109,6 @@ export function WechatMomentDetail(
   const { state, navigation, id, scopeId, active } = props;
   const editor = useMomentDetail(props);
   const { input, reveal } = editor;
-  const [commentBarHeight, setCommentBarHeight] = useState(60);
   const moment = state.data.moments?.[scopeId]?.find((item) => item.id === id);
   const reason = momentWritingReason(state, scopeId);
   const locked = !!reason || editor.status !== "editing";
@@ -154,11 +153,9 @@ export function WechatMomentDetail(
                 onTextChange={editor.setText}
                 onCancelReply={() => editor.setReplyTo(null)}
                 onSubmit={() => void editor.comment()}
-                onHeightChange={setCommentBarHeight}
               />
             ) : null
           }
-          footerHeight={showBar ? commentBarHeight : 0}
         >
           {moment ? (
             <>

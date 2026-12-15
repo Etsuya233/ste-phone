@@ -1,11 +1,5 @@
-/* 标签导航的内容和滚动定位共用同一份避让高度。 */
-:host [data-system-style="ios26"] .ios-page:has(> .ios-footer > .ios-tab-bar) {
-  --tab-bar-height: 62px;
-  --tab-bar-bottom: max(14px, var(--safe-bottom) + 6px);
-  --page-bottom: calc(var(--tab-bar-height) + var(--tab-bar-bottom) + 8px);
-}
 :host [data-system-style="ios26"] .ios-footer:has(> .ios-tab-bar) {
-  height: var(--page-bottom);
+  --tab-bar-bottom: max(14px, var(--safe-bottom) + 6px);
   padding: 8px 16px var(--tab-bar-bottom);
   background: linear-gradient(
     transparent,
@@ -19,7 +13,7 @@
   display: flex;
   width: fit-content;
   max-width: 100%;
-  height: var(--tab-bar-height);
+  min-height: 62px;
   margin-inline: auto;
   padding: 4px;
   border: 0;

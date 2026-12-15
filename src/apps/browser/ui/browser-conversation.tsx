@@ -1,3 +1,4 @@
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState } from "react";
 import {
   AgentRun,
@@ -52,10 +53,10 @@ export function BrowserConversation({
             }
           />
         }
-        footerHeight={88}
         footer={
-          <form
-            className="ios-composer browser-composer"
+          <Toolbar
+            variant="composer"
+            className="browser-composer"
             onSubmit={(event) => {
               event.preventDefault();
               if (!connection) {
@@ -99,7 +100,7 @@ export function BrowserConversation({
                 生成
               </Button>
             )}
-          </form>
+          </Toolbar>
         }
       >
         <section className="browser-chat">

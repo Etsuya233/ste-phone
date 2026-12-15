@@ -70,9 +70,11 @@
 }
 
 /* Wallpaper uploads and each device's status and Home insets continue to come from the shell. */
+:host [data-system-style="material3"] .home-screen {
+  --floating-gap: 8px;
+}
 :host [data-system-style="material3"] .home-screen .ios-footer {
   inset-inline: 12px;
-  bottom: calc(var(--safe-bottom) + 8px);
   border-radius: var(--md-shape-extra-large);
   background-color: var(--md-surface-container-high);
   backdrop-filter: none;

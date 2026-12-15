@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import { useRef } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -9,7 +10,7 @@ import { useWechatMemory } from "./use-wechat-memory.tsx";
 import { WechatMessages } from "./wechat-messages.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
 import type { ReadAloudController } from "../../../core/speech/read-aloud.ts";
-import { READ_ALOUD_PLAYER_HEIGHT, ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
+import { ReadAloudPlayer } from "../../../frontend/read-aloud-player.tsx";
 import { useWechatReadAloud } from "./use-wechat-read-aloud.ts";
 
 export type WechatChatProps = WechatPageProps & {
@@ -48,7 +49,6 @@ export function WechatChatTimeline({
   canSend: boolean;
 }) {
   const { wechat, state, navigation, id, active, readAloud, stickers, stickerState } = props;
-  const [composerHeight, setComposerHeight] = useState(62);
   const chatMenu = useRef<HTMLButtonElement>(null);
   const speech = useWechatReadAloud({
     controller: readAloud,
@@ -63,7 +63,6 @@ export function WechatChatTimeline({
   const reply =
     state.reply.status !== "idle" && state.reply.conversationId === currentId ? state.reply : null;
   const available = canSend && !state.error && !state.loading && !memory.error;
-  const readAloudFooter = speech.snapshot ? READ_ALOUD_PLAYER_HEIGHT : 0;
   return (
     <>
       <Page
@@ -88,11 +87,10 @@ export function WechatChatTimeline({
             }
           />
         }
-        footerHeight={composerHeight + readAloudFooter}
         footer={
-          <>
+          <Toolbar variant="grouped">
             {speech.snapshot ? (
-              <div className="wechat-chat-player ios-glass">
+              <div className="wechat-chat-player" data-toolbar-group>
                 <ReadAloudPlayer
                   controller={readAloud}
                   snapshot={speech.snapshot}
@@ -107,9 +105,8 @@ export function WechatChatTimeline({
               currentId={currentId}
               group={conversation?.kind === "group" ? conversation : undefined}
               pendingCount={memory.pendingCount}
-              onHeightChange={setComposerHeight}
             />
-          </>
+          </Toolbar>
         }
       >
         <WechatMessages
