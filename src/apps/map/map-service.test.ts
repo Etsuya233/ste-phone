@@ -601,6 +601,27 @@ test("new conversation clears previous turns and a pending proposal but keeps th
   f.service.dispose();
 });
 
+test("clearing a pending change keeps the previous applied revision undoable", async () => {
+  const initial = { ...emptyMap(), revision: 4, features: [place("saved")] };
+  const f = fixture(initial);
+  await f.service.request({ instruction: "新增一" });
+  await f.service.apply();
+  const applied = f.service.getSnapshot().map;
+  f.reply(proposal("two"));
+  await f.service.request({ instruction: "新增二" });
+  assert.ok(f.service.getSnapshot().proposal);
+  assert.equal(f.service.newConversation(), true);
+  const snapshot = f.service.getSnapshot();
+  assert.deepEqual(snapshot.conversation, []);
+  assert.equal(snapshot.proposal, null);
+  assert.deepEqual(snapshot.highlightIds, []);
+  assert.equal(snapshot.map, applied);
+  assert.equal(snapshot.canUndo, true);
+  await f.service.undo();
+  assert.deepEqual(f.saved.get("a")!.maps[key], { ...initial, revision: 6 });
+  f.service.dispose();
+});
+
 test("new conversation cancels a running turn and discards its late reply", async () => {
   const f = fixture();
   const late = deferred<Response>();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { MapDocument, MapFeature, MapPoint, MapSnapshot } from "../map.ts";
 import type { MapService } from "../map-service.ts";
 import { MapAgentComposer } from "./map-agent-composer.tsx";
@@ -15,6 +15,9 @@ export function MapAgentPanel({
   document,
   model,
   sheet,
+  instruction,
+  onInstruction,
+  onMenu,
   selected,
   detailsOpen,
   selectedPoint,
@@ -27,6 +30,9 @@ export function MapAgentPanel({
   document: MapDocument;
   model: MapModelOptions;
   sheet: AgentSheet;
+  instruction: string;
+  onInstruction(value: string): void;
+  onMenu(): void;
   selected: MapFeature | null;
   detailsOpen: boolean;
   selectedPoint: MapPoint | null;
@@ -34,7 +40,6 @@ export function MapAgentPanel({
   onClearSelection: () => void;
   onCloseDetails: () => void;
 }) {
-  const [instruction, setInstruction] = useState("");
   const body = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const busy = state.status !== "idle";
@@ -52,6 +57,7 @@ export function MapAgentPanel({
     const hasContent =
       state.conversation.length > 0 || state.proposal !== null || state.error !== null;
     if (!hasContent) {
+      follow.current = true;
       element.scrollTop = 0;
       return;
     }
@@ -70,20 +76,13 @@ export function MapAgentPanel({
     if (!instruction.trim() || busy || !canRequest) {
       return;
     }
-    setInstruction("");
+    follow.current = true;
+    onInstruction("");
     void service.request({
       instruction,
       selectedId: selectedKey ?? undefined,
       selectedPoint: selectedPoint ?? undefined,
     });
-  };
-  const startNewConversation = () => {
-    if (!service.newConversation()) {
-      return;
-    }
-    onClearSelection();
-    setInstruction("");
-    follow.current = true;
   };
 
   return (
@@ -98,7 +97,7 @@ export function MapAgentPanel({
         state={state}
         detailsOpen={detailsOpen}
         size={sheet.size}
-        onNewConversation={startNewConversation}
+        onMenu={onMenu}
         onToggleSize={sheet.toggleFull}
         onStop={() => service.cancel()}
         handlers={sheet.handlers}
@@ -127,7 +126,7 @@ export function MapAgentPanel({
           selectedName={selected?.name ?? null}
           selectedPoint={selectedPoint}
           instruction={instruction}
-          onInstruction={setInstruction}
+          onInstruction={onInstruction}
           onSubmit={submit}
           onClearPoint={onClearPoint}
           onClearSelection={onClearSelection}
@@ -141,7 +140,7 @@ function MapAgentHeader({
   state,
   detailsOpen,
   size,
-  onNewConversation,
+  onMenu,
   onToggleSize,
   onStop,
   handlers,
@@ -149,44 +148,14 @@ function MapAgentHeader({
   state: MapSnapshot;
   detailsOpen: boolean;
   size: AgentSheetSize;
-  onNewConversation: () => void;
+  onMenu: () => void;
   onToggleSize: () => void;
   onStop: () => void;
   handlers: AgentSheet["handlers"];
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const item = useRef<HTMLButtonElement>(null);
   const busy = state.status !== "idle";
   const canStop = state.status === "reading" || state.status === "generating";
   const detailLabel = detailsOpen && !busy;
-
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-    item.current?.focus();
-    const dismiss = (event: PointerEvent) => {
-      const node = menu.current;
-      if (node && !event.composedPath().includes(node)) {
-        setMenuOpen(false);
-      }
-    };
-    globalThis.document.addEventListener("pointerdown", dismiss, true);
-    return () => globalThis.document.removeEventListener("pointerdown", dismiss, true);
-  }, [menuOpen]);
-
-  useEffect(() => {
-    if (busy) {
-      setMenuOpen(false);
-    }
-  }, [busy]);
-
-  const closeMenu = () => {
-    setMenuOpen(false);
-    more.current?.focus();
-  };
 
   return (
     <header className="map-agent-header" {...handlers}>
@@ -204,45 +173,18 @@ function MapAgentHeader({
           </button>
         ) : null}
         <button type="button" onClick={onToggleSize}>
-          {size === "full" ? "收起" : size === "collapsed" ? "展开" : "全屏"}
+          {size === "full" ? "半屏" : size === "collapsed" ? "展开" : "全屏"}
         </button>
         {busy ? null : (
-          <div className="map-agent-more" ref={menu}>
-            <button
-              ref={more}
-              type="button"
-              aria-label="更多操作"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              ⋯
-            </button>
-            {menuOpen ? (
-              <div
-                className="map-agent-menu"
-                role="menu"
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    closeMenu();
-                  }
-                }}
-              >
-                <button
-                  ref={item}
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    closeMenu();
-                    onNewConversation();
-                  }}
-                >
-                  新对话
-                </button>
-              </div>
-            ) : null}
-          </div>
+          <button
+            type="button"
+            className="map-agent-more"
+            aria-label="更多操作"
+            aria-haspopup="dialog"
+            onClick={onMenu}
+          >
+            ⋯
+          </button>
         )}
       </div>
     </header>

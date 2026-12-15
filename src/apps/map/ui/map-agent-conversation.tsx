@@ -106,7 +106,7 @@ function MapProposalCard({ service, state }: { service: MapService; state: MapSn
       <span className="map-caption">金色标出本次影响的要素，确认后保存。</span>
       <div className="map-actions">
         <button className="map-primary" disabled={busy} onClick={() => void service.apply()}>
-          应用修改
+          {state.status === "saving" ? "保存中…" : "应用修改"}
         </button>
         <button disabled={busy} onClick={() => service.discard()}>
           放弃

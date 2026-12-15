@@ -69,6 +69,9 @@
 :host .ios-alert-action:not([aria-disabled="true"]):active {
   background: var(--ios-row-active);
 }
+:host .ios-alert-actions .ios-alert-action[data-destructive] {
+  color: var(--ios-red);
+}
 :host .ios-alert-spinner {
   display: block;
   width: var(--status-height);

@@ -132,6 +132,11 @@
 :host .diary-sheet--writing {
   min-height: 330px;
 }
+@container (max-width: 340px) {
+  :host .diary-sheet--writing {
+    min-height: 216px;
+  }
+}
 :host .diary-writing-placeholder {
   margin: 0;
   font-family: var(--diary-hand);

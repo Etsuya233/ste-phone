@@ -34,7 +34,7 @@
   align-items: center;
   gap: 8px;
   min-height: var(--map-agent-collapsed-height);
-  padding: 12px 12px 8px 16px;
+  padding: 8px 10px 4px 14px;
   touch-action: none;
   user-select: none;
 }
@@ -67,8 +67,8 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
-  color: #6d6d72;
-  font-size: 11px;
+  color: var(--ios-secondary-ink);
+  font-size: var(--ios-caption-size);
 }
 
 :host .map-agent-state > span {
@@ -110,62 +110,21 @@
   align-items: center;
 }
 
-:host .map-agent-header-actions button {
-  padding: 5px 9px;
-  border-radius: 8px;
+:host .map-app .map-agent-header-actions button {
+  min-height: var(--control-size);
+  min-width: var(--control-size);
+  padding: 0 var(--ios-space-small);
+  font-size: 14px;
+}
+:host .map-app .map-agent-header-actions .map-agent-more {
+  font-weight: 600;
+  font-size: 20px;
+}
+:host .map-agent-header-actions button:active {
   background: var(--ios-muted-fill);
-  color: var(--ios-secondary-ink);
-  font-size: 12px;
 }
-
-:host .map-agent-header-actions > button:first-child {
-  color: var(--ios-blue);
-}
-
-:host .map-app .map-agent-stop {
+:host .map-app .map-agent-header-actions .map-agent-stop {
   color: var(--ios-red);
-}
-
-:host .map-agent-more {
-  position: relative;
-}
-
-:host .map-app .map-agent-more > button {
-  padding: 5px 8px;
-  font-size: 15px;
-  line-height: 1;
-  color: #6d6d72;
-}
-
-:host .map-agent-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 10;
-  min-width: 112px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--ios-row-surface);
-  box-shadow: 0 8px 24px #344b6426;
-}
-
-:host .map-agent-menu button {
-  display: block;
-  width: 100%;
-  padding: 9px 10px;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ios-ink);
-  font-size: 13px;
-  text-align: left;
-}
-
-:host .map-app .map-agent-menu button {
-  color: var(--ios-ink);
-}
-
-:host .map-agent-menu button:hover {
-  background: var(--ios-muted-fill);
 }
 
 :host .map-agent-body {
@@ -210,6 +169,9 @@
 
 :host .map-turn {
   margin-bottom: 16px;
+}
+:host .map-turn:last-child {
+  margin-bottom: 0;
 }
 
 :host .map-turn-user {
@@ -273,7 +235,36 @@
 :host .map-proposal > strong {
   color: #946012;
 }
+/* 半屏已有地图上的预览标记，保留操作与助手的实际答复。 */
+:host .map-agent[data-size="half"] .map-proposal {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+:host .map-agent[data-size="half"] .map-proposal :is(strong, .map-caption) {
+  display: none;
+}
+:host .map-agent[data-size="half"] .map-actions {
+  margin-top: 0;
+}
+:host .map-agent[data-size="half"] .map-turn:has(+ .map-proposal) {
+  margin-bottom: 4px;
+}
 
+:host .map-proposal .map-caption {
+  display: block;
+  margin-top: 4px;
+}
+:host .map-actions button {
+  min-height: var(--control-size);
+  min-width: var(--control-size);
+  font-size: 14px;
+}
+:host .map-actions .map-primary {
+  color: var(--ios-on-accent);
+  background: var(--ios-blue);
+}
 :host .map-actions {
   display: flex;
   align-items: center;
@@ -300,6 +291,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :host .map-agent-state[data-status="busy"]::before,
   :host .map-turn-state::before {
     animation: none;
   }

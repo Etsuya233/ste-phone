@@ -87,7 +87,11 @@ export function SettingsApp({
         ) : route.page === "appearance" ? (
           <AppearancePage appearance={settings.appearance} onBack={navigation.pop} />
         ) : route.page === "performance" ? (
-          <PerformancePage performance={settings.performance} onBack={navigation.pop} />
+          <PerformancePage
+            performance={settings.performance}
+            active={active && navigation.current}
+            onBack={navigation.pop}
+          />
         ) : route.page === "speech" ? (
           <SpeechSettingsPage
             settings={settings}
@@ -341,7 +345,7 @@ function WallpaperPreview({
               {error}
             </p>
           ) : null}
-          <Switch label="Blur" checked={blur} onCheckedChange={setBlur} />
+          <Switch label="模糊" checked={blur} onCheckedChange={setBlur} />
         </div>
       }
     >

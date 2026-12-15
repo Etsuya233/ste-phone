@@ -1,6 +1,17 @@
 @import "./model-connections.css";
 @import "./appearance-page.css";
 
+:host [data-app="settings"] .ios-page:not(.wallpaper-preview-page) > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
+:host [data-app="settings"] .ios-group {
+  margin-block: 16px;
+}
+:host [data-app="settings"] .ios-page-large-title {
+  margin-top: 8px;
+}
 :host .wallpaper-file {
   display: none;
 }

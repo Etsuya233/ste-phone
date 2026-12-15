@@ -12,6 +12,7 @@ import type { MapDocument, MapPoint, MapSnapshot } from "../map.ts";
 import { MapCanvas } from "./map-canvas.tsx";
 import { MapSearch } from "./map-browser.tsx";
 import { MapAgentPanel } from "./map-agent-panel.tsx";
+import { MapAgentActions, type MapAction } from "./map-agent-actions.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Icon } from "../../../frontend/foundation/icon.tsx";
 import { useAgentSheet } from "./use-agent-sheet.ts";
@@ -72,17 +73,28 @@ function MapWorkspace({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const sheet = useAgentSheet();
-  const selectFeature = useCallback((id: string) => {
-    setSelectedId(id);
-    setSelectedPoint(null);
-    setDetailsOpen(true);
-  }, []);
-  const selectPoint = useCallback((point: MapPoint) => {
-    setSelectedPoint(point);
-    setSelectedId(null);
-    setDetailsOpen(false);
-  }, []);
+  const [instruction, setInstruction] = useState("");
+  const [action, setAction] = useState<MapAction>(null);
+  const sheet = useAgentSheet(detailsOpen);
+  const { setSize } = sheet;
+  const selectFeature = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      setSelectedPoint(null);
+      setDetailsOpen(true);
+      setSize((size) => (size === "collapsed" ? "half" : size));
+    },
+    [setSize],
+  );
+  const selectPoint = useCallback(
+    (point: MapPoint) => {
+      setSelectedPoint(point);
+      setSelectedId(null);
+      setDetailsOpen(false);
+      setSize((size) => (size === "collapsed" ? "half" : size));
+    },
+    [setSize],
+  );
   const clearSelection = useCallback(() => {
     setSelectedId(null);
     setSelectedPoint(null);
@@ -101,68 +113,120 @@ function MapWorkspace({
         : [],
     [state.proposal, state.map, document],
   );
+  return (
+    <>
+      <div
+        className="map-app"
+        inert={action !== null}
+        data-agent-size={sheet.size}
+        style={{ "--map-agent-height": sheet.cssHeight } as CSSProperties}
+      >
+        <MapHeader
+          document={document}
+          proposal={state.proposal !== null}
+          onHome={onHome}
+          onSelect={selectFeature}
+        />
+        <div className="map-world">
+          <MapCanvas
+            document={document}
+            selectedId={selectedId}
+            highlightedIds={highlightedIds}
+            previousFeatures={previousFeatures}
+            selectedPoint={selectedPoint}
+            queryIds={state.proposal ? EMPTY_IDS : state.highlightIds}
+            active={active}
+            onSelect={selectFeature}
+            onPoint={selectPoint}
+          />
+          <MapAnnotations
+            document={document}
+            proposal={!!state.proposal}
+            onSelect={selectFeature}
+          />
+        </div>
+        <div className="map-agent-spacer" aria-hidden="true" />
+        <MapAgentPanel
+          service={service}
+          state={state}
+          document={document}
+          model={model}
+          sheet={sheet}
+          instruction={instruction}
+          onInstruction={setInstruction}
+          onMenu={() => setAction("menu")}
+          selected={selected ?? null}
+          detailsOpen={detailsOpen}
+          selectedPoint={selectedPoint}
+          onClearPoint={() => setSelectedPoint(null)}
+          onClearSelection={clearSelection}
+          onCloseDetails={() => setDetailsOpen(false)}
+        />
+      </div>
+      <MapAgentActions
+        active={active}
+        action={action}
+        onAction={(next) => {
+          setAction(next);
+          // 二次确认关闭时，原操作表已卸载。等地图解除 inert 后把焦点交回入口。
+          if (!next && action === "confirm" && active) {
+            queueMicrotask(() =>
+              sheet.panelRef.current
+                ?.querySelector<HTMLButtonElement>(".map-agent-more")
+                ?.focus({ preventScroll: true }),
+            );
+          }
+        }}
+        state={state}
+        hasDraft={!!instruction}
+        selection={selected ? "选中地点" : selectedPoint ? "选中坐标" : null}
+        collapsed={sheet.size === "collapsed"}
+        onResize={() => setSize(sheet.size === "collapsed" ? "full" : "collapsed")}
+        onClear={() => {
+          if (service.newConversation()) {
+            clearSelection();
+            setInstruction("");
+          }
+        }}
+      />
+    </>
+  );
+}
+
+function MapAnnotations({
+  document,
+  proposal,
+  onSelect,
+}: {
+  document: MapDocument;
+  proposal: boolean;
+  onSelect(id: string): void;
+}) {
   const pending = document.features.filter((feature) => !feature.geometry);
   return (
-    <div
-      className="map-app"
-      data-agent-size={sheet.size}
-      style={{ "--map-agent-height": sheet.cssHeight } as CSSProperties}
-    >
-      <MapHeader
-        document={document}
-        proposal={state.proposal !== null}
-        onHome={onHome}
-        onSelect={selectFeature}
-      />
-      <div className="map-world">
-        <MapCanvas
-          document={document}
-          selectedId={selectedId}
-          highlightedIds={highlightedIds}
-          previousFeatures={previousFeatures}
-          selectedPoint={selectedPoint}
-          queryIds={state.proposal ? EMPTY_IDS : state.highlightIds}
-          active={active}
-          onSelect={selectFeature}
-          onPoint={selectPoint}
-        />
-        {!document.features.length ? (
-          <div className="map-empty">
-            <span aria-hidden="true">⌁</span>
-            <h2>让世界在这里展开</h2>
-            <p>描述一座城、一座岛，或从剧情资料创建第一张地图。</p>
-          </div>
-        ) : null}
-        {pending.length ? (
-          <div className="map-pending">
-            <span>位置待定</span>
-            {pending.map((feature) => (
-              <button key={feature.id} onClick={() => selectFeature(feature.id)}>
-                {feature.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {state.proposal ? <span className="map-preview-badge">修改预览 · 尚未保存</span> : null}
-        {!pending.length && !state.proposal && document.features.length ? (
-          <span className="map-note">示意地图 · 非实际比例</span>
-        ) : null}
-      </div>
-      <div className="map-agent-spacer" aria-hidden="true" />
-      <MapAgentPanel
-        service={service}
-        state={state}
-        document={document}
-        model={model}
-        sheet={sheet}
-        selected={selected ?? null}
-        detailsOpen={detailsOpen}
-        selectedPoint={selectedPoint}
-        onClearPoint={() => setSelectedPoint(null)}
-        onClearSelection={clearSelection}
-        onCloseDetails={() => setDetailsOpen(false)}
-      />
-    </div>
+    <>
+      {!document.features.length ? (
+        <div className="map-empty">
+          <span aria-hidden="true">⌁</span>
+          <h2>让世界在这里展开</h2>
+          <p>描述一座城、一座岛，或从剧情资料创建第一张地图。</p>
+        </div>
+      ) : null}
+      {pending.length ? (
+        <div className="map-pending">
+          <span>位置待定</span>
+          {pending.map((feature) => (
+            <button key={feature.id} onClick={() => onSelect(feature.id)}>
+              {feature.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {proposal ? <span className="map-preview-badge">修改预览 · 尚未保存</span> : null}
+      {!pending.length && !proposal && document.features.length ? (
+        <span className="map-note">示意地图 · 非实际比例</span>
+      ) : null}
+    </>
   );
 }
 

@@ -233,7 +233,7 @@ function DiaryRemovalAlert({
       onDismiss={onDismiss}
       actions={[
         { label: "保留", onClick: onDismiss, primary: true },
-        { label: deletingEntry ? "删除" : "移除", onClick: onConfirm },
+        { label: deletingEntry ? "删除" : "移除", destructive: true, onClick: onConfirm },
       ]}
     >
       <p>{deletingEntry ? "删除后无法恢复。" : "图片仍保留在图库，配图描述也会保留。"}</p>

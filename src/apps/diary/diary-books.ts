@@ -121,3 +121,36 @@ export function readDiaryBooks(
 function sortEntries(entries: readonly DiaryEntry[]): DiaryEntry[] {
   return [...entries].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
+
+/** 只为同名作者补充资料摘要。旧书缺少资料、摘要相同时，按稳定身份区分。 */
+export function diaryAuthorLabels(
+  authors: readonly (DiaryBookAuthor & { profileText?: string })[],
+) {
+  const labels = new Map<string, string>();
+  for (const author of authors) {
+    const peers = authors.filter((item) => item.name === author.name);
+    const key = diaryAuthorKey(author);
+    if (peers.length === 1) {
+      labels.set(key, author.name);
+      continue;
+    }
+    const hint = authorHint(author);
+    const sameId = peers.some((item) => item !== author && item.id === author.id);
+    const identity = sameId ? [author.sourceId, author.scopeId, author.id].join(" / ") : author.id;
+    const uniqueHint = hint && !peers.some((item) => item !== author && authorHint(item) === hint);
+    labels.set(key, author.name + " · " + (uniqueHint ? hint : identity));
+  }
+  return labels;
+}
+
+export function diaryProfileDetails(author: DiaryBookAuthor & { profileText?: string }) {
+  return (author.profileText ?? "")
+    .split("\n")
+    .map((line) => line.replace(/^[^：]+：/, "").trim())
+    .filter((value) => value && value !== author.name);
+}
+
+function authorHint(author: DiaryBookAuthor & { profileText?: string }) {
+  const detail = diaryProfileDetails(author)[0];
+  return detail && detail.slice(0, 12) + (detail.length > 12 ? "…" : "");
+}

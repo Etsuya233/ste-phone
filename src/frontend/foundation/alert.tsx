@@ -13,7 +13,13 @@ export function Alert({
   children: ReactNode;
   active: boolean;
   busy?: boolean;
-  actions: { label: string; onClick: () => void; primary?: boolean; disabled?: boolean }[];
+  actions: {
+    label: string;
+    onClick: () => void;
+    primary?: boolean;
+    disabled?: boolean;
+    destructive?: boolean;
+  }[];
   onDismiss: () => void;
 }) {
   const titleId = useId();
@@ -91,6 +97,7 @@ export function Alert({
               key={action.label}
               className={`ios-alert-action ${action.primary ? "ios-alert-action--primary" : ""}`}
               aria-disabled={action.disabled}
+              data-destructive={action.destructive || undefined}
               onClick={action.disabled ? undefined : action.onClick}
             >
               {action.label}

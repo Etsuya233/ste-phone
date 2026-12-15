@@ -1,3 +1,8 @@
+:host [data-app="logs"] .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
 :host .logs-page .ios-page-content {
   background: var(--ios-muted-fill);
 }
@@ -23,14 +28,25 @@
   clip-path: inset(50%);
 }
 :host .logs-app-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
-  min-height: 36px;
-  padding: 0 10px;
+  min-height: var(--control-size);
+  padding: 0 16px;
   border-radius: var(--ios-control-radius);
   background: var(--ios-row-surface);
   color: var(--ios-ink);
   font-size: 14px;
   text-align: left;
+}
+:host .logs-app-filter span:last-child {
+  color: var(--ios-secondary-ink);
+}
+:host .logs-page .ios-nav .ios-button:not(.ios-nav-back) {
+  white-space: nowrap;
+  font-size: 14px;
+  padding-inline: 10px;
 }
 :host .logs-list {
   margin: 0;

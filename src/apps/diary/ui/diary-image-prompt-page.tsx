@@ -94,7 +94,7 @@ function ImagePromptEditor({
           onDismiss={() => setDiscard(false)}
           actions={[
             { label: "继续编辑", primary: true, onClick: () => setDiscard(false) },
-            { label: "舍弃", onClick: navigation.pop },
+            { label: "舍弃", destructive: true, onClick: navigation.pop },
           ]}
         >
           <p>尚未保存的修改会丢失。</p>

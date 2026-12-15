@@ -275,6 +275,18 @@
   background: #f6e7d3;
 }
 
+@container (max-width: 340px) {
+  :host .diary-image-editor textarea {
+    height: 150px;
+  }
+  :host .diary-image-editor {
+    padding-block: 16px;
+    gap: 10px;
+  }
+  :host .diary-image-picker-preview .diary-photo {
+    max-width: 215px;
+  }
+}
 @keyframes diary-photo-breathe {
   0%,
   100% {

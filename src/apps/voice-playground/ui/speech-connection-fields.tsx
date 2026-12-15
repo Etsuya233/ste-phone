@@ -6,6 +6,7 @@ import {
   type ElevenLabsSpeechConnection,
   type OpenAiSpeechConnection,
   type SpeechTransport,
+  type SpeechFieldError,
   type SteVoiceStatus,
 } from "../../../core/speech/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -31,15 +32,18 @@ export function SteVoiceConnectionFields({ status }: { status: SteVoiceStatus })
 
 export function OpenAiConnectionFields({
   draft,
+  error,
   onChange,
 }: {
   draft: OpenAiSpeechConnection;
+  error?: SpeechFieldError;
   onChange: (change: Partial<OpenAiSpeechConnection>) => void;
 }) {
   return (
     <GroupedList title="连接配置" description="使用 Realtime 适配器时，API Key 填写 BRIDGE_TOKEN。">
       <TextField
         label="Speech 接口"
+        error={error?.field === "endpoint" ? error.message : undefined}
         type="url"
         placeholder="https://example.com/v1/audio/speech"
         value={draft.endpoint}
@@ -47,11 +51,13 @@ export function OpenAiConnectionFields({
       />
       <TextField
         label="模型"
+        error={error?.field === "model" ? error.message : undefined}
         value={draft.model}
         onChange={(event) => onChange({ model: event.target.value })}
       />
       <TextField
         label="可用音色（逗号分隔）"
+        error={error?.field === "voices" ? error.message : undefined}
         value={draft.voices}
         onChange={(event) => {
           const voices = event.target.value;
@@ -61,6 +67,7 @@ export function OpenAiConnectionFields({
       />
       <TextField
         label="语音 API Key"
+        error={error?.field === "apiKey" ? error.message : undefined}
         type="password"
         autoComplete="new-password"
         value={draft.apiKey ?? ""}
@@ -72,10 +79,12 @@ export function OpenAiConnectionFields({
 
 export function ElevenLabsConnectionFields({
   draft,
+  error: validation,
   onChange,
   transport,
 }: {
   draft: ElevenLabsSpeechConnection;
+  error?: SpeechFieldError;
   onChange: (change: Partial<ElevenLabsSpeechConnection>) => void;
   transport: SpeechTransport;
 }) {
@@ -118,6 +127,13 @@ export function ElevenLabsConnectionFields({
       <GroupedList title="连接配置" description="可以读取账号的音色列表，也可以手填音色 ID。">
         <TextField
           label="ElevenLabs API Key"
+          error={
+            validation
+              ? validation.field === "apiKey"
+                ? validation.message
+                : undefined
+              : error || undefined
+          }
           type="password"
           autoComplete="new-password"
           value={draft.apiKey}
@@ -147,15 +163,11 @@ export function ElevenLabsConnectionFields({
         </SelectField>
         <TextField
           label="音色 ID"
+          error={validation?.field === "voice" ? validation.message : undefined}
           value={draft.voice}
           onChange={(event) => onChange({ voice: event.target.value })}
         />
       </GroupedList>
-      {error ? (
-        <p className="voice-message" role="alert">
-          {error}
-        </p>
-      ) : null}
     </>
   );
 }

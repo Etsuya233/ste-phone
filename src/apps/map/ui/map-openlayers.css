@@ -34,8 +34,8 @@
 :host .map-canvas .ol-zoom button {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: var(--control-size);
+  height: var(--control-size);
   margin: 0;
   border-radius: 0;
   background: transparent;

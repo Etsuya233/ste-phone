@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode } from "react";
 import type { AppId } from "../../core/launcher/catalog.ts";
 
 export interface AppVisibility {
@@ -16,5 +16,9 @@ export interface AppDefinition {
   }): ReactNode;
   onVisibilityChange?(visibility: AppVisibility): void;
   onQuitRequested?(): boolean;
+  /** 预览退出影响时只读状态，不能触发包含取消任务等副作用的退出回调。 */
+  quitWarning?(): string | undefined;
   onQuit?(): void;
 }
+
+export const AppLimitPreview = createContext<((limit: number | null) => string[]) | null>(null);

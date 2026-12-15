@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isDiaryRunning } from "../diary.ts";
+import { diaryProfileDetails } from "../diary-books.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiaryAvatar } from "./diary-paper.tsx";
@@ -69,7 +70,9 @@ export function DiaryAuthorsPage({ diary, state, navigation }: DiaryPageProps) {
                     {author.name}
                     {selected ? <span className="diary-author-current">正在执笔</span> : null}
                   </span>
-                  <span className="diary-author-profile">{author.profileText}</span>
+                  <span className="diary-author-profile">
+                    {diaryProfileDetails(author).join(" · ") || author.id}
+                  </span>
                 </span>
                 <span className="diary-author-mark" aria-hidden="true">
                   {selected ? "✓" : ""}

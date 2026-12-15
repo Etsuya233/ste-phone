@@ -32,7 +32,16 @@ export function MapModelSelector({
     <>
       <div className="map-model-selector" data-disabled={unavailable}>
         <span className="map-model-chip" aria-hidden="true">
-          <span>{selected ? `${selected.name} · ${selected.model}` : placeholder}</span>
+          <span>
+            {selected ? (
+              <>
+                {selected.name}
+                <span className="map-model-name"> · {selected.model}</span>
+              </>
+            ) : (
+              placeholder
+            )}
+          </span>
           <svg viewBox="0 0 10 10">
             <path d="m2 3.5 3 3 3-3" />
           </svg>

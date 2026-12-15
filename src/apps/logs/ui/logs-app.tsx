@@ -125,7 +125,7 @@ function LogsRoot({
                 disabled={loading || clearing || (entries.length === 0 && !storageError)}
                 onClick={() => setConfirming(true)}
               >
-                {clearing ? "清除中…" : "清除"}
+                {clearing ? "清除中…" : "清除全部"}
               </Button>
             }
           />
@@ -139,7 +139,8 @@ function LogsRoot({
             options={levelOptions}
           />
           <Button className="logs-app-filter" onClick={onPickApp}>
-            应用：{app === null ? "全部" : logAppName(app)}
+            <span>应用：{app === null ? "全部" : logAppName(app)}</span>
+            <span>{visible.length} 条 ›</span>
           </Button>
         </div>
         {storageError ? (
@@ -166,14 +167,14 @@ function LogsRoot({
       </Page>
       {confirming ? (
         <Alert
-          title="清除日志？"
+          title="清除全部日志？"
           active={active}
           onDismiss={() => setConfirming(false)}
           actions={[
             { label: "取消", onClick: () => setConfirming(false) },
             {
-              label: "清除",
-              primary: true,
+              label: "清除全部",
+              destructive: true,
               onClick: () => {
                 void onClear();
                 setConfirming(false);
@@ -181,6 +182,11 @@ function LogsRoot({
             },
           ]}
         >
+          {storageError
+            ? "存储异常，无法确认总数。所有应用和级别的日志都会被删除。"
+            : entries.length === visible.length
+              ? `将删除全部 ${entries.length} 条日志。`
+              : `将删除全部 ${entries.length} 条日志，包括当前筛选之外的 ${entries.length - visible.length} 条。`}
           清除后无法恢复。
         </Alert>
       ) : null}

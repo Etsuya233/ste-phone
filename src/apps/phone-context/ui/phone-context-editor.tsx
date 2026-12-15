@@ -52,7 +52,7 @@ export function PhoneContextEditor({
         navBar={
           <NavBar
             title={preset ? "编辑宏绑定" : "新建宏绑定"}
-            back={{ label: "ST 接入", onClick: leave }}
+            back={{ label: "接入", onClick: leave }}
             right={
               <Button disabled={editor.busy} onClick={() => void editor.save()}>
                 {editor.busy ? "保存中…" : "保存"}
@@ -121,6 +121,7 @@ export function PhoneContextEditor({
             { label: "取消", disabled: editor.busy, onClick: () => editor.setConfirmation(null) },
             {
               label: editor.confirmation === "discard" ? "舍弃" : "删除",
+              destructive: true,
               disabled: editor.busy,
               onClick: editor.confirmation === "discard" ? onBack : () => void editor.save(true),
             },

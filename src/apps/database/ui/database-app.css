@@ -2,19 +2,39 @@
   height: 100%;
   min-width: 0;
 }
+:host [data-app="database"] .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
 :host .database-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
   margin: var(--ios-space-large) var(--ios-space-large) var(--ios-space-medium);
 }
-:host .database-eyebrow {
+:host .database-heading span {
   color: var(--ios-secondary-ink);
   font-size: var(--ios-caption-size);
-  letter-spacing: 0.08em;
 }
-:host .database-heading h1 {
-  margin: var(--ios-space-small) 0;
-  font-size: 26px;
+:host .database-heading strong {
+  font-size: 19px;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+:host .database-heading p {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+:host .database-tabs .ios-segmented {
+  padding: 0;
+}
+:host .database-tabs legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:host .database-page .ios-group {
+  margin-block: 16px;
 }
 :host .database-heading p,
 :host .database-notices p {
@@ -41,7 +61,7 @@
 :host .database-search input {
   width: 100%;
   min-height: var(--control-size);
-  background: var(--ios-muted-fill);
+  background: var(--ios-row-surface);
   border: 0;
   border-radius: var(--ios-control-radius);
   padding: var(--ios-space-medium);
@@ -58,7 +78,7 @@
 :host .database-query textarea {
   display: block;
   width: 100%;
-  min-height: 150px;
+  min-height: 116px;
   resize: vertical;
   padding: var(--ios-space-medium);
   border: var(--ios-hairline) solid var(--ios-line);
@@ -105,6 +125,7 @@
   background: var(--ios-row-surface);
 }
 :host .database-result-scroll table {
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 13px;
   line-height: 1.5;

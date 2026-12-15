@@ -85,12 +85,24 @@ export function createMapLabelLayer(map: OlMap) {
           const size = map.getSize();
           const width = size?.[0] ?? 0;
           const height = size?.[1] ?? 0;
-          // 全图与缩放控件固定在右下角，标签不得压到按钮下面。
-          if (pixel[0]! > width - 56 && pixel[1]! > height - 118) {
+          // 与 map.css 的 44px 缩放和全图按钮对应，短地图的全图按钮排在缩放左侧。
+          const clearance = height - pixel[1]!;
+          const controls =
+            height <= 155
+              ? clearance < 64
+                ? 106
+                : clearance < 108
+                  ? 56
+                  : 0
+              : clearance < 158
+                ? 56
+                : 0;
+          const right = width - controls;
+          if (pixel[0]! > right) {
             return undefined;
           }
           // 位置待定胶囊停在地图左上角，避免注记从它下面露出来。
-          if (hasPending && pixel[0]! < 170 && pixel[1]! < 48) {
+          if (hasPending && pixel[0]! < 140 && pixel[1]! < 68) {
             return undefined;
           }
           const selected = item.id === selectedId;
@@ -108,12 +120,12 @@ export function createMapLabelLayer(map: OlMap) {
           }
           let available: number;
           if (item.kind === "place") {
-            const left = width - pixel[0]! - 20 < fullWidth && pixel[0]! > width - pixel[0]!;
+            const left = right - pixel[0]! - 20 < fullWidth && pixel[0]! > right - pixel[0]!;
             text.setTextAlign(left ? "right" : "left");
             text.setOffsetX(left ? -12 : 12);
-            available = left ? pixel[0]! - 20 : width - pixel[0]! - 20;
+            available = left ? pixel[0]! - 20 : right - pixel[0]! - 20;
           } else {
-            available = 2 * Math.min(pixel[0]!, width - pixel[0]!) - 16;
+            available = 2 * Math.min(pixel[0]!, right - pixel[0]!) - 16;
           }
           if (available < 24) {
             return undefined;

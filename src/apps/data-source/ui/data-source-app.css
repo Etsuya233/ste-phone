@@ -1,8 +1,22 @@
+:host [data-app="data-source"] .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
 :host .data-app {
   height: 100%;
 }
+:host .data-app .ios-alert-overlay {
+  grid-template-columns: minmax(0, 1fr);
+}
+:host .data-character-field :disabled {
+  color: var(--ios-secondary-ink);
+}
 :host .data-page {
   font-size: var(--ios-body-size);
+}
+:host .data-page .ios-group:has(.data-category) {
+  margin-block: var(--ios-space-medium);
 }
 :host .data-notices {
   margin: 0 var(--ios-space-large);
@@ -25,6 +39,16 @@
 :host .data-empty {
   color: var(--ios-secondary-ink);
 }
+:host .data-story h2 {
+  margin: 0 0 var(--ios-space-medium);
+  font-size: 20px;
+}
+:host .data-story h2:not(:first-child) {
+  margin-top: var(--ios-space-large);
+}
+:host .data-story {
+  line-height: 1.7;
+}
 :host .data-page .ios-cell--action {
   content-visibility: auto;
   contain-intrinsic-size: auto 80px;
@@ -37,19 +61,97 @@
   white-space: pre-line;
 }
 :host .data-search {
+  position: relative;
   display: block;
   margin: var(--ios-space-large);
 }
 :host .data-search input {
   width: 100%;
   min-height: var(--control-size);
-  padding: var(--ios-space-small) var(--ios-space-medium);
+  padding: var(--ios-space-small) var(--ios-space-medium) var(--ios-space-small) 38px;
   border: var(--ios-hairline) solid var(--ios-line);
   border-radius: var(--ios-control-radius);
   background: var(--ios-row-surface);
   color: var(--ios-ink);
   font: inherit;
   outline: none;
+}
+:host .data-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ios-secondary-ink);
+  width: 18px;
+  pointer-events: none;
+}
+:host .data-search svg,
+:host .data-category svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+:host .data-search input:focus {
+  border-color: var(--ios-blue);
+}
+:host .data-category,
+:host .data-title,
+:host .data-record {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-medium);
+}
+:host .data-category svg {
+  width: 22px;
+  color: var(--ios-blue);
+}
+:host .data-source-info summary {
+  cursor: pointer;
+  color: var(--ios-secondary-ink);
+  font-size: 14px;
+  line-height: var(--control-size);
+  margin: 0 var(--ios-space-large);
+}
+:host .data-source-info summary span {
+  float: right;
+}
+:host .data-source-info .ios-group {
+  margin-top: 0;
+}
+:host .data-source-info .ios-cell-subtitle {
+  display: block;
+}
+:host .data-source-info .ios-cell {
+  padding-block: var(--ios-space-small);
+}
+:host .data-source-info {
+  margin-bottom: var(--ios-space-small);
+}
+:host .data-title {
+  margin: var(--ios-space-large);
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+:host .data-record strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+}
+:host .data-page .data-record .ios-cell-subtitle {
+  margin-top: 4px;
+  font-size: 14px;
+  -webkit-line-clamp: 2;
+}
+:host .data-field {
+  display: grid;
+  gap: 4px;
+  line-height: var(--ios-copy-line-height);
+  white-space: pre-wrap;
+}
+:host .data-field small {
+  color: var(--ios-secondary-ink);
 }
 :host .data-origin .ios-cell-copy {
   flex: 0 0 auto;
@@ -77,13 +179,13 @@
   flex: 0 0 auto;
   border-radius: 0.5rem;
   overflow: hidden;
-  background: var(--ios-grouped-surface, #e8e9ec);
-  color: var(--ios-label, #222);
+  background: color-mix(in srgb, var(--ios-blue) 11%, var(--ios-row-surface));
+  color: var(--ios-blue);
   font-weight: 600;
 }
 
-:host .data-detail-avatar {
-  margin: 0.75rem 0.75rem 0;
+:host .data-title .data-character-avatar,
+:host .data-character-editor .data-character-avatar {
   width: 3rem;
   height: 3rem;
 }
@@ -91,7 +193,7 @@
 :host .data-character-editor {
   display: grid;
   gap: 1rem;
-  padding: 0.75rem;
+  padding: var(--ios-space-large);
 }
 
 :host .data-character-field {
@@ -101,17 +203,35 @@
 
 :host .data-character-field label {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.5rem;
+  font-size: 14px;
+  color: var(--ios-secondary-ink);
 }
 
 :host .data-character-field input,
 :host .data-character-field textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.5rem;
-  border: 1px solid var(--ios-separator, #ccc);
-  border-radius: 0.4rem;
-  background: var(--ios-grouped-surface, #fff);
-  color: inherit;
+  min-height: var(--control-size);
+  padding: var(--ios-space-medium);
+  border: var(--ios-hairline) solid var(--ios-line);
+  border-radius: var(--ios-control-radius);
+  background: var(--ios-row-surface);
+  color: var(--ios-ink);
   font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+:host .data-character-field .data-character-actions {
+  justify-content: space-between;
+  color: var(--ios-secondary-ink);
+  font-size: 13px;
+}
+:host .data-character-field .ios-button {
+  font-size: 14px;
+}
+:host .data-character-editor .data-error {
+  margin: 0;
+  font-size: 14px;
 }

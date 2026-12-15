@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DiaryAuthor, DiaryEntry } from "./diary.ts";
-import { readDiaryBooks, diaryAuthorKey } from "./diary-books.ts";
+import { diaryAuthorLabels, readDiaryBooks, diaryAuthorKey } from "./diary-books.ts";
 
 const author = (id: string, name: string): DiaryAuthor => ({
   id,
@@ -101,4 +101,16 @@ test("entries keep their saved order inside every book", () => {
     books[1]!.entries.map((item) => item.id),
     ["new", "old"],
   );
+});
+
+test("目录和写作设置区分同名同简介的作者及不同空间的旧书", () => {
+  const authors = [
+    author("a", "林"),
+    author("b", "林"),
+    { ...snapshot(author("a", "林")), scopeId: "old" },
+    author("c", "顾"),
+  ];
+  const labels = diaryAuthorLabels(authors);
+  assert.equal(new Set(labels.values()).size, 4);
+  assert.equal(labels.get(diaryAuthorKey(authors[3]!)), "顾");
 });

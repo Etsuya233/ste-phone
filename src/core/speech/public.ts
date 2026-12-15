@@ -135,6 +135,14 @@ export function synthesisSpeedRange(connection: DirectSpeechConnection) {
   }
 }
 
+export class SpeechFieldError extends Error {
+  readonly field: "endpoint" | "model" | "voices" | "apiKey" | "voice";
+  constructor(field: SpeechFieldError["field"], message: string) {
+    super(message);
+    this.field = field;
+  }
+}
+
 export function validateOpenAiSpeechConnection(
   value: unknown,
 ): asserts value is OpenAiSpeechConnection {
@@ -142,37 +150,51 @@ export function validateOpenAiSpeechConnection(
   if (
     !connection ||
     (connection.provider !== undefined && connection.provider !== "openai") ||
-    typeof connection.endpoint !== "string" ||
-    typeof connection.model !== "string" ||
-    !connection.model.trim() ||
-    typeof connection.voices !== "string" ||
-    typeof connection.voice !== "string" ||
-    !voiceNames(connection.voices).includes(connection.voice) ||
-    (connection.apiKey !== undefined &&
-      (typeof connection.apiKey !== "string" || /[^\x21-\x7e]/.test(connection.apiKey))) ||
     (connection.instructions !== undefined &&
       (typeof connection.instructions !== "string" || connection.instructions.length > 1000))
   ) {
-    throw new Error("请检查模型名、默认音色和语音 API Key");
+    throw new Error("请检查语音服务和朗读风格");
   }
-  validatePlaybackOptions(connection);
-  if (!inRange(connection.speed, 0.25, 4)) {
-    throw new Error("合成语速须为 0.25–4 倍");
+  if (typeof connection.endpoint !== "string") {
+    throw new SpeechFieldError("endpoint", "请输入完整的 Speech 接口地址");
   }
   let url: URL;
   try {
     url = new URL(connection.endpoint);
   } catch {
-    throw new Error("请输入完整的 Speech 接口地址");
+    throw new SpeechFieldError("endpoint", "请输入完整的 Speech 接口地址");
   }
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash) {
-    throw new Error("Speech 地址须使用 HTTP 或 HTTPS，且不含用户名、密码或片段");
+    throw new SpeechFieldError(
+      "endpoint",
+      "Speech 地址须使用 HTTP 或 HTTPS，且不含用户名、密码或片段",
+    );
+  }
+  if (typeof connection.model !== "string" || !connection.model.trim()) {
+    throw new SpeechFieldError("model", "请填写模型名");
+  }
+  if (
+    typeof connection.voices !== "string" ||
+    typeof connection.voice !== "string" ||
+    !voiceNames(connection.voices).includes(connection.voice)
+  ) {
+    throw new SpeechFieldError("voices", "请填写可用音色，并从中选择默认音色");
+  }
+  if (
+    connection.apiKey !== undefined &&
+    (typeof connection.apiKey !== "string" || /[^\x21-\x7e]/.test(connection.apiKey))
+  ) {
+    throw new SpeechFieldError("apiKey", "请检查语音 API Key 中的空格或特殊字符");
+  }
+  validatePlaybackOptions(connection);
+  if (!inRange(connection.speed, 0.25, 4)) {
+    throw new Error("合成语速须为 0.25–4 倍");
   }
 }
 
 export function validateElevenLabsApiKey(value: unknown): asserts value is string {
   if (typeof value !== "string" || !/^[\x21-\x7e]+$/.test(value)) {
-    throw new Error("请填写有效的 ElevenLabs API Key");
+    throw new SpeechFieldError("apiKey", "请填写有效的 ElevenLabs API Key");
   }
 }
 
@@ -193,7 +215,7 @@ export function validateElevenLabsSpeechConnection(
   }
   validateElevenLabsApiKey(connection.apiKey);
   if (!validVoiceId(connection.voice)) {
-    throw new Error("请选择音色或填写有效的 ElevenLabs 音色 ID");
+    throw new SpeechFieldError("voice", "请选择音色或填写有效的 ElevenLabs 音色 ID");
   }
   validatePlaybackOptions(connection);
   // 语速只在支持的模型中参与合成，模型切换时的值仍保存在配置内。

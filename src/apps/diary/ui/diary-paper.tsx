@@ -23,7 +23,8 @@ export function DiaryAvatar({
   path?: string;
   size?: "small" | "medium" | "large";
 }) {
-  const initial = Array.from(name.trim())[0] ?? "记";
+  const letters = Array.from(name.trim());
+  const initial = letters.length === 2 ? letters[1] : (letters[0] ?? "记");
   return (
     <ProfileAvatar
       path={path}

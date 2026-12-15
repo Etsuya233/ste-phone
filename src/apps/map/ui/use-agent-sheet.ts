@@ -5,9 +5,9 @@ export type AgentSheetSize = "collapsed" | "half" | "full";
 /** 半展开占手机可用高度的 44%，给地图留出主体视野；首次尚未测量容器高度时使用。 */
 const HALF_RATIO = 0.44;
 /** 标题栏和输入区之外至少保留的对话高度，短屏幕上避免半屏被内容挤没。 */
-const MIN_BODY_HEIGHT = 44;
+const MIN_BODY_HEIGHT = 74;
 
-export function useAgentSheet() {
+export function useAgentSheet(detailsOpen: boolean) {
   const panelRef = useRef<HTMLElement>(null);
   const drag = useRef<{
     startY: number;
@@ -44,8 +44,11 @@ export function useAgentSheet() {
     const observer = new ResizeObserver(update);
     observer.observe(container);
     observer.observe(panel);
+    if (composer) {
+      observer.observe(composer);
+    }
     return () => observer.disconnect();
-  }, []);
+  }, [detailsOpen]);
 
   const halfHeight = (container: number) =>
     Math.min(container, Math.max(container * HALF_RATIO, chromeHeight + MIN_BODY_HEIGHT));
@@ -122,6 +125,7 @@ export function useAgentSheet() {
   return {
     panelRef,
     size,
+    setSize,
     height,
     cssHeight:
       height !== null

@@ -8,7 +8,7 @@ import {
   type DiaryBook,
 } from "../diary-books.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { DiaryBookCarousel } from "./diary-book-carousel.tsx";
 import { DiaryBookPager } from "./diary-book-pager.tsx";
@@ -48,7 +48,12 @@ export function DiaryHomePage({ state, navigation, onHome }: DiaryPageProps) {
         <NavBar
           title="日记"
           back={{ label: "主屏幕", onClick: onHome }}
-          right={<Button onClick={() => navigation.push({ page: "settings" })}>设置</Button>}
+          right={
+            <NavBarActionGroup label="日记本操作">
+              <Button onClick={() => navigation.push({ page: "directory" })}>目录</Button>
+              <Button onClick={() => navigation.push({ page: "settings" })}>设置</Button>
+            </NavBarActionGroup>
+          }
         />
       }
       footer={<DiaryBookPager books={books} activeKey={activeBook.key} onChange={showBook} />}

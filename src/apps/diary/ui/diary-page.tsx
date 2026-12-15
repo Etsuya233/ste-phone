@@ -6,7 +6,7 @@ import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 
 export type DiaryRoute =
-  | { page: "home" }
+  | { page: "home" | "directory" }
   | { page: "book"; bookKey: string }
   | { page: "authors" }
   | { page: "settings" }
@@ -66,6 +66,7 @@ export function DiaryPage({
   state,
   title,
   onBack,
+  backDisabled,
   backLabel = "日记",
   right,
   inert,
@@ -76,6 +77,7 @@ export function DiaryPage({
   state: DiarySnapshot;
   title: string;
   onBack: () => void;
+  backDisabled?: boolean;
   backLabel?: string;
   right?: ReactNode;
   inert?: boolean;
@@ -94,7 +96,13 @@ export function DiaryPage({
       <Page
         inert={inert}
         className="diary-page"
-        navBar={<NavBar title={title} back={{ label: backLabel, onClick: onBack }} right={right} />}
+        navBar={
+          <NavBar
+            title={title}
+            back={{ label: backLabel, onClick: onBack, disabled: backDisabled }}
+            right={right}
+          />
+        }
         footer={footer.content}
         footerHeight={footer.height}
       >
@@ -106,7 +114,13 @@ export function DiaryPage({
     <Page
       inert={inert}
       className="diary-page"
-      navBar={<NavBar title={title} back={{ label: backLabel, onClick: onBack }} right={right} />}
+      navBar={
+        <NavBar
+          title={title}
+          back={{ label: backLabel, onClick: onBack, disabled: backDisabled }}
+          right={right}
+        />
+      }
     >
       {content}
     </Page>

@@ -1,4 +1,5 @@
-import { useState, useSyncExternalStore } from "react";
+import { Alert } from "../../../frontend/foundation/alert.tsx";
+import { useEffect, useRef, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -11,6 +12,7 @@ import {
   defaultSpeechConnection,
   defaultSteVoiceSpeechConnection,
   validateSpeechConnection,
+  SpeechFieldError,
   type SpeechConnection,
   type SpeechProvider,
   type SpeechTransport,
@@ -51,16 +53,47 @@ export function SpeechSettingsPage({
       "ste-voice": saved.steVoiceSpeechConnection ?? defaultSteVoiceSpeechConnection,
     };
   });
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [baseline, setBaseline] = useState({ provider, drafts });
+  const [saved, setSaved] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+  const fields = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!saved) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSaved(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  useLayoutEffect(() => {
+    if (!error) {
+      return;
+    }
+    const target = fields.current!.querySelector<HTMLElement>(
+      error instanceof SpeechFieldError ? '[aria-invalid="true"]' : ".voice-message",
+    )!;
+    const row = target.closest(".ios-text-field") ?? target;
+    row.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+  }, [error]);
+  function back() {
+    if (
+      provider !== baseline.provider ||
+      JSON.stringify(drafts) !== JSON.stringify(baseline.drafts)
+    ) {
+      setDiscard(true);
+    } else {
+      onBack();
+    }
+  }
   const { preview, generate, cancel } = useSpeechPreview(transport);
   const steVoice = useSyncExternalStore(transport.steVoice.subscribe, transport.steVoice.getStatus);
   const draft = drafts[provider];
   const unavailable = provider === "ste-voice" && !steVoice.available;
 
   function submit(test: boolean) {
-    setNotice("");
-    setError("");
+    setSaved(false);
+    setError(null);
     const connection = normalizeSpeechDraft(draft);
     try {
       validateSpeechConnection(connection);
@@ -68,78 +101,105 @@ export function SpeechSettingsPage({
         void generate(connection, "你好，这里是声乐园。");
       } else {
         settings.saveSpeechConnection(connection);
-        setNotice("语音连接已保存");
+        setDrafts({ ...drafts, [provider]: connection });
+        // 每次只保存当前服务。其他服务的改动仍要在返回时提醒用户。
+        setBaseline((previous) => ({
+          provider,
+          drafts: { ...previous.drafts, [provider]: connection },
+        }));
+        setSaved(true);
       }
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(failure as Error);
     }
   }
 
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="语音连接"
-          back={{ label: "设置", onClick: onBack }}
-          right={
-            <Button disabled={unavailable} onClick={() => submit(false)}>
-              保存
-            </Button>
-          }
-        />
-      }
-    >
-      <GroupedList description="保存后，声乐园配音、微信和日记朗读共用所选服务。">
-        <SelectField
-          label="语音服务"
-          value={provider}
-          onChange={(event) => {
-            cancel();
-            setProvider(event.target.value as SpeechProvider);
-            setNotice("");
-            setError("");
-          }}
-        >
-          <option value="openai">OpenAI 兼容</option>
-          <option value="elevenlabs">ElevenLabs</option>
-          <option value="ste-voice">STE Voice</option>
-        </SelectField>
-      </GroupedList>
-      <SpeechSettingsFields
-        draft={draft}
-        transport={transport}
-        steVoice={steVoice}
-        onChange={(change) =>
-          setDrafts((previous) => ({
-            ...previous,
-            [provider]: { ...previous[provider], ...change },
-          }))
+    <>
+      <Page
+        inert={discard}
+        navBar={
+          <NavBar
+            title="语音连接"
+            back={{ label: "设置", onClick: back }}
+            right={
+              <Button disabled={unavailable} onClick={() => submit(false)}>
+                {saved ? "已保存" : "保存"}
+              </Button>
+            }
+          />
         }
-      />
-      <GroupedList>
-        <ListCell
-          title={preview.status === "pending" ? "停止等待" : "测试并试听"}
-          disabled={unavailable && preview.status !== "pending"}
-          onClick={preview.status === "pending" ? cancel : () => submit(true)}
-        />
-        {preview.status === "ready" ? (
-          <div className="voice-audio">
-            <VoicePlayer url={preview.url} active={active} options={draft} />
-          </div>
-        ) : null}
-      </GroupedList>
-      {notice ? (
-        <p className="voice-message" role="status">
-          {notice}
-        </p>
-      ) : null}
-      {error || preview.status === "error" ? (
-        <p className="voice-message" role="alert">
-          {error || (preview.status === "error" ? preview.message : "")}
-        </p>
-      ) : null}
-      <ReadAloudCacheSettings cache={readAloudCache} active={active} />
-    </Page>
+      >
+        <GroupedList description="保存后，声乐园配音、微信和日记朗读共用所选服务。">
+          <SelectField
+            label="语音服务"
+            value={provider}
+            onChange={(event) => {
+              cancel();
+              setProvider(event.target.value as SpeechProvider);
+              setSaved(false);
+              setError(null);
+            }}
+          >
+            <option value="openai">OpenAI 兼容</option>
+            <option value="elevenlabs">ElevenLabs</option>
+            <option value="ste-voice">STE Voice</option>
+          </SelectField>
+        </GroupedList>
+        <div ref={fields}>
+          {error && !(error instanceof SpeechFieldError) && (
+            <p className="voice-message" role="alert" tabIndex={-1}>
+              {error.message}
+            </p>
+          )}
+          <SpeechSettingsFields
+            error={error instanceof SpeechFieldError ? error : undefined}
+            draft={draft}
+            transport={transport}
+            steVoice={steVoice}
+            onChange={(change) => {
+              setSaved(false);
+              setError(null);
+              setDrafts((previous) => ({
+                ...previous,
+                [provider]: { ...previous[provider], ...change },
+              }));
+            }}
+          />
+        </div>
+        <GroupedList>
+          <ListCell
+            title={preview.status === "pending" ? "停止等待" : "测试并试听"}
+            disabled={unavailable && preview.status !== "pending"}
+            onClick={preview.status === "pending" ? cancel : () => submit(true)}
+          />
+          {preview.status === "ready" ? (
+            <div className="voice-audio">
+              <VoicePlayer url={preview.url} active={active} options={draft} />
+            </div>
+          ) : null}
+        </GroupedList>
+        {preview.status === "error" && (
+          <p className="voice-message" role="alert">
+            {preview.message}
+          </p>
+        )}
+        <ReadAloudCacheSettings cache={readAloudCache} active={active} />
+      </Page>
+      {discard && (
+        <Alert
+          active={active}
+          title="舍弃未保存的修改？"
+          onDismiss={() => setDiscard(false)}
+          actions={[
+            { label: "继续编辑", onClick: () => setDiscard(false) },
+            { label: "舍弃修改", onClick: onBack, destructive: true },
+          ]}
+        >
+          离开后，未保存的语音服务设置会丢失。
+        </Alert>
+      )}
+    </>
   );
 }
 
@@ -160,11 +220,13 @@ function normalizeSpeechDraft(draft: SpeechConnection): SpeechConnection {
 }
 
 function SpeechSettingsFields({
+  error,
   draft,
   transport,
   steVoice,
   onChange,
 }: {
+  error?: SpeechFieldError;
   draft: SpeechConnection;
   transport: SpeechTransport;
   steVoice: SteVoiceStatus;
@@ -183,9 +245,14 @@ function SpeechSettingsFields({
   return (
     <>
       {draft.provider === "elevenlabs" ? (
-        <ElevenLabsConnectionFields draft={draft} transport={transport} onChange={onChange} />
+        <ElevenLabsConnectionFields
+          error={error}
+          draft={draft}
+          transport={transport}
+          onChange={onChange}
+        />
       ) : (
-        <OpenAiConnectionFields draft={draft} onChange={onChange} />
+        <OpenAiConnectionFields error={error} draft={draft} onChange={onChange} />
       )}
       <GroupedList title="默认声音">
         <VoiceControls options={draft} onChange={onChange} />

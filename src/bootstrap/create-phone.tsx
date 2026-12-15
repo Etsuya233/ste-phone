@@ -210,6 +210,7 @@ export function createPhone(dependencies: {
           modelPreference={settings.mapModelPreference}
         />
       ),
+      quitWarning: () => (map.getSnapshot().status === "generating" ? "正在生成地图" : undefined),
       onQuit: () => map.cancel(),
     },
     gallery: {
@@ -256,6 +257,15 @@ export function createPhone(dependencies: {
           />
         </GalleryContext.Provider>
       ),
+      quitWarning: () => {
+        const { reply, momentGeneration } = wechat.getSnapshot();
+        if (reply.status === "running") {
+          return "正在生成回复";
+        }
+        if (momentGeneration.status === "running") {
+          return "正在生成朋友圈内容";
+        }
+      },
       onQuit: () => wechat.cancel(),
     },
     "campus-community": {
@@ -271,6 +281,7 @@ export function createPhone(dependencies: {
         campus.stop();
         return true;
       },
+      quitWarning: () => (campus.getSnapshot().phase !== "idle" ? "任务进行中" : undefined),
       onQuit: () => campus.quit(),
     },
     browser: {
@@ -286,6 +297,15 @@ export function createPhone(dependencies: {
           }}
         />
       ),
+      quitWarning: () => {
+        const { generation, drafts } = browser.getSnapshot();
+        if (generation) {
+          return "正在生成作品";
+        }
+        if (drafts.size) {
+          return "有作品草稿";
+        }
+      },
       onQuit: browser.stop,
     },
     diary: {
@@ -294,6 +314,15 @@ export function createPhone(dependencies: {
           <DiaryApp active={active} diary={diary} readAloud={readAloud} onHome={onHome} />
         </GalleryContext.Provider>
       ),
+      quitWarning: () => {
+        const { generation } = diary.getSnapshot();
+        if (generation.status === "generating") {
+          return "正在写日记";
+        }
+        if (generation.status === "save-error") {
+          return "有未保存的日记";
+        }
+      },
       onQuit: () => diary.quit(),
     },
     notes: {

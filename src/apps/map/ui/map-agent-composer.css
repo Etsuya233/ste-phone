@@ -1,20 +1,39 @@
 :host .map-agent-composer {
   flex: none;
-  padding: 8px 14px 10px;
+  padding: 0 14px 8px;
   border-top: 1px solid var(--ios-line);
   background: var(--ios-row-surface);
 }
+/* 半屏并列呈现地点与模型，留出足够的地图和对话区域。 */
+:host .map-agent[data-size="half"] .map-agent-composer:has(.map-context):not(:has(.map-undo)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--ios-space-small);
+}
+:host .map-composer-field {
+  grid-column: 1 / -1;
+}
+:host .map-agent[data-size="half"] .map-agent-composer:has(.map-context) .map-model-name {
+  display: none;
+}
 
 :host .map-context {
-  margin-bottom: 6px;
-  color: var(--ios-blue);
-  font-size: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ios-ink);
+}
+:host .map-context span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 :host .map-context button {
-  margin-left: 6px;
-  padding: 2px 5px;
-  font-size: 11px;
+  flex: none;
+  min-height: var(--control-size);
+  font-size: 13px;
 }
 
 :host .map-model-selector {
@@ -22,6 +41,8 @@
   display: flex;
   flex: 0 1 auto;
   width: fit-content;
+  align-items: center;
+  min-height: var(--control-size);
   min-width: 0;
   max-width: 100%;
 }
@@ -36,7 +57,7 @@
   border-radius: 999px;
   background: var(--ios-muted-fill);
   color: var(--ios-secondary-ink);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 :host .map-model-chip > span {
@@ -87,8 +108,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 22px;
-  margin-bottom: 6px;
+  min-height: var(--control-size);
 }
 
 :host .map-composer-field {
@@ -99,7 +119,8 @@
   flex: none;
   padding: 2px 0;
   color: var(--ios-secondary-ink);
-  font-size: 11px;
+  min-height: var(--control-size);
+  font-size: 13px;
 }
 
 :host .map-agent textarea {
@@ -108,7 +129,7 @@
   box-sizing: border-box;
   min-height: 56px;
   max-height: 110px;
-  padding: 9px 46px 9px 11px;
+  padding: 9px 54px 9px 11px;
   resize: none;
   border: 0;
   border-radius: 10px;
@@ -123,8 +144,8 @@
   bottom: 6px;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: var(--control-size);
+  height: var(--control-size);
   padding: 0;
   border-radius: 50%;
   background: var(--ios-blue);
@@ -132,8 +153,8 @@
 }
 
 :host .map-send svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

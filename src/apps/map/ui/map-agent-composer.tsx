@@ -31,12 +31,14 @@ export function MapAgentComposer({
     <div className="map-agent-composer">
       {selectedName ? (
         <div className="map-context">
-          针对「{selectedName}」<button onClick={onClearSelection}>清除</button>
+          <span title={selectedName}>{selectedName}</span>
+          <button onClick={onClearSelection}>清除</button>
         </div>
       ) : null}
       {selectedPoint ? (
         <div className="map-context">
-          选中位置 ({selectedPoint.join(", ")})<button onClick={onClearPoint}>清除</button>
+          <span>坐标 ({selectedPoint.join(", ")})</span>
+          <button onClick={onClearPoint}>清除</button>
         </div>
       ) : null}
       <div className="map-composer-meta">

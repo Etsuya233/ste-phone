@@ -1,8 +1,8 @@
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { DatabaseWorkspace } from "../database-workspace.ts";
-import { quoteIdentifier } from "../../data-source/public.ts";
+import { DatabaseResults, TablePreview } from "./table-preview.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -10,7 +10,7 @@ import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 
-type DatabaseRoute = { object: string | null };
+type DatabaseRoute = { object: string | null } | { preview: string };
 export function DatabaseApp({
   database,
   onHome,
@@ -36,9 +36,13 @@ export function DatabaseApp({
       initialRoutes={routes}
       active={active}
     >
-      {(route, navigation) => (
-        <DatabasePage database={database} onHome={onHome} route={route} navigation={navigation} />
-      )}
+      {(route, navigation) =>
+        "preview" in route ? (
+          <TablePreview database={database} name={route.preview} onBack={navigation.pop} />
+        ) : (
+          <DatabasePage database={database} onHome={onHome} route={route} navigation={navigation} />
+        )
+      }
     </NavigationStack>
   );
 }
@@ -50,15 +54,20 @@ function DatabasePage({
 }: {
   database: DatabaseWorkspace;
   onHome: () => void;
-  route: DatabaseRoute;
+  route: { object: string | null };
   navigation: Navigation<DatabaseRoute>;
 }) {
   const state = useSyncExternalStore(database.subscribe, database.getState);
   const { editor } = state;
   const tab = route.object ? "objects" : editor.tab;
   const container = useRef<HTMLDivElement>(null);
-  const [copy, setCopy] = useState<string | null>(null);
+
   const selected = state.schema?.objects.find((object) => object.name === route.object);
+  const matches = state.schema?.objects.filter((object) =>
+    `${object.name} ${object.description}`
+      .toLocaleLowerCase()
+      .includes(editor.search.toLocaleLowerCase()),
+  );
   const hasSchema = state.schema !== null;
   const scrollKey = `${tab}:${tab === "objects" ? (route.object ?? "list") : "editor"}`;
   useLayoutEffect(() => {
@@ -98,7 +107,7 @@ function DatabasePage({
         className="database-page"
         navBar={
           <NavBar
-            title="Fake DBeaver"
+            title={route.object ? "对象结构" : "Fake DBeaver"}
             back={{
               label: route.object !== null ? "数据库" : "主屏幕",
               onClick: () =>
@@ -120,29 +129,31 @@ function DatabasePage({
           />
         }
       >
-        <div className="database-heading">
-          <div className="database-eyebrow">PHONE DATABASE · MEMORY</div>
-          <h1>{state.schema?.name ?? state.context.spaceName ?? "当前数据库"}</h1>
-          <p>
-            {state.context.chatName ?? "尚未选择对话"} <span aria-live="polite">· {status}</span>
-          </p>
-        </div>
-        <div className="database-tabs">
-          <SegmentedControl
-            label="数据库工作区"
-            value={tab}
-            onValueChange={(tab) => {
-              database.edit({ tab: tab as "objects" | "sql", selected: null });
-              if (route.object) {
-                navigation.pop();
-              }
-            }}
-            options={[
-              { value: "objects", label: "数据库" },
-              { value: "sql", label: "SQL 查询" },
-            ]}
-          />
-        </div>
+        {!route.object && (
+          <>
+            <div className="database-heading">
+              <strong>{state.schema?.name ?? state.context.spaceName ?? "当前数据库"}</strong>
+              <span role="status">{status}</span>
+              <p>
+                {state.context.chatName ?? "尚未选择对话"}
+                {state.loadedAt && ` · ${new Date(state.loadedAt).toLocaleTimeString()} 更新`}
+              </p>
+            </div>
+            <div className="database-tabs">
+              <SegmentedControl
+                label="数据库工作区"
+                value={tab}
+                onValueChange={(tab) => {
+                  database.edit({ tab: tab as "objects" | "sql", selected: null });
+                }}
+                options={[
+                  { value: "objects", label: "数据库" },
+                  { value: "sql", label: "SQL 查询" },
+                ]}
+              />
+            </div>
+          </>
+        )}
         <div className="database-notices" aria-live="polite">
           {state.context.message ? <p>{state.context.message}</p> : null}
           {state.error ? (
@@ -151,32 +162,20 @@ function DatabasePage({
             </p>
           ) : null}
           {state.stale ? <p>来源已有更新；现有结果已过期，重新执行可读取当前已提交资料。</p> : null}
-          {state.loadedAt ? (
-            <p>
-              最近检查视图 {new Date(state.loadedAt).toLocaleTimeString()} · 标准 schema v1 · Memory
-              直连
-            </p>
-          ) : null}
         </div>
         {tab === "objects" ? (
           route.object ? (
             selected ? (
               <>
                 <GroupedList title={selected.name} description={selected.description}>
-                  <ListCell title="类型" value={selected.kind === "view" ? "标准视图" : "数据表"} />
-                  <ListCell title="列数" value={String(selected.columns.length)} />
+                  <ListCell
+                    title={selected.kind === "view" ? "标准视图" : "数据表"}
+                    value={`${selected.columns.length} 列`}
+                  />
                   <ListCell
                     title="查看数据"
-                    subtitle="在 SQL 编辑器打开并执行便捷查询"
-                    onClick={() => {
-                      database.edit({
-                        tab: "sql",
-                        selected: null,
-                        sql: `SELECT * FROM ${quoteIdentifier(selected.name)} LIMIT 50;`,
-                      });
-                      navigation.pop();
-                      void database.execute();
-                    }}
+                    subtitle="只读预览前 50 行"
+                    onClick={() => navigation.push({ preview: selected.name })}
                   />
                 </GroupedList>
                 <GroupedList title="列与关联">
@@ -212,27 +211,22 @@ function DatabasePage({
                 />
               </div>
               <GroupedList
-                title={`对象 · ${state.schema?.objects.length ?? 0}`}
+                title={`对象 · ${matches?.length ?? 0}`}
                 description="src_ 映射公开业务表，phone_ 提供标准视图与映射能力。"
               >
-                {state.schema?.objects
-                  .filter((object) =>
-                    `${object.name} ${object.description}`
-                      .toLocaleLowerCase()
-                      .includes(editor.search.toLocaleLowerCase()),
-                  )
-                  .map((object) => (
-                    <ListCell
-                      key={object.name}
-                      title={object.name}
-                      value={object.kind === "view" ? "VIEW" : "TABLE"}
-                      subtitle={object.description}
-                      onClick={() => {
-                        database.edit({ selected: object.name });
-                        navigation.push({ object: object.name });
-                      }}
-                    />
-                  ))}
+                {matches?.map((object) => (
+                  <ListCell
+                    key={object.name}
+                    title={object.name}
+                    value={object.kind === "view" ? "VIEW" : "TABLE"}
+                    subtitle={object.description}
+                    onClick={() => {
+                      database.edit({ selected: object.name });
+                      navigation.push({ object: object.name });
+                    }}
+                  />
+                ))}
+                {matches?.length === 0 && <p className="database-empty">未找到匹配的表或视图。</p>}
                 {!state.schema ? (
                   <p className="database-empty">
                     {state.status === "loading"
@@ -282,71 +276,9 @@ function DatabasePage({
               </p>
             ) : null}
             {editor.result ? (
-              <div className="database-results">
-                <div className="database-result-caption">
-                  <p role="status">
-                    {editor.result.rows.length} 行 · {editor.result.elapsedMs.toFixed(1)} ms
-                    {editor.result.truncated
-                      ? ` · 已截断（上限 ${editor.result.maxRows} 行）`
-                      : " · 完整结果"}
-                  </p>
-                  <Button
-                    onClick={() => {
-                      void navigator.clipboard
-                        .writeText(
-                          JSON.stringify(
-                            { columns: editor.result!.columns, rows: editor.result!.rows },
-                            null,
-                            2,
-                          ),
-                        )
-                        .then(
-                          () => setCopy("已复制 JSON"),
-                          (error: unknown) => setCopy(`复制失败：${String(error)}`),
-                        );
-                    }}
-                  >
-                    复制
-                  </Button>
-                </div>
-                <p className="database-result-hint">
-                  {editor.resultStale ? "来源已更新，此结果已过期。" : "结果保留自上次执行。"}
-                  重新执行读取当前资料，横向滑动查看全部列。
-                </p>
-                <div
-                  className="database-result-scroll"
-                  tabIndex={0}
-                  aria-label="SQL 查询结果，可横向滚动"
-                >
-                  <table>
-                    <thead>
-                      <tr>
-                        {editor.result.columns.map((column, index) => (
-                          <th key={index}>{column}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {editor.result.rows.map((row, index) => (
-                        <tr key={index}>
-                          {row.map((value, column) => (
-                            <td key={column}>
-                              {value === null ? (
-                                <span className="database-null">NULL</span>
-                              ) : (
-                                String(value)
-                              )}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {copy ? <p role="status">{copy}</p> : null}
-              </div>
+              <DatabaseResults result={editor.result} stale={editor.resultStale} />
             ) : (
-              <p className="database-empty">选择对象可生成查询，也可以直接编辑 SQL。</p>
+              <p className="database-empty">执行后在这里查看结果。</p>
             )}
           </>
         )}

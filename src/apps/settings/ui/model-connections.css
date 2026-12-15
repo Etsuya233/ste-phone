@@ -84,8 +84,3 @@
 :host .model-connection-header + .model-connection-wide-action {
   border-top: var(--ios-hairline) solid var(--ios-line);
 }
-:host .model-connection-confirmation {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}

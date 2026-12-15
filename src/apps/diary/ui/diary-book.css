@@ -247,6 +247,14 @@
   fill: #e3b9a4;
   stroke: #c98d73;
 }
+@container (max-width: 340px) {
+  :host .diary-empty {
+    padding: 16px 18px;
+  }
+  :host .diary-empty-art {
+    width: 82px;
+  }
+}
 :host .diary-empty-title {
   margin: 0;
   font-family: var(--diary-serif);

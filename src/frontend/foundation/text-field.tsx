@@ -4,9 +4,10 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 export function TextField({
   label,
   accessory,
+  error,
   id,
   ...props
-}: ComponentPropsWithRef<"input"> & { label: string; accessory?: ReactNode }) {
+}: ComponentPropsWithRef<"input"> & { label: string; accessory?: ReactNode; error?: string }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return (
@@ -15,9 +16,19 @@ export function TextField({
         {label}
       </label>
       <div className="ios-text-field-controls">
-        <input id={inputId} {...props} />
+        <input
+          id={inputId}
+          {...props}
+          aria-invalid={error ? true : props["aria-invalid"]}
+          aria-describedby={error ? inputId + "-error" : props["aria-describedby"]}
+        />
         {accessory}
       </div>
+      {error && (
+        <p className="ios-field-error" id={inputId + "-error"} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -160,7 +160,6 @@ export function ModelConnectionEditor({
   const nextHeader = useRef(draft.headers.length);
   const currentTest = useRef<AbortController | null>(null);
   const errorElement = useRef<HTMLParagraphElement>(null);
-  const confirmationButton = useRef<HTMLButtonElement>(null);
   const formId = useId();
   const [keyVisible, setKeyVisible] = useState(false);
   const [visibleHeaders, setVisibleHeaders] = useState(new Set<number>());
@@ -176,11 +175,6 @@ export function ModelConnectionEditor({
       errorElement.current?.focus();
     }
   }, [current, error]);
-  useEffect(() => {
-    if (current && confirmation) {
-      confirmationButton.current?.focus();
-    }
-  }, [current, confirmation]);
 
   useEffect(
     () => () => {
@@ -308,11 +302,11 @@ export function ModelConnectionEditor({
     <>
       <Page
         className="model-connection-editor"
-        inert={testPresented}
+        inert={testPresented || confirmation !== null}
         navBar={
           <NavBar
             title={connection ? "编辑连接" : "添加连接"}
-            back={{ label: "模型连接", onClick: leave }}
+            back={{ label: "连接", onClick: leave }}
             right={
               <Button type="submit" form={formId}>
                 保存
@@ -321,27 +315,6 @@ export function ModelConnectionEditor({
           />
         }
       >
-        {confirmation ? (
-          <GroupedList
-            title={confirmation === "discard" ? "舍弃未保存的修改？" : "删除这个连接？"}
-            description={
-              confirmation === "delete" ? "删除默认连接后，需要重新选择默认连接。" : undefined
-            }
-          >
-            <div
-              className="model-connection-confirmation"
-              role="alertdialog"
-              aria-label={confirmation === "discard" ? "舍弃未保存的修改？" : "删除这个连接？"}
-            >
-              <Button ref={confirmationButton} onClick={() => setConfirmation(null)}>
-                继续编辑
-              </Button>
-              <Button variant="danger" onClick={confirmation === "discard" ? onBack : remove}>
-                {confirmation === "discard" ? "舍弃修改" : "删除连接"}
-              </Button>
-            </div>
-          </GroupedList>
-        ) : null}
         {error ? (
           <p ref={errorElement} tabIndex={-1} className="model-connection-error" role="alert">
             {error}
@@ -502,6 +475,25 @@ export function ModelConnectionEditor({
           </GroupedList>
         ) : null}
       </Page>
+      {confirmation && (
+        <Alert
+          active={current}
+          title={confirmation === "discard" ? "舍弃未保存的修改？" : "删除这个连接？"}
+          onDismiss={() => setConfirmation(null)}
+          actions={[
+            { label: "继续编辑", onClick: () => setConfirmation(null) },
+            {
+              label: confirmation === "discard" ? "舍弃修改" : "删除连接",
+              destructive: true,
+              onClick: confirmation === "discard" ? onBack : remove,
+            },
+          ]}
+        >
+          {confirmation === "discard"
+            ? "离开后，未保存的连接配置会丢失。"
+            : "删除默认连接后，需要重新选择默认连接。"}
+        </Alert>
+      )}
       {testPresented && test.status !== "idle" ? (
         <Alert
           active={current}

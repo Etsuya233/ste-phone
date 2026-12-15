@@ -29,11 +29,19 @@ export function StorySummaryPage({ source, onBack }: { source: DataAppPublic; on
       {result === null ? (
         <p className="data-empty">正在读取剧情总结…</p>
       ) : "error" in result ? (
-        <p className="data-error" role="alert">
+        <p className="data-detail data-error" role="alert">
           {result.error}
         </p>
       ) : (
-        <p className="data-detail">{result.text || "还没有剧情总结或未总结纪要。"}</p>
+        <article className="data-detail data-story">
+          {result.text
+            ? result.text
+                .split(/^(【已总结剧情】|【后续纪要】)$/gm)
+                .map((part, index) =>
+                  index % 2 === 1 ? <h2 key={index}>{part.slice(1, -1)}</h2> : part.trim(),
+                )
+            : "还没有剧情总结或未总结纪要。"}
+        </article>
       )}
     </Page>
   );

@@ -1,3 +1,4 @@
+import { DiaryDirectory } from "./diary-directory.tsx";
 import { DiaryImagePicker } from "./diary-image-picker.tsx";
 import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
 import { DiaryImageView } from "./diary-image-view.tsx";
@@ -44,6 +45,9 @@ export function DiaryApp({
         switch (route.page) {
           case "home":
             page = <DiaryHomePage {...props} />;
+            break;
+          case "directory":
+            page = <DiaryDirectory {...props} />;
             break;
           case "book":
             page = <DiaryBookPage {...props} bookKey={route.bookKey} />;

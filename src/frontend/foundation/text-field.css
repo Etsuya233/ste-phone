@@ -1,3 +1,9 @@
+:host .ios-field-error {
+  color: var(--ios-red);
+  font-size: var(--ios-caption-size);
+  margin: 0 0 var(--ios-space-small);
+  overflow-wrap: anywhere;
+}
 :host .ios-text-field {
   padding: var(--ios-space-small) var(--ios-space-large);
 }
@@ -42,4 +48,8 @@
 }
 :host .ios-text-field-controls > .ios-button {
   flex-shrink: 0;
+}
+:host .ios-text-field input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--ios-red);
+  border-radius: 5px;
 }

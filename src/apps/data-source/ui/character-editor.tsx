@@ -16,6 +16,7 @@ import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import type { CharacterProfile } from "../background.ts";
 import {
   characterTextFields,
+  characterEdits,
   type CharacterAvatar,
   type CharacterChanges,
   type CharacterTextField,
@@ -43,7 +44,8 @@ export function CharacterEditor({
   const [saving, setSaving] = useState(false);
   const [discard, setDiscard] = useState(false);
   const [error, setError] = useState<string>();
-  const changed = Object.keys(draft).length > 0;
+  const changes = characterEdits(person, draft);
+  const changed = Object.keys(changes).length > 0;
   const avatar = draft.avatar === undefined ? person.avatar : draft.avatar;
   const name = draft.name ?? person.name;
   const fields = person.fields!.filter((item) =>
@@ -54,7 +56,7 @@ export function CharacterEditor({
     setSaving(true);
     setError(undefined);
     try {
-      await onSave(draft);
+      await onSave(changes);
       onBack();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -73,6 +75,7 @@ export function CharacterEditor({
             title="编辑人物"
             back={{
               label: "详情",
+              disabled: saving,
               onClick: () => {
                 if (saving) {
                   return;
@@ -99,6 +102,11 @@ export function CharacterEditor({
             disabled={saving}
             onChange={(value) => setDraft({ ...draft, avatar: value })}
           />
+          {error ? (
+            <p className="data-error" role="alert">
+              {error}
+            </p>
+          ) : null}
           {fields.map(({ key: fieldKey, value }) => {
             const key = fieldKey as CharacterTextField;
             return (
@@ -120,11 +128,6 @@ export function CharacterEditor({
               />
             );
           })}
-          {error ? (
-            <p className="data-error" role="alert">
-              {error}
-            </p>
-          ) : null}
         </div>
       </Page>
       {discard ? (
@@ -134,7 +137,7 @@ export function CharacterEditor({
           onDismiss={() => setDiscard(false)}
           actions={[
             { label: "继续编辑", onClick: () => setDiscard(false) },
-            { label: "舍弃", primary: true, onClick: onBack },
+            { label: "舍弃", destructive: true, onClick: onBack },
           ]}
         >
           尚未保存的修改会丢失。
@@ -214,6 +217,7 @@ function CharacterField({
         {fieldNames[field]}
         {field === "name" ? <input {...input} required /> : <textarea {...input} rows={3} />}
       </label>
+      {field === "name" && !value.trim() && <span className="data-error">请填写姓名</span>}
       {restoring ? (
         <div className="data-character-actions">
           <span>保存后使用当前来源值</span>

@@ -14,10 +14,10 @@ import { Home } from "../apps/home/home.tsx";
 import { StatusBar } from "../system/status-bar.tsx";
 import { usePhoneFonts } from "../foundation/use-phone-fonts.ts";
 import { useSystemMotion } from "../system/system-motion.tsx";
-import { appSession, appsBeyondLimit } from "./app-session.ts";
+import { appNames, appSession, appsBeyondLimit } from "./app-session.ts";
 import type { AppSession } from "./app-session.ts";
 import type { AppId } from "./app-session.ts";
-import type { AppDefinition } from "./app-lifecycle.ts";
+import { AppLimitPreview, type AppDefinition } from "./app-lifecycle.ts";
 import type {
   WallpaperReader,
   HomeScreenSettings,
@@ -92,6 +92,16 @@ export function PhoneDevice({
     recent: initialApp === "home" ? [] : [initialApp],
   });
   const page = session.foreground;
+  const previewLimit = useCallback(
+    (limit: number | null) =>
+      appsBeyondLimit(session, limit)
+        .reverse()
+        .map((id) => {
+          const warning = apps[id].quitWarning?.();
+          return warning ? `${appNames[id]}（${warning}）` : appNames[id];
+        }),
+    [session, apps],
+  );
   const [transition, setTransition] = useState<Transition>(null);
   const [origin, setOrigin] = useState({ x: "50%", y: "90%" });
   const [exposeIndex, setExposeIndex] = useState(0);
@@ -455,14 +465,16 @@ export function PhoneDevice({
                     <div className="app-preview-status">
                       <StatusBar light={false} active={false} />
                     </div>
-                    <RunningApp
-                      definition={apps[app]}
-                      active={active}
-                      foreground={foreground && lock.state === "unlocked"}
-                      windowVisible={interactive}
-                      onHome={goHomeFromApp}
-                      onOpen={openFromApp}
-                    />
+                    <AppLimitPreview.Provider value={previewLimit}>
+                      <RunningApp
+                        definition={apps[app]}
+                        active={active}
+                        foreground={foreground && lock.state === "unlocked"}
+                        windowVisible={interactive}
+                        onHome={goHomeFromApp}
+                        onOpen={openFromApp}
+                      />
+                    </AppLimitPreview.Provider>
                   </div>
                 </div>
               );
