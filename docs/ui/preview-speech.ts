@@ -3,6 +3,7 @@ import { getDirectSpeechCacheKey } from "../../src/infrastructure/browser/speech
 import { createSteVoiceProvider } from "../../src/infrastructure/browser/ste-voice.ts";
 
 const steVoice = createSteVoiceProvider(globalThis);
+let attempts = 0;
 
 export const previewSpeech: SpeechTransport = {
   steVoice,
@@ -28,6 +29,26 @@ export const previewSpeech: SpeechTransport = {
   async generate(connection, text, signal) {
     if (connection.provider === "ste-voice") {
       return steVoice.synthesize(text, signal);
+    }
+    // 连续测试成功、失败、停止等待和再次成功，使用同一份页面试听状态。
+    if (new URLSearchParams(location.search).get("speech-test") === "retry") {
+      const attempt = ++attempts;
+      if (attempt === 2) {
+        throw new Error("语音服务暂时不可用，请重试。");
+      }
+      if (attempt === 3) {
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, 8000);
+          signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolve();
+            },
+            { once: true },
+          );
+        });
+      }
     }
     return previewTone(signal);
   },

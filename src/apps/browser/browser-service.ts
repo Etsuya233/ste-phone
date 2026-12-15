@@ -23,6 +23,7 @@ export interface BrowserActivity {
 }
 
 interface Workspace {
+  readonly recovery: ReadonlyMap<string, WebsiteWork | null>;
   readonly activities: ReadonlyMap<string, BrowserActivity>;
   readonly saved: BrowserData;
   readonly readError: string | null;
@@ -45,6 +46,7 @@ export interface BrowserSnapshot extends Workspace {
 }
 
 const emptyWorkspace: Workspace = {
+  recovery: new Map(),
   saved: emptyBrowserData,
   readError: null,
   drafts: new Map(),
@@ -187,7 +189,29 @@ export class BrowserService {
   }
 
   restore(workId: string, version: WebsiteVersion): void {
-    this.edit(workId, { title: version.title, source: version.source });
+    const chatId = this.#activeChat();
+    const work = this.#editableWork(workId);
+    const drafts = new Map(this.#snapshot.drafts);
+    // null 表示恢复前没有草稿，撤销时回到已保存状态。
+    const recovery = new Map(this.#snapshot.recovery).set(workId, drafts.get(workId) ?? null);
+    drafts.set(workId, { ...work, title: version.title, source: version.source });
+    this.#update(chatId, { drafts, recovery, error: null });
+  }
+
+  undoRestore(workId: string): void {
+    const chatId = this.#activeChat();
+    this.#editableWork(workId);
+    const previous = this.#snapshot.recovery.get(workId);
+    if (previous === undefined) {
+      return;
+    }
+    const drafts = new Map(this.#snapshot.drafts);
+    if (previous) {
+      drafts.set(workId, previous);
+    } else {
+      drafts.delete(workId);
+    }
+    this.#update(chatId, { drafts, error: null });
   }
 
   setInstruction(workId: string, instruction: string): void {
@@ -424,7 +448,16 @@ export class BrowserService {
   }
 
   #update(chatId: string, changes: Partial<Workspace>): void {
-    const workspace = { ...this.#workspaces.get(chatId)!, ...changes };
+    const previous = this.#workspaces.get(chatId)!;
+    const workspace = { ...previous, ...changes };
+    // 只允许撤销尚未再次修改或保存的恢复操作。其他作品的操作不影响此记录。
+    if (changes.drafts && !changes.recovery && previous.recovery.size) {
+      workspace.recovery = new Map(
+        [...previous.recovery].filter(
+          ([id]) => previous.drafts.get(id) === workspace.drafts.get(id),
+        ),
+      );
+    }
     this.#workspaces.set(chatId, workspace);
     if (this.#snapshot.chatId === chatId) {
       this.#publish(chatId);

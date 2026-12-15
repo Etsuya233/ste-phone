@@ -26,9 +26,8 @@ export function CampusPostCard({
   const openPost = () => navigation.push({ page: "post", postId: post.id });
   const openImage = (index: number) => navigation.push({ page: "image", postId: post.id, index });
   const date = new Date(post.createdAt);
-  const commentCount =
-    post.backgroundComments + post.comments.filter((item) => !item.deleted).length;
-  const likeCount = post.backgroundLikes + post.likes.length;
+  const commentCount = post.comments.filter((item) => !item.deleted).length;
+  const likeCount = post.likes.length;
   const fullTime = formatCampusFullTime(post.createdAt);
 
   return (
@@ -57,6 +56,12 @@ export function CampusPostCard({
           )
         ) : null}
         <CampusMedia post={post} detail={detail} onOpen={openImage} />
+        {post.backgroundComments || post.backgroundLikes ? (
+          <p className="campus-meta">
+            背景热度 · {formatCampusCount(post.backgroundLikes)} 赞 ·{" "}
+            {formatCampusCount(post.backgroundComments)} 评论
+          </p>
+        ) : null}
         <div className="campus-card-actions">
           {detail ? (
             <span className="campus-action campus-action--static">

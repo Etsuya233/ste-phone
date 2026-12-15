@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CampusReplyDrafts } from "../campus-reply-drafts.ts";
 import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -11,7 +12,9 @@ import { CampusPostCard } from "./campus-post-card.tsx";
 import { CampusReplyForm } from "./campus-reply-form.tsx";
 import { useCampusClock } from "./use-campus-clock.ts";
 
-export function CampusPostPage(props: CampusPageProps & { postId: string }) {
+export function CampusPostPage(
+  props: CampusPageProps & { postId: string; drafts: CampusReplyDrafts },
+) {
   const post = props.state.data.posts.find(({ id }) => id === props.postId);
   const now = useCampusClock(props.active);
   if (!post) {
@@ -24,9 +27,10 @@ export function CampusPostPage(props: CampusPageProps & { postId: string }) {
   return <CampusDiscussion {...props} post={post} now={now} />;
 }
 
-function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date }) {
+function CampusDiscussion(
+  props: CampusPageProps & { post: CampusPost; now: Date; drafts: CampusReplyDrafts },
+) {
   const { service, state, navigation, post, now } = props;
-  const [target, setTarget] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "post" } | { kind: "comment"; id: string } | null>(
     null,
   );
@@ -35,14 +39,18 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
   const comments = useRef<HTMLElement>(null);
   const replyInput = useRef<HTMLInputElement>(null);
   const current = state.data.activeAccountId;
+  const { drafts } = props;
+  const draft = useSyncExternalStore(drafts.subscribe, () => drafts.read(current, post.id));
+  const { target } = draft;
   const busy = state.phase !== "idle";
   const isOwner = current === post.authorId;
   const selected = post.comments.find(({ id }) => id === target);
-  const replyName = selected
-    ? state.data.accounts.find(({ id }) => id === selected.authorId)!.nickname
-    : null;
-  const commentCount =
-    post.backgroundComments + post.comments.filter(({ deleted }) => !deleted).length;
+  const invalid = target !== null && (!selected || selected.deleted);
+  const replyName =
+    selected && !invalid
+      ? state.data.accounts.find(({ id }) => id === selected.authorId)!.nickname
+      : null;
+  const commentCount = post.comments.filter(({ deleted }) => !deleted).length;
   const savedBatchId = state.lastSaved?.batchId;
   const revealedBatchId = state.revealedBatchId;
 
@@ -76,7 +84,9 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
   }, [highlight]);
 
   function reply(id: string) {
-    setTarget(id);
+    if (current) {
+      drafts.change(current, post.id, { ...draft, target: id });
+    }
     replyInput.current?.focus();
   }
 
@@ -94,9 +104,6 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
     if (saved && selection.kind === "post" && navigation.current) {
       navigation.pop();
     }
-    if (saved && selection.kind === "comment" && target === selection.id) {
-      setTarget(null);
-    }
   }
 
   return (
@@ -106,7 +113,7 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
           {...props}
           title="帖子"
           back={navigation.pop}
-          footerHeight={selected ? 78 : 50}
+          footerHeight={target ? 82 : 50}
           right={
             <Button aria-label="帖子操作" onClick={() => setMenu(true)}>
               <span className="campus-button-icon">
@@ -120,7 +127,10 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
                 input={replyInput}
                 replyName={replyName}
                 busy={busy}
-                onCancel={() => setTarget(null)}
+                invalid={invalid}
+                text={draft.text}
+                onText={(text) => drafts.change(current, post.id, { ...draft, text })}
+                onCancel={() => drafts.change(current, post.id, { ...draft, target: null })}
                 onSend={async (text) => {
                   const comment = {
                     id: createCampusId(),
@@ -135,7 +145,7 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
                     comment,
                   });
                   if (saved) {
-                    setTarget(null);
+                    drafts.sent(current, post.id, draft);
                   }
                   return saved;
                 }}
@@ -158,11 +168,6 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
                 生成评论
               </Button>
             </div>
-            {post.backgroundComments > 0 ? (
-              <p className="campus-meta">
-                还有 {post.backgroundComments.toLocaleString("zh-CN")} 条评论未加载
-              </p>
-            ) : null}
             <CampusComments
               post={post}
               state={state}
@@ -180,11 +185,6 @@ function CampusDiscussion(props: CampusPageProps & { post: CampusPost; now: Date
           active={navigation.current}
           onDismiss={() => setMenu(false)}
           actions={[
-            {
-              label: "生成本帖互动",
-              disabled: busy,
-              onClick: () => navigation.push({ page: "generate", postId: post.id }),
-            },
             {
               label: "调整背景热度",
               disabled: busy,

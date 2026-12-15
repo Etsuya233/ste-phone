@@ -1,33 +1,42 @@
-import { useState, type RefObject } from "react";
+import type { RefObject } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 
 export function CampusReplyForm({
   input,
   replyName,
   busy,
+  text,
+  onText,
+  invalid,
   onCancel,
   onSend,
 }: {
   input: RefObject<HTMLInputElement | null>;
   replyName: string | null;
   busy: boolean;
+  text: string;
+  onText(text: string): void;
+  invalid: boolean;
   onCancel: () => void;
   onSend: (text: string) => Promise<boolean>;
 }) {
-  const [text, setText] = useState("");
   return (
     <form
       className="campus-reply"
       onSubmit={async (event) => {
         event.preventDefault();
-        if (!busy && text.trim() && (await onSend(text.trim()))) {
-          setText("");
+        if (!busy && !invalid && text.trim()) {
+          await onSend(text.trim());
         }
       }}
     >
-      {replyName ? (
+      {replyName || invalid ? (
         <div className="campus-reply-target">
-          <span>回复 {replyName}</span>
+          {invalid ? (
+            <span role="alert">原评论已删除，请取消或重新选择回复</span>
+          ) : (
+            <span>回复 {replyName}</span>
+          )}
           <Button aria-label="取消回复" disabled={busy} onClick={onCancel}>
             ×
           </Button>
@@ -40,9 +49,9 @@ export function CampusReplyForm({
           placeholder="写一条评论…"
           value={text}
           disabled={busy}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onText(event.target.value)}
         />
-        <Button type="submit" disabled={busy || !text.trim()}>
+        <Button type="submit" disabled={busy || invalid || !text.trim()}>
           发送
         </Button>
       </div>

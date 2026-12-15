@@ -161,6 +161,14 @@ export function BrowserPreview({
           {generating ? <span className="browser-preview-progress" aria-hidden="true" /> : null}
         </div>
 
+        {snapshot.recovery.has(work.id) && !fullscreen ? (
+          <div className="browser-recovery">
+            <span role="status">已恢复到草稿</span>
+            <Button disabled={busy} onClick={() => service.undoRestore(work.id)}>
+              撤销恢复
+            </Button>
+          </div>
+        ) : null}
         {stopped && !generating ? (
           <p className="browser-stopped" role="status">
             已停止本次创作，现有内容没有改动。

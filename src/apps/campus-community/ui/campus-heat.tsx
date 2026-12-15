@@ -69,6 +69,7 @@ function CampusHeatForm({
               void save();
             }}
           >
+            <p className="campus-hint">背景热度只显示数字，不会生成评论或改变账号的点赞记录。</p>
             <label>
               背景点赞数
               <input

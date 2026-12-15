@@ -1,3 +1,11 @@
+:host .campus-page > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
+:host [data-app="campus-community"] .ios-alert-overlay {
+  grid-template-columns: minmax(0, 1fr);
+}
 :host .campus-page {
   --campus-ink: #0f1419;
   --campus-muted: #536471;

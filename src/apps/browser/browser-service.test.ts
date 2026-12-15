@@ -331,6 +331,13 @@ test("生成固定连接快照且无工具也可回复，仅显式保存确认�
   service.restore(id, work.versions[0]!);
   assert.deepEqual(service.getSnapshot().drafts.get(id)?.source, source);
   assert.deepEqual(service.getSnapshot().drafts.get(id)?.turns, turns);
+  service.undoRestore(id);
+  assert.equal(service.getSnapshot().drafts.get(id)?.source.html, "新版的手动修改");
+  assert.equal(service.getSnapshot().recovery.has(id), false);
+  service.restore(id, work.versions[0]!);
+  service.edit(id, { title: "继续编辑" });
+  service.undoRestore(id);
+  assert.equal(service.getSnapshot().drafts.get(id)?.title, "继续编辑");
   service.discard(id);
   assert.equal(service.getSnapshot().drafts.has(id), false);
 });

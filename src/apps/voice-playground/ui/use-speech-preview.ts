@@ -6,13 +6,20 @@ import {
   type SpeechTransport,
 } from "../../../core/speech/public.ts";
 
-type SpeechPreview =
-  | { status: "idle" | "pending" }
-  | { status: "error"; message: string }
-  | { status: "ready"; url: string; voice: string; speed?: number; format: "mp3" | "wav" };
+type SpeechPreview = { status: "idle" | "pending" } | { status: "error"; message: string };
+
+export interface SpeechRecording {
+  url: string;
+  voice: string;
+  text: string;
+  speed?: number;
+  format: "mp3" | "wav";
+}
 
 export function useSpeechPreview(transport: SpeechTransport) {
   const [preview, setPreview] = useState<SpeechPreview>({ status: "idle" });
+  // 正在生成的任务和上次成功的录音各有生命周期，重试或取消不影响试听。
+  const [recording, setRecording] = useState<SpeechRecording | null>(null);
   const request = useRef<AbortController | null>(null);
   const audioUrl = useRef<string | null>(null);
 
@@ -34,10 +41,6 @@ export function useSpeechPreview(transport: SpeechTransport) {
     const controller = new AbortController();
     request.current = controller;
     setPreview({ status: "pending" });
-    if (audioUrl.current) {
-      URL.revokeObjectURL(audioUrl.current);
-      audioUrl.current = null;
-    }
     try {
       let voice = "STE Voice";
       let speed: number | undefined;
@@ -57,9 +60,13 @@ export function useSpeechPreview(transport: SpeechTransport) {
         return;
       }
       const url = URL.createObjectURL(blob);
+      if (audioUrl.current) {
+        URL.revokeObjectURL(audioUrl.current);
+      }
       audioUrl.current = url;
-      setPreview({
-        status: "ready",
+      setPreview({ status: "idle" });
+      setRecording({
+        text: input,
         url,
         voice,
         speed,
@@ -83,12 +90,17 @@ export function useSpeechPreview(transport: SpeechTransport) {
   function cancel() {
     request.current?.abort();
     request.current = null;
+    setPreview({ status: "idle" });
+  }
+
+  function reset() {
+    cancel();
     if (audioUrl.current) {
       URL.revokeObjectURL(audioUrl.current);
       audioUrl.current = null;
     }
-    setPreview({ status: "idle" });
+    setRecording(null);
   }
 
-  return { preview, generate, cancel };
+  return { preview, recording, generate, cancel, reset };
 }

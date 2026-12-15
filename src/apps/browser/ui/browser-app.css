@@ -53,7 +53,12 @@
   --ios-footer-surface: #f8fafff0;
 }
 
-:host .browser-page .ios-page-content {
+:host .browser-page > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
+:host .browser-page {
   background:
     radial-gradient(120% 58% at 100% 0%, #dbe9ff8f 0%, transparent 58%),
     radial-gradient(86% 48% at 0% 100%, #e7eeff73 0%, transparent 62%), var(--browser-paper);

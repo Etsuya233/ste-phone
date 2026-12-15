@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
+import { PhotoViewer } from "../../../frontend/images/photo-viewer.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusImage, CampusPost } from "../campus-domain.ts";
@@ -46,7 +46,7 @@ function CampusPublishedImage(
   const count = post.images.length;
 
   useEffect(() => {
-    if (!navigation.current || draft) {
+    if (!navigation.current || draft || image.image) {
       return;
     }
     const move = (event: KeyboardEvent) => {
@@ -61,7 +61,7 @@ function CampusPublishedImage(
     };
     window.addEventListener("keydown", move);
     return () => window.removeEventListener("keydown", move);
-  }, [navigation.current, draft, index, count, onIndex]);
+  }, [navigation.current, draft, index, count, onIndex, image.image]);
 
   async function save() {
     if (!draft || busy || working || (!draft.image && !draft.description.trim())) {
@@ -82,6 +82,26 @@ function CampusPublishedImage(
     }
   }
 
+  if (!draft && image.image) {
+    // 序列仅包含已有图片，编辑操作必须回到原帖中的媒体位置，包括重复路径。
+    const photos = post.images.flatMap((item, slot) =>
+      item.image ? [{ slot, imagePath: item.image.imagePath, description: item.description }] : [],
+    );
+    return (
+      <PhotoViewer
+        photos={photos}
+        initialIndex={photos.findIndex((photo) => photo.slot === index)}
+        active={navigation.current}
+        onBack={navigation.pop}
+        editDisabled={busy}
+        onEdit={(position) => {
+          const slot = photos[position]!.slot;
+          onIndex(slot);
+          setDraft(post.images[slot]!);
+        }}
+      />
+    );
+  }
   return (
     <>
       <div inert={discard}>
@@ -130,39 +150,29 @@ function CampusPublishedImage(
           ) : (
             <>
               <figure className="campus-image-viewer">
-                {image.image ? (
-                  <GalleryPhoto
-                    mode="full"
-                    className="campus-image-preview"
-                    path={image.image.imagePath}
-                    alt={image.description}
-                  />
-                ) : (
-                  <div className="campus-image-placeholder">
-                    {image.description || image.prompt}
-                  </div>
-                )}
+                <div className="campus-image-placeholder">{image.description || image.prompt}</div>
                 <figcaption>
-                  <span>{image.description}</span>
                   <small>
                     第 {index + 1} 张，共 {count} 张
                   </small>
                 </figcaption>
               </figure>
-              <div className="campus-image-nav">
-                <Button disabled={index === 0} onClick={() => onIndex(index - 1)}>
-                  <span className="campus-button-icon">
-                    <ArrowIcon direction="left" />
-                  </span>
-                  上一张
-                </Button>
-                <Button disabled={index === count - 1} onClick={() => onIndex(index + 1)}>
-                  下一张
-                  <span className="campus-button-icon">
-                    <ArrowIcon direction="right" />
-                  </span>
-                </Button>
-              </div>
+              {count > 1 && (
+                <div className="campus-image-nav">
+                  <Button disabled={index === 0} onClick={() => onIndex(index - 1)}>
+                    <span className="campus-button-icon">
+                      <ArrowIcon direction="left" />
+                    </span>
+                    上一张
+                  </Button>
+                  <Button disabled={index === count - 1} onClick={() => onIndex(index + 1)}>
+                    下一张
+                    <span className="campus-button-icon">
+                      <ArrowIcon direction="right" />
+                    </span>
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </CampusPage>

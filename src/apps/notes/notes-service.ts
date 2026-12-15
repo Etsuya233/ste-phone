@@ -1,7 +1,7 @@
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type { ModelConnectionsReader } from "../settings/public.ts";
-import { generateNoteText } from "./notes-generation.ts";
+import { generateNoteText, type WritingContext } from "./notes-generation.ts";
 import {
   noteHasContent,
   noteRoleKey,
@@ -167,11 +167,28 @@ export class NotesService {
     await this.commit({ ...data, entries: data.entries.filter((entry) => entry.id !== id) });
   }
 
+  // 指令只在当前小手机会话保留；同名人物按资料空间和角色 ID 区分。
+  private readonly instructions = new Map<string, string>();
+
+  readInstruction(role: NotesRole, draft: string): string {
+    return this.instructions.get(JSON.stringify([noteRoleKey(role), draft])) ?? "";
+  }
+
+  setInstruction(role: NotesRole, draft: string, text: string) {
+    const key = JSON.stringify([noteRoleKey(role), draft]);
+    if (text) {
+      this.instructions.set(key, text);
+    } else {
+      this.instructions.delete(key);
+    }
+  }
+
   generate(
     role: NotesRole,
     instruction: string,
     signal: AbortSignal,
     onText: (text: string) => void,
+    editing?: WritingContext,
   ): Promise<string> {
     const { connections, transport, data } = this.dependencies;
     return generateNoteText({
@@ -180,6 +197,7 @@ export class NotesService {
       data,
       role,
       instruction,
+      editing,
       signal,
       onText,
     });

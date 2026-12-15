@@ -43,13 +43,12 @@ export function NotesEditPage({
 }) {
   const editor = useRef<NotesEditorHandle>(null);
   const body = useRef<HTMLDivElement>(null);
-  const insertionPoint = useRef(0);
-  const [showWriting, setShowWriting] = useState(false);
+  const [target, setTarget] = useState<ReturnType<NotesEditorHandle["writingTarget"]> | null>(null);
   const [confirmation, setConfirmation] = useState<keyof typeof confirmations | null>(null);
   const editing = useNoteDraft(notes, draft, navigation);
-  const writing = useNotesWriting(notes, draft.role);
+  const writing = useNotesWriting(notes, draft.role, draft.persisted ? `note:${draft.id}` : "new");
   const writingLocked = writing.state.stage !== "prompt";
-  const readonly = editing.busy || writingLocked;
+  const readonly = editing.busy || !!target;
   const blocksQuit = editing.phase !== "leaving" && (editing.changed || writingLocked);
   useLayoutEffect(() => {
     quitBlocked.current = blocksQuit;
@@ -77,7 +76,7 @@ export function NotesEditPage({
     switch (confirmation) {
       case "writing":
         writing.discard();
-        setShowWriting(false);
+        setTarget(null);
         void editing.saveAndReturn();
         break;
       case "draft":
@@ -123,9 +122,14 @@ export function NotesEditPage({
               </Button>
               <Button
                 className="notes-edit-tool"
-                disabled={readonly}
-                aria-expanded={showWriting}
-                onClick={() => setShowWriting((shown) => !shown)}
+                disabled={editing.busy || writingLocked}
+                aria-expanded={!!target}
+                onClick={() => {
+                  setTarget(target ? null : editor.current!.writingTarget());
+                  if (!target) {
+                    body.current!.parentElement!.scrollTop = 0;
+                  }
+                }}
               >
                 <NotesSparkleIcon />
                 AI 写作
@@ -147,20 +151,20 @@ export function NotesEditPage({
         footerHeight={56}
       >
         <div className="notes-edit-body" ref={body}>
-          {showWriting ? (
+          {target ? (
             <NotesWriting
               writing={writing}
               disabled={editing.busy}
               focusInstruction={navigation.current}
               onOpen={onOpen}
-              onGenerate={() => {
-                insertionPoint.current = editor.current!.getInsertionPoint();
-                void writing.generate();
-              }}
+              context={target.context}
+              containsImage={target.containsImage}
+              onGenerate={() => void writing.generate(target.context)}
               onAccept={(text) => {
-                editor.current!.insertTextAt(insertionPoint.current, text);
+                editor.current!.applyText(target.from, target.to, text);
+                writing.setInstruction("");
                 writing.discard();
-                setShowWriting(false);
+                setTarget(null);
               }}
             />
           ) : null}

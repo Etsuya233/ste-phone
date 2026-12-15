@@ -54,8 +54,7 @@
 }
 
 :host .playground-stage {
-  min-height: 250px;
-  padding: 18px 18px 6px;
+  padding: 14px 18px 6px;
 }
 
 :host .playground-recents {
@@ -70,6 +69,7 @@
   border-top: var(--ios-hairline) solid var(--playground-line);
 }
 :host .playground-recents-head h2 {
+  flex: 1;
   margin: 0;
   font-family: var(--playground-serif);
   font-size: 15px;
@@ -78,6 +78,7 @@
 }
 :host .playground-recents-head .ios-button {
   padding: 0 2px;
+  color: var(--playground-accent-deep);
   font-size: 13px;
 }
 :host .playground-recents-strip {
@@ -131,23 +132,18 @@
   overflow-wrap: anywhere;
 }
 :host .playground-recents-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-:host .playground-recents-error .ios-button {
-  flex: 0 0 auto;
+  color: #9c3b4a;
 }
 
 :host .playground-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
   height: 100%;
   padding: 8px 14px 10px;
 }
 :host .playground-composer-label {
+  grid-column: 1/-1;
   font-family: var(--playground-hand);
   font-size: 12px;
   line-height: 1.2;
@@ -172,21 +168,10 @@
   outline: 2px solid var(--playground-accent);
   outline-offset: 1px;
 }
-:host .playground-composer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
-:host .playground-composer-actions .ios-button {
-  font-size: 15px;
-}
-:host .playground-again {
-  color: var(--playground-accent-deep);
-}
 :host .playground-submit {
-  min-width: 112px;
-  margin-left: auto;
+  min-width: 84px;
+  font-size: 15px;
+  align-self: center;
 }
 
 @media (max-width: 340px) {

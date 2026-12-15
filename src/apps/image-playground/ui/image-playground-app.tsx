@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import type { ImageHub, ImageRecord } from "../../../core/image-hub/public.ts";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
@@ -11,8 +12,7 @@ import { usePlayground } from "./use-playground.ts";
 
 type PlaygroundRoute = { page: "create" } | { page: "detail"; image: ImageRecord };
 
-/** 输入区高度：两行描述、动作行与内边距合计约 143px。 */
-const FOOTER_HEIGHT = 150;
+const FOOTER_HEIGHT = 98;
 
 export function ImagePlaygroundApp({
   active,
@@ -62,7 +62,13 @@ function PlaygroundPage({
 }) {
   const { prompt, setPrompt, generation, recents, submit, drawAgain, reloadRecents } =
     usePlayground(hub, active);
-  const recent = recents.status === "ready" ? (recents.images[0] ?? null) : null;
+  const stage = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // 从最近作品处发起生成时，将画布带回视口。
+    if (generation.status !== "idle") {
+      stage.current!.closest(".ios-page-content")!.scrollTop = 0;
+    }
+  }, [generation]);
   return (
     <Page
       className="image-page playground-page"
@@ -72,26 +78,24 @@ function PlaygroundPage({
         <PlaygroundComposer
           value={prompt}
           generating={generation.status === "generating"}
-          canDrawAgain={generation.status === "ready" || generation.status === "error"}
           onChange={setPrompt}
           onSubmit={submit}
-          onDrawAgain={drawAgain}
         />
       }
     >
-      <div className="playground-stage">
+      <div className="playground-stage" ref={stage}>
         <PlaygroundCanvas
           generation={generation}
-          recent={recent}
+          recent={recents.images[0] ?? null}
           onOpen={onOpen}
-          onRetry={drawAgain}
+          onRepeat={drawAgain}
         />
       </div>
       <PlaygroundRecents
         recents={recents}
         onOpen={onOpen}
         onOpenGallery={onOpenGallery}
-        onRetry={() => void reloadRecents()}
+        onRefresh={() => void reloadRecents(true)}
       />
     </Page>
   );

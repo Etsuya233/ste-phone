@@ -86,7 +86,7 @@
 
 :host .campus-comment--highlight {
   animation: campus-comment-highlight 2.4s ease-out;
-  scroll-margin-top: calc(var(--status-height) + var(--nav-height) + 56px);
+  scroll-margin-top: 56px;
 }
 
 @keyframes campus-comment-highlight {
@@ -141,10 +141,19 @@
   font-size: 18px;
   line-height: 1;
 }
+:host .campus-reply-target span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 :host .campus-reply .campus-row input {
   flex: 1;
   min-height: 36px;
+}
+:host .campus-reply .campus-row input:focus {
+  outline: 2px solid var(--campus-accent);
+  outline-offset: -2px;
 }
 
 :host .campus-reply .ios-button {

@@ -1,4 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { CampusReplyDrafts } from "../campus-reply-drafts.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { CampusService } from "../campus-service.ts";
 import { CampusCharacterAvatars } from "./campus-avatar.tsx";
@@ -24,6 +25,7 @@ export function CampusApp({
   onHome: () => void;
 }) {
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot);
+  const drafts = useMemo(() => new CampusReplyDrafts(), [state.scopeKey]);
   useEffect(() => service.open(), [service]);
 
   return (
@@ -39,7 +41,7 @@ export function CampusApp({
             case "home":
               return <CampusHome {...props} />;
             case "post":
-              return <CampusPostPage {...props} postId={route.postId} />;
+              return <CampusPostPage {...props} drafts={drafts} postId={route.postId} />;
             case "profile":
               return <CampusProfilePage {...props} accountId={route.accountId} />;
             case "switch-account":

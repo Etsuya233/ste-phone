@@ -55,13 +55,9 @@ export function BrowserVersions({
       }
     >
       <section className="browser-versions">
-        <p className="browser-versions-lead">
-          每次保存都会留下一个快照。恢复只写入草稿，保存后才会成为新版本。
-        </p>
-        {draft ? (
-          <p className="browser-versions-note">
-            当前有未保存修改。恢复会覆盖草稿中的标题和源码，创作对话保留。
-          </p>
+        <p className="browser-versions-lead">恢复会保留创作对话，保存后才会生成新版本。</p>
+        {draft && work.versions.length ? (
+          <p className="browser-versions-note">恢复会覆盖当前草稿，可在继续编辑或保存前撤销。</p>
         ) : null}
         {busy ? (
           <p className="browser-versions-note" role="status">
@@ -99,7 +95,7 @@ export function BrowserVersions({
                   </button>
                   {selected === index ? (
                     <div className="browser-version-restore">
-                      <p>将第 {index + 1} 版恢复到当前草稿。已保存版本和创作对话不会被删除。</p>
+                      <VersionChanges work={work} version={version} draft={draft} />
                       <div className="browser-version-actions">
                         <Button onClick={() => setSelected(null)}>取消</Button>
                         <Button
@@ -114,7 +110,7 @@ export function BrowserVersions({
                             }
                           }}
                         >
-                          恢复此版本
+                          恢复到草稿
                         </Button>
                       </div>
                     </div>
@@ -131,5 +127,30 @@ export function BrowserVersions({
         )}
       </section>
     </Page>
+  );
+}
+
+function VersionChanges({
+  work,
+  version,
+  draft,
+}: {
+  work: WebsiteWork;
+  version: WebsiteWork["versions"][number];
+  draft: boolean;
+}) {
+  const changes = [
+    work.title !== version.title && "作品标题",
+    work.source.html !== version.source.html && "index.html",
+    work.source.css !== version.source.css && "style.css",
+    work.source.js !== version.source.js && "script.js",
+  ].filter(Boolean);
+  const target = draft ? "当前草稿" : "已保存作品";
+  return (
+    <p>
+      {changes.length
+        ? `与${target}不同的内容：${changes.join("、")}`
+        : `标题和源码与${target}一致。`}
+    </p>
   );
 }

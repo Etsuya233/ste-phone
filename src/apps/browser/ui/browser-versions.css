@@ -151,3 +151,14 @@
     padding-inline: 12px;
   }
 }
+
+:host .browser-recovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 12px 4px;
+  border-radius: 14px;
+  background: var(--browser-tint);
+  color: var(--browser-accent-deep);
+  font-size: 13px;
+}

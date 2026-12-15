@@ -12,9 +12,8 @@ export type GenerationState =
   | { status: "ready"; prompt: string; images: readonly ImageRecord[] };
 
 export type RecentsState =
-  | { status: "loading" }
-  | { status: "ready"; images: readonly ImageRecord[] }
-  | { status: "error"; message: string };
+  | { status: "loading" | "ready"; images: readonly ImageRecord[] }
+  | { status: "error"; images: readonly ImageRecord[]; message: string };
 
 function describeError(error: unknown) {
   return String(error instanceof Error ? error.message : error);
@@ -22,7 +21,7 @@ function describeError(error: unknown) {
 
 /** 新生成的图片排在旧作品之前，按 id 去重；Hub 返回顺序即新到旧。 */
 function mergeRecentImages(current: RecentsState, added: readonly ImageRecord[]): RecentsState {
-  const previous = current.status === "ready" ? current.images : [];
+  const previous = current.images;
   const seen = new Set<string>();
   const images: ImageRecord[] = [];
   for (const image of [...added, ...previous]) {
@@ -35,36 +34,46 @@ function mergeRecentImages(current: RecentsState, added: readonly ImageRecord[])
   return { status: "ready", images: images.slice(0, RECENTS_LIMIT) };
 }
 
-/** 最近作品的读取只在前台进行；刷新期间保留旧数据，失败且无数据时才暴露错误。 */
+/** 刷新期间和刷新失败时保留旧图，错误仅在最近作品旁展示。 */
 function useRecentImages(hub: ImageHub, active: boolean) {
-  const [recents, setRecents] = useState<RecentsState>({ status: "loading" });
+  const [recents, setRecents] = useState<RecentsState>({ status: "loading", images: [] });
   const attached = useRef(true);
   const wasActive = useRef(active);
   const latestRead = useRef(0);
   const merged = useRef(0);
 
-  const read = useCallback(async () => {
-    const readId = ++latestRead.current;
-    const mergedBeforeRead = merged.current;
-    try {
-      const images = await hub.listImages();
-      // 生成结果已合并时不回退到读取前的列表；下一次前台恢复会重新对齐 Hub。
-      if (
-        attached.current &&
-        readId === latestRead.current &&
-        mergedBeforeRead === merged.current
-      ) {
-        setRecents({ status: "ready", images: images.slice(0, RECENTS_LIMIT) });
+  const read = useCallback(
+    async (refresh = false) => {
+      const readId = ++latestRead.current;
+      const mergedBeforeRead = merged.current;
+      try {
+        setRecents((current) => ({ status: "loading", images: current.images }));
+        const images = await hub.listImages({ refresh });
+        // 生成结果已合并时不回退到读取前的列表；下一次前台恢复会重新对齐 Hub。
+        if (
+          attached.current &&
+          readId === latestRead.current &&
+          mergedBeforeRead === merged.current
+        ) {
+          setRecents({ status: "ready", images: images.slice(0, RECENTS_LIMIT) });
+        }
+      } catch (error) {
+        if (
+          !attached.current ||
+          readId !== latestRead.current ||
+          mergedBeforeRead !== merged.current
+        ) {
+          return;
+        }
+        setRecents((current) => ({
+          status: "error",
+          images: current.images,
+          message: describeError(error),
+        }));
       }
-    } catch (error) {
-      if (!attached.current || readId !== latestRead.current) {
-        return;
-      }
-      setRecents((current) =>
-        current.status === "ready" ? current : { status: "error", message: describeError(error) },
-      );
-    }
-  }, [hub]);
+    },
+    [hub],
+  );
 
   useEffect(() => {
     attached.current = true;
@@ -117,6 +126,14 @@ function useGeneration(hub: ImageHub, onGenerated: (images: readonly ImageRecord
     try {
       const images = await hub.generate({ prompt: description });
       if (!attached.current) {
+        return;
+      }
+      if (!images.length) {
+        setGeneration({
+          status: "error",
+          prompt: description,
+          message: "没有返回图片，可以换一种描述再画。",
+        });
         return;
       }
       setGeneration({ status: "ready", prompt: description, images });

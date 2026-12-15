@@ -8,28 +8,25 @@ export function PlaygroundCanvas({
   generation,
   recent,
   onOpen,
-  onRetry,
+  onRepeat,
 }: {
   generation: GenerationState;
   recent: ImageRecord | null;
   onOpen: (image: ImageRecord) => void;
-  onRetry: () => void;
+  onRepeat: () => void;
 }) {
   if (generation.status === "ready") {
     return (
       <section className="playground-result" aria-label="本次生成">
-        <h2 className="playground-canvas-heading">刚刚画好</h2>
-        {generation.images.length > 0 ? (
-          <div className="playground-polaroid-grid">
-            {generation.images.map((image) => (
-              <PlaygroundPolaroid key={image.id} image={image} onOpen={onOpen} />
-            ))}
-          </div>
-        ) : (
-          <p className="playground-canvas-note" role="status">
-            这次没有返回图片，可以换一种描述再画。
-          </p>
-        )}
+        <header className="playground-result-head">
+          <h2 className="playground-canvas-heading">刚刚画好</h2>
+          <Button onClick={onRepeat}>按原描述再画</Button>
+        </header>
+        <div className="playground-polaroid-grid">
+          {generation.images.map((image) => (
+            <PlaygroundPolaroid key={image.id} image={image} onOpen={onOpen} />
+          ))}
+        </div>
       </section>
     );
   }
@@ -49,9 +46,7 @@ export function PlaygroundCanvas({
         <h2 className="playground-canvas-heading">这张没画成</h2>
         <p className="playground-failure-prompt">「{generation.prompt}」</p>
         <p className="playground-failure-message">{generation.message}</p>
-        <Button variant="filled" onClick={onRetry}>
-          重试
-        </Button>
+        <Button onClick={onRepeat}>按原描述重试</Button>
       </section>
     );
   }

@@ -33,6 +33,7 @@
 @import "../apps/image-playground/ui/playground-app.css";
 
 @import "./images/images.css";
+@import "./images/photo-viewer.css";
 @import "./agent/agent-activity.css";
 @import "./ios26.css";
 @import "./device/expose-ios26.css";

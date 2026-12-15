@@ -8,6 +8,7 @@ import { EditorView } from "prosemirror-view";
 import type { GalleryImageReference, GalleryPublic } from "../../gallery/public.ts";
 import type { NotesBlock } from "../notes.ts";
 import {
+  captureWritingTarget,
   createNotesDocument,
   insertNoteImage,
   notesPlainTextSlice,
@@ -17,7 +18,8 @@ import { NotesEditorImage } from "./notes-editor-image.ts";
 
 export interface NotesEditorHandle {
   getInsertionPoint(): number;
-  insertTextAt(position: number, text: string): void;
+  writingTarget(): ReturnType<typeof captureWritingTarget>;
+  applyText(from: number, to: number, text: string): void;
   insertImageAt(position: number, image: GalleryImageReference): void;
 }
 
@@ -107,14 +109,15 @@ export function NotesEditor({
     () => ({
       getInsertionPoint: () => editor.current!.state.selection.to,
       // 采用 AI 候选属于显式提交，可从只读预览回到可编辑正文。
-      insertTextAt(position, text) {
+      writingTarget: () => captureWritingTarget(editor.current!.state),
+      applyText(from, to, text) {
         const view = editor.current!;
         const transaction = closeHistory(view.state.tr).replace(
-          position,
-          position,
+          from,
+          to,
           notesPlainTextSlice(text),
         );
-        const end = transaction.doc.resolve(transaction.mapping.map(position));
+        const end = transaction.doc.resolve(transaction.mapping.map(to));
         view.dispatch(transaction.setSelection(Selection.near(end, -1)));
       },
       insertImageAt(position, image) {

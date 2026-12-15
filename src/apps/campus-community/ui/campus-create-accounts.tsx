@@ -45,7 +45,7 @@ export function CampusCreateAccounts(props: CampusPageProps) {
   return (
     <CampusPage
       {...props}
-      title="批量创建角色账号"
+      title="批量建号"
       back={navigation.pop}
       footer={
         <div className="campus-row campus-bulk-footer">

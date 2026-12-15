@@ -39,20 +39,23 @@ export function PlaygroundRecents({
   recents,
   onOpen,
   onOpenGallery,
-  onRetry,
+  onRefresh,
 }: {
   recents: RecentsState;
   onOpen: (image: ImageRecord) => void;
   onOpenGallery: () => void;
-  onRetry: () => void;
+  onRefresh: () => void;
 }) {
   return (
     <section className="playground-recents" aria-labelledby="playground-recents-title">
       <header className="playground-recents-head">
         <h2 id="playground-recents-title">最近作品</h2>
+        <Button disabled={recents.status === "loading"} onClick={onRefresh}>
+          {recents.status === "loading" ? "刷新中…" : "刷新图库"}
+        </Button>
         <Button onClick={onOpenGallery}>在图库查看</Button>
       </header>
-      {recents.status === "loading" ? (
+      {recents.status === "loading" && !recents.images.length ? (
         <p className="playground-recents-message" role="status">
           正在读取最近作品…
         </p>
@@ -60,19 +63,16 @@ export function PlaygroundRecents({
       {recents.status === "error" ? (
         <div className="playground-recents-error" role="alert">
           <span>{recents.message}</span>
-          <Button onClick={onRetry}>重试</Button>
         </div>
       ) : null}
-      {recents.status === "ready" ? (
-        recents.images.length > 0 ? (
-          <ul className="playground-recents-strip" aria-label="最近作品">
-            {recents.images.map((image) => (
-              <RecentsThumb key={image.id} image={image} onOpen={onOpen} />
-            ))}
-          </ul>
-        ) : (
-          <p className="playground-recents-empty">还没有作品，画一张试试。</p>
-        )
+      {recents.images.length > 0 ? (
+        <ul className="playground-recents-strip" aria-label="最近作品">
+          {recents.images.map((image) => (
+            <RecentsThumb key={image.id} image={image} onOpen={onOpen} />
+          ))}
+        </ul>
+      ) : recents.status === "ready" ? (
+        <p className="playground-recents-empty">还没有作品，画一张试试。</p>
       ) : null}
     </section>
   );

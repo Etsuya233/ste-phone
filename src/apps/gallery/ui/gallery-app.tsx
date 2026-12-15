@@ -2,7 +2,7 @@ import type { GalleryImage } from "../public.ts";
 import type { GalleryService } from "../gallery-service.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import { GalleryLibrary } from "./gallery-library.tsx";
-import { GalleryViewer } from "./gallery-viewer.tsx";
+import { PhotoViewer } from "../../../frontend/images/photo-viewer.tsx";
 
 type GalleryRoute =
   | { readonly page: "library" }
@@ -31,8 +31,9 @@ export function GalleryApp({
             onOpenImage={(images, index) => navigation.push({ page: "viewer", images, index })}
           />
         ) : (
-          <GalleryViewer
-            images={route.images}
+          <PhotoViewer
+            photos={route.images}
+            backLabel="图库"
             initialIndex={route.index}
             active={navigation.current}
             onBack={navigation.pop}

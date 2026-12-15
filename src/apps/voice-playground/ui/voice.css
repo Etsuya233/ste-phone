@@ -11,6 +11,7 @@
 
 :host .voice-text-field textarea {
   display: block;
+  margin-top: var(--ios-space-small);
   width: 100%;
   min-width: 0;
   padding: var(--ios-space-small) 0;
@@ -59,4 +60,80 @@
 
 :host .voice-message[role="alert"] {
   color: var(--ios-red);
+}
+
+:host .voice-playground .ios-group {
+  margin-block: var(--ios-space-medium);
+}
+:host .voice-generate {
+  display: flex;
+  padding: 8px var(--ios-space-large);
+}
+:host .voice-generate .ios-button {
+  width: 100%;
+  font-size: var(--ios-body-size);
+  font-weight: 500;
+}
+:host .voice-generate .ios-button--danger {
+  background: var(--ios-row-surface);
+  border-radius: var(--ios-control-radius);
+}
+:host .voice-options summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-small);
+  min-height: 54px;
+  padding-inline: var(--ios-space-large);
+  cursor: pointer;
+  white-space: nowrap;
+}
+:host .voice-options summary::-webkit-details-marker {
+  display: none;
+}
+:host .voice-options summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline: 4px;
+  border-right: 2px solid var(--ios-secondary-ink);
+  border-bottom: 2px solid var(--ios-secondary-ink);
+  transform: rotate(45deg);
+  flex: none;
+}
+:host .voice-options[open] summary::after {
+  transform: rotate(225deg);
+}
+:host .voice-options summary > span,
+:host .voice-recording-meta span,
+:host .voice-result .voice-audio p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ios-secondary-ink);
+  margin: 0;
+}
+:host .voice-options summary > span {
+  margin-left: auto;
+}
+:host .voice-recording-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-small);
+  font-size: 14px;
+  white-space: nowrap;
+}
+:host .voice-recording-meta a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-size);
+  margin-left: auto;
+  text-decoration: none;
+}
+:host .voice-result .voice-audio {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 0 var(--ios-space-medium);
+}
+:host .voice-result audio {
+  min-width: 0;
 }

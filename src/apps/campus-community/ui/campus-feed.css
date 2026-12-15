@@ -104,7 +104,7 @@
 
 :host .campus-card--highlight {
   animation: campus-card-highlight 2.4s ease-out;
-  scroll-margin-top: calc(var(--status-height) + var(--nav-height) + 56px);
+  scroll-margin-top: 56px;
 }
 
 @keyframes campus-card-highlight {

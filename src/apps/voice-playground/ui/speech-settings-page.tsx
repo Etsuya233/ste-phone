@@ -86,7 +86,7 @@ export function SpeechSettingsPage({
       onBack();
     }
   }
-  const { preview, generate, cancel } = useSpeechPreview(transport);
+  const { preview, recording, generate, reset } = useSpeechPreview(transport);
   const steVoice = useSyncExternalStore(transport.steVoice.subscribe, transport.steVoice.getStatus);
   const draft = drafts[provider];
   const unavailable = provider === "ste-voice" && !steVoice.available;
@@ -98,6 +98,7 @@ export function SpeechSettingsPage({
     try {
       validateSpeechConnection(connection);
       if (test) {
+        reset();
         void generate(connection, "你好，这里是声乐园。");
       } else {
         settings.saveSpeechConnection(connection);
@@ -135,7 +136,7 @@ export function SpeechSettingsPage({
             label="语音服务"
             value={provider}
             onChange={(event) => {
-              cancel();
+              reset();
               setProvider(event.target.value as SpeechProvider);
               setSaved(false);
               setError(null);
@@ -171,11 +172,11 @@ export function SpeechSettingsPage({
           <ListCell
             title={preview.status === "pending" ? "停止等待" : "测试并试听"}
             disabled={unavailable && preview.status !== "pending"}
-            onClick={preview.status === "pending" ? cancel : () => submit(true)}
+            onClick={preview.status === "pending" ? reset : () => submit(true)}
           />
-          {preview.status === "ready" ? (
+          {recording ? (
             <div className="voice-audio">
-              <VoicePlayer url={preview.url} active={active} options={draft} />
+              <VoicePlayer url={recording.url} active={active} options={draft} />
             </div>
           ) : null}
         </GroupedList>

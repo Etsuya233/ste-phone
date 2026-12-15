@@ -61,7 +61,12 @@
   stroke: none;
 }
 
-:host .notes-page .ios-page-content {
+:host .notes-page > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
+:host .notes-page {
   background:
     radial-gradient(120% 56% at 100% 0%, #ffe9a266 0%, transparent 55%),
     radial-gradient(90% 48% at 0% 100%, #f2e7ce66 0%, transparent 62%), var(--notes-paper);

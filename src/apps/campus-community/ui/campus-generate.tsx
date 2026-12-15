@@ -87,9 +87,7 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
                 onClick={() => navigation.push({ page: "profile", accountId: post.authorId })}
               />
               <span className="campus-meta">
-                {(
-                  post.backgroundComments + post.comments.filter(({ deleted }) => !deleted).length
-                ).toLocaleString("zh-CN")}{" "}
+                {post.comments.filter(({ deleted }) => !deleted).length.toLocaleString("zh-CN")}{" "}
                 条评论
               </span>
             </div>

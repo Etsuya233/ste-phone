@@ -33,6 +33,8 @@ export function GalleryLibrary({
 }) {
   const [filter, setFilter] = useState<GalleryFilter>("all");
   const { images, errors, ready, loading, refresh } = useGalleryImages(gallery, active, filter);
+  const hubUnavailable = errors.some(({ source }) => source === "hub");
+  const localOnly = filter === "all" && hubUnavailable && errors.length === 1;
   const upload = useSyncExternalStore(gallery.subscribeUpload, gallery.getUploadState);
   const input = useRef<HTMLInputElement>(null);
   const previousScroll = useRef<{
@@ -123,28 +125,41 @@ export function GalleryLibrary({
             options={filters}
           />
         </div>
-        {errors.map(({ source, message }) => (
-          <p key={source} className="gallery-notice" role="alert">
-            {gallerySourceLabels[source]}：{message}
+        {errors
+          .filter(({ source }) => source !== "hub" || filter === "hub")
+          .map(({ source, message }) => (
+            <p key={source} className="gallery-notice" role="alert">
+              {gallerySourceLabels[source]}：{message}
+            </p>
+          ))}
+        {localOnly && images.length > 0 && !loading && (
+          <p className="gallery-refreshing" role="status">
+            本机图库可用，可继续上传照片。
           </p>
-        ))}
+        )}
         {loading && ready ? (
           <p className="gallery-refreshing" role="status">
             正在刷新…
           </p>
         ) : null}
         {loading && !ready ? <GallerySkeleton /> : null}
-        {!loading && images.length === 0 && errors.length === 0 ? (
+        {!loading && images.length === 0 ? (
           <div className="gallery-empty">
             <p className="image-message" role="status">
-              图库还没有图片。
+              {localOnly
+                ? "本机图库可用，上传第一张照片吧。"
+                : errors.length
+                  ? "暂时没有可显示的照片。"
+                  : "图库还没有图片。"}
             </p>
-            {filter !== "hub" ? (
+            {filter !== "hub" || errors.length > 0 ? (
               <Button variant="filled" onClick={() => input.current!.click()}>
                 上传照片
               </Button>
             ) : null}
-            {filter !== "phone" ? <Button onClick={onOpenPlayground}>去图乐园</Button> : null}
+            {filter !== "phone" && !hubUnavailable ? (
+              <Button onClick={onOpenPlayground}>去图乐园</Button>
+            ) : null}
           </div>
         ) : null}
         <GalleryGroups

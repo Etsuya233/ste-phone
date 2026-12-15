@@ -1,7 +1,7 @@
 /** 内置应用目录。安装只改变可用入口，业务数据仍由各应用拥有。 */
 export const appCatalog = {
   map: { name: "地图", description: "探索故事地点，预览并应用地图修改", removable: true },
-  gallery: { name: "图库", description: "浏览 Image Hub 保存的图片", removable: true },
+  gallery: { name: "图库", description: "上传照片，浏览 Image Hub 图片", removable: true },
   "image-playground": {
     name: "图乐园",
     description: "描述画面，通过 Image Hub 生成图片",
@@ -9,7 +9,7 @@ export const appCatalog = {
   },
   "campus-community": {
     name: "Twitter",
-    description: "浏览动态，切换人物账号参与讨论",
+    description: "浏览校园动态，切换账号参与讨论",
     removable: true,
   },
   wechat: { name: "微信", description: "切换人物帐号，与故事中的好友聊天", removable: true },

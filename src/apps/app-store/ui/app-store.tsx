@@ -8,6 +8,18 @@ import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 
+// 仅用于搜索，避免在应用简介里堆叠同义词。
+const keywords: Partial<Record<AppId, string>> = {
+  gallery: "相册 相片 相机胶卷",
+  "image-playground": "绘画 画图 生图",
+  "voice-playground": "语音 朗读 音频",
+  "campus-community": "推特 社区",
+  wechat: "朋友圈 聊天",
+  database: "数据库",
+  stopwatch: "计次 跑表",
+  notes: "笔记",
+};
+
 export function AppStore({
   active,
   homeScreen,
@@ -27,7 +39,9 @@ export function AppStore({
   const apps = (Object.keys(appCatalog) as AppId[]).filter(
     (id) =>
       id !== "app-store" &&
-      `${appCatalog[id].name} ${appCatalog[id].description}`.toLocaleLowerCase().includes(query),
+      `${appCatalog[id].name} ${appCatalog[id].description} ${keywords[id] ?? ""}`
+        .toLocaleLowerCase()
+        .includes(query),
   );
   return (
     <>
@@ -37,6 +51,10 @@ export function AppStore({
         navBar={<NavBar title="App Store" back={{ label: "主屏幕", onClick: onHome }} />}
       >
         <div className="store-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" />
+            <path d="m15 15 6 6" />
+          </svg>
           <input
             type="search"
             aria-label="搜索应用"
@@ -52,7 +70,6 @@ export function AppStore({
               <div className="store-details">
                 <h2>{appCatalog[id].name}</h2>
                 <p>{appCatalog[id].description}</p>
-                <span>{appCatalog[id].removable ? "工具" : "系统应用"}</span>
               </div>
               <Button
                 className="store-action"
@@ -69,15 +86,16 @@ export function AppStore({
                   }
                 }}
               >
-                {installed.has(id) ? "打开" : "获取"}
+                <span>{installed.has(id) ? "打开" : "获取"}</span>
               </Button>
             </li>
           ))}
         </ul>
         {apps.length === 0 ? (
-          <p className="store-empty" role="status">
-            没有找到相关应用
-          </p>
+          <div className="store-empty">
+            <p role="status">没有找到相关应用</p>
+            <Button onClick={() => setSearch("")}>显示全部应用</Button>
+          </div>
         ) : null}
       </Page>
       {error !== null ? (

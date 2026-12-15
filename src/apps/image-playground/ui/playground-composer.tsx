@@ -4,17 +4,13 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 export function PlaygroundComposer({
   value,
   generating,
-  canDrawAgain,
   onChange,
   onSubmit,
-  onDrawAgain,
 }: {
   value: string;
   generating: boolean;
-  canDrawAgain: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
-  onDrawAgain: () => void;
 }) {
   return (
     <form
@@ -25,7 +21,7 @@ export function PlaygroundComposer({
       }}
     >
       <label className="playground-composer-label" htmlFor="image-description">
-        描述想看的画面
+        当前描述
       </label>
       <textarea
         id="image-description"
@@ -41,23 +37,14 @@ export function PlaygroundComposer({
           onSubmit();
         }}
       />
-      <div className="playground-composer-actions">
-        <Button
-          className="playground-again"
-          disabled={generating || !canDrawAgain}
-          onClick={onDrawAgain}
-        >
-          再画一张
-        </Button>
-        <Button
-          type="submit"
-          variant="filled"
-          className="playground-submit"
-          disabled={generating || !value.trim()}
-        >
-          {generating ? "正在生成…" : "生成图片"}
-        </Button>
-      </div>
+      <Button
+        type="submit"
+        variant="filled"
+        className="playground-submit"
+        disabled={generating || !value.trim()}
+      >
+        {generating ? "正在生成…" : "生成图片"}
+      </Button>
     </form>
   );
 }

@@ -8,6 +8,7 @@ import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
+import { checkUtilityApps } from "./check-utility-apps.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
 const countBubbles: Plugin = {
@@ -259,6 +260,7 @@ try {
   await open(page, "wechat=1&wechat-test=group&moments-test=photos&image-test=thumbnails");
   await checkWechatMoments(page);
   await checkProtectedActions(page, open);
+  await checkUtilityApps(page, open);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

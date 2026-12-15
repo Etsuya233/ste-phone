@@ -13,7 +13,13 @@ export function FoundationApp({ onHome, active }: { onHome: () => void; active: 
     <NavigationStack initialRoutes={["root"]} active={active}>
       {(route, navigation) =>
         route === "root" ? (
-          <FoundationRoot onHome={onHome} onDetail={() => navigation.push("detail")} />
+          <FoundationRoot
+            onHome={onHome}
+            onDetail={() => navigation.push("detail")}
+            onComposer={() => navigation.push("composer")}
+          />
+        ) : route === "composer" ? (
+          <ComposerDemo onBack={navigation.pop} />
         ) : (
           <Page
             navBar={
@@ -37,21 +43,42 @@ export function FoundationApp({ onHome, active }: { onHome: () => void; active: 
     </NavigationStack>
   );
 }
-function FoundationRoot({ onHome, onDetail }: { onHome: () => void; onDetail: () => void }) {
+const ranges = [
+  { value: "daily", label: "今天" },
+  { value: "weekly", label: "本周" },
+  { value: "unavailable", label: "不可选", disabled: true },
+  { value: "all", label: "全部" },
+];
+
+function FoundationRoot({
+  onHome,
+  onDetail,
+  onComposer,
+}: {
+  onHome: () => void;
+  onDetail: () => void;
+  onComposer: () => void;
+}) {
   const [enabled, setEnabled] = useState(true);
   const [showNav, setShowNav] = useState(true);
   const [showFooter, setShowFooter] = useState(true);
   const [segment, setSegment] = useState("daily");
-  const [detail, setDetail] = useState("尚未选择");
+  const [footerCount, setFooterCount] = useState(0);
+  const [rowCount, setRowCount] = useState(0);
+  const [longTitle, setLongTitle] = useState(false);
   const [count, setCount] = useState(0);
   return (
     <Page
       navBar={
         showNav ? (
           <NavBar
-            title="基础组件：很长的导航标题用于检查操作区域"
+            title={longTitle ? "很长的导航标题用于检查操作区域" : "基础组件"}
             back={{ label: "主屏幕", onClick: onHome }}
-            right={<Button onClick={() => setCount(count + 1)}>完成</Button>}
+            right={
+              <Button onClick={() => setCount(count + 1)}>
+                {count ? `完成 ${count}` : "完成"}
+              </Button>
+            }
           />
         ) : undefined
       }
@@ -60,32 +87,23 @@ function FoundationRoot({ onHome, onDetail }: { onHome: () => void; onDetail: ()
         showFooter ? (
           <div className="foundation-app-footer">
             <Button onClick={onHome}>主屏幕</Button>
-            <Button onClick={() => setDetail("底栏操作已执行")}>底栏操作</Button>
+            <output>{footerCount > 0 && `已执行 ${footerCount} 次`}</output>
+            <Button onClick={() => setFooterCount(footerCount + 1)}>底栏操作</Button>
           </div>
         ) : undefined
       }
     >
-      <GroupedList
-        title="页面布局"
-        description="顶栏与底栏独立开关。Home 与关闭手机后保留当前状态；在后台退出应用可重新开始。"
-      >
+      <ButtonDemo />
+      <GroupedList title="页面布局">
+        <ListCell title="悬浮输入栏" onClick={onComposer} />
         <Switch label="显示导航栏" checked={showNav} onCheckedChange={setShowNav} />
+        <Switch
+          label="测试长标题"
+          disabled={!showNav}
+          checked={longTitle}
+          onCheckedChange={setLongTitle}
+        />
         <Switch label="显示底栏" checked={showFooter} onCheckedChange={setShowFooter} />
-        <ListCell title="右侧完成操作次数" value={String(count)} />
-      </GroupedList>
-      <GroupedList title="按钮" description="每个操作区至少为 44 个逻辑像素。">
-        <div className="foundation-app-buttons">
-          <Button onClick={() => setDetail("普通按钮已执行")}>普通</Button>
-          <Button variant="filled" onClick={() => setDetail("填充按钮已执行")}>
-            填充
-          </Button>
-          <Button variant="danger" onClick={() => setDetail("危险按钮已执行")}>
-            危险
-          </Button>
-          <Button variant="filled" disabled>
-            禁用
-          </Button>
-        </div>
       </GroupedList>
       <GroupedList title="开关" description="开关使用原生复选框，支持 Tab 与空格。">
         <Switch label="接收消息提醒" checked={enabled} onCheckedChange={setEnabled} />
@@ -102,14 +120,9 @@ function FoundationRoot({ onHome, onDetail }: { onHome: () => void; onDetail: ()
           label="查看范围"
           value={segment}
           onValueChange={setSegment}
-          options={[
-            { value: "daily", label: "今天" },
-            { value: "weekly", label: "本周" },
-            { value: "unavailable", label: "不可选", disabled: true },
-            { value: "all", label: "全部" },
-          ]}
+          options={ranges}
         />
-        <ListCell title="当前选择" value={segment} />
+        <ListCell title="当前选择" value={ranges.find((item) => item.value === segment)!.label} />
       </GroupedList>
       <GroupedList
         title="列表与详情"
@@ -128,16 +141,16 @@ function FoundationRoot({ onHome, onDetail }: { onHome: () => void; onDetail: ()
         />
         <ListCell
           title="静态行"
-          accessory={<Button onClick={() => setDetail("静态行独立按钮已执行")}>操作</Button>}
+          subtitle={rowCount ? `已执行 ${rowCount} 次` : undefined}
+          accessory={<Button onClick={() => setRowCount(rowCount + 1)}>操作</Button>}
         />
-        <ListCell title="禁用点击行" disabled onClick={() => setDetail("不应执行")} />
-        <ListCell title="详情" subtitle={detail} />
+        <ListCell title="禁用点击行" disabled onClick={() => {}} />
       </GroupedList>
       {Array.from({ length: 5 }, (_, index) => (
         <GroupedList key={index} title={`滚动示例 ${index + 1}`}>
           <ListCell
             title={`项目 ${index + 1}`}
-            subtitle="继续滚动，检查内容从半透明栏下方经过。"
+            subtitle="检查滚动时顶栏与底栏的位置。"
             value="静态内容"
           />
         </GroupedList>
@@ -145,6 +158,74 @@ function FoundationRoot({ onHome, onDetail }: { onHome: () => void; onDetail: ()
       <GroupedList title="内容末尾" description="最后一行和返回操作应能完整显示。">
         <ListCell title="进入导航详情" subtitle="返回检查此处滚动位置" onClick={onDetail} />
         <ListCell title="返回主屏幕" onClick={onHome} />
+      </GroupedList>
+    </Page>
+  );
+}
+
+function ButtonDemo() {
+  const [action, setAction] = useState({ label: "", count: 0 });
+  function press(label: string) {
+    setAction({ label, count: action.label === label ? action.count + 1 : 1 });
+  }
+  return (
+    <GroupedList title="按钮">
+      <div className="foundation-app-buttons">
+        <Button onClick={() => press("普通")}>普通</Button>
+        <Button variant="filled" onClick={() => press("填充")}>
+          填充
+        </Button>
+        <Button variant="danger" onClick={() => press("危险")}>
+          危险
+        </Button>
+        <Button variant="filled" disabled>
+          禁用
+        </Button>
+      </div>
+      <output className="foundation-button-result">
+        {action.count ? `${action.label}按钮已执行 ${action.count} 次` : "点按按钮查看效果"}
+      </output>
+    </GroupedList>
+  );
+}
+
+function ComposerDemo({ onBack }: { onBack: () => void }) {
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState<string[]>([]);
+  return (
+    <Page
+      navBar={<NavBar title="悬浮输入栏" back={{ label: "组件", onClick: onBack }} />}
+      footerLayout="floating"
+      footerHeight={60}
+      footer={
+        <form
+          className="foundation-composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (draft.trim()) {
+              setSent([draft.trim(), ...sent]);
+              setDraft("");
+            }
+          }}
+        >
+          <input
+            aria-label="示例文本"
+            placeholder="输入示例文本"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <Button type="submit" variant="filled" disabled={!draft.trim()}>
+            发送
+          </Button>
+        </form>
+      }
+    >
+      <GroupedList title="发送预览" description="仅在本页展示，返回后清空。">
+        {sent.length === 0 ? (
+          <ListCell title="还没有消息" />
+        ) : (
+          sent.map((message, i) => <ListCell key={sent.length - i} title={message} />)
+        )}
       </GroupedList>
     </Page>
   );

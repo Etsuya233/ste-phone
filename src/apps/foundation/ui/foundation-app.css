@@ -1,3 +1,43 @@
+:host [data-app="foundation"] .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
+}
+:host .foundation-app-footer output,
+:host .foundation-button-result {
+  font-size: 14px;
+  color: var(--ios-secondary-ink);
+}
+:host .foundation-button-result {
+  display: block;
+  padding: 0 var(--ios-space-large) var(--ios-space-medium);
+}
+:host [data-app="foundation"] .ios-footer--floating {
+  background: transparent;
+  backdrop-filter: none;
+}
+:host .foundation-composer {
+  margin: 2px 12px;
+  padding: 6px;
+  display: flex;
+  background: var(--ios-row-surface);
+  box-shadow: 0 2px 12px #0002;
+  border-radius: var(--ios-control-radius);
+}
+:host .foundation-composer input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--ios-control-radius);
+  background: transparent;
+  color: inherit;
+  padding-inline: var(--ios-space-medium);
+  font: inherit;
+}
+:host .foundation-composer input:focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: -2px;
+}
 :host .foundation-app-footer {
   display: flex;
   height: 100%;
@@ -7,7 +47,11 @@
 }
 :host .foundation-app-buttons {
   display: flex;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--ios-space-small);
   padding: var(--ios-space-medium);
+}
+:host .foundation-app-buttons .ios-button {
+  padding-inline: 10px;
 }

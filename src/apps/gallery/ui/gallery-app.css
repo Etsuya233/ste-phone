@@ -92,95 +92,10 @@
   inline-size: var(--gallery-tile-size);
 }
 
-:host .gallery-viewer-count {
-  padding-inline: var(--ios-space-small);
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-:host .gallery-viewer-track {
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  overflow-anchor: none;
-  scrollbar-width: none;
-}
-
-:host .gallery-viewer-track::-webkit-scrollbar {
-  display: none;
-}
-
-:host .gallery-viewer-slide {
-  flex: 0 0 100%;
-  min-width: 0;
-  margin: 0;
-  padding: var(--ios-space-large) var(--ios-space-large) var(--ios-space-medium);
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
-}
-
-:host .gallery-viewer-media {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  max-height: 420px;
-  background: var(--ios-muted-fill);
-  overflow: hidden;
-}
-
-:host .gallery-viewer-media img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-:host .gallery-viewer-caption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ios-space-small);
-  margin-top: var(--ios-space-medium);
-}
-
-:host .gallery-viewer-prompt {
-  margin: 0;
-  font-size: var(--ios-body-size);
-  line-height: var(--ios-copy-line-height);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-:host .gallery-viewer-time {
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-}
-
-:host .gallery-viewer-copy {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ios-space-medium);
-}
-
-:host .gallery-viewer-copy .ios-button {
-  padding-inline: 0;
-}
-
-:host .gallery-viewer-copied {
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-}
-
-:host .gallery-viewer-copy-error {
-  color: var(--ios-red);
-  font-size: var(--ios-caption-size);
-  line-height: var(--ios-copy-line-height);
-  overflow-wrap: anywhere;
+:host .gallery-page > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
 }
 
 /* 320px 响应式预览下导航左栏只有 80px，收紧返回按钮以保留「主屏幕」全文。 */

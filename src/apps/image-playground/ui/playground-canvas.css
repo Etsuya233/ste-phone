@@ -7,13 +7,20 @@
   letter-spacing: 0.08em;
   color: var(--playground-ink);
 }
-:host .playground-canvas-note {
+:host .playground-result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--ios-space-small);
+}
+:host .playground-result-head .playground-canvas-heading {
   margin: 0;
-  font-family: var(--playground-hand);
+}
+:host .playground-result-head .ios-button,
+:host .playground-failure .ios-button {
+  padding-inline: 0;
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--playground-ink-soft);
-  overflow-wrap: anywhere;
+  color: var(--playground-accent-deep);
 }
 
 :host .playground-polaroid-grid {
@@ -58,7 +65,6 @@
 }
 :host .playground-polaroid figcaption {
   display: -webkit-box;
-  min-height: 2.9em;
   margin: 7px 2px 0;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -94,7 +100,7 @@
   overflow-wrap: anywhere;
 }
 :host .playground-developing-sheet {
-  width: min(62%, 210px);
+  width: min(56%, 180px);
   aspect-ratio: 1;
   margin: 0 auto 12px;
   border: 1px solid #e4dcec;
@@ -147,7 +153,7 @@
   overflow-wrap: anywhere;
 }
 :host .playground-failure-message {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 14px;
   line-height: 1.55;
   color: #9c3b4a;

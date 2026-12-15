@@ -1,19 +1,38 @@
-:host .stopwatch-face {
+:host .stopwatch-page > .ios-page-content {
+  inset-block: var(--page-top) var(--page-bottom);
+  padding-block: 0;
+  scroll-padding-block: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 245px;
-  padding: 60px 12px 45px;
+  flex-direction: column;
+  padding-inline: 24px;
+}
+:host .stopwatch-page .stopwatch-face {
+  flex: 0 0 clamp(90px, 34%, 245px);
+  display: grid;
+  place-items: center;
 }
 :host .stopwatch-controls {
   display: flex;
   justify-content: space-between;
-  padding: 0 28px 32px;
+  margin-bottom: 22px;
 }
-@media (max-height: 560px) {
-  :host .stopwatch-face {
-    min-height: 175px;
-    padding-top: 35px;
-    padding-bottom: 30px;
-  }
+:host .stopwatch-laps {
+  overflow-anchor: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--ios-body-size);
+  font-variant-numeric: tabular-nums;
+}
+:host .stopwatch-laps li {
+  border-top: var(--ios-hairline) solid var(--ios-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+:host .stopwatch-laps [aria-current] {
+  color: var(--ios-blue);
 }
