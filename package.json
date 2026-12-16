@@ -1,7 +1,7 @@
 {
   "name": "ste-phone",
   "private": true,
-  "version": "0.0.24",
+  "version": "0.0.25",
   "stePhone": {
     "minimumMemoryVersion": "0.2.6"
   },
