@@ -58,6 +58,13 @@ export interface WechatPreferences {
 }
 
 export type DeviceModel = "iphone-6s" | "iphone-17";
+export const displayModes = ["auto", "fullscreen", "device"] as const;
+export type DisplayMode = (typeof displayModes)[number];
+
+export function isDisplayMode(value: unknown): value is DisplayMode {
+  return displayModes.some((mode) => mode === value);
+}
+
 export const systemStyles = ["classic", "ios26", "material3"] as const;
 export type SystemStyle = (typeof systemStyles)[number];
 
@@ -65,12 +72,14 @@ export function isSystemStyle(value: unknown): value is SystemStyle {
   return systemStyles.some((style) => style === value);
 }
 export interface AppearanceSnapshot {
+  readonly displayMode: DisplayMode;
   readonly deviceModel: DeviceModel;
   readonly systemStyle: SystemStyle;
 }
 export interface AppearanceSettings {
   getSnapshot(): AppearanceSnapshot;
   subscribe(listener: () => void): () => void;
+  setDisplayMode(value: DisplayMode): void;
   setDeviceModel(value: DeviceModel): void;
   setSystemStyle(value: SystemStyle): void;
 }

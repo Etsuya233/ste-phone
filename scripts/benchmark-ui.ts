@@ -73,6 +73,29 @@ async function open(page: Page, query: string) {
   await page.locator(".phone-launcher").click();
 }
 
+async function checkDisplayModes(page: Page) {
+  await open(page, "settings=1");
+  await page.getByRole("button", { name: "外观", exact: true }).click();
+  const radio = (name: string) => page.getByRole("radio", { name, exact: true });
+  const panel = page.locator(".phone-panel");
+  const frame = page.locator(".device-top");
+  assert(await radio("自动").isChecked());
+  await frame.waitFor({ state: "hidden" });
+  await radio("真实手机").click();
+  await frame.waitFor({ state: "visible" });
+  const bounds = await panel.boundingBox();
+  assert(bounds && bounds.x > 0 && bounds.y > 0);
+  await page.setViewportSize({ width: 481, height: 900 });
+  await radio("全屏").click();
+  await frame.waitFor({ state: "hidden" });
+  assert.deepEqual(await panel.boundingBox(), { x: 0, y: 0, width: 481, height: 900 });
+  await radio("自动").click();
+  await frame.waitFor({ state: "visible" });
+  await page.setViewportSize({ width: 480, height: 900 });
+  await frame.waitFor({ state: "hidden" });
+  assert(await radio("自动").isChecked());
+}
+
 async function checkTyping(page: Page, mode: keyof typeof previewMessageCounts) {
   const count = previewMessageCounts[mode];
   await open(page, "wechat=1&wechat-test=" + mode);
@@ -284,6 +307,7 @@ try {
   await checkWechatMoments(page);
   await checkProtectedActions(page, open);
   await checkUtilityApps(page, open);
+  await checkDisplayModes(page);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -1,19 +1,73 @@
 import { useId, useState, useSyncExternalStore } from "react";
-import type { AppearanceSettings, DeviceModel, SystemStyle } from "../public.ts";
+import type { AppearanceSettings, DeviceModel, DisplayMode, SystemStyle } from "../public.ts";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 
-const deviceChoices: { value: DeviceModel; label: string; detail: string }[] = [
+interface Choice<T> {
+  value: T;
+  label: string;
+  detail: string;
+}
+
+const displayChoices: Choice<DisplayMode>[] = [
+  { value: "auto", label: "自动", detail: "窄屏全屏显示，宽屏显示完整机身" },
+  { value: "fullscreen", label: "全屏", detail: "隐藏边框，铺满当前窗口" },
+  { value: "device", label: "真实手机", detail: "保留完整机身，按窗口大小等比缩放" },
+];
+const deviceChoices: Choice<DeviceModel>[] = [
   { value: "iphone-6s", label: "iPhone 6s", detail: "经典边框与实体 Home 键" },
   { value: "iphone-17", label: "iPhone 17", detail: "全面屏与灵动岛" },
 ];
-const systemChoices: { value: SystemStyle; label: string; detail: string }[] = [
+const systemChoices: Choice<SystemStyle>[] = [
   { value: "classic", label: "经典 iOS", detail: "简洁的平面控件与导航" },
   { value: "ios26", label: "iOS 26", detail: "圆润分组与玻璃质感" },
   { value: "material3", label: "Material 3", detail: "薄荷色界面、胶囊控件与圆角面板" },
 ];
+
+function AppearanceChoices<T extends string>({
+  title,
+  description,
+  choices,
+  selected,
+  onSelect,
+}: {
+  title: string;
+  description?: string;
+  choices: Choice<T>[];
+  selected: T;
+  onSelect: (value: T) => void;
+}) {
+  const groupId = useId();
+  return (
+    <GroupedList title={title} description={description}>
+      {choices.map((choice) => (
+        <ListCell
+          key={choice.value}
+          title={
+            <label className="appearance-choice">
+              <input
+                type="radio"
+                aria-label={choice.label}
+                name={groupId}
+                checked={selected === choice.value}
+                onChange={() => onSelect(choice.value)}
+              />
+              <span className="ios-cell-copy">
+                <span>{choice.label}</span>
+                <span className="ios-cell-subtitle">{choice.detail}</span>
+              </span>
+              <span className="appearance-check" aria-hidden="true">
+                ✓
+              </span>
+            </label>
+          }
+        />
+      ))}
+    </GroupedList>
+  );
+}
 
 export function AppearancePage({
   appearance,
@@ -24,7 +78,6 @@ export function AppearancePage({
 }) {
   const saved = useSyncExternalStore(appearance.subscribe, appearance.getSnapshot);
   const [error, setError] = useState("");
-  const groupId = useId();
   function saveSelection(save: () => void) {
     try {
       save();
@@ -43,56 +96,26 @@ export function AppearancePage({
           {error}
         </p>
       ) : null}
-      <GroupedList title="手机外形" description="手机外形与系统风格可以自由搭配。">
-        {deviceChoices.map((choice) => (
-          <ListCell
-            key={choice.value}
-            title={
-              <label className="appearance-choice">
-                <input
-                  type="radio"
-                  aria-label={choice.label}
-                  name={`${groupId}-device`}
-                  checked={saved.deviceModel === choice.value}
-                  onChange={() => saveSelection(() => appearance.setDeviceModel(choice.value))}
-                />
-                <span className="ios-cell-copy">
-                  <span>{choice.label}</span>
-                  <span className="ios-cell-subtitle">{choice.detail}</span>
-                </span>
-                <span className="appearance-check" aria-hidden="true">
-                  ✓
-                </span>
-              </label>
-            }
-          />
-        ))}
-      </GroupedList>
-      <GroupedList title="系统风格" description="选择后立即应用，当前页面与应用内容保留。">
-        {systemChoices.map((choice) => (
-          <ListCell
-            key={choice.value}
-            title={
-              <label className="appearance-choice">
-                <input
-                  type="radio"
-                  aria-label={choice.label}
-                  name={`${groupId}-system`}
-                  checked={saved.systemStyle === choice.value}
-                  onChange={() => saveSelection(() => appearance.setSystemStyle(choice.value))}
-                />
-                <span className="ios-cell-copy">
-                  <span>{choice.label}</span>
-                  <span className="ios-cell-subtitle">{choice.detail}</span>
-                </span>
-                <span className="appearance-check" aria-hidden="true">
-                  ✓
-                </span>
-              </label>
-            }
-          />
-        ))}
-      </GroupedList>
+      <AppearanceChoices
+        title="显示模式"
+        choices={displayChoices}
+        selected={saved.displayMode}
+        onSelect={(mode) => saveSelection(() => appearance.setDisplayMode(mode))}
+      />
+      <AppearanceChoices
+        title="手机外形"
+        description="手机外形与系统风格可以自由搭配。"
+        choices={deviceChoices}
+        selected={saved.deviceModel}
+        onSelect={(model) => saveSelection(() => appearance.setDeviceModel(model))}
+      />
+      <AppearanceChoices
+        title="系统风格"
+        description="选择后立即应用，当前页面与应用内容保留。"
+        choices={systemChoices}
+        selected={saved.systemStyle}
+        onSelect={(style) => saveSelection(() => appearance.setSystemStyle(style))}
+      />
     </Page>
   );
 }

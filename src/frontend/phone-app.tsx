@@ -58,7 +58,10 @@ export function PhoneApp({
   );
   const systemMotionEnabled = useSystemMotionEnabled(systemAnimations);
   const device = deviceModels[selectedAppearance.deviceModel];
-  const fullscreen = responsive && layout.width <= 480;
+  const { displayMode } = selectedAppearance;
+  const fullscreen =
+    displayMode === "fullscreen" || (displayMode === "auto" && responsive && layout.width <= 480);
+  const canDrag = !fullscreen && (displayMode === "device" || draggable);
   const scale = fullscreen
     ? 1
     : Math.min(
@@ -74,7 +77,7 @@ export function PhoneApp({
   const y = fullscreen ? 0 : Math.max(-verticalTravel, Math.min(verticalTravel, position.y));
   usePhoneInputVisibility(panel, open, viewport, scale);
   const startDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!draggable || fullscreen || event.button !== 0) {
+    if (!canDrag || event.button !== 0) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -181,7 +184,7 @@ export function PhoneApp({
               appLimit={appLimit}
               initialApp={initialApp}
               scale={scale}
-              draggable={draggable && !fullscreen}
+              draggable={canDrag}
               onPointerDown={startDrag}
               onPointerMove={moveDrag}
               onPointerUp={() => {

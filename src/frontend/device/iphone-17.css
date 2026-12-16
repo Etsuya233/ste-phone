@@ -52,11 +52,10 @@
   cursor: grabbing;
 }
 :host [data-device="iphone-17"] .phone-close {
-  top: 0;
+  /* 缩小机身时只扩大热区，图标中心固定在电池上方。 */
+  top: calc(22px - 22px / var(--device-scale));
   bottom: auto;
-  right: 30px;
-  width: max(44px, calc(44px / var(--device-scale)));
-  height: max(44px, calc(44px / var(--device-scale)));
+  right: calc(52px - 22px / var(--device-scale));
   background: transparent;
   color: var(--ios-ink);
 }

@@ -1,4 +1,9 @@
-import type { AppearanceSnapshot, PerformanceSnapshot, WechatSendMode } from "../public.ts";
+import type {
+  AppearanceSnapshot,
+  DisplayMode,
+  PerformanceSnapshot,
+  WechatSendMode,
+} from "../public.ts";
 import type { ModelConnection } from "../model-connections.ts";
 import type { HomeLayout } from "../../../core/launcher/catalog.ts";
 import type {
@@ -10,7 +15,8 @@ import type {
 export type Wallpaper = { kind: "gradient" } | { kind: "image"; path: string };
 export interface PhoneSettings {
   version: 9;
-  appearance: AppearanceSnapshot;
+  // 早期 v9 设置未保存显示模式，读取外观时按自动显示。
+  appearance: Omit<AppearanceSnapshot, "displayMode"> & { readonly displayMode?: DisplayMode };
   performance: PerformanceSnapshot;
   wechatHistoryMessageLimit: number;
   wechatSendMode: WechatSendMode;

@@ -110,7 +110,8 @@ test("initial reads save only a migration or catalog cleanup, and never mutate s
   const countSave = () => saves++;
   new PhoneSettingsService(settingsStorage(undefined, countSave));
   const current = structuredClone(defaultSettings);
-  new PhoneSettingsService(settingsStorage(current, countSave));
+  const legacyAppearance = new PhoneSettingsService(settingsStorage(current, countSave));
+  assert.equal(legacyAppearance.appearance.getSnapshot().displayMode, "auto");
   assert.equal(saves, 0);
   assert.deepEqual(migrateData(current, phoneSettingsMigrationPlan).executed, []);
   const legacy = { version: 2, wallpaper, blur: true };
@@ -145,6 +146,7 @@ test("damaged historical or current settings and unsupported versions fail befor
     { ...defaultSettings, wechatHistoryMessageLimit: 0 },
     { ...defaultSettings, appearance: { deviceModel: "unknown", systemStyle: "classic" } },
     { ...defaultSettings, appearance: { deviceModel: "iphone-17", systemStyle: "unknown" } },
+    { ...defaultSettings, appearance: { ...defaultSettings.appearance, displayMode: "unknown" } },
     { ...defaultSettings, appearance: null },
     { ...defaultSettings, performance: { systemAnimations: "off", appLimit: 1 } },
     { ...defaultSettings, performance: { systemAnimations: false } },

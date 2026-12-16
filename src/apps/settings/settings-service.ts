@@ -1,4 +1,3 @@
-import { isSystemStyle } from "./public.ts";
 import { validateSpeechConnection, type SpeechConnection } from "../../core/speech/public.ts";
 import type {
   AppearanceSettings,
@@ -21,6 +20,7 @@ import { migrateData } from "../../core/storage/migrations.ts";
 import {
   defaultPerformance,
   phoneSettingsMigrationPlan,
+  validateAppearance,
   validateAppLimit,
   validateWechatHistoryLimit,
 } from "./settings-migrations.ts";
@@ -74,18 +74,9 @@ export class PhoneSettingsService {
   readonly appearance: AppearanceSettings = {
     getSnapshot: () => this.appearanceSnapshot,
     subscribe: (listener) => this.subscribe(listener),
-    setDeviceModel: (deviceModel) => {
-      if (deviceModel !== "iphone-6s" && deviceModel !== "iphone-17") {
-        throw new Error("不支持的手机外形");
-      }
-      this.save({ ...this.state, appearance: { ...this.state.appearance, deviceModel } });
-    },
-    setSystemStyle: (systemStyle) => {
-      if (!isSystemStyle(systemStyle)) {
-        throw new Error("不支持的系统风格");
-      }
-      this.save({ ...this.state, appearance: { ...this.state.appearance, systemStyle } });
-    },
+    setDisplayMode: (displayMode) => this.saveAppearance({ displayMode }),
+    setDeviceModel: (deviceModel) => this.saveAppearance({ deviceModel }),
+    setSystemStyle: (systemStyle) => this.saveAppearance({ systemStyle }),
   };
   readonly performance: PerformanceSettings = {
     getSnapshot: () => this.state.performance,
@@ -310,13 +301,20 @@ export class PhoneSettingsService {
     }
     return validateModelConnection(connection);
   }
+  private saveAppearance(change: Partial<AppearanceSnapshot>) {
+    const appearance = { ...this.state.appearance, ...change };
+    validateAppearance(appearance);
+    this.save({ ...this.state, appearance });
+  }
   private updateSnapshots() {
-    // 外观订阅不随壁纸或模型编辑产生新快照，切换机身和系统也只修改各自字段。
+    // 外观订阅不随壁纸或模型编辑产生新快照。
+    const { displayMode = "auto", deviceModel, systemStyle } = this.state.appearance;
     if (
-      this.appearanceSnapshot?.deviceModel !== this.state.appearance.deviceModel ||
-      this.appearanceSnapshot?.systemStyle !== this.state.appearance.systemStyle
+      this.appearanceSnapshot?.displayMode !== displayMode ||
+      this.appearanceSnapshot.deviceModel !== deviceModel ||
+      this.appearanceSnapshot.systemStyle !== systemStyle
     ) {
-      this.appearanceSnapshot = Object.freeze({ ...this.state.appearance });
+      this.appearanceSnapshot = Object.freeze({ displayMode, deviceModel, systemStyle });
     }
     this.homeSnapshot = Object.freeze({
       grid: Object.freeze([...this.state.homeLayout.grid]),

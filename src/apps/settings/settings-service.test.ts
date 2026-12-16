@@ -405,26 +405,35 @@ test("appearance choices combine independently, persist and keep snapshots stabl
   };
   const service = new PhoneSettingsService(storage);
   const initial = service.appearance.getSnapshot();
+  assert.equal(initial.displayMode, "auto");
   service.setWallpaper({ kind: "gradient" }, true);
   assert.equal(service.appearance.getSnapshot(), initial);
+  service.appearance.setDisplayMode("device");
+  assert.deepEqual(service.appearance.getSnapshot(), { ...initial, displayMode: "device" });
   service.appearance.setDeviceModel("iphone-17");
   assert.deepEqual(service.appearance.getSnapshot(), {
+    displayMode: "device",
     deviceModel: "iphone-17",
     systemStyle: "classic",
   });
   service.appearance.setSystemStyle("ios26");
   service.appearance.setDeviceModel("iphone-6s");
   assert.deepEqual(service.appearance.getSnapshot(), {
+    displayMode: "device",
     deviceModel: "iphone-6s",
     systemStyle: "ios26",
   });
+  service.appearance.setDisplayMode("fullscreen");
   service.appearance.setSystemStyle("material3");
   assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "fullscreen",
     deviceModel: "iphone-6s",
     systemStyle: "material3",
   });
+  service.appearance.setDisplayMode("auto");
   service.appearance.setDeviceModel("iphone-17");
   assert.deepEqual(service.appearance.getSnapshot(), {
+    displayMode: "auto",
     deviceModel: "iphone-17",
     systemStyle: "material3",
   });
@@ -446,6 +455,7 @@ test("failed appearance saves retain the applied choices and do not notify subsc
   const initial = service.appearance.getSnapshot();
   let notifications = 0;
   service.appearance.subscribe(() => notifications++);
+  assert.throws(() => service.appearance.setDisplayMode("device"), /storage denied/);
   assert.throws(() => service.appearance.setDeviceModel("iphone-17"), /storage denied/);
   assert.throws(() => service.appearance.setSystemStyle("material3"), /storage denied/);
   assert.equal(service.appearance.getSnapshot(), initial);
@@ -458,6 +468,7 @@ test("v6 settings preserve their content and migrate to the classic phone appear
   const old = { ...previous, version: 6 as const, blur: true, wechatHistoryMessageLimit: 42 };
   const service = new PhoneSettingsService({ ...library, read: () => old, save: () => {} });
   assert.deepEqual(service.appearance.getSnapshot(), {
+    displayMode: "auto",
     deviceModel: "iphone-6s",
     systemStyle: "classic",
   });

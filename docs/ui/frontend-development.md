@@ -50,7 +50,9 @@ Material 3 的颜色和形状角色集中于 `src/frontend/material3.css`，通�
 
 `device/lock-screen.tsx` 展示当前壁纸、现实本地时间与中文日期；`device/use-unlock-swipe.ts` 集中管理全面屏锁屏的 pointer capture、设备缩放和取消。拖动只移动时钟、日期和解锁提示共用的内容层，壁纸和状态栏保持原位；不足阈值或取消时回弹。6s 锁屏不接受滑动解锁，长按计时归 Home 控制器；聚焦 Home 后按住 Enter 或空格与指针长按共用 600ms 计时，松开或失焦取消。17 锁屏保留 Enter/空格解锁。成功进入 `unlocking` 后，锁屏以 300ms 淡出，内容层按当前机型的解锁方向离开；原页面为主屏时复用 `home-layer--covered` 的缩放与透明度过渡，原页面为应用或 Expose 时恢复对应页面。过渡期间保持工作区 inert，根锁屏 opacity 过渡完成才恢复前台和焦点。关闭或切换减少动态效果会完成这次解锁，再次锁屏后忽略旧过渡结束事件；减少动态效果下直接完成。锁屏提示与无障碍名称需随机型同步更新。`system/use-local-time.ts` 为锁屏和状态栏共用分钟边界校时，锁屏状态栏隐藏自己的时间并停用计时器，熄屏不运行锁屏时钟。
 
-酒馆入口在布局宽度不超过 480px 时使用可见视口全屏显示，独立预览用 `responsive=1` 对照。完整机身缩放使用布局视口尺寸，键盘后的可见视口只参与窗口位置和输入避让；触控主输入设备中，输入引发的同宽布局高度收缩保留输入前高度，直到键盘收起。宽度变化后重算比例，桌面真实窗口调整仍生效。视口订阅、帧调度和键盘阶段归 `device/use-phone-viewport.ts`；输入避让先按 Page 的 scroll-padding 滚动手机内部内容，再移动机身让焦点输入框位于可见视口内。可见区域必须先由 fixed dialog 的 client rect 与 CSS top 校准到输入框所在坐标系，避免 Safari 在键盘平移后重复计算 offsetTop。切换输入框、textarea 增高、键盘收起及窗口关闭均重新测量或清除偏移，不滚动 ST 文档。
+设置 v9 的可选字段 `appearance.displayMode` 缺省时，外观快照按 `auto` 读取，不触发保存。`PhoneApp` 仅在自动模式按宽度判断，酒馆入口在布局宽度不超过 480px 时全屏，独立预览用 `responsive=1` 对照。`fullscreen` 始终铺满可见视口，`device` 始终显示完整机身并开启顶部和灵动岛拖动。切换模式沿用原来的 dialog 和应用实例。
+
+完整机身缩放使用布局视口尺寸，键盘后的可见视口只参与窗口位置和输入避让；触控主输入设备中，输入引发的同宽布局高度收缩保留输入前高度，直到键盘收起。宽度变化后重算比例，桌面真实窗口调整仍生效。视口订阅、帧调度和键盘阶段归 `device/use-phone-viewport.ts`；输入避让先按 Page 的 scroll-padding 滚动手机内部内容，再移动机身让焦点输入框位于可见视口内。可见区域必须先由 fixed dialog 的 client rect 与 CSS top 校准到输入框所在坐标系，避免 Safari 在键盘平移后重复计算 offsetTop。切换输入框、textarea 增高、键盘收起及窗口关闭均重新测量或清除偏移，不滚动 ST 文档。
 
 `src/bootstrap/create-phone.tsx` 向外壳提供各 App 的渲染定义，外壳只管理挂载与界面生命周期，不导入各 App 内部实现。各 App 首次打开时挂载，Home 退到后台；Expose 随系统风格展示真实页面预览：经典横向卡片、iOS 26 大圆角叠放卡片，只有明确退出动画完成才卸载 App 页面。手动调低应用数量上限时，设置页和设备共用 `appsBeyondLimit` 算出最久未使用的页面，先确认退出名单再保存。dialog 关闭保留 `PhoneDevice` 和各 App 的内存会话，重开恢复原前台页，刷新 ST 结束会话。后台 App 保持 DOM，平时使用 `hidden`；Expose 只在原父节点上缩放、位移这些页面，内容 wrapper 始终按 `active` 使用 `inert` 与 `aria-hidden`。预览点击和手势由独立透明层处理，不复制 App、截取页面或改变组件 key。应用启动和后台转场为 240ms。后台应用的导航回调引用稳定，拖动按动画帧更新卡片和点击区域，屏外卡片用 content-visibility 暂停绘制。秒表使用 `performance.now()` 累计后台时间，`active` 只允许前台执行显示 RAF；状态栏关闭时停止时钟定时器。DB 滚动监听与恢复仅在前台页执行，避免隐藏容器的零尺寸污染按聊天的滚动缓存。
 

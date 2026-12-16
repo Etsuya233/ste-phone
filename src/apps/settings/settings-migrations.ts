@@ -1,4 +1,4 @@
-import { isSystemStyle } from "./public.ts";
+import { isDisplayMode, isSystemStyle } from "./public.ts";
 import type { MigrationPlan } from "../../core/storage/migrations.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
 import {
@@ -140,18 +140,25 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
     throw new Error("浏览器模型连接设置无效");
   }
   validateWechatHistoryLimit(settings.wechatHistoryMessageLimit as number);
-  const appearance = settingsRecord(settings.appearance);
+  validateAppearance(settings.appearance);
+  const performance = settingsRecord(settings.performance);
+  if (typeof performance.systemAnimations !== "boolean") {
+    throw new Error("系统动画设置无效");
+  }
+  validateAppLimit(performance.appLimit);
+}
+
+export function validateAppearance(value: unknown): void {
+  const appearance = settingsRecord(value);
+  if (appearance.displayMode !== undefined && !isDisplayMode(appearance.displayMode)) {
+    throw new Error("不支持的显示模式");
+  }
   if (appearance.deviceModel !== "iphone-6s" && appearance.deviceModel !== "iphone-17") {
     throw new Error("不支持的手机外形");
   }
   if (!isSystemStyle(appearance.systemStyle)) {
     throw new Error("不支持的系统风格");
   }
-  const performance = settingsRecord(settings.performance);
-  if (typeof performance.systemAnimations !== "boolean") {
-    throw new Error("系统动画设置无效");
-  }
-  validateAppLimit(performance.appLimit);
 }
 
 /** 校验各历史阶段已经存在的字段；后续新增字段由迁移步骤显式补齐。 */
