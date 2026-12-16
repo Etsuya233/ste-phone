@@ -21,6 +21,8 @@ async function checkWechatProfile(page: Page) {
     "性格",
     "背景",
     "近况",
+    "身份",
+    "外貌",
   ]);
   // 内容应滚入栏后，滚到底时最后一个字段仍完整停在安全区上方。
   assert(
