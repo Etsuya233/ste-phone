@@ -79,10 +79,13 @@ async function checkDisplayModes(page: Page) {
   const radio = (name: string) => page.getByRole("radio", { name, exact: true });
   const panel = page.locator(".phone-panel");
   const frame = page.locator(".device-top");
+  const backdrop = () => panel.evaluate((el) => getComputedStyle(el, "::backdrop").backdropFilter);
   assert(await radio("自动").isChecked());
   await frame.waitFor({ state: "hidden" });
+  assert.equal(await backdrop(), "none");
   await radio("真实手机").click();
   await frame.waitFor({ state: "visible" });
+  assert.equal(await backdrop(), "blur(5px)");
   const bounds = await panel.boundingBox();
   assert(bounds && bounds.x > 0 && bounds.y > 0);
   await page.setViewportSize({ width: 481, height: 900 });
@@ -94,6 +97,20 @@ async function checkDisplayModes(page: Page) {
   await page.setViewportSize({ width: 480, height: 900 });
   await frame.waitFor({ state: "hidden" });
   assert(await radio("自动").isChecked());
+  await page.locator(".phone-close").click();
+  await page.locator('.phone-launcher[aria-expanded="false"]').waitFor();
+  const closedStyle = await panel.getAttribute("style");
+  await page.setViewportSize({ width: 720, height: 540 });
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  assert.equal(await panel.getAttribute("style"), closedStyle, "关窗后无需调整机身尺寸");
+  await page.locator(".phone-launcher").click();
+  await frame.waitFor({ state: "visible" });
+  assert(await radio("自动").isChecked());
+  const reopened = await panel.boundingBox();
+  assert(reopened && reopened.y > 0 && reopened.y + reopened.height < 540);
 }
 
 async function checkTyping(page: Page, mode: keyof typeof previewMessageCounts) {

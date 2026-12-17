@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { RefObject } from "react";
 
 interface Viewport {
@@ -42,12 +42,16 @@ function focusedEditor(panel: HTMLDialogElement): HTMLElement | null {
 
 export function usePhoneViewport(panel: RefObject<HTMLDialogElement | null>, open: boolean) {
   const [viewport, setViewport] = useState(readViewport);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (!open) {
+      return;
+    }
+    const element = panel.current!;
     let frame: number | null = null;
     const update = () => {
       frame = null;
       const measured = readViewport();
-      const editing = open && focusedEditor(panel.current!) !== null;
+      const editing = focusedEditor(element) !== null;
       setViewport((previous) => {
         // 部分移动浏览器连布局视口也随键盘缩小。保留输入前尺寸直到键盘收起；
         // 宽度改变（旋转屏幕）立即采用新布局，桌面窗口调整始终正常生效。
@@ -65,41 +69,35 @@ export function usePhoneViewport(panel: RefObject<HTMLDialogElement | null>, ope
       });
     };
     const schedule = () => {
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
+      if (frame === null) {
+        frame = requestAnimationFrame(update);
       }
-      frame = requestAnimationFrame(update);
     };
-    const element = panel.current!;
     const trackCaret = () => {
-      if (open && focusedEditor(element)?.isContentEditable) {
+      if (focusedEditor(element)?.isContentEditable) {
         schedule();
       }
     };
-    window.addEventListener("resize", schedule);
-    window.visualViewport?.addEventListener("resize", schedule);
-    window.visualViewport?.addEventListener("scroll", schedule);
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    window.addEventListener("resize", schedule, options);
+    window.visualViewport?.addEventListener("resize", schedule, options);
+    window.visualViewport?.addEventListener("scroll", schedule, options);
     // Shadow DOM 的 document.activeElement 是宿主，须从本树读取真实输入焦点。
     // 延至下一帧读取，覆盖输入框之间切换和 textarea 随内容增高后的最终布局。
-    element.addEventListener("focusin", schedule);
-    element.addEventListener("focusout", schedule);
-    element.addEventListener("input", schedule);
-    document.addEventListener("selectionchange", trackCaret);
-    schedule();
+    element.addEventListener("focusin", schedule, options);
+    element.addEventListener("focusout", schedule, options);
+    element.addEventListener("input", schedule, options);
+    document.addEventListener("selectionchange", trackCaret, options);
     return () => {
+      controller.abort();
       if (frame !== null) {
         cancelAnimationFrame(frame);
       }
-      window.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("resize", schedule);
-      window.visualViewport?.removeEventListener("scroll", schedule);
-      element.removeEventListener("focusin", schedule);
-      element.removeEventListener("focusout", schedule);
-      element.removeEventListener("input", schedule);
-      document.removeEventListener("selectionchange", trackCaret);
     };
   }, [open, panel]);
-  return viewport;
+  // 关闭期间不跟踪宿主视口。打开时与窗口状态一起更新，旋转后首帧也使用新尺寸。
+  return { ...viewport, measureOnOpen: () => setViewport(readViewport()) };
 }
 
 function editorBounds(editor: HTMLElement) {
@@ -161,12 +159,18 @@ export function usePhoneInputVisibility(
   scale: number,
 ) {
   useLayoutEffect(() => {
+    if (!open) {
+      return;
+    }
     const element = panel.current!;
+    const editor = focusedEditor(element);
+    if (!editor) {
+      return;
+    }
     const reveal = () => {
       // 每次从未偏移的位置重新测量；键盘收起、失焦和关闭都不会积累位移。
       element.style.removeProperty("--phone-input-offset");
-      const editor = open ? focusedEditor(element) : null;
-      if (!editor) {
+      if (focusedEditor(element) !== editor) {
         return;
       }
       scrollEditorIntoPage(editor, element, scale);
@@ -179,16 +183,15 @@ export function usePhoneInputVisibility(
       const top = clientOrigin + viewport.top + 8;
       const bottom = clientOrigin + viewport.top + viewport.height - 8;
       const offset = bounds.top < top ? top - bounds.top : Math.min(0, bottom - bounds.bottom);
+      element.toggleAttribute("data-input-shifted", offset !== 0);
       element.style.setProperty("--phone-input-offset", `${offset}px`);
     };
     reveal();
-    const editor = open ? focusedEditor(element) : null;
     const observer = new ResizeObserver(reveal);
-    if (editor) {
-      observer.observe(editor);
-    }
+    observer.observe(editor);
     return () => {
       observer.disconnect();
+      element.removeAttribute("data-input-shifted");
       element.style.removeProperty("--phone-input-offset");
     };
   }, [open, panel, viewport, scale]);

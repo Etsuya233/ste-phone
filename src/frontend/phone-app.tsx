@@ -49,7 +49,7 @@ export function PhoneApp({
   } | null>(null);
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
-  const { layout, visible: viewport } = usePhoneViewport(panel, open);
+  const { layout, visible: viewport, measureOnOpen } = usePhoneViewport(panel, open);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const selectedAppearance = useSyncExternalStore(appearance.subscribe, appearance.getSnapshot);
   const { systemAnimations, appLimit } = useSyncExternalStore(
@@ -106,6 +106,7 @@ export function PhoneApp({
     });
   };
   const openPhone = () => {
+    measureOnOpen();
     setPosition({ x: 0, y: 0 });
     setStarted(true);
     setOpen(true);

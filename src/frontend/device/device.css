@@ -12,6 +12,10 @@
 }
 :host .phone-panel::backdrop {
   background: #101b2b80;
+}
+/* 全屏机身覆盖可见视口，只有为输入框让位时才可能露出后面的聊天。 */
+:host .phone-panel:not(.phone-panel--responsive)::backdrop,
+:host .phone-panel[data-input-shifted]::backdrop {
   backdrop-filter: blur(5px);
 }
 :host .phone-close {
