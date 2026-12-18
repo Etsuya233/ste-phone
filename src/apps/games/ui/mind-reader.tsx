@@ -6,6 +6,7 @@ import { GameAvatar, Life } from "./game-art.tsx";
 import { GameComposer } from "./game-composer.tsx";
 import { GameNotice, outcome, type GamePageProps } from "./game-page.tsx";
 import { GameChat } from "./game-history.tsx";
+import { GameActivity } from "./game-activity.tsx";
 
 export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
   const { state, service, navigation } = props;
@@ -52,6 +53,7 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
         <div className="games-board">
           <Stage {...props} game={game} board={board} disabled={disabled} />
           <GameNotice service={service} state={state} />
+          <GameActivity {...props} id={id} />
           <GameChat
             game={game}
             active={navigation.current}

@@ -1,7 +1,7 @@
 import { previewWebsiteReply } from "./preview-browser.ts";
 import { previewWechatGroupOutput } from "./preview-wechat-group.ts";
 import { previewCampusOutput } from "./preview-campus.ts";
-import { previewGameOutput } from "./preview-games.ts";
+import { previewGameReply } from "./preview-games.ts";
 import { previewMapReply } from "./preview-map.ts";
 import {
   createAssistantMessageEventStream,
@@ -106,7 +106,9 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             app === "browser" && mode !== "length"
               ? previewWebsiteReply(context.messages, mode)
               : undefined;
-          const toolReply = typeof browserReply === "object" ? browserReply : mapReply;
+          const gameReply = app === "games" ? previewGameReply(context.messages, mode) : undefined;
+          const toolReply =
+            typeof browserReply === "object" ? browserReply : (gameReply ?? mapReply);
           if (typeof toolReply === "object") {
             const toolIndex = output.content.length;
             output.content.push({ ...toolReply, arguments: {} });
@@ -129,16 +131,15 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             return;
           }
           const last = context.messages.at(-1);
-          let appReply: string | undefined;
-          if ((app === "campus-community" || app === "games") && last?.role === "user") {
+          let appReply = typeof gameReply === "string" ? gameReply : undefined;
+          if (app === "campus-community" && last?.role === "user") {
             const prompt =
               typeof last.content === "string"
                 ? last.content
                 : last.content
                     .flatMap((part) => (part.type === "text" ? [part.text] : []))
                     .join("");
-            appReply =
-              app === "games" ? previewGameOutput(prompt, mode) : previewCampusOutput(prompt, mode);
+            appReply = previewCampusOutput(prompt, mode);
           }
           const text =
             (typeof browserReply === "string" ? browserReply : undefined) ??

@@ -5,6 +5,7 @@ import type { GameRoute } from "./game-page.tsx";
 import { GamesLobby } from "./games-lobby.tsx";
 import { GameHistory, GameReview } from "./game-history.tsx";
 import { MindReader } from "./mind-reader.tsx";
+import { GameActivityHistory } from "./game-activity.tsx";
 
 export function GamesApp({
   service,
@@ -37,6 +38,8 @@ export function GamesApp({
             return <GameReview {...props} id={route.id} clues={route.page === "clues"} />;
           case "play":
             return <MindReader {...props} id={route.id} />;
+          case "activity":
+            return <GameActivityHistory {...props} id={route.id} />;
         }
       }}
     </NavigationStack>

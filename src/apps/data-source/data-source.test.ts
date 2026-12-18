@@ -5,6 +5,7 @@ import { memoryDatabaseFixture } from "../../../tests/fixtures/memory-database.t
 import { MemoryDatabaseProvider } from "../../infrastructure/ste-memory/memory-database-provider.ts";
 import { PhoneDataService } from "./data-service.ts";
 import type { CharacterOverrides } from "./character-overrides.ts";
+import { createStoryTools } from "./public.ts";
 
 function setup(t: test.TestContext, base = previewStory("related")) {
   const memory = memoryDatabaseFixture(base);
@@ -27,6 +28,123 @@ function setup(t: test.TestContext, base = previewStory("related")) {
   });
   return { data, memory, scope: data.getSnapshot().context };
 }
+
+function toolFixture(t: test.TestContext) {
+  const { data, memory, scope } = setup(t);
+  const controller = new AbortController();
+  const tools = createStoryTools({
+    data,
+    scope,
+    actorId: "blue",
+    participantIds: ["blue", "red"],
+    signal: controller.signal,
+  });
+  async function call(name: string, params: unknown = {}, signal?: AbortSignal) {
+    const tool = tools.find((item) => item.name === name)!;
+    const reply = await tool.execute("id", tool.prepareArguments!(params), signal);
+    const text = reply.content[0]!;
+    assert.equal(text.type, "text");
+    assert.equal(text.text, JSON.stringify(reply.details));
+    return reply.details;
+  }
+  return { data, memory, scope, controller, call };
+}
+
+test("剧情工具按需读取，区分有效认知和实际关系，保留双方稳定身份", async (t) => {
+  const { call, memory } = toolFixture(t);
+  assert.equal(memory.stats.queries.length, 0);
+  const entry = await call("get_participants");
+  assert.equal(entry.ok, true);
+  assert.equal(entry.value.profiles.length, 2);
+  assert.deepEqual(
+    entry.value.informationGaps.records.map((r: { id: string }) => r.id),
+    ["gift"],
+  );
+  assert.equal(entry.value.informationGaps.actorId, "blue");
+  assert.ok(entry.value.relationships.length);
+  for (const { characterAId, characterBId } of entry.value.relationships) {
+    assert.deepEqual([characterAId, characterBId].sort(), ["blue", "red"]);
+  }
+  assert.equal((await call("get_participants", { characterIds: ["other"] })).ok, false);
+  await assert.rejects(call("get_participants", { scopeId: "other" }), /资料查询参数/);
+  await assert.rejects(
+    call("browse_records", { table: "characters", limit: 1000 }),
+    /资料查询参数/,
+  );
+  const world = await call("get_story_context");
+  assert.ok(world.value.worldState);
+  assert.equal(world.value.storyContext, undefined);
+  const first = await call("get_story_context", { include: ["story_context"], limit: 1 });
+  assert.equal(first.value.storyContext.recap.id, "recap");
+  assert.equal(first.value.storyContext.entries.length, 1);
+  assert.equal(first.value.storyContext.nextOffset, 1);
+  const next = await call("get_story_context", { include: ["story_context"], offset: 1, limit: 1 });
+  assert.equal(next.value.storyContext.recap, undefined);
+  assert.notEqual(next.value.storyContext.entries[0].id, first.value.storyContext.entries[0].id);
+  const related = await call("get_related_background");
+  assert.equal(related.value.locations[0].id, "library");
+});
+
+test("资料检索复用覆写与稳定引用，支持多人筛选、分页和批量详情", async (t) => {
+  const { call, data, scope } = toolFixture(t);
+  const tables = await call("list_tables");
+  assert.ok(tables.value.tables.some((table: { key: string }) => table.key === "characters"));
+  assert.doesNotMatch(JSON.stringify(tables), /information_gap/);
+  assert.equal(
+    (await call("get_records", { table: "information_gap", ids: ["deadline"] })).ok,
+    false,
+  );
+  const first = await call("browse_records", { table: "characters", limit: 1 });
+  const second = await call("browse_records", {
+    table: "characters",
+    limit: 1,
+    offset: first.value.nextOffset,
+  });
+  assert.notEqual(second.value.records[0].id, first.value.records[0].id);
+  const items = await call("browse_records", { table: "items", characterIds: ["red", "blue"] });
+  assert.ok(items.value.records.some((item: { id: string }) => item.id === "notebook"));
+  await data.saveCharacter(scope, "st-chat-a", "blue", { name: "新名字" });
+  await assert.rejects(call("list_tables"), /变化/);
+  const tools = createStoryTools({
+    data,
+    scope,
+    actorId: "blue",
+    participantIds: ["blue", "red"],
+    signal: new AbortController().signal,
+  });
+  const records = tools.find((tool) => tool.name === "get_records")!;
+  const { details } = await records.execute("test", {
+    table: "characters",
+    ids: ["blue", "red", "missing"],
+  });
+  assert.deepEqual(details.value.missingIds, ["missing"]);
+  assert.equal(details.value.records.length, 2);
+  assert.match(JSON.stringify(details.value.records), /新名字/);
+  assert.doesNotMatch(JSON.stringify(details.value.records), /"raw"|instance-/);
+  const links = await records.execute("refs", { table: "items", ids: ["notebook"] });
+  assert.match(JSON.stringify(links.details), /新名字/);
+  assert.doesNotMatch(JSON.stringify(links.details), /instance-/);
+});
+
+test("取消工具查询立即结束等待，迟到结果不能跨聊天使用", async (t) => {
+  const { call, memory, controller } = toolFixture(t);
+  const ready = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  memory.deferQuery(() => {
+    ready.resolve();
+    return release.promise;
+  });
+  const toolSignal = new AbortController();
+  const pending = call("browse_records", { table: "characters" }, toolSignal.signal);
+  await ready.promise;
+  toolSignal.abort();
+  await assert.rejects(pending, /abort/i);
+  memory.change({ chatIdentity: "another" });
+  release.resolve();
+  await assert.rejects(call("get_participants"), /变化/);
+  controller.abort();
+  await assert.rejects(call("list_tables"), /abort/i);
+});
 
 test("十类资料、稳定身份和自定义表可以独立浏览，源表保留原值", async (t) => {
   const { data, memory, scope } = setup(t);

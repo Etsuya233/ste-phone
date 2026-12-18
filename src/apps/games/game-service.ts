@@ -1,25 +1,27 @@
 import type { ChatContext } from "../../core/chat/public.ts";
-import type { DataScope, DataAppPublic } from "../data-source/public.ts";
-import { decideMove, readCast } from "./mind-reader-agent.ts";
+import type { DataScope } from "../data-source/public.ts";
+import { GameActivity, type GameRun } from "./agent-activity.ts";
+import { GameHistory } from "./agent-history.ts";
+import { decideMove } from "./mind-reader-agent.ts";
 import type { GameAgentDependencies } from "./game-agent.ts";
 import {
-  categories,
-  type Category,
+  newGame,
+  type Setup,
   type Game,
   type GamePerson,
   type GameStorage,
   type PlayerEvent,
   type TurnTrigger,
 } from "./game-records.ts";
-import { inspectGame, playMoves, respond, type Move } from "./mind-reader.ts";
+import { inspectGame, moveLabels, playMoves, respond, type Move } from "./mind-reader.ts";
 import { GameSession } from "./session.ts";
 
 interface GameDependencies extends GameAgentDependencies {
-  data: DataAppPublic;
   chat: ChatContext;
   storage: GameStorage;
 }
 interface Snapshot {
+  activity: readonly GameRun[];
   scopeKey: string | null;
   people: GamePerson[];
   games: Game[];
@@ -33,14 +35,9 @@ interface GameScope {
   chatId: string;
   space: string;
 }
-interface Setup {
-  playerId: string;
-  partnerId: string;
-  category: Category;
-  secret?: string;
-}
 function initial(): Snapshot {
   return {
+    activity: [],
     scopeKey: null,
     people: [],
     games: [],
@@ -61,16 +58,44 @@ export class GameService {
   #binding = "";
   #scope?: GameScope;
   #retry?: () => void;
-  #cast?: { gameId: string; data: Awaited<ReturnType<typeof readCast>> };
+  readonly #history = new GameHistory();
+  readonly #activity = new GameActivity((activity) => this.#publish({ activity }));
   #saving?: Promise<void>;
 
   constructor(deps: GameDependencies) {
     this.#deps = deps;
     this.#session = new GameSession<Move, PlayerEvent["type"]>({
-      status: (phase, wakeScheduled) => this.#publish({ phase, wakeScheduled, error: null }),
-      failed: (error, retry) => this.#failed(error, retry),
+      started: (trigger, signal) => this.#activity.start(this.#current().id, trigger, signal),
+      status: (phase, wakeScheduled) => {
+        if (phase === "idle") {
+          this.#activity.finish("completed");
+        }
+        this.#publish({ phase, wakeScheduled, error: null });
+      },
+      failed: (error, retry) => {
+        this.#activity.finish(
+          "failed",
+          this.#snapshot.phase === "saving" ? "动作保存失败" : "本轮决策失败",
+        );
+        this.#failed(error, retry);
+      },
       decide: (trigger, signal) => this.#decide(trigger, signal),
-      commit: (moves) => this.#save(playMoves(this.#current(), moves)),
+      commit: async (moves) => {
+        const next = playMoves(this.#current(), moves);
+        await this.#save(next);
+        if (this.#snapshot.games[0] === next) {
+          this.#history.committed(moves, next.events.length);
+          for (const move of moves) {
+            this.#activity.action(
+              moveLabels[move.type],
+              move.type === "resign" ? undefined : move.text,
+            );
+          }
+          if (next.result) {
+            this.#history.reset();
+          }
+        }
+      },
     });
     deps.chat.subscribe(() => this.reload());
     deps.data.subscribe(() => this.#checkSource());
@@ -106,7 +131,8 @@ export class GameService {
     this.#session.cancel();
     this.#scope = undefined;
     this.#retry = undefined;
-    this.#cast = undefined;
+    this.#history.reset();
+    this.#activity.clear();
     this.#generation++;
     this.#publish(initial());
   }
@@ -183,34 +209,13 @@ export class GameService {
     return game;
   }
 
-  start({ playerId, partnerId, category, secret }: Setup) {
+  start(setup: Setup) {
     const { people, games } = this.#snapshot;
-    const player = people.find((p) => p.id === playerId);
-    const partner = people.find((p) => p.id === partnerId);
     if (!this.#scope || !this.canQuit() || games.some((g) => !g.result)) {
       throw new Error("请先完成当前对局");
     }
-    if (
-      !player ||
-      !partner ||
-      player === partner ||
-      !categories.includes(category) ||
-      (secret && secret.length > 100)
-    ) {
-      throw new Error("请检查人物、范围和答案");
-    }
-    const game: Game = {
-      // 局域网 HTTP 下也能使用 getRandomValues。
-      id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-        b.toString(16).padStart(2, "0"),
-      ).join(""),
-      category,
-      player,
-      partner,
-      secret: secret?.trim() || undefined,
-      createdAt: Date.now(),
-      events: [],
-    };
+    const game = newGame(people, setup);
+    this.#activity.clear();
     void this.#submit(game, "start");
     return game.id;
   }
@@ -260,6 +265,7 @@ export class GameService {
         return;
       }
       if (game.result || !trigger) {
+        this.#history.reset();
         this.#publish({ phase: "idle" });
       } else {
         void this.#session.dispatch(trigger);
@@ -295,12 +301,16 @@ export class GameService {
     if (!this.#scope) {
       throw new Error("请先选择聊天");
     }
-    if (this.#cast?.gameId !== game.id) {
-      const data = await readCast(this.#deps.data, this.#scope.query, game, signal);
-      signal.throwIfAborted();
-      this.#cast = { gameId: game.id, data };
+    const partner = this.#snapshot.people.find((p) => p.id === game.partner.id);
+    const player = this.#snapshot.people.find((p) => p.id === game.player.id);
+    if (!partner || !player) {
+      throw new Error("参与人物已不在当前资料中，可以认输后重新选择人物");
     }
-    return decideMove(this.#deps, game, this.#cast.data, trigger, signal);
+    return decideMove(this.#deps, { ...game, partner, player }, trigger, signal, {
+      scope: this.#scope.query,
+      history: this.#history,
+      activity: this.#activity,
+    });
   }
 
   #failed(error: unknown, retry?: () => void) {

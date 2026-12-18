@@ -34,6 +34,7 @@ export {
 } from "./data-change-monitor.ts";
 export * from "./story-model.ts";
 export { formatStoryContext } from "./story-summary.ts";
+export { createStoryTools, type StoryToolOptions } from "./agent-tools/index.ts";
 export type * from "./related-background.ts";
 export type { RecentChatSnapshot, RecentChatMessage } from "./recent-chat.ts";
 export type { CharacterProfile } from "./background.ts";

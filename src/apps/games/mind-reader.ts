@@ -96,6 +96,15 @@ export function respond(game: Game, event: PlayerEvent): Game {
 }
 
 export type Move = PartnerEvent | { type: "resign" };
+export const moveLabels: Record<Move["type"], string> = {
+  say: "发言",
+  expression: "表情",
+  question: "正式提问",
+  guess: "正式猜测",
+  requestHint: "求提示",
+  resign: "认输",
+};
+
 const invalidPlan = "角色动作格式不正确，请重试";
 
 /** 先模拟整批，再交给播放队列，避免先播出台词才发现模型连续提了两题。 */

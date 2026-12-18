@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-export type AgentToolStatus = "running" | "completed" | "failed";
+export type AgentToolStatus = "running" | "completed" | "failed" | "cancelled";
+
+const toolStatusLabels: Record<AgentToolStatus, string> = {
+  running: "执行中",
+  completed: "完成",
+  failed: "执行失败",
+  cancelled: "已取消",
+};
 
 export interface AgentToolActivity {
   id: string;
@@ -150,7 +157,6 @@ export function AgentThinking({ text, running = false }: { text: string; running
 
 export function AgentToolCall({ tool }: { tool: AgentToolActivity }) {
   const [open, setOpen] = useState(false);
-  const failed = tool.status === "failed";
   return (
     <details
       className="agent-tool"
@@ -160,9 +166,7 @@ export function AgentToolCall({ tool }: { tool: AgentToolActivity }) {
       <summary className="agent-disclosure">
         {tool.status === "running" ? <StatusIcon status="running" /> : <StepIcon tool />}
         <span className="agent-disclosure-title">{tool.label}</span>
-        <span className="agent-step-status">
-          {tool.status === "running" ? "执行中" : failed ? "执行失败" : "完成"}
-        </span>
+        <span className="agent-step-status">{toolStatusLabels[tool.status]}</span>
         <Chevron open={open} />
       </summary>
       {open ? (

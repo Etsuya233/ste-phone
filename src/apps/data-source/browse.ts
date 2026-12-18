@@ -36,8 +36,8 @@ export async function browse(
   }
   const needle = query?.trim().toLocaleLowerCase();
   const filter = {
-    ids: id ? [id] : undefined,
-    characterIds: characterId ? [characterId] : undefined,
+    ids: typeof id === "string" ? [id] : id,
+    characterIds: typeof characterId === "string" ? [characterId] : characterId,
   };
   if (table && characterId) {
     requireTable(source.schema, table);

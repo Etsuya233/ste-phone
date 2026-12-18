@@ -71,7 +71,7 @@ function fixture() {
       }),
       readCharacters: async () => [
         { name: "甲", id: "p", profileText: "玩家" },
-        { name: "乙", id: "a", profileText: "搭档" },
+        { name: "乙", id: "a", profileText: "查询才能拿到的资料" },
       ],
       readRelationships: async () => [],
     }),
@@ -192,4 +192,121 @@ test("保存期间切换聊天，写入仍归原聊天，禁止触发下一次�
   assert.equal(f.service.getSnapshot().games.length, 0);
   assert.equal(f.saved.get("A")!.games.length, 1);
   assert.equal(f.service.canQuit(), true);
+});
+
+function modelOutput(actions: unknown[]) {
+  const delta = { content: JSON.stringify({ actions }) };
+  return new Response(
+    "data: " +
+      JSON.stringify({ choices: [{ delta, finish_reason: "stop" }] }) +
+      "\n\ndata: [DONE]\n\n",
+  );
+}
+
+function toolOutput(id: string, name = "get_participants") {
+  const delta = {
+    role: "assistant",
+    tool_calls: [{ index: 0, id, type: "function", function: { name, arguments: "{}" } }],
+  };
+  return new Response(
+    "data: " +
+      JSON.stringify({ choices: [{ delta, finish_reason: "tool_calls" }] }) +
+      "\n\ndata: [DONE]\n\n",
+  );
+}
+
+test("Pi 原生查询按轮复用，输入只追加新事件，活动与存档分离", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () => (f.prompts.length === 1 ? toolOutput("get-1") : reply()));
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(f.service.getSnapshot().error, null);
+  assert.equal(f.prompts.length, 2);
+  const first = JSON.parse(f.prompts[0]!);
+  assert.deepEqual(first.tools.map((t: { function: { name: string } }) => t.function.name).sort(), [
+    "browse_records",
+    "get_participants",
+    "get_records",
+    "get_related_background",
+    "get_story_context",
+    "list_tables",
+  ]);
+  assert.doesNotMatch(f.prompts[0]!, /查询才能拿到的资料|保密内容/);
+  const next = JSON.parse(f.prompts[1]!);
+  assert.equal(next.messages.at(-1).role, "tool");
+  assert.equal(next.messages.at(-1).tool_call_id, "get-1");
+  assert.match(next.messages.at(-1).content, /查询才能拿到的资料/);
+  const activity = f.service.getSnapshot().activity[0]!;
+  assert.deepEqual(
+    activity.steps.map((s) => s.kind),
+    ["request", "tool", "request", "action"],
+  );
+  assert.equal(activity.steps[1]?.status, "completed");
+  f.onRequest(async () => modelOutput([{ type: "guess", text: "猫" }]));
+  f.service.send({ type: "answer", text: "是" });
+  await idle(f.service);
+  const later = JSON.parse(f.prompts[2]!);
+  assert.deepEqual(later.messages.slice(0, next.messages.length), next.messages);
+  assert.deepEqual(JSON.parse(later.messages.at(-1).content).events, [
+    { type: "answer", text: "是" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(f.saved.get("A")), /查询才能拿到的资料|tool_call/);
+  assert.doesNotMatch(JSON.stringify(f.service.getSnapshot().activity), /保密内容/);
+  f.service.send({ type: "verdict", text: "猜对了" });
+  await idle(f.service);
+  f.onRequest(async () => reply());
+  f.service.start(setup);
+  await idle(f.service);
+  assert.doesNotMatch(f.prompts.at(-1)!, /查询才能拿到的资料|猫/);
+  assert.equal(f.service.getSnapshot().activity.length, 1);
+});
+
+test("插话只继承已完成的工具查询和动作，不会暴露尚未播放的猜测", async () => {
+  const f = fixture();
+  await idle(f.service);
+  const waiting = Promise.withResolvers<void>();
+  const unsubscribe = f.service.subscribe(() => {
+    if (f.service.getSnapshot().phase === "playing") {
+      waiting.resolve();
+    }
+  });
+  f.onRequest(async () =>
+    f.prompts.length === 1
+      ? toolOutput("remember")
+      : modelOutput([
+          { type: "say", text: "我知道了" },
+          { type: "wait", seconds: 3 },
+          { type: "guess", text: "未公布的答案" },
+        ]),
+  );
+  f.service.start(setup);
+  await waiting.promise;
+  unsubscribe();
+  f.onRequest(async () => reply());
+  f.service.send({ type: "chat", text: "等一下" });
+  await idle(f.service);
+  const activity = f.service.getSnapshot().activity;
+  assert.equal(activity[0]?.status, "cancelled");
+  assert.equal(activity[1]?.status, "completed");
+  assert.match(f.prompts.at(-1)!, /查询才能拿到的资料/);
+  assert.match(f.prompts.at(-1)!, /我知道了/);
+  assert.doesNotMatch(f.prompts.at(-1)! + JSON.stringify(activity), /未公布的答案/);
+});
+
+test("连续工具循环有整轮上限，失败不写入游戏动作，可手动重试", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () => toolOutput("loop-" + f.prompts.length));
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(f.prompts.length, 6);
+  assert.match(f.service.getSnapshot().error!, /上限/);
+  assert.equal(f.service.getSnapshot().games[0]?.events.length, 0);
+  assert.equal(f.service.getSnapshot().activity[0]?.status, "failed");
+  f.onRequest(async () => reply());
+  f.service.retry();
+  await idle(f.service);
+  assert.equal(f.service.getSnapshot().error, null);
+  assert.equal(f.service.getSnapshot().games[0]?.events.length, 1);
 });

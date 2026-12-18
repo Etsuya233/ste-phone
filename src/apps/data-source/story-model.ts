@@ -37,8 +37,9 @@ export interface BrowseRequest extends DataScope {
   query?: string;
   offset?: number;
   limit?: number;
-  id?: string;
-  characterId?: string;
+  /** 同一筛选项中的多个稳定 ID 按任一命中。 */
+  id?: string | readonly string[];
+  characterId?: string | readonly string[];
 }
 export interface TablePage {
   table: string;

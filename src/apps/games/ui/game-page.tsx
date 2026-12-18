@@ -5,7 +5,7 @@ import type { Game } from "../game-records.ts";
 
 export type GameRoute =
   | { page: "home" | "history" }
-  | { page: "review" | "clues"; id: string }
+  | { page: "review" | "clues" | "activity"; id: string }
   | { page: "play"; id: string };
 export interface GamePageProps {
   service: GameService;

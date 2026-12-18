@@ -119,8 +119,11 @@ export class PhoneDataService implements DataAppPublic, DatabaseAccess, DataChan
     request: R,
     operation: (records: StoryRecords, input: R) => Promise<T>,
   ): Promise<T> {
-    // 在等待结构前固定筛选数组。浏览参数只有标量和用于取消搜索的原始 AbortSignal。
-    const input = "signal" in request ? { ...request } : structuredClone(request);
+    // 在等待结构前固定所有筛选数组。AbortSignal 必须保留原引用。
+    const input =
+      "signal" in request
+        ? { ...structuredClone({ ...request, signal: undefined }), signal: request.signal }
+        : structuredClone(request);
     const scope = { chatIdentity: request.chatIdentity, scopeId: request.scopeId };
     const version = this.captureVersion(scope);
     const schema = await this.describe(scope);

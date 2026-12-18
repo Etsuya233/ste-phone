@@ -1,4 +1,5 @@
 @import "./games-board.css";
+@import "./game-activity.css";
 
 :host .games {
   container: game-screen / size;

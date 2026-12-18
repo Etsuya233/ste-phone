@@ -25,6 +25,42 @@ export interface Game {
   /** 胜负按玩家视角记录。认输不占提问或猜测次数。 */
   result?: "won" | "lost" | "resigned" | "partnerResigned";
 }
+export interface Setup {
+  playerId: string;
+  partnerId: string;
+  category: Category;
+  secret?: string;
+}
+
+export function newGame(
+  people: readonly GamePerson[],
+  { playerId, partnerId, category, secret }: Setup,
+): Game {
+  const player = people.find((p) => p.id === playerId);
+  const partner = people.find((p) => p.id === partnerId);
+  if (
+    !player ||
+    !partner ||
+    player === partner ||
+    !categories.includes(category) ||
+    (secret && secret.length > 100)
+  ) {
+    throw new Error("请检查人物、范围和答案");
+  }
+  return {
+    // 局域网 HTTP 下也能使用 getRandomValues。
+    id: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join(""),
+    category,
+    player,
+    partner,
+    secret: secret?.trim() || undefined,
+    createdAt: Date.now(),
+    events: [],
+  };
+}
+
 export interface GameData {
   version: 1;
   games: Game[];

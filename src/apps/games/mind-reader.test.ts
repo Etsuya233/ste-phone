@@ -31,17 +31,7 @@ test("插话、闲聊和提示不推进提问，封存答案不会进入模型�
   game = respond(game, { type: "answer", text: "只在晚上" });
   assert.equal(inspectGame(game).questions, 1);
   assert.equal(inspectGame(game).pending, undefined);
-  const prompt = gamePrompt(
-    game,
-    {
-      role: { name: "搭档", profile: "喜欢游戏" },
-      player: "玩家",
-      knowledge: [],
-      relationship: [],
-      world: undefined,
-    },
-    "answer",
-  );
+  const prompt = gamePrompt(game, "answer");
   assert.doesNotMatch(prompt, /绝密答案|secret/);
   assert.match(prompt, /有翅膀/);
   assert.match(prompt, /只在晚上/);

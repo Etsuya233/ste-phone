@@ -6,6 +6,7 @@ export type SessionTrigger<Input extends string> = "start" | "idle" | "resume" |
 type SessionPhase = "thinking" | "playing" | "idle";
 
 interface SessionDriver<Action, Input extends string> {
+  started?(trigger: SessionTrigger<Input>, signal: AbortSignal): void;
   decide(trigger: SessionTrigger<Input>, signal: AbortSignal): Promise<ActionPlan<Action>>;
   commit(batch: Action[]): Promise<void>;
   status(phase: SessionPhase, wakeScheduled: boolean): void;
@@ -57,6 +58,7 @@ export class GameSession<Action extends { type: string }, Input extends string =
         await delay(0.35, signal);
       }
       signal.throwIfAborted();
+      this.#driver.started?.(trigger, signal);
       remaining ??= await this.#driver.decide(trigger, signal);
       signal.throwIfAborted();
       await this.#play(remaining, signal);

@@ -53,6 +53,11 @@ export function GameReview({
       {game && (
         <div className="games-lobby">
           <GameInfo game={game} />
+          {!clues && state.activity.some((run) => run.gameId === id) && (
+            <Button onClick={() => navigation.push({ page: "activity", id })}>
+              查看 Agent 活动
+            </Button>
+          )}
           {game.result && (
             <h3>
               {outcome[game.result]}

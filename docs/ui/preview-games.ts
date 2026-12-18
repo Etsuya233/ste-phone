@@ -1,3 +1,4 @@
+import type { Message, ToolCall } from "@earendil-works/pi-ai";
 import {
   readGameData,
   type Category,
@@ -34,6 +35,38 @@ const questions = [
   "它跟旅行有关吗？",
   "它有别的名字吗？",
 ];
+
+/** 模拟模型发出原生工具请求，实际执行正式工具读取预览资料。 */
+export function previewGameReply(messages: Message[], mode: string | null): ToolCall | string {
+  const user = messages.findLast((m) => m.role === "user");
+  if (!user) {
+    throw new Error("游戏缺少本轮输入");
+  }
+  const prompt =
+    typeof user.content === "string"
+      ? user.content
+      : user.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("");
+  const read = (name: string) =>
+    messages.some((m) => m.role === "toolResult" && m.toolName === name);
+  const call = (name: string, args: ToolCall["arguments"] = {}): ToolCall => ({
+    type: "toolCall",
+    id: "game-" + messages.length,
+    name,
+    arguments: args,
+  });
+  if (!read("get_participants")) {
+    return call("get_participants");
+  }
+  if (JSON.parse(prompt).category === "我们的世界") {
+    if (!read("list_tables")) {
+      return call("list_tables");
+    }
+    if (!read("browse_records")) {
+      return call("browse_records", { table: "characters", limit: 3 });
+    }
+  }
+  return previewGameOutput(prompt, mode);
+}
 
 /** 模拟前三题后第一次猜测，猜错则多问一题。插话与唤醒保留当前待答项。 */
 export function previewGameOutput(prompt: string, mode: string | null): string {
