@@ -19,6 +19,7 @@ const model: Model<"openai-completions"> = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 };
 const connection = {
+  id: "test-connection",
   baseUrl: "https://example.com/v1",
   apiKey: "fixture-api-key",
   customHeaders: { "X-Private": "fixture-header-value" },
@@ -70,7 +71,7 @@ test("one terminal log retains the sent input and complete structured output acr
   const { custom_include_headers, ...expectedInput } = sent!;
   assert.ok(custom_include_headers);
   assert.deepEqual(terminal.input, expectedInput);
-  assert.deepEqual(terminal.output, result);
+  assert.deepEqual(terminal.output, JSON.parse(JSON.stringify(result)));
   assert.equal(terminal.requestId, JSON.parse(details[0]!).requestId);
   assert.deepEqual(
     terminal.output.content.map((part: { type: string }) => part.type),
@@ -132,7 +133,7 @@ test("terminal logs preserve partial output on truncation, stream failure and ca
       "本轮输入",
     );
     assert.deepEqual(result.content, [
-      { type: "thinking", thinking: "已有思考" },
+      { type: "thinking", thinking: "已有思考", thinkingSignature: "reasoning_content" },
       { type: "text", text: "已收到正文" },
     ]);
     // 日志持有结束时的快照，调用方后续修改返回消息不能改写历史。

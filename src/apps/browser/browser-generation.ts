@@ -50,7 +50,7 @@ export async function generateWebsite(input: {
         throw new Error("网页创作达到输出上限，请缩小本次修改范围");
       }
       signal.throwIfAborted();
-      return stream(model, context, { signal: options?.signal, maxTokens: 32768 });
+      return stream(model, context, { signal: options?.signal, maxTokens: 32768, maxRetries: 1 });
     },
   });
   const prompt = JSON.stringify({

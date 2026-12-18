@@ -20,6 +20,7 @@ const wire =
 test("request logs retain the exact malformed response and its original cause", async () => {
   const logs: Readonly<Record<string, unknown>>[] = [];
   const connection = {
+    id: "test-connection",
     baseUrl: "https://example.com/v1",
     apiKey: "private-key",
     customHeaders: { "X-Private": "private-header" },
@@ -66,7 +67,7 @@ test("completed request logs share an id and report output size and finish reaso
     log: (entry) => logs.push(entry),
     fetchImpl: async () => new Response(wire),
   }).createStream(
-    { baseUrl: "https://example.com", apiKey: "", customHeaders: {} },
+    { id: "test-connection", baseUrl: "https://example.com", apiKey: "", customHeaders: {} },
     { operation: "连接测试", app: "settings" },
   );
   const result = await (await stream(model, { messages: [] })).result();
@@ -88,6 +89,7 @@ test("transport binds credentials at creation and isolates simultaneous streams 
     },
   });
   const connection = {
+    id: "test-connection",
     baseUrl: "https://example.com/v1",
     apiKey: "original",
     customHeaders: { "X-Account": "first" },
@@ -130,7 +132,12 @@ test("tools and reasoning options reach the ST protocol without application rest
       requests++;
       return new Response(wire);
     },
-  }).createStream({ baseUrl: "https://example.com", apiKey: "", customHeaders: {} });
+  }).createStream({
+    id: "test-connection",
+    baseUrl: "https://example.com",
+    apiKey: "",
+    customHeaders: {},
+  });
   const toolRun = await stream(model, {
     messages: [],
     tools: [
@@ -162,6 +169,7 @@ test("transport sends explicit authentication and custom Authorization overrides
       },
     });
     const stream = await transport.createStream({
+      id: "test-connection",
       baseUrl: "https://example.com",
       apiKey,
       customHeaders,
@@ -188,7 +196,12 @@ test("transport propagates caller cancellation and timeout to pending reads", as
           }),
         );
       },
-    }).createStream({ baseUrl: "https://example.com", apiKey: "", customHeaders: {} });
+    }).createStream({
+      id: "test-connection",
+      baseUrl: "https://example.com",
+      apiKey: "",
+      customHeaders: {},
+    });
     const controller = new AbortController();
     // Keep the Node test process alive while the platform's timeout signal waits.
     const keepAlive = setTimeout(() => {}, 1000);

@@ -33,6 +33,7 @@ Core 对外以 Pi 的 `StreamFn` 契约为中心，统一请求、流协议转�
 
 ```ts
 interface AiConnection {
+  readonly id: string;
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly customHeaders: Readonly<Record<string, string>>;
@@ -48,9 +49,9 @@ interface AiTransport {
 
 `createStream` 固定该次传输使用的连接副本。模型由应用通过 Pi 调用参数传入，设置中保存的模型 ID 可作为应用的选择来源。Core 可以提供协议要求的模型对象构造能力，不能擅自选择默认连接或覆盖应用模型。
 
-应用决定 Agent 数量、复用范围、提示词、历史、工具、超时参数、重试和取消时机。传输执行调用方提供的信号和参数，不读取当前 App、当前默认连接或 ST 主连接作为隐含输入。每次调用的流状态独立，失败依照 Pi 契约结束流；不自动重放请求或工具操作。不支持的内容明确报错。
+应用决定 Agent 数量、复用范围、提示词、历史、工具、超时参数、重试和取消时机。传输执行调用方提供的信号和参数，不读取当前 App、当前默认连接或 ST 主连接作为隐含输入。每次调用的流状态独立，失败依照 Pi 契约结束流；仅在应用指定 `maxRetries` 且尚未收到内容时重试临时故障，重试不执行工具。不支持的内容明确报错。
 
-连接测试中的 ST 请求与流转换已迁到 `infrastructure/host/ai-transport.ts`，测试提示词、输出限制、60 秒超时和 Agent 留在设置模块。生产传输负责序列化工具定义、assistant 调用历史与 toolResult，`openai-stream.ts` 将文本、思考、工具调用增量和结束原因转换为 Pi 原生内容块与事件；工具执行由应用持有的 Pi Agent 完成。应用通过注册工具和处理内容块决定业务策略，日记与连接测试保持空工具列表、主动终止意外工具调用并只提取最终文本。空正文由应用校验，合法的纯工具调用或纯思考响应不在传输层拒绝。
+`infrastructure/host/ai-transport.ts` 通过 Pi 的 OpenAI Completions 接口生成请求、消费事件和控制单轮重试。`st-chat-request.ts` 将请求交给 ST 同源代理，在发送时附加鉴权。`openai-stream.ts` 处理 ST 的 SSE 分帧、终止标记与错误诊断。`chat-completions-exchange.ts` 校验完整工具参数和调用 ID，按连接 ID、上游地址和模型限定思考与签名的回传。每个应用的 Pi Agent 负责执行工具。应用通过注册工具和处理内容块决定业务策略，日记与连接测试保持空工具列表、主动终止意外工具调用并只提取最终文本。空正文由应用校验，合法的纯工具调用或纯思考响应不在传输层拒绝。
 
 错误包装保留原始事实：HTTP 状态与完整响应体、SSE 错误字段、原始异常及 cause 进入 Pi 原生 diagnostics 和请求日志，应用异常的 cause 继续关联诊断；errorMessage 为可读提示并保留完整上游原因。错误不截断、不做密钥替换，不引入跨应用错误中心。Phone 不导入相邻仓库文件，也不依赖 Memory 私有运行能力。预览替换 `AiTransport`，与生产执行同一应用流程。
 

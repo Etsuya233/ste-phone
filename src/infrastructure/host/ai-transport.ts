@@ -2,67 +2,246 @@ import {
   createAssistantMessageEventStream,
   createAssistantMessageDiagnostic,
   formatThrownValue,
+  retryAssistantCall,
   type AssistantMessage,
-  type Context,
+  type AssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
+import { stream as streamChatCompletions } from "@earendil-works/pi-ai/api/openai-completions";
 import type { AiConnection, AiTransport } from "../../core/ai/public.ts";
-import { readOpenAiStream, type StreamEventSummary } from "./openai-stream.ts";
+import {
+  ChatCompletionsExchange,
+  prepareContext,
+  decorateRequest,
+} from "./chat-completions-exchange.ts";
+import { observeResponse } from "./openai-stream.ts";
+import {
+  upstreamModel,
+  stPayload,
+  sendRequest,
+  type StRequest,
+  type RequestState,
+} from "./st-chat-request.ts";
+
 let requestSequence = 0;
-function completionMessages(context: Context) {
-  const messages: Record<string, unknown>[] = [];
-  if (context.systemPrompt) {
-    messages.push({ role: "system", content: context.systemPrompt });
+type JsonObject = Record<string, unknown>;
+interface Request extends StRequest {
+  stream: AssistantMessageEventStream;
+}
+
+async function runAttempt(request: Request, state: RequestState) {
+  const { connection, options, signal, stream } = request;
+  signal.throwIfAborted();
+  if (options?.apiKey !== undefined || options?.headers !== undefined) {
+    throw new Error("请通过连接快照提供模型鉴权和请求头");
   }
-  for (const message of context.messages) {
-    if (message.role === "assistant") {
-      if (message.stopReason === "error" || message.stopReason === "aborted") {
-        continue;
+  const model = upstreamModel(request.model, connection);
+  const context = prepareContext(request.context);
+  const exchange = new ChatCompletionsExchange(connection);
+  const events = streamChatCompletions(model, context, {
+    // SDK 要求非空密钥。所有请求由下方的 fetch 转到 ST，不转发 SDK 的请求头。
+    apiKey: "sillytavern",
+    cacheRetention: "none",
+    maxRetries: 0,
+    maxTokens: options?.maxTokens,
+    temperature: options?.temperature,
+    signal,
+    onPayload(payload) {
+      const params = payload as JsonObject;
+      decorateRequest(context, params, model, connection);
+      return stPayload(params, connection, options);
+    },
+    async fetch(_, init) {
+      try {
+        const response = await sendRequest(request, state, init?.body);
+        return observeResponse(response, signal, exchange, state);
+      } catch (error) {
+        state.failure = error;
+        throw error;
       }
-      const content = message.content
-        .filter((block) => block.type === "text")
-        .map((block) => block.text)
-        .join("");
-      const thinking = message.content
-        .filter((block) => block.type === "thinking")
-        .map((block) => block.thinking)
-        .join("");
-      const calls = message.content.filter((block) => block.type === "toolCall");
-      messages.push({
-        role: "assistant",
-        content,
-        ...(thinking ? { reasoning_content: thinking } : {}),
-        ...(calls.length
-          ? {
-              tool_calls: calls.map((call) => ({
-                id: call.id,
-                type: "function",
-                function: { name: call.name, arguments: JSON.stringify(call.arguments) },
-              })),
-            }
-          : {}),
-      });
-    } else {
-      const content =
-        typeof message.content === "string"
-          ? message.content
-          : message.content.every((block) => block.type === "text")
-            ? message.content.map((block) => block.text).join("\n")
-            : message.content.map((block) =>
-                block.type === "text"
-                  ? { type: "text", text: block.text }
-                  : {
-                      type: "image_url",
-                      image_url: { url: `data:${block.mimeType};base64,${block.data}` },
-                    },
-              );
-      messages.push({
-        role: message.role === "toolResult" ? "tool" : "user",
-        content,
-        ...(message.role === "toolResult" ? { tool_call_id: message.toolCallId } : {}),
-      });
+    },
+  });
+  for await (const event of events) {
+    if (event.type === "error") {
+      return event.error;
+    }
+    if (event.type === "done") {
+      try {
+        return exchange.finish(event.message);
+      } catch (error) {
+        state.failure = error;
+        return event.message;
+      }
+    }
+    if (event.type !== "start") {
+      stream.push(event);
     }
   }
-  return messages;
+  throw new Error("模型响应流意外中断");
+}
+
+// 应用显式启用重试时，只允许重发尚未产生内容的请求。避免将部分输出拼入下一次响应或再次执行工具。
+function retryReason(state: RequestState): string | undefined {
+  const message = formatThrownValue(state.failure);
+  if (/insufficient_quota|额度不足|余额不足|"quota_error"\s*:\s*true/i.test(message)) {
+    return;
+  }
+  if (
+    (state.stage === "request" || state.stage === "stream") &&
+    state.failure instanceof TypeError
+  ) {
+    return "Network error: " + message;
+  }
+  if (state.status === 408) {
+    return "Request timeout";
+  }
+  if (state.status === 429 || (state.status !== undefined && state.status >= 500)) {
+    return "Server error " + message;
+  }
+  if (state.stage === "stream" && message.includes("模型响应流意外中断")) {
+    return "Stream ended without finish_reason";
+  }
+  return;
+}
+
+function emptyMessage(model: Request["model"]): AssistantMessage {
+  return {
+    role: "assistant",
+    content: [],
+    api: model.api,
+    provider: model.provider,
+    model: model.id,
+    timestamp: Date.now(),
+    stopReason: "pending",
+    usage: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 0,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    },
+  };
+}
+
+async function runRequest(request: Request, requestId: string) {
+  const { signal, record, stream } = request;
+  let state: RequestState = { stage: "prepare" };
+  let output = emptyMessage(request.model);
+  stream.push({ type: "start", partial: output });
+  let failure: JsonObject | undefined;
+  try {
+    const maxRetries = request.options?.maxRetries ?? 0;
+    const policy = { enabled: maxRetries > 0, maxRetries, baseDelayMs: 500 };
+    output = await retryAssistantCall(
+      async () => {
+        state = { stage: "prepare" };
+        output = await runAttempt(request, state);
+        signal.throwIfAborted();
+        if (state.failure !== undefined) {
+          const reason = policy.enabled && !output.content.length && retryReason(state);
+          if (!reason) {
+            throw state.failure;
+          }
+          return { ...output, stopReason: "error", errorMessage: reason };
+        }
+        if (state.cleanupFailure) {
+          throw state.cleanupFailure;
+        }
+        if (output.stopReason === "error" || output.stopReason === "aborted") {
+          throw new Error(output.errorMessage);
+        }
+        return output;
+      },
+      policy,
+      signal,
+      {
+        onRetryScheduled(attempt, _, delayMs, errorMessage) {
+          record("retry", { attempt, delayMs, errorMessage, status: state.status });
+        },
+      },
+    );
+    signal.throwIfAborted();
+    if (state.failure !== undefined) {
+      throw state.failure;
+    }
+  } catch (error) {
+    failure = recordFailure(output, requestId, state, signal, error);
+  }
+  finishRequest(request, state, output, failure);
+}
+
+function recordFailure(
+  output: AssistantMessage,
+  requestId: string,
+  state: RequestState,
+  signal: AbortSignal,
+  error: unknown,
+) {
+  if (state.cleanupFailure && state.cleanupFailure !== error) {
+    (output.diagnostics ??= []).push(
+      createAssistantMessageDiagnostic("stream_cleanup_error", state.cleanupFailure, {
+        originalError: state.cleanupFailure,
+      }),
+    );
+  }
+  output.stopReason = signal.aborted ? "aborted" : "error";
+  const reason = signal.aborted ? signal.reason : error;
+  const prefix = signal.aborted
+    ? signal.reason?.name === "TimeoutError"
+      ? "模型请求超时："
+      : "模型请求已取消："
+    : "";
+  output.errorMessage = prefix + formatThrownValue(reason);
+  const details = {
+    requestId,
+    stage: state.stage,
+    status: state.status,
+    responseBody: state.responseBody,
+    originalError: reason,
+    abortReason: signal.reason,
+    streamEvent: state.lastEvent,
+  };
+  (output.diagnostics ??= []).push(
+    createAssistantMessageDiagnostic("st_request_error", reason, details),
+  );
+  const failure = { ...details, message: output.errorMessage, diagnostics: output.diagnostics };
+  output.errorMessage += `（请求 ${requestId}，详情见控制台 STE Phone AI 日志）`;
+  return failure;
+}
+
+function finishRequest(
+  request: Request,
+  state: RequestState,
+  output: AssistantMessage,
+  failure?: JsonObject,
+) {
+  const { stream, record } = request;
+  const textCharacters = output.content.reduce(
+    (sum, b) => sum + (b.type === "text" ? b.text.length : 0),
+    0,
+  );
+  record(failure ? output.stopReason : "complete", {
+    ...failure,
+    stopReason: output.stopReason,
+    textCharacters,
+    streamEvent: state.lastEvent,
+    input: state.input,
+    output: {
+      ...output,
+      content: structuredClone(output.content),
+      usage: structuredClone(output.usage),
+    },
+  });
+  if (output.stopReason === "error" || output.stopReason === "aborted") {
+    stream.push({ type: "error", reason: output.stopReason, error: output });
+  } else {
+    stream.push({
+      type: "done",
+      reason: output.stopReason as "stop" | "length" | "toolUse",
+      message: output,
+    });
+  }
+  stream.end();
 }
 
 export function createStAiTransport(
@@ -90,13 +269,6 @@ export function createStAiTransport(
       return (requestModel, context, options) => {
         const requestId = `phone-ai-${++requestSequence}`;
         const startedAt = performance.now();
-        let stage = "prepare";
-        let streamEvent: StreamEventSummary | undefined;
-        let textCharacters = 0;
-        let responseStatus: number | undefined;
-        let responseBody: string | undefined;
-        let requestInput: Record<string, unknown> | undefined;
-        let failure: Record<string, unknown> | undefined;
         const record = (event: string, details: Readonly<Record<string, unknown>>) =>
           log({
             app: diagnostics?.app,
@@ -112,184 +284,21 @@ export function createStAiTransport(
         ].filter((value): value is AbortSignal => value !== undefined);
         const signal = AbortSignal.any(signals);
         const stream = createAssistantMessageEventStream();
-        const output: AssistantMessage = {
-          role: "assistant",
-          content: [],
-          api: requestModel.api,
-          provider: requestModel.provider,
-          model: requestModel.id,
-          timestamp: Date.now(),
-          stopReason: "stop",
-          usage: {
-            input: 0,
-            output: 0,
-            cacheRead: 0,
-            cacheWrite: 0,
-            totalTokens: 0,
-            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+
+        void runRequest(
+          {
+            model: requestModel,
+            context,
+            options,
+            connection,
+            signal,
+            record,
+            stream,
+            send: fetchImpl,
+            headers: getRequestHeaders,
           },
-        };
-        stream.push({ type: "start", partial: output });
-        void (async () => {
-          try {
-            signal.throwIfAborted();
-            if (requestModel.api !== "openai-completions") {
-              throw new Error("模型传输仅支持 OpenAI Chat Completions");
-            }
-            if (options?.apiKey !== undefined || options?.headers !== undefined) {
-              throw new Error("请通过连接快照提供模型鉴权和请求头");
-            }
-            const messages = completionMessages(context);
-            // 输入快照与实际发送共用同一份协议载荷；鉴权只在 fetch 边界加入。
-            requestInput = JSON.parse(
-              JSON.stringify({
-                type: "normal",
-                chat_completion_source: "custom",
-                custom_url: connection.baseUrl,
-                model: requestModel.id,
-                messages,
-                stream: true,
-                max_tokens: options?.maxTokens,
-                temperature: options?.temperature,
-                ...(context.tools?.length
-                  ? {
-                      tools: context.tools.map((tool) => ({
-                        type: "function",
-                        function: {
-                          name: tool.name,
-                          description: tool.description,
-                          parameters: tool.parameters,
-                        },
-                      })),
-                      tool_choice: "auto",
-                    }
-                  : {}),
-                include_reasoning: true,
-                ...(options?.reasoning
-                  ? {
-                      reasoning_effort: options.reasoning,
-                      custom_include_body: JSON.stringify({ reasoning_effort: options.reasoning }),
-                    }
-                  : {}),
-              }),
-            ) as Record<string, unknown>;
-            stage = "request";
-            record("request", {
-              endpoint: "/api/backends/chat-completions/generate",
-              baseUrl: connection.baseUrl,
-              model: requestModel.id,
-              maxTokens: options?.maxTokens,
-              temperature: options?.temperature,
-              stream: true,
-              messages: messages.map((message) => ({
-                role: message.role,
-                characters:
-                  typeof message.content === "string" ? message.content.length : undefined,
-              })),
-              tools: context.tools?.map((tool) => tool.name),
-              customHeaderNames: Object.keys(connection.customHeaders),
-              input: requestInput,
-            });
-            const response = await fetchImpl("/api/backends/chat-completions/generate", {
-              method: "POST",
-              headers: getRequestHeaders(),
-              signal: signal,
-              body: JSON.stringify({
-                ...requestInput,
-                custom_include_headers: JSON.stringify({
-                  Authorization: connection.apiKey ? `Bearer ${connection.apiKey}` : "",
-                  ...connection.customHeaders,
-                }),
-              }),
-            });
-            stage = "response";
-            responseStatus = response.status;
-            record("response", {
-              status: response.status,
-              contentType: response.headers.get("content-type"),
-            });
-            if (!response.ok) {
-              responseBody = await response.text();
-              throw new Error(
-                `模型请求失败（HTTP ${response.status} ${response.statusText}）：${responseBody}`,
-                {
-                  cause: {
-                    status: response.status,
-                    statusText: response.statusText,
-                    body: responseBody,
-                    headers: Object.fromEntries(response.headers),
-                  },
-                },
-              );
-            }
-            stage = "stream";
-            await readOpenAiStream(
-              response,
-              signal,
-              output,
-              (event) => {
-                if (event.type === "text_delta") {
-                  textCharacters += event.delta.length;
-                }
-                stream.push(event);
-              },
-              (event) => {
-                streamEvent = event;
-              },
-            );
-          } catch (error) {
-            output.stopReason = signal.aborted ? "aborted" : "error";
-            const originalMessage = formatThrownValue(error);
-            output.errorMessage = signal.aborted
-              ? signal.reason instanceof DOMException && signal.reason.name === "TimeoutError"
-                ? `模型请求超时：${originalMessage}`
-                : `模型请求已取消：${originalMessage}`
-              : originalMessage;
-            (output.diagnostics ??= []).push(
-              createAssistantMessageDiagnostic("st_request_error", error, {
-                requestId,
-                stage,
-                status: responseStatus,
-                responseBody,
-                originalError: error,
-                abortReason: signal.reason,
-                streamEvent,
-              }),
-            );
-            failure = {
-              stage,
-              message: output.errorMessage,
-              status: responseStatus,
-              responseBody,
-              originalError: error,
-              diagnostics: output.diagnostics,
-            };
-            output.errorMessage += `（请求 ${requestId}，详情见控制台 STE Phone AI 日志）`;
-          }
-          // 每次调用只在这里写结束记录，输入与完整/部分输出可一起复制排查。
-          // 保存消息快照，避免 Agent 或调用方后续修改消息影响已记录的事实。
-          record(failure ? output.stopReason : "complete", {
-            ...failure,
-            stopReason: output.stopReason,
-            textCharacters,
-            streamEvent,
-            input: requestInput,
-            output: {
-              ...output,
-              content: structuredClone(output.content),
-              usage: structuredClone(output.usage),
-            },
-          });
-          if (output.stopReason === "error" || output.stopReason === "aborted") {
-            stream.push({ type: "error", reason: output.stopReason, error: output });
-          } else {
-            stream.push({
-              type: "done",
-              reason: output.stopReason as "stop" | "length" | "toolUse",
-              message: output,
-            });
-          }
-        })();
+          requestId,
+        );
         return stream;
       };
     },

@@ -142,7 +142,7 @@ test("test errors retain original response details and credentials without retry
     Response.json({ error: { message: secretError } }),
     new Response(encoder.encode(JSON.stringify({ error: { message: secretError } }))),
     sse(`data: ${JSON.stringify({ error: { message: secretError } })}\n\n`),
-    sse(event("partial") + "data: [DONE]\n\n"),
+    sse(event("partial")),
   ];
   for (const response of responses) {
     let requests = 0;
@@ -155,7 +155,7 @@ test("test errors retain original response details and credentials without retry
     await assert.rejects(run(connection(), new AbortController().signal), (error: Error) => {
       assert.match(
         error.message,
-        /test-api-secret|custom-auth-secret|custom-provider|private raw|缺少结束原因/,
+        /test-api-secret|custom-auth-secret|custom-provider|private raw|模型响应流意外中断/,
       );
       return true;
     });

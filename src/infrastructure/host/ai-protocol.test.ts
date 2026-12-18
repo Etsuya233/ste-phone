@@ -17,6 +17,7 @@ const model: Model<"openai-completions"> = {
   cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 };
 const connection = {
+  id: "test-connection",
   baseUrl: "https://example.com/v1",
   apiKey: "literal-api-key",
   customHeaders: {},

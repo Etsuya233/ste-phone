@@ -137,7 +137,7 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
             : message,
         ),
       });
-      return stream(model, context, options);
+      return stream(model, context, { ...options, maxRetries: 1 });
     },
   });
   try {
@@ -239,7 +239,7 @@ function finishMapTurn(
     throw new Error(
       reply?.role === "assistant" && reply.stopReason === "length"
         ? "地图回复被截断，未形成提案"
-        : "地图生成未正常完成",
+        : (reply?.role === "assistant" && reply.errorMessage) || "地图生成未正常完成",
     );
   }
   const text = reply.content

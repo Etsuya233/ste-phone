@@ -734,3 +734,46 @@ test("legacy persisted conversations become an ordered step timeline", () => {
   );
   assert.equal(turn.status, "cancelled");
 });
+
+test("地图刷新后切换连接只延续正文和工具结果，不回传旧思考", async () => {
+  const f = fixture();
+  await f.service.request({ instruction: "第一轮" });
+  assert.ok(f.requests.at(-1)!.messages.some((m) => "reasoning_content" in m));
+  f.service.dispose();
+  const next = fixture(emptyMap(), f.disk);
+  next.service.selectModel("global");
+  await next.service.request({ instruction: "继续" });
+  const history = next.requests[0]!.messages;
+  assert.ok(history.some((m) => m.role === "tool"));
+  assert.ok(history.some((m) => m.role === "assistant" && m.content?.includes("新增one")));
+  assert.ok(!JSON.stringify(history).includes("检查当前地图"));
+  assert.ok(!JSON.stringify(history).includes("整理地图结果"));
+  next.service.dispose();
+});
+
+test("地图工具调用被截断后不继续请求，不把未完成工具写入下一轮历史", async () => {
+  const f = fixture();
+  const delta = {
+    tool_calls: [{ id: "partial", index: 0, function: { name: "map_read", arguments: '{"x":' } }],
+  };
+  f.delayReply(
+    Promise.resolve(
+      new Response(
+        "data: " +
+          JSON.stringify({ choices: [{ delta, finish_reason: "length" }] }) +
+          "\n\ndata: [DONE]\n\n",
+      ),
+    ),
+  );
+  await f.service.request({ instruction: "检查" });
+  const turn = f.service.getSnapshot().conversation[0]!;
+  assert.equal(f.requests.length, 1);
+  assert.equal(turn.status, "failed");
+  assert.match(turn.error!, /输出达到上限/);
+  assert.deepEqual(
+    turn.messages.map((m) => m.role),
+    ["user"],
+  );
+  assert.equal(f.service.getSnapshot().proposal, null);
+  f.service.dispose();
+});

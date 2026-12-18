@@ -1,44 +1,46 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
-import { readOpenAiStream, type StreamEventSummary } from "./openai-stream.ts";
+import { createStAiTransport } from "./ai-transport.ts";
+import { createCompletionModel } from "../../core/ai/agent-run.ts";
 
 async function readOpenAiTextStream(
   response: Response,
   signal: AbortSignal,
   onText: (text: string) => void,
-  onEvent?: (summary: StreamEventSummary) => void,
+  onEvent?: (summary: unknown) => void,
+  started?: () => void,
 ) {
-  const output: AssistantMessage = {
-    role: "assistant",
-    content: [],
-    api: "openai-completions",
-    provider: "test",
-    model: "test",
-    timestamp: 0,
-    stopReason: "pending",
-    usage: {
-      input: 0,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      totalTokens: 0,
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+  const transport = createStAiTransport(() => ({}), {
+    fetchImpl: async () => {
+      started?.();
+      return response;
     },
-  };
-  let text = "";
-  await readOpenAiStream(
-    response,
-    signal,
-    output,
-    (event) => {
-      if (event.type === "text_delta") {
-        text += event.delta;
-        onText(text);
+    log: (entry) => {
+      if (entry.streamEvent) {
+        onEvent?.(entry.streamEvent);
       }
     },
-    onEvent,
-  );
+  });
+  const stream = await transport.createStream({
+    id: "test-connection",
+    baseUrl: "https://example.com",
+    apiKey: "",
+    customHeaders: {},
+  })(createCompletionModel("test"), { messages: [] }, { signal });
+  let text = "";
+  for await (const event of stream) {
+    if (event.type === "text_delta") {
+      text += event.delta;
+      onText(text);
+    }
+  }
+  const output = await stream.result();
+  if (output.stopReason === "aborted") {
+    throw signal.reason;
+  }
+  if (output.stopReason === "error") {
+    throw new Error(output.errorMessage);
+  }
   return { text, truncated: output.stopReason === "length" };
 }
 
@@ -141,7 +143,6 @@ test("transport preserves a thinking-only reply for the application to assess", 
 test("OpenAI text SSE rejects errors, missing termination and unsupported protocol content", async () => {
   const failures = [
     [textEvent("partial"), /缺少 \[DONE\]/],
-    [textEvent("partial") + "data: [DONE]\n\n", /缺少结束原因/],
     [textEvent("partial") + finish("content_filter"), /content_filter/],
     ['data: {"error":{"message":"rate limit"}}\n\n', /rate limit/],
     ["data: {broken}\n\n", /无效 JSON/],
@@ -163,13 +164,17 @@ test("OpenAI text SSE rejects errors, missing termination and unsupported protoc
 test("OpenAI text SSE abort cancels a pending read", async () => {
   const controller = new AbortController();
   let canceled = false;
+  const started = Promise.withResolvers<void>();
   const completion = readOpenAiTextStream(
     streamedResponse([], false, () => {
       canceled = true;
     }),
     controller.signal,
     () => {},
+    undefined,
+    started.resolve,
   );
+  await started.promise;
   controller.abort();
   await assert.rejects(completion, { name: "AbortError" });
   assert.equal(canceled, true);

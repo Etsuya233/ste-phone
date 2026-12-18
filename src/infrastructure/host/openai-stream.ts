@@ -1,11 +1,4 @@
-import {
-  createAssistantMessageDiagnostic,
-  type AssistantMessage,
-  type AssistantMessageEvent,
-  type TextContent,
-  type ThinkingContent,
-  type ToolCall,
-} from "@earendil-works/pi-ai";
+import type { ChatCompletionsExchange } from "./chat-completions-exchange.ts";
 
 export interface StreamEventSummary {
   readonly eventIndex: number;
@@ -15,338 +8,248 @@ export interface StreamEventSummary {
   readonly finishReason?: string | null;
   readonly delta?: Readonly<Record<string, { type: string; length?: number }>>;
 }
-interface ToolDelta {
-  index: number;
-  id?: string;
-  function?: { name?: string; arguments?: string };
-}
-interface CompletionChunk {
-  id?: string;
-  model?: string;
-  error?: unknown;
-  choices?: {
-    delta?: {
-      content?: string | null;
-      reasoning_content?: string | null;
-      thinking?: string | null;
-      tool_calls?: ToolDelta[];
-      function_call?: { name?: string; arguments?: string };
-    };
-    finish_reason?: string | null;
-  }[];
+
+type JsonObject = Record<string, unknown>;
+export interface StreamDiagnostics {
+  lastEvent?: StreamEventSummary;
+  failure?: unknown;
+  cleanupFailure?: unknown;
 }
 
-/** Translate one OpenAI choice into Pi blocks; acceptance of its contents belongs to the caller. */
-export async function readOpenAiStream(
-  response: Response,
-  signal: AbortSignal,
-  output: AssistantMessage,
-  push: (event: AssistantMessageEvent) => void,
-  onEvent?: (event: StreamEventSummary) => void,
-): Promise<void> {
-  if (!response.body) {
-    throw new Error("模型响应没有可读流");
-  }
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let buffer = "";
-  let data: string[] = [];
-  let finishReason: string | undefined;
-  let completed = false;
-  let jsonResponse: boolean | undefined;
-  let eventIndex = 0;
-  let text: TextContent | undefined;
-  let thinking: ThinkingContent | undefined;
-  const calls = new Map<number, { block: ToolCall; argumentsText: string }>();
-  let failed = false;
-  let cleanupFailure: { error: unknown } | undefined;
+/** 跨字节块保留 SSE 行和事件，流结束时接收末尾没有空行的完整事件。 */
+class StEventParser {
+  #buffer = "";
+  #data: string[] = [];
+  #json: boolean | undefined;
 
-  function decodeChunk(payload: string): CompletionChunk {
-    let chunk: CompletionChunk;
-    try {
-      chunk = JSON.parse(payload) as CompletionChunk;
-    } catch (cause) {
-      throw new Error(`响应流包含无效 JSON：${payload}`, { cause });
+  *push(text: string, done: boolean): Generator<string> {
+    this.#buffer += text;
+    const first = this.#buffer.trimStart()[0];
+    if (first !== undefined) {
+      this.#json ??= first === "{" || first === "[";
     }
-    if (chunk === null || typeof chunk !== "object") {
-      throw new Error(`模型响应格式错误：${payload}`, { cause: chunk });
+    if (this.#json && done) {
+      decodeChunk(this.#buffer);
+      throw new Error("模型服务没有返回 SSE 流：" + this.#buffer);
     }
-    onEvent?.({ eventIndex, payloadCharacters: payload.length, fields: Object.keys(chunk) });
-    if (chunk.error != null) {
-      throw new Error(`模型服务错误：${payload}`, { cause: chunk.error });
-    }
-    return chunk;
-  }
-
-  function appendCall(delta: ToolDelta) {
-    if (!Number.isInteger(delta.index) || delta.index < 0) {
-      throw new Error(`工具调用 index 无效：${JSON.stringify(delta)}`, { cause: delta });
-    }
-    let call = calls.get(delta.index);
-    if (!call) {
-      call = { block: { type: "toolCall", id: "", name: "", arguments: {} }, argumentsText: "" };
-      calls.set(delta.index, call);
-      output.content.push(call.block);
-      push({
-        type: "toolcall_start",
-        contentIndex: output.content.indexOf(call.block),
-        partial: output,
-      });
-    }
-    if (delta.id !== undefined) {
-      call.block.id += delta.id;
-    }
-    if (delta.function?.name !== undefined) {
-      call.block.name += delta.function.name;
-    }
-    if (delta.function?.arguments !== undefined) {
-      call.argumentsText += delta.function.arguments;
-      push({
-        type: "toolcall_delta",
-        contentIndex: output.content.indexOf(call.block),
-        delta: delta.function.arguments,
-        partial: output,
-      });
-    }
-  }
-
-  function receiveEvent() {
-    if (data.length === 0) {
+    if (this.#json) {
       return;
     }
-    const payload = data.join("\n");
-    data = [];
-    if (payload === "") {
-      return;
-    }
-    eventIndex++;
-    onEvent?.({ eventIndex, payloadCharacters: payload.length });
-    if (payload === "[DONE]") {
-      if (!finishReason) {
-        throw new Error("模型响应缺少结束原因");
-      }
-      completed = true;
-      return;
-    }
-    const chunk = decodeChunk(payload);
-    if (chunk.id !== undefined) {
-      output.responseId = chunk.id;
-    }
-    if (chunk.model !== undefined) {
-      output.responseModel = chunk.model;
-    }
-    if (!Array.isArray(chunk.choices)) {
-      throw new Error(`模型响应缺少 choices：${payload}`, { cause: chunk });
-    }
-    if (chunk.choices.length === 0) {
-      return;
-    }
-    if (chunk.choices.length !== 1) {
-      throw new Error(`模型传输需要单个 choice，实际收到 ${chunk.choices.length} 个`, {
-        cause: chunk,
-      });
-    }
-    const choice = chunk.choices[0]!;
-    const delta = choice.delta;
-    onEvent?.({
-      eventIndex,
-      payloadCharacters: payload.length,
-      fields: Object.keys(chunk),
-      choiceCount: chunk.choices.length,
-      finishReason: choice.finish_reason,
-      delta: Object.fromEntries(
-        Object.entries(delta ?? {}).map(([name, value]) => [
-          name,
-          {
-            type: value === null ? "null" : Array.isArray(value) ? "array" : typeof value,
-            ...(typeof value === "string" || Array.isArray(value) ? { length: value.length } : {}),
-          },
-        ]),
-      ),
-    });
-    if (
-      finishReason &&
-      delta &&
-      Object.values(delta).some((value) => value != null && value !== "")
-    ) {
-      throw new Error(`模型结束后继续返回内容：${payload}`, { cause: chunk });
-    }
-    const thought = delta?.reasoning_content ?? delta?.thinking;
-    if (thought != null && thought !== "") {
-      if (typeof thought !== "string") {
-        throw new Error(`模型返回了非文本思考：${payload}`, { cause: chunk });
-      }
-      if (!thinking) {
-        thinking = { type: "thinking", thinking: "" };
-        output.content.push(thinking);
-        push({
-          type: "thinking_start",
-          contentIndex: output.content.indexOf(thinking),
-          partial: output,
-        });
-      }
-      thinking.thinking += thought;
-      push({
-        type: "thinking_delta",
-        contentIndex: output.content.indexOf(thinking),
-        delta: thought,
-        partial: output,
-      });
-    }
-    if (delta?.content != null && delta.content !== "") {
-      if (typeof delta.content !== "string") {
-        throw new Error(`模型返回了非文本内容：${payload}`, { cause: chunk });
-      }
-      if (!text) {
-        text = { type: "text", text: "" };
-        output.content.push(text);
-        push({ type: "text_start", contentIndex: output.content.indexOf(text), partial: output });
-      }
-      text.text += delta.content;
-      push({
-        type: "text_delta",
-        contentIndex: output.content.indexOf(text),
-        delta: delta.content,
-        partial: output,
-      });
-    }
-    if (delta?.tool_calls != null) {
-      if (!Array.isArray(delta.tool_calls)) {
-        throw new Error(`tool_calls 必须为数组：${payload}`, { cause: chunk });
-      }
-      for (const call of delta.tool_calls) {
-        appendCall(call);
-      }
-    }
-    if (delta?.function_call != null) {
-      appendCall({
-        index: 0,
-        ...(calls.has(0) ? {} : { id: "legacy-call-0" }),
-        function: delta.function_call,
-      });
-    }
-    if (choice.finish_reason != null) {
-      if (finishReason) {
-        throw new Error(`模型重复返回结束原因：${payload}`, { cause: chunk });
-      }
-      finishReason = choice.finish_reason;
-      output.rawStopReason = finishReason;
-      if (finishReason === "stop" || finishReason === "length") {
-        output.stopReason = finishReason;
-      } else if (finishReason === "tool_calls" || finishReason === "function_call") {
-        output.stopReason = "toolUse";
-      } else {
-        throw new Error(`模型返回结束原因 ${finishReason}：${payload}`, { cause: chunk });
-      }
-    }
-  }
-
-  function receiveLines(end: boolean) {
-    while (!completed) {
-      const ending = buffer.search(/[\r\n]/);
-      if (ending === -1) {
+    while (this.#buffer.length) {
+      const end = this.#buffer.search(/[\r\n]/);
+      if (
+        !done &&
+        (end === -1 || (end === this.#buffer.length - 1 && this.#buffer[end] === "\r"))
+      ) {
         break;
       }
-      if (!end && buffer[ending] === "\r" && ending === buffer.length - 1) {
-        break;
-      }
-      const line = buffer.slice(0, ending);
-      const width = buffer[ending] === "\r" && buffer[ending + 1] === "\n" ? 2 : 1;
-      buffer = buffer.slice(ending + width);
-      if (line === "") {
-        receiveEvent();
+      const line = end === -1 ? this.#buffer : this.#buffer.slice(0, end);
+      const width = this.#buffer[end] === "\r" && this.#buffer[end + 1] === "\n" ? 2 : 1;
+      this.#buffer = end === -1 ? "" : this.#buffer.slice(end + width);
+      if (!line && this.#data.length) {
+        const payload = this.#data.join("\n").trim();
+        this.#data = [];
+        if (payload) {
+          yield payload;
+        }
       } else if (line.startsWith("data:")) {
-        data.push(line.slice(line[5] === " " ? 6 : 5));
+        this.#data.push(line.slice(line[5] === " " ? 6 : 5));
+      }
+    }
+    if (done) {
+      const tail = this.#data.join("\n").trim();
+      if (tail) {
+        yield tail;
       }
     }
   }
-  const cancelRead = () => {
+}
+
+/** ST 可以原样返回 JSON 错误体，也可能丢失上游的 SSE Content-Type。 */
+async function* readPayloads(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+  diagnostics: StreamDiagnostics,
+) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const parser = new StEventParser();
+  const cancel = () => {
     void reader.cancel().catch((error) => {
-      (output.diagnostics ??= []).push(
-        createAssistantMessageDiagnostic("stream_cancel_error", error, { originalError: error }),
-      );
+      diagnostics.cleanupFailure = error;
     });
   };
-  signal.addEventListener("abort", cancelRead, { once: true });
+  signal.addEventListener("abort", cancel, { once: true });
   try {
     signal.throwIfAborted();
-    while (!completed) {
-      const part = await reader.read();
+    while (true) {
+      const { value, done } = await reader.read();
       signal.throwIfAborted();
-      if (part.done) {
-        buffer += decoder.decode();
-        if (jsonResponse) {
-          decodeChunk(buffer);
-          throw new Error(`模型服务没有返回 SSE 流：${buffer}`);
-        }
-        receiveLines(true);
-        if (!completed) {
-          throw new Error("模型响应流意外中断（缺少 [DONE]）");
-        }
-      } else {
-        buffer += decoder.decode(part.value, { stream: true });
-        const first = buffer.trimStart()[0];
-        if (jsonResponse === undefined && first !== undefined) {
-          jsonResponse = first === "{" || first === "[";
-        }
-        if (jsonResponse === false) {
-          receiveLines(false);
-        }
+      yield* parser.push(decoder.decode(value, { stream: !done }), done);
+      if (done) {
+        return;
       }
     }
-    if (output.stopReason === "toolUse" && calls.size === 0) {
-      throw new Error(`模型以 ${finishReason} 结束，但未返回工具调用`);
-    }
-    for (const { block, argumentsText } of calls.values()) {
-      if (!block.id || !block.name) {
-        throw new Error(`工具调用缺少 id 或名称：${JSON.stringify(block)}`, { cause: block });
-      }
-      if (output.stopReason !== "length") {
-        try {
-          block.arguments = JSON.parse(argumentsText) as Record<string, unknown>;
-        } catch (cause) {
-          throw new Error(`工具 ${block.name} 的参数不是有效 JSON：${argumentsText}`, { cause });
-        }
-        if (
-          block.arguments === null ||
-          typeof block.arguments !== "object" ||
-          Array.isArray(block.arguments)
-        ) {
-          throw new Error(`工具 ${block.name} 的参数必须是对象：${argumentsText}`, {
-            cause: block.arguments,
-          });
-        }
-      }
-    }
-    for (const block of output.content) {
-      const contentIndex = output.content.indexOf(block);
-      if (block.type === "text") {
-        push({ type: "text_end", contentIndex, content: block.text, partial: output });
-      } else if (block.type === "thinking") {
-        push({ type: "thinking_end", contentIndex, content: block.thinking, partial: output });
-      } else {
-        push({ type: "toolcall_end", contentIndex, toolCall: block, partial: output });
-      }
-    }
-  } catch (error) {
-    failed = true;
-    throw error;
   } finally {
-    signal.removeEventListener("abort", cancelRead);
+    signal.removeEventListener("abort", cancel);
     try {
       await reader.cancel();
     } catch (error) {
-      if (!failed) {
-        cleanupFailure = { error };
-      }
-      (output.diagnostics ??= []).push(
-        createAssistantMessageDiagnostic("stream_cleanup_error", error, { originalError: error }),
-      );
-    } finally {
-      reader.releaseLock();
+      diagnostics.cleanupFailure = error;
+    }
+    reader.releaseLock();
+  }
+}
+
+function decodeChunk(payload: string): JsonObject {
+  let chunk: JsonObject;
+  try {
+    chunk = JSON.parse(payload);
+  } catch (cause) {
+    throw new Error("响应流包含无效 JSON：" + payload, { cause });
+  }
+  if (!chunk || typeof chunk !== "object") {
+    throw new Error("模型响应格式错误：" + payload, { cause: chunk });
+  }
+  if (chunk.error != null || chunk.quota_error === true) {
+    throw new Error("模型服务错误：" + payload, { cause: chunk.error });
+  }
+  return chunk;
+}
+
+function checkDelta(delta: JsonObject, payload: string) {
+  for (const key of ["reasoning_content", "reasoning", "reasoning_text", "thinking", "content"]) {
+    if (delta[key] != null && typeof delta[key] !== "string") {
+      throw new Error("模型返回了非文本内容：" + payload, { cause: delta });
     }
   }
-  if (cleanupFailure) {
-    throw cleanupFailure.error;
+  const calls = delta.tool_calls;
+  if (
+    calls != null &&
+    (!Array.isArray(calls) ||
+      calls.some((call) => !call || typeof call !== "object" || Array.isArray(call)))
+  ) {
+    throw new Error("tool_calls 必须为数组且元素为对象：" + payload, { cause: delta });
   }
+}
+
+function summarizeDelta(
+  summary: StreamEventSummary,
+  finishReason: string | null,
+  delta: JsonObject,
+): StreamEventSummary {
+  return {
+    ...summary,
+    choiceCount: 1,
+    finishReason,
+    delta: Object.fromEntries(
+      Object.entries(delta).map(([key, value]) => [
+        key,
+        {
+          type: value === null ? "null" : Array.isArray(value) ? "array" : typeof value,
+          ...(typeof value === "string" || Array.isArray(value) ? { length: value.length } : {}),
+        },
+      ]),
+    ),
+  };
+}
+const encoder = new TextEncoder();
+function encode(chunk: JsonObject) {
+  return encoder.encode("data: " + JSON.stringify(chunk) + "\n\n");
+}
+
+/** 只转换 ST 的协议差异，消息、用量、思考和工具事件由 Pi 生成。 */
+async function* normalizedFrames(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal,
+  exchange: ChatCompletionsExchange,
+  diagnostics: StreamDiagnostics,
+) {
+  let eventIndex = 0;
+  let finishReason: string | undefined;
+  for await (const payload of readPayloads(body, signal, diagnostics)) {
+    if (payload === "[DONE]") {
+      if (!finishReason) {
+        yield encode({ choices: [{ finish_reason: "stop" }] });
+      }
+      return;
+    }
+    const summary = { eventIndex: ++eventIndex, payloadCharacters: payload.length };
+    diagnostics.lastEvent = summary;
+    const chunk = decodeChunk(payload);
+    if (!Array.isArray(chunk.choices) || chunk.choices.length > 1) {
+      throw new Error("模型传输需要单个 choice：" + payload, { cause: chunk });
+    }
+    if (!chunk.choices.length) {
+      yield encode(chunk);
+      continue;
+    }
+    const choice = chunk.choices[0];
+    const delta: JsonObject = choice.delta ?? {};
+    diagnostics.lastEvent = summarizeDelta(
+      { ...summary, fields: Object.keys(chunk) },
+      choice.finish_reason,
+      delta,
+    );
+    if (
+      finishReason &&
+      (choice.finish_reason != null || Object.values(delta).some((v) => v != null && v !== ""))
+    ) {
+      throw new Error("模型结束后继续返回内容：" + payload, { cause: chunk });
+    }
+    checkDelta(delta, payload);
+    exchange.observeDelta(delta);
+    if (choice.finish_reason === "function_call") {
+      choice.finish_reason = "tool_calls";
+    }
+    finishReason ??= choice.finish_reason;
+    // 同一帧有正文和思考时，Pi 默认先推送正文。Phone 的过程区需要先显示思考。
+    if (delta.reasoning_content && delta.content) {
+      yield encode({ choices: [{ delta: { reasoning_content: delta.reasoning_content } }] });
+      delete delta.reasoning_content;
+      delete delta.reasoning;
+      delete delta.reasoning_text;
+    }
+    yield encode(chunk);
+  }
+  if (!finishReason) {
+    throw new Error("模型响应流意外中断（缺少 [DONE] 和结束原因）");
+  }
+}
+
+/** 按 SDK 的读取速度转发。遇到 DONE 即关闭，避免等待保持连接的上游。 */
+export function observeResponse(
+  response: Response,
+  signal: AbortSignal,
+  exchange: ChatCompletionsExchange,
+  diagnostics: StreamDiagnostics,
+) {
+  if (!response.body) {
+    throw new Error("模型响应没有可读流");
+  }
+  const frames = normalizedFrames(response.body, signal, exchange, diagnostics);
+  return new Response(
+    new ReadableStream<Uint8Array>(
+      {
+        async pull(controller) {
+          try {
+            const next = await frames.next();
+            if (next.done) {
+              controller.close();
+            } else {
+              controller.enqueue(next.value);
+            }
+          } catch (error) {
+            diagnostics.failure = error;
+            controller.error(error);
+          }
+        },
+        async cancel() {
+          await frames.return(undefined);
+        },
+      },
+      { highWaterMark: 0 },
+    ),
+    { headers: { "Content-Type": "text/event-stream" } },
+  );
 }
