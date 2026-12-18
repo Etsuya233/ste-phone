@@ -54,9 +54,14 @@
   z-index: 1;
   transform-origin: top left;
   transition:
-    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform var(--home-duration, 320ms) cubic-bezier(0.2, 0.78, 0.2, 1),
     border-radius 240ms ease,
     opacity 240ms ease;
+}
+:host .app-layer--resuming {
+  overflow: hidden;
+  border-radius: 0;
+  transition-duration: 320ms, 300ms, 240ms;
 }
 :host .app-layer--entering {
   transform-origin: var(--app-x) var(--app-y);
@@ -75,7 +80,7 @@
 }
 :host .system-workspace[data-home-drag] .home-layer {
   visibility: visible;
-  transform: scale(calc(1.08 - 0.08 * var(--home-reveal)));
+  transform: scale(calc(1.08 - 0.08 * var(--home-reveal))) translateY(var(--home-lift, 0px));
   transition: none;
 }
 :host
@@ -277,6 +282,27 @@
     border-radius 240ms ease,
     content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
 }
+/* The finger has stopped. Ease in from rest, independently of horizontal paging. */
+:host .system-workspace[data-expose-release] .app-layer--preview:first-child {
+  transition:
+    transform 360ms cubic-bezier(0.32, 0.06, 0.24, 1),
+    border-radius 360ms cubic-bezier(0.32, 0.06, 0.24, 1),
+    box-shadow 300ms ease;
+}
+:host .system-workspace[data-expose-release] .app-layer--preview:not(:first-child) {
+  animation: expose-rear-in 270ms 50ms ease-out backwards;
+}
+@keyframes expose-rear-in {
+  from {
+    opacity: 0;
+  }
+}
+:host .system-workspace[data-expose-release] .expose-shade {
+  transition: opacity 340ms cubic-bezier(0.32, 0.06, 0.24, 1);
+}
+:host .app-layer--preview.app-layer--quitting {
+  transition: transform 230ms cubic-bezier(0.32, 0.05, 0.55, 1);
+}
 :host .app-preview-status {
   display: none;
 }
@@ -294,6 +320,7 @@
 :host .system-workspace--expose .expose-shade {
   opacity: 1;
 }
+:host .system-workspace--expose .expose-shade--closing,
 :host .system-workspace--expose-home .expose-shade,
 :host .system-workspace--expose-home .app-layer {
   opacity: 0;
@@ -318,9 +345,11 @@
 
 :host .expose-item {
   position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
   transition:
-    left 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    top 240ms ease,
+    transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1),
     opacity 240ms ease,
     border-radius 240ms ease,
     content-visibility 0s var(--expose-cull-delay, 0s) allow-discrete;
@@ -343,6 +372,20 @@
 :host .expose-preview:focus-visible {
   outline: 2px solid white;
   outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host [data-system-animations="on"] .expose-app-icon {
+    animation: expose-label-in 190ms ease-out both;
+  }
+  :host .system-workspace[data-expose-release] .expose-app-icon {
+    animation-delay: 110ms;
+  }
+}
+@keyframes expose-label-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 :host .expose-app-icon {
   display: flex;
@@ -376,6 +419,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :host .app-layer,
+  :host .app-layer--preview.app-layer--quitting,
   :host .expose-item,
   :host .expose-shade {
     transition: none;

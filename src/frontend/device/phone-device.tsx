@@ -330,6 +330,7 @@ export function PhoneDevice({
   };
   const homeControl = useHomeControl({
     workspace,
+    exposeLayout,
     deviceModel,
     visible,
     sessionKey: page,
@@ -400,7 +401,13 @@ export function PhoneDevice({
                 : undefined
             }
           />
-          <div className="expose-shade" />
+          <div
+            className={
+              quittingApp && session.recent.length === 1
+                ? "expose-shade expose-shade--closing"
+                : "expose-shade"
+            }
+          />
           <div
             className={`home-layer ${(page !== "home" && transition !== "expose-home") || lock.state === "asleep" || lock.state === "locked" ? "home-layer--covered" : ""}`}
             inert={page !== "home" || !interactive}

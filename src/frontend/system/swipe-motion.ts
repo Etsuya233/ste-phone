@@ -22,7 +22,7 @@ export class SwipeMotion {
     }
   }
 
-  release(point: MotionPoint, measure: "speed" | "horizontal" = "speed"): number {
+  release(point: MotionPoint, measure: "speed" | "horizontal" | "upward" = "speed"): number {
     const last = this.points.at(-1)!;
     if (point.x !== last.x || point.y !== last.y) {
       this.record(point);
@@ -34,7 +34,9 @@ export class SwipeMotion {
     }
     const first = this.points[0]!;
     const dx = end.x - first.x;
-    const distance = measure === "horizontal" ? dx : Math.hypot(dx, end.y - first.y);
+    const upward = first.y - end.y;
+    const distance =
+      measure === "horizontal" ? dx : measure === "upward" ? upward : Math.hypot(dx, upward);
     const elapsed = Math.min(SAMPLE_WINDOW_MS, end.time - first.time);
     // Same-frame movement is instantaneous; a same-position release has zero speed.
     return elapsed === 0

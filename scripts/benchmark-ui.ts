@@ -202,16 +202,16 @@ async function checkBackSwipe(page: Page) {
     return (list.getRootNode() as ShadowRoot).elementFromPoint(x, y) === list;
   }, start);
   assert(inGutter, "侧滑起点必须位于消息列表留白");
-  const drag = async (end: number) => {
-    await page.mouse.move(start.x, start.y);
+  const drag = async (end: number, x = start.x) => {
+    await page.mouse.move(x, start.y);
     await page.mouse.down();
     await page.mouse.move(end, start.y + 1, { steps: 9 });
     await page.mouse.up();
   };
-  await drag(26);
+  await drag(20);
   assert(await draft.isVisible());
   assert.equal(await page.evaluate(() => window.getSelection()?.toString()), "");
-  await drag(265);
+  await drag(265, 108);
   await draft.waitFor({ state: "hidden" });
   await page.getByText("小蓝", { exact: true }).first().click();
   assert.equal(await draft.inputValue(), "klmnopqrst");

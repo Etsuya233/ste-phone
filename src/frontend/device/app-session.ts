@@ -25,14 +25,17 @@ export function appSession(state: AppSession, action: SessionAction): AppSession
       recent: [action.app, ...state.recent.filter((app) => app !== action.app)],
     };
   }
-  if (action.type === "quit") {
-    return {
-      foreground: state.foreground === action.app ? "expose" : state.foreground,
-      recent: state.recent.filter((app) => app !== action.app),
-    };
+  if (action.type !== "quit" && action.type !== "evict") {
+    return { ...state, foreground: state.recent.length ? action.type : "home" };
   }
-  if (action.type === "evict") {
-    return { ...state, recent: state.recent.filter((app) => !action.apps.includes(app)) };
+  const removed = action.type === "quit" ? [action.app] : action.apps;
+  const recent = state.recent.filter((app) => !removed.includes(app));
+  const foreground = state.foreground;
+  if (!recent.length) {
+    return { foreground: "home", recent };
   }
-  return { ...state, foreground: action.type };
+  if (foreground !== "home" && foreground !== "expose" && removed.includes(foreground)) {
+    return { foreground: "expose", recent };
+  }
+  return { foreground, recent };
 }

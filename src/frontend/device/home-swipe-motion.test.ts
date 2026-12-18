@@ -29,3 +29,12 @@ test("normal release-event gaps do not dilute a continuing swipe into a stationa
   motion.record({ x: 0, y: -20, time: 80 });
   assert.ok(motion.release({ x: 0, y: -20, time: 120 }) > 0.2);
 });
+
+test("Home distinguishes upward travel from a downward reversal and lateral drift", () => {
+  const motion = new SwipeMotion({ x: 0, y: 0, time: 0 });
+  motion.record({ x: 0, y: -180, time: 100 });
+  motion.record({ x: 2, y: -184, time: 185 });
+  assert.ok(motion.release({ x: 4, y: -118, time: 235 }, "upward") < -0.2);
+  const drift = new SwipeMotion({ x: 0, y: -120, time: 0 });
+  assert.equal(drift.release({ x: 22, y: -120, time: 30 }, "upward"), 0);
+});

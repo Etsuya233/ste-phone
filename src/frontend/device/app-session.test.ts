@@ -16,7 +16,7 @@ test("Home and Expose preserve running apps; switching reorders them and explici
   state = appSession(state, { type: "quit", app: "stopwatch" });
   assert.deepEqual(state, { foreground: "expose", recent: ["foundation"] });
   state = appSession(state, { type: "quit", app: "foundation" });
-  assert.deepEqual(state, { foreground: "expose", recent: [] });
+  assert.deepEqual(state, { foreground: "home", recent: [] });
 });
 
 test("the limit counts the foreground and evicts the least recently opened apps", () => {
@@ -41,4 +41,16 @@ test("lowering the limit on Home keeps only the most recent apps", () => {
     foreground: "home",
     recent: ["settings"],
   });
+});
+
+test("empty Expose returns to Home on entry and eviction", () => {
+  const empty: AppSession = { foreground: "home", recent: [] };
+  assert.deepEqual(appSession(empty, { type: "expose" }), empty);
+  assert.deepEqual(
+    appSession(
+      { foreground: "expose", recent: ["settings"] },
+      { type: "evict", apps: ["settings"] },
+    ),
+    empty,
+  );
 });

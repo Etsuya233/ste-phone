@@ -1,3 +1,4 @@
+import type { ExposeLayout } from "./expose-layout.ts";
 import { useEffect, useRef } from "react";
 import type { ButtonHTMLAttributes, RefObject } from "react";
 import type { DeviceModel } from "../../apps/settings/public.ts";
@@ -8,6 +9,7 @@ interface HomeControl {
   deviceModel: DeviceModel;
   visible: boolean;
   sessionKey: string;
+  exposeLayout: ExposeLayout;
   workspace: RefObject<HTMLDivElement | null>;
   lockState: ScreenLock;
   editingHome: boolean;

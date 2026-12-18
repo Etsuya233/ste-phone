@@ -32,11 +32,11 @@ function availableBack(stack: HTMLElement) {
     : null;
 }
 
-function ownsEdge(target: Element, stack: HTMLElement) {
+function ownsSwipe(target: Element, stack: HTMLElement) {
   // Nested settings stacks delegate their root page to the nearest stack with history.
   if (
     target.closest(".navigation-stack:has(> .navigation-entry--beneath)") !== stack ||
-    target.closest(editor + ', [role="slider"], [draggable="true"], iframe, canvas')
+    target.closest(editor + ', [role="slider"], [draggable="true"], iframe, canvas, .ol-viewport')
   ) {
     return false;
   }
@@ -56,6 +56,7 @@ function trackSwipe(
   start: PointerEvent,
   options: SwipeOptions,
   controller: AbortController,
+  edge: boolean,
 ) {
   const { signal } = controller;
   const width = stack.clientWidth;
@@ -69,6 +70,7 @@ function trackSwipe(
   let dragging = false;
   let frame: number | null = null;
   let progress = 0;
+  let initial = 0;
   const paint = () => {
     frame = null;
     stack.style.setProperty("--back-progress", String(progress));
@@ -94,11 +96,27 @@ function trackSwipe(
     const sample = point(event);
     motion.record(sample);
     if (!dragging) {
-      if (Math.hypot(sample.x, sample.y) < 8) {
+      if (Math.hypot(sample.x, sample.y) < 5) {
         return;
       }
-      if (sample.x < Math.abs(sample.y) * 1.4 || !availableBack(stack)) {
+      const vertical = Math.abs(sample.y);
+      if (sample.x < 0 || vertical > sample.x * 1.3) {
         return cancel();
+      }
+      // Give a diagonal start a few more samples before yielding to vertical scrolling.
+      if (sample.x < vertical * (edge ? 0.9 : 1.15)) {
+        if (vertical >= 12) {
+          cancel();
+        }
+        return;
+      }
+      if (!availableBack(stack)) {
+        return cancel();
+      }
+      if (stack.classList.contains("navigation-stack--reset") && options.motionEnabled) {
+        const top = stack.querySelector<HTMLElement>(":scope > .navigation-entry--current")!;
+        initial = new DOMMatrixReadOnly(getComputedStyle(top).transform).m41 / width;
+        stack.style.setProperty("--back-progress", String(initial));
       }
       dragging = true;
       stack.setPointerCapture(start.pointerId);
@@ -106,7 +124,7 @@ function trackSwipe(
         options.setMotion("drag");
       }
     }
-    progress = Math.max(0, Math.min(sample.x / width, 1));
+    progress = Math.max(0, Math.min(initial + sample.x / width, 1));
     if (options.motionEnabled && frame === null) {
       frame = requestAnimationFrame(paint);
     }
@@ -117,7 +135,8 @@ function trackSwipe(
     }
     const sample = point(event);
     const back =
-      dragging && shouldReturn(sample.x, width, motion.release(sample, "horizontal"))
+      dragging &&
+      shouldReturn(initial * width + sample.x, width, motion.release(sample, "horizontal"))
         ? availableBack(stack)
         : null;
     // Queue rebound first. A synchronous page pop replaces it; a draft guard
@@ -155,14 +174,12 @@ export function useBackSwipe(options: SwipeOptions) {
         return;
       }
       const bounds = stack.getBoundingClientRect();
-      if ((event.clientX - bounds.left) / bounds.width > 0.065) {
-        return;
-      }
-      if (!ownsEdge(event.target, stack) || !availableBack(stack)) {
+      const edge = (event.clientX - bounds.left) / bounds.width <= 0.1;
+      if (!ownsSwipe(event.target, stack) || !availableBack(stack)) {
         return;
       }
       controller = new AbortController();
-      trackSwipe(stack, event, options, controller);
+      trackSwipe(stack, event, options, controller, edge);
     };
     stack.addEventListener("pointerdown", start);
     return () => {

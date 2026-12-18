@@ -1,3 +1,4 @@
+import type { ExposeLayout } from "./expose-layout.ts";
 import { useEffect, useRef } from "react";
 import type { ButtonHTMLAttributes, RefObject } from "react";
 import type { ScreenLock } from "./use-screen-lock.ts";
@@ -7,7 +8,7 @@ import { SwipeMotion } from "../system/swipe-motion.ts";
 
 const SWIPE_DISTANCE = 70;
 const PAUSE_RADIUS = 12;
-const EXPOSE_PAUSE_MS = 240;
+const EXPOSE_PAUSE_MS = 150;
 // Logical pixels per millisecond; device scaling must not change release intent.
 const STILL_RELEASE_SPEED = 0.2;
 
@@ -15,6 +16,7 @@ interface HomeSwipe {
   enabled: boolean;
   visible: boolean;
   sessionKey: string;
+  exposeLayout: ExposeLayout;
   workspace: RefObject<HTMLDivElement | null>;
   lockState: ScreenLock;
   onHome: () => void;
@@ -35,20 +37,11 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
     y: number;
     scale: number;
     upward: number;
-    consumed: boolean;
-    pauseOrigin: { x: number; y: number } | null;
+    pauseOrigin: { x: number; y: number; time: number } | null;
     motion: SwipeMotion;
     preview: ReturnType<typeof createHomePreview> | null;
   } | null>(null);
-  const dwell = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clearDwell = () => {
-    if (dwell.current !== null) {
-      clearTimeout(dwell.current);
-    }
-    dwell.current = null;
-  };
   const cancel = () => {
-    clearDwell();
     if (gesture.current) {
       gesture.current.preview?.end();
       latest.current.consumeClick();
@@ -86,13 +79,9 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
         y: event.clientY,
         scale,
         upward: 0,
-        consumed: false,
         preview:
-          motionEnabled &&
-          options.lockState === "unlocked" &&
-          options.sessionKey !== "home" &&
-          options.sessionKey !== "expose"
-            ? createHomePreview(options.workspace.current!)
+          motionEnabled && options.lockState === "unlocked" && options.sessionKey !== "expose"
+            ? createHomePreview(options.workspace.current!, options.exposeLayout)
             : null,
         pauseOrigin: null,
         motion: new SwipeMotion({
@@ -105,7 +94,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
     },
     onPointerMove: (event) => {
       const current = gesture.current;
-      if (!current || current.id !== event.pointerId || current.consumed) {
+      if (!current || current.id !== event.pointerId) {
         return;
       }
       const horizontal = Math.abs(event.clientX - current.x) / current.scale;
@@ -115,7 +104,7 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
         time: event.timeStamp,
       });
       const upward = (current.y - event.clientY) / current.scale;
-      current.upward = upward > horizontal ? upward : 0;
+      current.upward = upward > horizontal || current.upward > 8 ? Math.max(0, upward) : 0;
       current.preview?.move(current.upward);
       if (Math.max(horizontal, Math.abs(upward)) > 8) {
         latest.current.consumeClick();
@@ -123,11 +112,10 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
       // Once raised far enough, small drift across the entry threshold is still a pause.
       const minimumUpward = current.pauseOrigin ? SWIPE_DISTANCE - PAUSE_RADIUS : SWIPE_DISTANCE;
       if (current.upward < minimumUpward || latest.current.lockState !== "unlocked") {
-        clearDwell();
         current.pauseOrigin = null;
         return;
       }
-      // Fingers drift while held. Keep the pause timer within a logical-pixel radius;
+      // Fingers drift while held. Keep the pause origin within a logical-pixel radius;
       // continued travel beyond that radius starts a new pause at the current position.
       if (
         current.pauseOrigin &&
@@ -137,46 +125,51 @@ export function useHomeSwipe(options: HomeSwipe): ButtonHTMLAttributes<HTMLButto
       ) {
         return;
       }
-      clearDwell();
-      current.pauseOrigin = { x: event.clientX, y: event.clientY };
-      dwell.current = setTimeout(() => {
-        dwell.current = null;
-        if (gesture.current === current && latest.current.lockState === "unlocked") {
-          current.consumed = true;
-          current.preview?.end();
-          current.preview = null;
-          latest.current.consumeClick();
-          latest.current.onExpose();
-        }
-      }, EXPOSE_PAUSE_MS);
+      current.pauseOrigin = { x: event.clientX, y: event.clientY, time: event.timeStamp };
     },
     onPointerUp: (event) => {
       const current = gesture.current;
       if (!current || current.id !== event.pointerId) {
         return;
       }
-      clearDwell();
       gesture.current = null;
-      current.preview?.end();
-      if (current.consumed || current.upward < SWIPE_DISTANCE) {
+      // A pause only changes release intent. No timer can move the page under a held finger.
+      const origin = current.pauseOrigin;
+      const paused =
+        origin &&
+        event.timeStamp - origin.time >= EXPOSE_PAUSE_MS &&
+        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) <=
+          PAUSE_RADIUS * current.scale;
+      if (current.upward < (paused ? SWIPE_DISTANCE - PAUSE_RADIUS : SWIPE_DISTANCE)) {
+        current.preview?.end();
         return;
       }
       latest.current.consumeClick();
-      const releaseSpeed = current.motion.release({
-        x: event.clientX / current.scale,
-        y: event.clientY / current.scale,
-        time: event.timeStamp,
-      });
+      const releaseSpeed = current.motion.release(
+        {
+          x: event.clientX / current.scale,
+          y: event.clientY / current.scale,
+          time: event.timeStamp,
+        },
+        "upward",
+      );
       if (latest.current.lockState === "locked") {
         latest.current.onUnlock();
       } else if (latest.current.lockState === "unlocked") {
-        // A quiet release expresses the same intent as holding still, without waiting for the timer.
-        if (releaseSpeed <= STILL_RELEASE_SPEED) {
+        // Only release commits navigation. Pulling down cancels even above the threshold.
+        if (releaseSpeed < -STILL_RELEASE_SPEED && !paused) {
+          current.preview?.end();
+          return;
+        }
+        if (paused || releaseSpeed <= STILL_RELEASE_SPEED) {
+          current.preview?.end(releaseSpeed, "expose");
           latest.current.onExpose();
+          return;
         } else {
           latest.current.onHome();
         }
       }
+      current.preview?.end(releaseSpeed, "home");
     },
     onPointerCancel: cancel,
     onLostPointerCapture: cancel,

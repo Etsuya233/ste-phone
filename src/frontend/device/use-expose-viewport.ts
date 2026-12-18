@@ -57,11 +57,26 @@ export function useExposeViewport({
         `:scope > .expose > .expose-item[data-app="${app}"]`,
       )!,
     }));
+    // The foreground still has its drag transform. Release the radius in the same
+    // layout pass as the new transform so both interpolate from the displayed frame.
+    const releasing = element.hasAttribute("data-expose-release");
+    if (releasing) {
+      cards[0]!.layer.style.borderRadius = "";
+    }
+    // Keep the hit surface at its natural size. Only its transform changes while dragging.
+    for (const { target } of cards) {
+      target.style.width = `${layout.width}px`;
+      target.style.height = `${layout.height + (layout.arrangement === "carousel" ? 104 : 0)}px`;
+      target.style.setProperty("--expose-card-height", `${layout.height}px`);
+    }
     if (!interactive || quittingApp) {
       drag.current = emptyExposeDrag;
     }
     paint.current = () => {
       const { x, y, app: draggedApp } = drag.current;
+      if (releasing && (x || y)) {
+        element.removeAttribute("data-expose-release");
+      }
       element.toggleAttribute("data-expose-dragging", x !== 0 || y !== 0);
       cards.forEach(({ app, layer, target }, index) => {
         const card = placeExposeCard(layout, index, selectedIndex, x);
@@ -73,17 +88,14 @@ export function useExposeViewport({
         layer.style.zIndex = zIndex;
         layer.toggleAttribute("data-expose-culled", outside);
 
-        target.style.left = `${card.left}px`;
-        target.style.top = `${top}px`;
-        target.style.width = `${card.width}px`;
-        target.style.height = `${card.height + (layout.arrangement === "carousel" ? 104 : 0)}px`;
-        target.style.setProperty("--expose-card-height", `${card.height}px`);
+        target.style.transform = `translate(${card.left}px, ${top}px) scale(${card.scale / layout.scale})`;
         target.style.zIndex = zIndex;
         target.toggleAttribute("data-expose-culled", outside);
       });
     };
     paint.current();
     return () => {
+      element.removeAttribute("data-expose-release");
       if (frame.current !== null) {
         cancelAnimationFrame(frame.current);
         frame.current = null;
