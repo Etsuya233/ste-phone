@@ -1,12 +1,6 @@
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import {
-  Button,
-  NavBar,
-  NavigationStack,
-  Page,
-  TabBar,
-} from "../../../frontend/foundation/foundation.tsx";
+import { useState, useSyncExternalStore } from "react";
+import { NavBar, NavigationStack, Page, TabBar } from "../../../frontend/foundation/foundation.tsx";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
 import { AppIcon } from "../../../frontend/system/app-icon.tsx";
 import type {
@@ -14,10 +8,9 @@ import type {
   HomeScreenSettings,
   ModelConnectionsReader,
 } from "../../settings/public.ts";
-import type { GameEntry, GameOverview, MatchSummary } from "../public.ts";
+import type { GameEntry } from "../public.ts";
 import { AgentActivityButton, AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 import { GameSettings } from "./settings.tsx";
-import { Scoreboard, Rankings, MatchList } from "./scores.tsx";
 
 const tabs = [
   {
@@ -30,22 +23,6 @@ const tabs = [
           stroke="currentColor"
           d="M6 11h4M8 9v4m7-1h.2M18 10h.2"
         />
-      </svg>
-    ),
-  },
-  {
-    name: "战绩",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z" />
-      </svg>
-    ),
-  },
-  {
-    name: "排行榜",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <path d="M6 4h12v5a6 6 0 0 1-12 0Zm6 11v5m-4 0h8M6 6H2q0 6 5 6m11-6h4q0 6-5 6" />
       </svg>
     ),
   },
@@ -78,58 +55,24 @@ export function GameCenterApp(props: Props) {
   const [entry, setEntry] = useState(entries[0]!);
   const [tab, setTab] = useState<Tab>("游戏");
   const [error, setError] = useState("");
-  const state = useSyncExternalStore(entry.subscribe, entry.getSnapshot);
   const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
   const installed = [...layout.grid, ...layout.dock].includes(entry.id);
-  useEffect(() => {
-    if (active) {
-      entry.open();
-    }
-  }, [active, entry]);
 
-  function launch(match?: MatchSummary) {
+  function launch() {
     try {
       if (!installed) {
         homeScreen.install(entry.id);
       }
       setError("");
-      entry.launch(match?.id);
+      entry.launch();
       onOpen(entry.id);
     } catch (cause) {
       setError((cause as Error).message);
     }
   }
 
-  function tabContent() {
-    if (tab === "设置") {
-      return <GameSettings {...props} />;
-    }
-    if (state.loading) {
-      return <p role="status">正在读取战绩…</p>;
-    }
-    const name = appCatalog[entry.id].name;
-    switch (tab) {
-      case "游戏":
-        return (
-          <Library
-            state={state}
-            app={entry.id}
-            installed={installed}
-            launch={launch}
-            showAll={() => setTab("战绩")}
-          />
-        );
-      case "排行榜":
-        return <Rankings matches={state.matches} name={name} />;
-      case "战绩":
-        return (
-          <MatchList matches={state.matches} launch={launch} name={name} installed={installed} />
-        );
-    }
-  }
-
   return (
-    <NavigationStack<Route> active={active} initialRoutes={["main"]} key={state.scopeKey}>
+    <NavigationStack<Route> active={active} initialRoutes={["main"]}>
       {(route, nav) =>
         route === "activity" ? (
           <AgentHistoryPage activity={entry.activity} active={nav.current} onBack={nav.pop}>
@@ -164,50 +107,25 @@ export function GameCenterApp(props: Props) {
                   ))}
                 </select>
               )}
-              {tab !== "设置" && state.error && <p role="alert">{state.error}</p>}
-              {tabContent()}
+              {tab === "设置" ? (
+                <GameSettings {...props} />
+              ) : (
+                <>
+                  <h2>游戏库</h2>
+                  <button type="button" className="gc-launch" onClick={launch}>
+                    <AppIcon app={entry.id} />
+                    <span>
+                      <strong>{appCatalog[entry.id].name}</strong>
+                      <small>{appCatalog[entry.id].description}</small>
+                    </span>
+                    <b>{installed ? "打开" : "获取并打开"}</b>
+                  </button>
+                </>
+              )}
             </div>
           </Page>
         )
       }
     </NavigationStack>
-  );
-}
-
-function Library({
-  state,
-  app,
-  installed,
-  launch,
-  showAll,
-}: {
-  state: GameOverview;
-  app: AppId;
-  installed: boolean;
-  launch: (match?: MatchSummary) => void;
-  showAll: () => void;
-}) {
-  const current = state.matches.find((match) => !match.result);
-  const name = appCatalog[app].name;
-  return (
-    <>
-      <Scoreboard matches={state.matches} />
-      <h2>{current ? "继续游戏" : "游戏库"}</h2>
-      <button type="button" className="gc-launch" onClick={() => launch(current)}>
-        <AppIcon app={app} />
-        <span>
-          <strong>{name}</strong>
-          <small>
-            {current ? current.opponent.name + " · " + current.detail : appCatalog[app].description}
-          </small>
-        </span>
-        <b>{!installed ? "获取并打开" : current ? "继续" : "打开"}</b>
-      </button>
-      <div className="gc-heading">
-        <h2>最近战绩</h2>
-        {state.matches.some((m) => m.result) && <Button onClick={showAll}>全部</Button>}
-      </div>
-      <MatchList matches={state.matches} name={name} launch={launch} installed={installed} recent />
-    </>
   );
 }

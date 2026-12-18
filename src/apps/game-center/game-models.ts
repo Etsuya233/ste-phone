@@ -7,7 +7,7 @@ export interface ModelSource {
   modelPreference: GameModelPreference;
 }
 
-// 工具调用和空闲提醒都可能产生额外费用，游戏只使用玩家明确选择的连接。
+// 一次互动可能产生多次请求，游戏只使用玩家明确选择的连接。
 export function gameModels(deps: ModelSource) {
   const { connections } = deps.connections.getSnapshot();
   const defaultId = deps.modelPreference.getSnapshot();

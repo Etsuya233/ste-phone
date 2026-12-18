@@ -9,7 +9,6 @@ import { createPreviewChatContext } from "./preview-chat-context.ts";
 import { createPreviewChatData } from "./preview-chat-data.ts";
 import { createStBrowserStorage } from "../../src/infrastructure/host/browser-storage.ts";
 import { createStCampusStorage } from "../../src/infrastructure/host/campus-storage.ts";
-import { createStGameStorage } from "../../src/infrastructure/host/game-storage.ts";
 import { createStCharacterOverrideStorage } from "../../src/infrastructure/host/character-override-storage.ts";
 import { createStDiaryStorage } from "../../src/infrastructure/host/diary-storage.ts";
 import { createStMapStorage } from "../../src/infrastructure/host/map-storage.ts";
@@ -18,7 +17,6 @@ import { createStWechatIntentStorage } from "../../src/infrastructure/host/wecha
 import { createStWechatStorage } from "../../src/infrastructure/host/wechat-storage.ts";
 import { createPreviewCharacterOverrideStorage } from "./preview-character-overrides.ts";
 import { createPreviewCampusStorage } from "./preview-campus.ts";
-import { createPreviewGameStorage } from "./preview-games.ts";
 import { createPreviewBrowserStorage } from "./preview-browser.ts";
 import { createPreviewDiaryStorage } from "./preview-diary-storage.ts";
 import { createPreviewNotesStorage } from "./preview-notes-storage.ts";
@@ -163,9 +161,6 @@ const phone = createPhone({
   campusStorage: chatData
     ? createStCampusStorage(chatData)
     : createPreviewCampusStorage(options.get("campus-test")),
-  gameStorage: chatData
-    ? createStGameStorage(chatData)
-    : createPreviewGameStorage(options.get("games-test")),
   browserStorage: chatData
     ? createStBrowserStorage(chatData)
     : createPreviewBrowserStorage(options.get("browser-test")),

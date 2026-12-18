@@ -13,90 +13,63 @@ import { Oracle, GameAvatar, Life } from "./game-art.tsx";
 import { GameComposer } from "./game-composer.tsx";
 import { GameNotice, outcome, type GamePageProps } from "./game-page.tsx";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
-import { GameChat } from "./game-history.tsx";
+import { GameChat } from "./game-chat.tsx";
 
-export function MindReader({ id: initialId, ...props }: GamePageProps & { id: string }) {
+export function MindReader(props: GamePageProps) {
   const { state, service, navigation } = props;
-  const [id, setId] = useState(initialId);
   const [confirm, setConfirm] = useState(false);
-  const game = state.games.find((g) => g.id === id);
-  const board = game && inspectGame(game);
-  const disabled = state.phase === "loading" || state.saving;
-  const showAlert = confirm && game && !game.result;
+  const game = state.game!;
+  const board = inspectGame(game);
+  const showAlert = confirm && !game.result;
+  const canReplay =
+    state.models.selected &&
+    state.people.some((p) => p.id === game.partner.id) &&
+    state.people.some((p) => p.id === game.player.id);
   const navBar = (
     <NavBar
       title="读心术"
       back={{ label: "大厅", onClick: navigation.pop }}
       right={
-        game && (
-          <NavBarActionGroup label="对局操作">
-            <AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />
-            {!game.result && (
-              <Button disabled={disabled} onClick={() => setConfirm(true)}>
-                认输
-              </Button>
-            )}
-          </NavBarActionGroup>
-        )
-      }
-    />
-  );
-  if (!game || !board) {
-    return (
-      <Page className="games" navBar={navBar}>
-        <GameNotice service={service} state={state} />
-        {disabled && <p role="status">正在开局…</p>}
-      </Page>
-    );
-  }
-  const question = board.pending?.type === "question" ? board.questions : undefined;
-  const canReplay =
-    game.result &&
-    state.models.selected &&
-    state.people.some((p) => p.id === game.partner.id) &&
-    state.people.some((p) => p.id === game.player.id);
-  const footer =
-    game.result || !state.models.selected ? (
-      <Toolbar variant="action">
-        <Button
-          variant="filled"
-          className="games-start"
-          disabled={disabled}
-          onClick={() => {
-            if (canReplay) {
-              setId(
+        <NavBarActionGroup label="对局操作">
+          <AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />
+          {game.result && canReplay && (
+            <Button
+              onClick={() => {
                 service.start({
                   playerId: game.player.id,
                   partnerId: game.partner.id,
                   category: game.category,
-                }),
-              );
-            } else {
-              navigation.pop();
-            }
-          }}
-        >
-          {canReplay ? "再来一局" : state.models.selected ? "返回大厅" : "返回大厅选择 API"}
-        </Button>
-      </Toolbar>
-    ) : (
-      <GameComposer service={service} question={question} disabled={disabled} />
-    );
+                });
+              }}
+            >
+              再来一局
+            </Button>
+          )}
+          {!game.result && <Button onClick={() => setConfirm(true)}>认输</Button>}
+        </NavBarActionGroup>
+      }
+    />
+  );
+  const question = board.pending?.type === "question" ? board.questions : undefined;
+  const footer = state.models.selected ? (
+    <GameComposer key={game.createdAt} service={service} question={question} />
+  ) : (
+    <Toolbar variant="action">
+      <Button variant="filled" className="games-start" onClick={navigation.pop}>
+        返回大厅选择 API
+      </Button>
+    </Toolbar>
+  );
   return (
     <>
       <Page className="games reader" navBar={navBar} footer={footer} inert={!!showAlert}>
         <div className="games-board">
-          <Stage
-            {...props}
-            game={game}
-            board={board}
-            disabled={disabled || !state.models.selected}
-          />
+          <Stage {...props} game={game} board={board} disabled={!state.models.selected} />
           <GameNotice service={service} state={state} />
           <GameChat
             game={game}
             active={navigation.current}
-            onReview={() => navigation.push({ page: "clues", id })}
+            onReview={() => navigation.push({ page: "clues" })}
           />
         </div>
       </Page>
@@ -110,7 +83,6 @@ export function MindReader({ id: initialId, ...props }: GamePageProps & { id: st
             {
               label: "认输",
               destructive: true,
-              disabled,
               onClick: () => {
                 setConfirm(false);
                 service.resign();
@@ -118,7 +90,7 @@ export function MindReader({ id: initialId, ...props }: GamePageProps & { id: st
             },
           ]}
         >
-          本局会立即结束，并记入对局记录。
+          本局会立即结束，之后仍可聊天。
         </Alert>
       )}
     </>
@@ -134,16 +106,10 @@ function Stage({
 }: GamePageProps & { game: Game; board: Board; disabled: boolean }) {
   const { pending, questions, guesses, expression } = board;
   const { phase } = state;
-  const busy = phase === "thinking" || phase === "playing";
+  const busy = phase === "thinking";
   const guessing = pending?.type === "guess";
   const remaining = maxGuesses - guesses;
-  const status = state.saving
-    ? "正在保存…"
-    : phase === "thinking"
-      ? "正在思考…"
-      : phase === "playing"
-        ? "正在回应…"
-        : expression;
+  const status = busy ? "正在思考…" : expression;
   const choices = guessing ? ["猜对了", "猜错了"] : ["是", "否", "不确定", "部分符合"];
   return (
     <>
@@ -166,9 +132,7 @@ function Stage({
             <strong>{game.partner.name}</strong>
             <span>{status}</span>
           </div>
-          {(busy || state.wakeScheduled) && (
-            <Button onClick={() => service.stop()}>{busy ? "停止" : "取消提醒"}</Button>
-          )}
+          {busy && <Button onClick={() => service.stop()}>停止</Button>}
         </div>
         {game.result ? (
           <div className="games-prompt games-guess">

@@ -7,6 +7,17 @@ import {
   type TranscriptContext,
   type Usage,
 } from "@earendil-works/pi-ai";
+import type { AiConnection } from "./public.ts";
+
+export function requestError(reply: AssistantMessage, connection: AiConnection) {
+  let message = reply.errorMessage || "finish_reason: " + reply.stopReason;
+  for (const secret of [connection.apiKey, ...Object.values(connection.customHeaders)]) {
+    if (secret) {
+      message = message.replaceAll(secret, "***");
+    }
+  }
+  return message;
+}
 
 type TraceBlock =
   | AssistantMessage["content"][number]
@@ -35,12 +46,11 @@ export type AgentStep = Timing & { id: string; label: string } & (
         error?: string;
         content: TraceBlock[];
       }
-    | { kind: "tool"; name: string; input: unknown; output?: string }
+    | { kind: "tool"; toolCallId: string; name: string; input: unknown; output?: string }
     | { kind: "event"; text?: string }
   );
 export interface AgentTrace extends Timing {
   id: number;
-  subjectId: string;
   trigger: string;
   error?: string;
   steps: readonly AgentStep[];
@@ -50,6 +60,7 @@ export interface AgentTrace extends Timing {
 export class AgentActivity {
   #runs: AgentTrace[] = [];
   #sequence = 0;
+  #rawArguments: string[] = [];
   readonly #listeners = new Set<() => void>();
   getSnapshot = (): readonly AgentTrace[] => this.#runs;
   subscribe = (listener: () => void) => {
@@ -62,13 +73,13 @@ export class AgentActivity {
     }
   }
   clear() {
+    this.#rawArguments = [];
     this.#runs = [];
     this.#publish();
   }
-  start(subjectId: string, trigger: string, signal: AbortSignal) {
+  start(trigger: string, signal: AbortSignal) {
     const run: AgentTrace = {
       id: ++this.#sequence,
-      subjectId,
       trigger,
       startedAt: Date.now(),
       status: "running",
@@ -105,6 +116,7 @@ export class AgentActivity {
     maxTokens: number | null,
     attempt: number,
   ) {
+    this.#rawArguments = [];
     this.#append({
       kind: "request",
       connectionName,
@@ -127,11 +139,11 @@ export class AgentActivity {
       startedAt: Date.now(),
     });
   }
-  partial(message: AssistantMessage) {
+  #partial(message: AssistantMessage) {
     // Pi 持续修改 partial，复制当前文字块以便 React 按快照显示。
     this.#update((run) => {
       const step = run.steps.at(-1);
-      if (step?.kind !== "request") {
+      if (step?.kind !== "request" || step.status !== "running") {
         return run;
       }
       return {
@@ -143,20 +155,19 @@ export class AgentActivity {
       };
     });
   }
-  response(reply?: AssistantMessage, error?: string, rawArguments?: string[]) {
-    const usage = reply?.usage;
+  #response(reply: AssistantMessage, error?: string) {
+    const usage = reply.usage;
     const tokens =
-      usage &&
-      (usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite);
+      usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
     this.#update((run) => {
       const step = run.steps.at(-1);
-      if (step?.kind !== "request") {
+      if (step?.kind !== "request" || step.status !== "running") {
         return run;
       }
       // Pi 可能补全未结束的 JSON。失败时只在记录中还原模型发来的参数原文。
-      const blocks = reply?.content.length ? reply.content : step.content;
+      const blocks = reply.content.length ? reply.content : step.content;
       const content = blocks.map((block, index) => {
-        const raw = rawArguments?.[index];
+        const raw = error ? this.#rawArguments[index] : undefined;
         return block.type === "toolCall" && raw !== undefined
           ? { ...block, arguments: raw }
           : block;
@@ -166,7 +177,7 @@ export class AgentActivity {
         steps: run.steps.with(-1, {
           ...step,
           content,
-          stopReason: reply?.rawStopReason ?? reply?.stopReason,
+          stopReason: reply.rawStopReason ?? reply.stopReason,
           tokens: tokens || undefined,
           usage: tokens ? usage : undefined,
           error,
@@ -187,12 +198,27 @@ export class AgentActivity {
       endedAt: now,
     });
   }
-  observe(event: AgentEvent, tools: AgentTool[]) {
+  observe(event: AgentEvent, tools: AgentTool[], connection?: AiConnection) {
+    if (event.type === "message_update") {
+      const part = event.assistantMessageEvent;
+      if (part.type === "toolcall_delta") {
+        const i = part.contentIndex;
+        this.#rawArguments[i] = (this.#rawArguments[i] ?? "") + part.delta;
+      } else if (part.type === "thinking_delta" || part.type === "text_delta") {
+        this.#partial(part.partial);
+      }
+    }
+    if (event.type === "message_end" && event.message.role === "assistant" && connection) {
+      const reply = event.message;
+      const ok = reply.stopReason === "stop" || reply.stopReason === "toolUse";
+      this.#response(reply, ok ? undefined : requestError(reply, connection));
+    }
     if (event.type === "tool_execution_start") {
       const name = event.toolName;
       const label = tools.find((tool) => tool.name === name)?.label ?? name;
       this.#append({
         kind: "tool",
+        toolCallId: event.toolCallId,
         name,
         label,
         input: event.args,
@@ -208,13 +234,19 @@ export class AgentActivity {
           ? JSON.stringify(details, null, 2)
           : event.result.content.map((part: { text?: string }) => part.text).join("\n");
       this.#update((run) => {
-        const step = run.steps.at(-1);
+        const index = run.steps.findLastIndex(
+          (item) =>
+            item.kind === "tool" &&
+            item.status === "running" &&
+            item.toolCallId === event.toolCallId,
+        );
+        const step = run.steps[index];
         if (step?.kind !== "tool") {
           return run;
         }
         return {
           ...run,
-          steps: run.steps.with(-1, {
+          steps: run.steps.with(index, {
             ...step,
             output,
             status: failed ? "failed" : "completed",

@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Button,
   NavBar,
-  NavBarActionGroup,
   Page,
   GroupedList,
   Switch,
@@ -25,31 +24,26 @@ export function GamesLobby({
   const [partnerId, setPartnerId] = useState<string>();
   const [category, setCategory] = useState<Category>(categories[0]);
   const [secret, setSecret] = useState("");
-  const { games, people, phase } = state;
-  const ongoing = games.find((game) => !game.result);
-  const player = people.find((p) => p.id === (playerId ?? games[0]?.player.id)) ?? people[0];
+  const { game, people, phase } = state;
+  const ongoing = game && !game.result;
+  const player = people.find((p) => p.id === (playerId ?? game?.player.id)) ?? people[0];
   const partners = people.filter((p) => p.id !== player?.id);
-  const partner = partners.find((p) => p.id === (partnerId ?? games[0]?.partner.id)) ?? partners[0];
+  const partner = partners.find((p) => p.id === (partnerId ?? game?.partner.id)) ?? partners[0];
 
   function enterGame() {
-    if (ongoing) {
-      service.resume();
-      navigation.push({ page: "play", id: ongoing.id });
-    } else if (player && partner) {
-      const id = service.start({
+    if (!ongoing && player && partner) {
+      service.start({
         playerId: player.id,
         partnerId: partner.id,
         category,
         secret: secret.trim() || undefined,
       });
       setSecret("");
-      navigation.push({ page: "play", id });
     }
+    navigation.push({ page: "play" });
   }
   const ready =
-    phase !== "loading" &&
-    !state.saving &&
-    !!(ongoing || (state.models.selected && partner && !state.retry && !state.error));
+    phase !== "loading" && !!(ongoing || (state.models.selected && partner && !state.rosterError));
   return (
     <Page
       className="games reader"
@@ -57,12 +51,7 @@ export function GamesLobby({
         <NavBar
           title="✧  ✦  ✧"
           back={{ label: "主屏", onClick: onHome }}
-          right={
-            <NavBarActionGroup label="读心术记录">
-              <AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />
-              <Button onClick={() => navigation.push({ page: "history" })}>对局记录</Button>
-            </NavBarActionGroup>
-          }
+          right={<AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />}
         />
       }
       footer={
@@ -76,6 +65,11 @@ export function GamesLobby({
       <MindReaderCover />
       <div className="games-lobby">
         <GameModelPicker state={state} service={service} />
+        {game?.result && (
+          <Button onClick={() => navigation.push({ page: "play" })}>
+            返回与{game.partner.name}的对话
+          </Button>
+        )}
         <GameNotice state={state} service={service} />
         {phase === "loading" ? (
           <p role="status">正在读取读心术…</p>
@@ -83,8 +77,8 @@ export function GamesLobby({
           <>
             <h3>正在进行</h3>
             <div className="games-row">
-              <GameAvatar person={ongoing.partner} />
-              <GameInfo game={ongoing} />
+              <GameAvatar person={game.partner} />
+              <GameInfo game={game} />
             </div>
           </>
         ) : player && partner ? (
@@ -118,11 +112,11 @@ export function GamesLobby({
                 placeholder="封存答案（选填）"
                 aria-label="封存答案"
               />
-              <span>答案保存在对局记录里，搭档看不到。</span>
+              <span>本局结束后揭晓，搭档看不到。</span>
             </label>
           </>
         ) : (
-          !state.error && <p>请先在资料中准备至少两位人物。</p>
+          !state.rosterError && <p>请先在资料中准备至少两位人物。</p>
         )}
       </div>
     </Page>
@@ -167,15 +161,9 @@ function GameModelPicker({ state, service }: Pick<GamePageProps, "state" | "serv
           connections={connections}
           value={override}
           inherited={defaultId}
-          disabled={state.saving}
           onSelect={(id) => service.selectModel(id)}
         />
-        <Switch
-          label="允许查询剧情资料"
-          disabled={state.saving}
-          checked={storyTools}
-          onCheckedChange={changeTools}
-        />
+        <Switch label="允许查询剧情资料" checked={storyTools} onCheckedChange={changeTools} />
       </GroupedList>
       {error && <p role="alert">{error}</p>}
     </div>

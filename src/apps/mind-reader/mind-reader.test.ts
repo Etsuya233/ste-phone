@@ -1,11 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readGameData, type PartnerEvent, type Game } from "./game-records.ts";
-import { gamePrompt } from "./mind-reader-agent.ts";
-import { inspectGame, playMoves, respond, readPlan } from "./mind-reader.ts";
+import type { Game } from "./game-records.ts";
+import { inspectGame, play } from "./mind-reader.ts";
 
 const initial: Game = {
-  id: "match",
   createdAt: 1,
   player: { id: "p", name: "玩家" },
   partner: { id: "a", name: "搭档" },
@@ -14,82 +12,51 @@ const initial: Game = {
   events: [],
 };
 
-test("插话、闲聊和提示不推进提问，封存答案不会进入模型输入", () => {
-  let game = playMoves(initial, [{ type: "question", text: "他会飞吗？" }]);
-  game = respond(game, { type: "chat", text: "你觉得呢？" });
-  game = playMoves(game, [{ type: "say", text: "我觉得会。" }]);
-  game = respond(game, { type: "chat", text: "有翅膀" });
-  for (let i = 0; i < 40; i++) {
-    game = respond(game, { type: "chat", text: "你猜猜看" + i });
-  }
-  assert.equal(inspectGame(game).pending?.text, "他会飞吗？");
-  assert.throws(() => readPlan(game, { actions: [{ type: "guess", text: "天使" }] }), /上一题/);
-  assert.throws(() => respond(game, { type: "verdict", text: "猜对了" }), /先等待/);
-  game = respond(game, { type: "answer", text: "只在晚上" });
-  assert.equal(inspectGame(game).questions, 1);
+test("聊天、表情和求提示不消耗次数，只有正式回答能解除待答题", () => {
+  let game = play(initial, { type: "question", text: "会飞吗？" });
+  game = play(game, { type: "chat", text: "猜猜看" });
+  game = play(game, { type: "expression", text: "思考" });
+  game = play(game, { type: "requestHint", text: "给点提示吧" });
+  assert.deepEqual(inspectGame(game), {
+    questions: 1,
+    guesses: 0,
+    pending: { type: "question", text: "会飞吗？" },
+    expression: "思考",
+  });
+  assert.throws(() => play(game, { type: "guess", text: "天使" }), /上一题/);
+  assert.throws(() => play(game, { type: "verdict", text: "猜对了" }), /先等待/);
+  assert.throws(() => play(game, { type: "answer", text: " " }), /不能为空/);
+  game = play(game, { type: "answer", text: "只在晚上" });
   assert.equal(inspectGame(game).pending, undefined);
-  const prompt = gamePrompt(game, "answer");
-  assert.doesNotMatch(prompt, /绝密答案|secret/);
-  assert.match(prompt, /有翅膀/);
-  assert.match(prompt, /只在晚上/);
+  assert.throws(() => play(game, { type: "answer", text: "是" }), /没有待回答/);
 });
 
-test("提问上限独立于猜测，三次猜错后不能再行动，伪造战绩会被拒绝", () => {
+test("二十问后仍可猜测，三次猜错即获胜，局后聊天不改变结果和次数", () => {
   let game = initial;
   for (let i = 0; i < 20; i++) {
-    game = playMoves(game, [{ type: "question", text: "问题" + i }]);
-    game = respond(game, { type: "answer", text: "否" });
+    game = play(game, { type: "question", text: "问题" + i });
+    game = play(game, { type: "answer", text: "否" });
   }
-  assert.throws(
-    () => readPlan(game, { actions: [{ type: "question", text: "继续？" }] }),
-    /次数已用完/,
-  );
+  assert.throws(() => play(game, { type: "question", text: "继续？" }), /次数已用完/);
   for (let i = 0; i < 3; i++) {
-    assert.equal(game.result, undefined);
-    game = playMoves(game, [{ type: "guess", text: "答案" + i }]);
-    assert.equal(respond(game, { type: "verdict", text: "猜对了" }).result, "lost");
-    game = respond(game, { type: "verdict", text: "猜错了" });
+    game = play(game, { type: "guess", text: "答案" + i });
+    assert.equal(play(game, { type: "verdict", text: "猜对了" }).result, "lost");
+    game = play(game, { type: "verdict", text: "猜错了" });
   }
+  game = play(game, { type: "chat", text: "再来吗？" });
+  game = play(game, { type: "say", text: "好啊！" });
   assert.equal(game.result, "won");
-  assert.throws(() => respond(game, { type: "chat", text: "继续" }), /结束/);
-  assert.throws(() => readGameData({ version: 1, games: [{ ...game, result: "lost" }] }), /战绩/);
-  assert.throws(() => readGameData({ version: 1, games: [game, initial] }), /无效/);
+  assert.deepEqual(inspectGame(game), { questions: 20, guesses: 3, expression: "" });
+  assert.throws(() => play(game, { type: "guess", text: "再猜一个" }), /结束/);
+  assert.throws(() => play(game, { type: "resign" }), /结束/);
 });
 
-test("整批校验拒绝越权动作、双重提问、失控等待和过密唤醒", () => {
-  const ask = { type: "question", text: "是动物吗？" };
-  for (const actions of [
-    [ask, ask],
-    [ask, { type: "answer", text: "是" }],
-    [{ type: "wait", seconds: 601 }, ask],
-    [{ type: "resign" }, ask],
-    [{ type: "say", text: "我赢了" }],
-  ]) {
-    assert.throws(() => readPlan(initial, { actions }));
+test("任一方认输都结束待答，局后不能再判定猜测", () => {
+  const game = play(initial, { type: "guess", text: "哪吒" });
+  for (const type of ["resign", "playerResign"] as const) {
+    const end = play(game, { type });
+    assert.equal(end.result, type === "resign" ? "partnerResigned" : "resigned");
+    assert.equal(inspectGame(end).pending, undefined);
+    assert.throws(() => play(end, { type: "verdict", text: "猜对了" }), /结束/);
   }
-  assert.throws(() => readPlan(initial, { actions: [ask], wakeAfter: 0 }));
-  assert.deepEqual(initial.events, []);
-  assert.equal(playMoves(initial, [{ type: "resign" }]).result, "partnerResigned");
-});
-
-test("长文本、多动作和早期角色发言在恢复对局后完整保留，等待和提醒可到 600 秒", () => {
-  const text = "很长的线索".repeat(120);
-  const actions: PartnerEvent[] = [
-    { type: "expression", text: "仍在考虑应该从哪个方向来缩小范围" },
-    ...Array.from({ length: 35 }, (_, i) => ({
-      type: "say" as const,
-      text: i === 0 ? "最早的发言" : text,
-    })),
-    { type: "question", text },
-  ];
-  const plan = readPlan(initial, {
-    actions: [{ type: "wait", seconds: 600 }, ...actions],
-    wakeAfter: 600,
-  });
-  assert.equal(plan.wakeAfter, 600);
-  assert.equal(readPlan(initial, { actions, wakeAfter: 1 }).wakeAfter, 1);
-  assert.throws(() => readPlan(initial, { actions, wakeAfter: 601 }));
-  const game = respond(playMoves({ ...initial, secret: text }, actions), { type: "answer", text });
-  const restored = readGameData({ version: 1, games: [game] }).games[0]!;
-  assert.deepEqual(JSON.parse(gamePrompt(restored, "resume")).events, game.events);
 });

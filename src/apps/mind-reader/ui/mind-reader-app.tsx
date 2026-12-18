@@ -1,51 +1,41 @@
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { useEffect, useSyncExternalStore } from "react";
 import { NavigationStack } from "../../../frontend/foundation/foundation.tsx";
-import type { MindReaderEntry } from "../entry.ts";
+import type { MindReaderService } from "../game-service.ts";
 import type { GameRoute } from "./game-page.tsx";
 import { GamesLobby } from "./lobby.tsx";
-import { GameHistory, GameReview } from "./game-history.tsx";
+import { GameClues } from "./game-chat.tsx";
 import { MindReader } from "./game-board.tsx";
 import { AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 
 export function MindReaderApp({
-  entry,
+  service,
   active,
   onHome,
 }: {
-  entry: MindReaderEntry;
+  service: MindReaderService;
   active: boolean;
   onHome: () => void;
 }) {
-  const { service, target } = entry;
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot);
   useEffect(() => {
     service.open();
   }, [service]);
   return (
     <NavigationStack<GameRoute>
-      key={JSON.stringify([state.scopeKey, entry.launchKey])}
+      key={state.launchKey}
       active={active}
-      initialRoutes={
-        target && state.games.some((game) => game.id === target.id)
-          ? target.page === "review"
-            ? [{ page: "home" }, { page: "history" }, target]
-            : [{ page: "home" }, target]
-          : [{ page: "home" }]
-      }
+      initialRoutes={state.game ? [{ page: "home" }, { page: "play" }] : [{ page: "home" }]}
     >
       {(route, navigation) => {
         const props = { service, state, navigation };
         switch (route.page) {
           case "home":
             return <GamesLobby {...props} onHome={onHome} />;
-          case "history":
-            return <GameHistory {...props} />;
-          case "review":
           case "clues":
-            return <GameReview {...props} id={route.id} clues={route.page === "clues"} />;
+            return <GameClues {...props} />;
           case "play":
-            return <MindReader {...props} id={route.id} />;
+            return <MindReader {...props} />;
           case "activity":
             return (
               <AgentHistoryPage

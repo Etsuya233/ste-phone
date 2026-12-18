@@ -8,8 +8,7 @@ const placeholders = { chat: "聊天，或给点线索…", answer: "回答当�
 export function GameComposer({
   service,
   question,
-  disabled,
-}: Pick<GamePageProps, "service"> & { question?: number; disabled: boolean }) {
+}: Pick<GamePageProps, "service"> & { question?: number }) {
   const [mode, setMode] = useState<keyof typeof modes>("chat");
   const [drafts, setDrafts] = useState({ chat: "", answer: "" });
   const [target, setTarget] = useState(question);
@@ -28,7 +27,7 @@ export function GameComposer({
       className="games-composer"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!text.trim() || disabled) {
+        if (!text.trim()) {
           return;
         }
         service.send({ type: mode, text: text.trim() });
@@ -52,7 +51,7 @@ export function GameComposer({
           placeholder={placeholders[mode]}
           onChange={(e) => setDrafts({ ...drafts, [mode]: e.target.value })}
         />
-        <Button type="submit" disabled={!text.trim() || disabled}>
+        <Button type="submit" disabled={!text.trim()}>
           发送
         </Button>
       </div>

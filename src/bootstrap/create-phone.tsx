@@ -1,7 +1,5 @@
 import { BrowserConversations } from "../apps/browser/browser-conversations.ts";
-import { MindReaderEntry } from "../apps/mind-reader/entry.ts";
 import { MindReaderService } from "../apps/mind-reader/game-service.ts";
-import type { GameStorage } from "../apps/mind-reader/game-records.ts";
 import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
 import { CampusApp } from "../apps/campus-community/ui/campus-app.tsx";
@@ -111,7 +109,6 @@ export function createPhone(dependencies: {
   diaryStorage: DiaryStorage;
   browserStorage: BrowserStorage;
   notesStorage: NotesStorage;
-  gameStorage: GameStorage;
   campusStorage: CampusStorage;
   mapStorage: MapStorage;
   mapConversations: MapConversationStorage;
@@ -175,16 +172,14 @@ export function createPhone(dependencies: {
     transport: dependencies.aiTransport,
   });
   const notesQuitGuard = { request: () => true };
-  const readerService = new MindReaderService({
+  const reader = new MindReaderService({
     appId: "mind-reader",
     modelPreference: settings.gameModelPreference,
     chat: dependencies.chat,
     data,
     connections: settings.modelConnections,
     transport: dependencies.aiTransport,
-    storage: dependencies.gameStorage,
   });
-  const reader = new MindReaderEntry(readerService);
   const gameLibrary = [reader];
   const campus = new CampusService({
     imageHub: dependencies.imageHub,
@@ -221,12 +216,7 @@ export function createPhone(dependencies: {
     diary,
     browser,
     campus,
-    reader: readerService,
   });
-  function gameInteractionRunning() {
-    const { phase, wakeScheduled } = readerService.getSnapshot();
-    return phase === "thinking" || phase === "playing" || wakeScheduled;
-  }
   const apps: Record<AppId, AppDefinition> = {
     games: {
       render: ({ active, onHome, onOpen }) => (
@@ -246,24 +236,10 @@ export function createPhone(dependencies: {
     "mind-reader": {
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
-          <MindReaderApp active={active} onHome={onHome} entry={reader} />
+          <MindReaderApp active={active} onHome={onHome} service={reader} />
         </GalleryContext.Provider>
       ),
-      quitWarning: () => {
-        if (!readerService.canQuit()) {
-          return "正在保存对局";
-        }
-        return gameInteractionRunning() ? "对局互动将暂停" : undefined;
-      },
-      onQuitRequested: () => {
-        if (!readerService.canQuit()) {
-          return false;
-        }
-        if (gameInteractionRunning()) {
-          readerService.stop();
-        }
-        return true;
-      },
+      quitWarning: () => (reader.getSnapshot().game ? "退出将结束当前对局和对话" : undefined),
       onQuit: () => reader.quit(),
     },
     map: {

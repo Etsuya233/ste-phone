@@ -1,6 +1,6 @@
 import { gameModels, type ModelSource } from "../game-center/public.ts";
-import type { DataAppPublic, DataScope } from "../data-source/public.ts";
-// 连接列表和应用偏好可以来自同一次设置保存。合并重复通知，模型变化时中止旧决策。
+
+// 连接列表和应用偏好可以来自同一次设置保存。合并重复通知，模型变化时停止旧会话。
 export function watchReaderModels(
   deps: ModelSource,
   update: (models: ReturnType<typeof gameModels>, changed: boolean) => void,
@@ -36,22 +36,4 @@ export function watchReaderModels(
   }
   deps.connections.subscribe(refresh);
   deps.modelPreference.subscribe(refresh);
-}
-
-export interface GameScope {
-  query: DataScope;
-  chatId: string;
-  space: string;
-}
-
-export async function readRoster(data: DataAppPublic, query: DataScope) {
-  const [identity, profiles] = await Promise.all([
-    data.identity(query),
-    data.readCharacters(query),
-  ]);
-  // 与旧存档保持相同的稳定空间键，只有人物身份和头像进入对局。
-  return {
-    space: JSON.stringify([identity.sourceId, identity.stableScopeId]),
-    people: profiles.map(({ id, name, avatar }) => ({ id, name, avatar })),
-  };
 }

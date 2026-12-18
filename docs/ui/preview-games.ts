@@ -1,25 +1,6 @@
 import type { Message, ToolCall } from "@earendil-works/pi-ai";
-import {
-  readGameData,
-  type Category,
-  type GameStorage,
-} from "../../src/apps/mind-reader/game-records.ts";
+import type { Category, Game } from "../../src/apps/mind-reader/game-records.ts";
 import type { Board } from "../../src/apps/mind-reader/mind-reader.ts";
-
-export function createPreviewGameStorage(mode: string | null): GameStorage {
-  function key(chatId: string, space: string) {
-    return "ste-phone-preview-games:" + JSON.stringify([mode, chatId, space]);
-  }
-  return {
-    read(chatId, space) {
-      const raw = localStorage.getItem(key(chatId, space));
-      return raw === null ? null : readGameData(JSON.parse(raw));
-    },
-    async write(chatId, space, data) {
-      localStorage.setItem(key(chatId, space), JSON.stringify(readGameData(data)));
-    },
-  };
-}
 
 const guesses: Record<Category, string[]> = {
   不限范围: ["月亮", "猫", "一本书"],
@@ -36,18 +17,8 @@ const questions = [
   "它有别的名字吗？",
 ];
 
-/** 模拟模型发出原生工具请求，实际执行正式工具读取预览资料。 */
-export function previewGameReply(
-  messages: Message[],
-  mode: string | null,
-  storyTools: boolean,
-): ToolCall {
-  // 模拟模型在收到一次校验错误后改正，仍以原对局状态作答。
-  const user = messages.findLast((m) => m.role === "user" && Array.isArray(m.content));
-  const last = messages.at(-1);
-  if (mode === "invalid" && last?.role === "toolResult" && last.toolName === "submit_actions") {
-    mode = null;
-  }
+function readTurn(messages: Message[]) {
+  const user = messages.findLast((m) => m.role === "user");
   if (!user) {
     throw new Error("游戏缺少本轮输入");
   }
@@ -55,6 +26,15 @@ export function previewGameReply(
     typeof user.content === "string"
       ? user.content
       : user.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("");
+  return JSON.parse(prompt) as Board & Pick<Game, "category" | "result">;
+}
+
+/** 模拟模型发出原生工具请求，实际执行正式工具读取预览资料。 */
+export function previewGameReply(
+  messages: Message[],
+  mode: string | null,
+  storyTools: boolean,
+): ToolCall | string {
   const read = (name: string) =>
     messages.some((m) => m.role === "toolResult" && m.toolName === name);
   const call = (name: string, args: ToolCall["arguments"] = {}): ToolCall => ({
@@ -63,10 +43,11 @@ export function previewGameReply(
     name,
     arguments: args,
   });
+  const turn = readTurn(messages);
   if (storyTools && !read("get_participants")) {
     return call("get_participants");
   }
-  if (storyTools && JSON.parse(prompt).category === "我们的世界") {
+  if (storyTools && turn.category === "我们的世界") {
     if (!read("list_tables")) {
       return call("list_tables");
     }
@@ -74,40 +55,32 @@ export function previewGameReply(
       return call("browse_records", { table: "characters", limit: 3 });
     }
   }
-  return call("submit_actions", previewGameOutput(prompt, mode));
-}
 
-/** 模拟前三题后第一次猜测，猜错则多问一题。插话与唤醒保留当前待答项。 */
-function previewGameOutput(prompt: string, mode: string | null): ToolCall["arguments"] {
-  if (mode === "invalid") {
-    return {
-      actions: [
-        { type: "question", text: "重复？" },
-        { type: "question", text: "重复？" },
-      ],
-    };
+  const last = messages.at(-1);
+  if (turn.result) {
+    return "这局真有意思！你刚才是怎么想到的？";
   }
-  const turn = JSON.parse(prompt) as Board & { category: Category; trigger: string };
   if (turn.pending) {
-    const text = turn.trigger === "idle" ? "还在想吗？我不急。" : "好啦，差点被你绕进去。";
-    return { actions: [{ type: "say", text }] };
+    return "好啦，差点被你绕进去。";
+  }
+  if (last?.role === "toolResult" && !last.isError) {
+    if (last.toolName === "question") {
+      return "我先从这里猜起。";
+    }
+    if (last.toolName === "guess") {
+      return "这次我有点把握。";
+    }
+  }
+  // 第一次故意提交无效问题，收到工具错误后改正。
+  if (mode === "invalid" && !read("question")) {
+    return call("question", { text: "" });
   }
   const guess = turn.questions >= 3 + turn.guesses;
-  const action = guess
-    ? { type: "guess", text: guesses[turn.category][turn.guesses]! }
-    : { type: "question", text: questions[turn.questions]! };
-  const text = guess
-    ? "等下，我有个大胆的猜想。"
-    : turn.guesses
-      ? "差一点，再给我个机会。"
-      : ["心里想好了吗？我来试试。", "先排除几个……", "好，范围小多了。"][turn.questions]!;
-  return {
-    actions: [
-      { type: "expression", text: guess ? "得意" : "思考" },
-      { type: "say", text },
-      { type: "wait", seconds: guess ? 1.5 : 0.6 },
-      action,
-    ],
-    wakeAfter: 30,
-  };
+  if (last?.role !== "toolResult" || last.toolName !== "say") {
+    const opening = turn.questions ? "让我再想想。" : "心里想好了吗？我来试试。";
+    return call("say", { text: guess ? "等下，我有个大胆的猜想。" : opening });
+  }
+  return guess
+    ? call("guess", { text: guesses[turn.category][turn.guesses]! })
+    : call("question", { text: questions[turn.questions]! });
 }

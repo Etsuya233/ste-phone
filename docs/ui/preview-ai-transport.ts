@@ -159,6 +159,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           }
           const text =
             (typeof browserReply === "string" ? browserReply : undefined) ??
+            (typeof gameReply === "string" ? gameReply : undefined) ??
             appReply ??
             (systemPrompt.includes("你为微信群聊")
               ? previewWechatGroupOutput(messages, mode)

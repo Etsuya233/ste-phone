@@ -3,8 +3,7 @@ import { Button } from "../../../frontend/foundation/foundation.tsx";
 import type { MindReaderService } from "../game-service.ts";
 import type { Game } from "../game-records.ts";
 
-export type GameRoute =
-  { page: "home" | "history" | "activity" } | { page: "review" | "clues" | "play"; id: string };
+export type GameRoute = { page: "home" | "activity" | "clues" | "play" };
 export interface GamePageProps {
   service: MindReaderService;
   state: ReturnType<MindReaderService["getSnapshot"]>;
@@ -18,29 +17,25 @@ export const outcome = {
 };
 
 export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "service">) {
-  if (!state.error && !state.retry) {
+  const retry = state.phase === "failed" || state.phase === "paused";
+  if (!retry && !state.rosterError) {
     return null;
   }
   return (
     <div className="games-notice" role="status">
-      <span>{state.error || "已暂停"}</span>
-      {state.retry ? (
-        <Button
-          disabled={state.saving || (state.retry.kind === "model" && !state.models.selected)}
-          onClick={() => service.retry()}
-        >
-          {state.error ? "重试" : "继续"}
+      <span>{state.error ?? state.rosterError ?? "已暂停"}</span>
+      {retry ? (
+        <Button disabled={!state.models.selected} onClick={() => service.retry()}>
+          {state.phase === "failed" ? "重试" : "继续"}
         </Button>
       ) : (
-        state.error && <Button onClick={() => service.reload()}>重新加载</Button>
+        state.scope && <Button onClick={() => service.reload()}>重新加载</Button>
       )}
     </div>
   );
 }
 
 export function GameInfo({ game }: { game: Game }) {
-  const seconds =
-    game.finishedAt === undefined ? null : Math.round((game.finishedAt - game.createdAt) / 1000);
   return (
     <div className="games-info">
       <strong>
@@ -54,9 +49,6 @@ export function GameInfo({ game }: { game: Game }) {
           hour: "2-digit",
           minute: "2-digit",
         })}
-        {seconds !== null &&
-          seconds >= 0 &&
-          " · 历时 " + Math.floor(seconds / 60) + " 分 " + (seconds % 60) + " 秒"}
       </span>
     </div>
   );

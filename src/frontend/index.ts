@@ -10,7 +10,6 @@ import { createStChatContext } from "../infrastructure/host/chat-context.ts";
 import { mountPhone } from "./host/mount-phone.tsx";
 import { MemoryDatabaseProvider } from "../infrastructure/ste-memory/memory-database-provider.ts";
 import { createStCampusStorage } from "../infrastructure/host/campus-storage.ts";
-import { createStGameStorage } from "../infrastructure/host/game-storage.ts";
 import { createStBrowserStorage } from "../infrastructure/host/browser-storage.ts";
 import { createStDiaryStorage } from "../infrastructure/host/diary-storage.ts";
 import { createStNotesStorage } from "../infrastructure/host/notes-storage.ts";
@@ -68,7 +67,6 @@ const phone = createPhone({
   mapConversations: createMapConversationStorage(localStorage, "ste-phone-map-conversation-v1:"),
   mapStorage: createStMapStorage(chatMetadata),
   campusStorage: createStCampusStorage(chatMetadata),
-  gameStorage: createStGameStorage(chatMetadata),
   diaryStorage: createStDiaryStorage(chatMetadata),
   browserStorage: createStBrowserStorage(chatMetadata),
   notesStorage: createStNotesStorage(),

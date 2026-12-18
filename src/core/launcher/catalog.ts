@@ -17,7 +17,7 @@ export const appCatalog = {
   browser: { name: "浏览器", description: "和角色创作并运行网页作品", removable: true },
   games: {
     name: "Game Center",
-    description: "启动游戏，查看战绩、胜率和角色排行榜",
+    description: "安装和打开游戏，设置游戏使用的模型",
     removable: true,
   },
   "mind-reader": {

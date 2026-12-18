@@ -192,9 +192,6 @@
   padding: 12px;
   color: var(--games-accent);
 }
-:host .games-row b {
-  font-size: 13px;
-}
 :host .games-info {
   flex: 1;
   display: grid;

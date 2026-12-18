@@ -1,4 +1,4 @@
-import type { AgentRequestOptions } from "../../core/ai/agent-stream.ts";
+import type { AgentRequestOptions } from "../../core/ai/agent-run.ts";
 import type { AppId, HomeLayout } from "../../core/launcher/catalog.ts";
 export interface HomeScreenSettings {
   getSnapshot(): HomeLayout;

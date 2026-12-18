@@ -52,15 +52,15 @@ interface AiTransport {
 
 `createStream` 固定该次传输使用的连接副本。模型由应用通过 Pi 调用参数传入，设置中保存的模型 ID 可作为应用的选择来源。Core 可以提供协议要求的模型对象构造能力，不能擅自选择默认连接或覆盖应用模型。
 
-应用直接创建 Pi 的 `Agent`，通过原生回调干预执行。`src/core/ai/agent-run.ts` 的 `runAgent` 负责订阅、取消与应用指定的超时。读心术在 `finishTurn` 中保留已完成的查询，本轮计划提交成功后结束。`createAgentStream` 按应用配置重试整次请求并记录各次尝试，此时关闭传输层重试。其他应用可以直接使用 `AiTransport.createStream` 接收流式输出。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，流式片段不会触发业务页面更新。
+应用直接创建 Pi 的 `Agent`。`src/core/ai/agent-run.ts` 的 `runAgent` 负责订阅、取消、等待异步事件处理和应用指定的超时。读心术通过 `requests` 启用请求级重试，关闭传输层重试。Pi 直接消费原始流。模型失败或截断时，`finishTurn` 结束本次循环，Phone 在运行退出后移除该次失败回复和附带的未执行结果，再用 `continue()` 从上一条输入继续。已完成的工具结果保留。其他应用沿用各自的传输策略。
 
-Game Center 在 `src/apps/game-center/public.ts` 提供游戏接入契约和模型选择。读心术自行调度动作、提醒与存档。剧情查询可选，提交动作始终使用 `submit_actions`。动作错误直接作为工具结果返回，成功后结束本轮决策。跨轮复用已完成的查询，动作只从已保存的对局事件读取。
+Game Center 在 `src/apps/game-center/public.ts` 提供游戏入口和模型选择。读心术在 `game-service.ts` 持有一局内存状态，复用同一个 Pi Agent。Pi 串行调用独立的动作工具与可选的剧情查询工具。规则错误交给模型纠正。完整的纯文本回复作为发言，插话或停止只取消未完成的工作。胜负确定后保留聊天。切换模型来源或查询权限后只用公开局面重新建立对话。退出、换聊天或资料实例时释放会话。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，逐次记录请求，按工具调用 ID 配对结果。
 
 应用决定 Agent 数量、复用范围、提示词、历史、工具、超时参数、重试和取消时机。传输执行调用方提供的信号和参数，不读取当前 App、当前默认连接或 ST 主连接作为隐含输入。每次调用的流状态独立，失败依照 Pi 契约结束流；仅在应用指定 `maxRetries` 且尚未收到内容时重试临时故障，重试不执行工具。不支持的内容明确报错。
 
 `infrastructure/host/ai-transport.ts` 通过 Pi 的 OpenAI Completions 接口生成请求、消费事件和控制单轮重试。`st-chat-request.ts` 将请求交给 ST 同源代理，在发送时附加鉴权。`openai-stream.ts` 处理 ST 的 SSE 分帧、终止标记与错误诊断。`chat-completions-exchange.ts` 校验完整工具参数和调用 ID，按连接 ID、上游地址和模型限定思考与签名的回传。每个应用的 Pi Agent 负责执行工具。应用通过注册工具和处理内容块决定业务策略，日记与连接测试保持空工具列表、主动终止意外工具调用并只提取最终文本。空正文由应用校验，合法的纯工具调用或纯思考响应不在传输层拒绝。
 
-错误包装保留原始事实：HTTP 状态与完整响应体、SSE 错误字段、原始异常及 cause 进入 Pi 原生 diagnostics 和请求日志，应用异常的 cause 继续关联诊断；errorMessage 为可读提示并保留完整上游原因。错误不截断、不做密钥替换，不引入跨应用错误中心。Phone 不导入相邻仓库文件，也不依赖 Memory 私有运行能力。预览替换 `AiTransport`，与生产执行同一应用流程。
+错误包装保留原始事实：HTTP 状态与完整响应体、SSE 错误字段、原始异常及 cause 进入 Pi 原生 diagnostics 和请求日志，应用异常的 cause 继续关联诊断；errorMessage 为可读提示并保留完整上游原因。原始诊断保持完整，读心术在界面和调试页展示错误时遮蔽连接密钥和自定义请求头值。Phone 不导入相邻仓库文件，也不依赖 Memory 私有运行能力。预览替换 `AiTransport`，与生产执行同一应用流程。
 
 ### 当前聊天
 
