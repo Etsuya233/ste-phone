@@ -39,7 +39,7 @@ export function GamesApp({
           case "play":
             return <MindReader {...props} id={route.id} />;
           case "activity":
-            return <GameActivityHistory {...props} id={route.id} />;
+            return <GameActivityHistory {...props} />;
         }
       }}
     </NavigationStack>

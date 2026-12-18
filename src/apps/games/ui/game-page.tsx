@@ -4,8 +4,8 @@ import type { GameService } from "../game-service.ts";
 import type { Game } from "../game-records.ts";
 
 export type GameRoute =
-  | { page: "home" | "history" }
-  | { page: "review" | "clues" | "activity"; id: string }
+  | { page: "home" | "history" | "activity" }
+  | { page: "review" | "clues"; id: string }
   | { page: "play"; id: string };
 export interface GamePageProps {
   service: GameService;
@@ -27,7 +27,9 @@ export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "se
     <div className="games-notice" role="status">
       <span>{state.error || "已暂停"}</span>
       {state.canRetry ? (
-        <Button onClick={() => service.retry()}>{state.error ? "重试" : "继续"}</Button>
+        <Button disabled={!state.models.selected} onClick={() => service.retry()}>
+          {state.error ? "重试" : "继续"}
+        </Button>
       ) : (
         state.error && <Button onClick={() => service.reload()}>重新加载</Button>
       )}

@@ -1,12 +1,19 @@
 import { useState } from "react";
-import { Alert, Button, NavBar, Page, Toolbar } from "../../../frontend/foundation/foundation.tsx";
+import {
+  Alert,
+  Button,
+  NavBar,
+  NavBarActionGroup,
+  Page,
+  Toolbar,
+} from "../../../frontend/foundation/foundation.tsx";
 import { inspectGame, maxQuestions, maxGuesses, type Board } from "../mind-reader.ts";
 import type { Game } from "../game-records.ts";
 import { GameAvatar, Life } from "./game-art.tsx";
 import { GameComposer } from "./game-composer.tsx";
 import { GameNotice, outcome, type GamePageProps } from "./game-page.tsx";
+import { GameActivityButton } from "./game-activity.tsx";
 import { GameChat } from "./game-history.tsx";
-import { GameActivity } from "./game-activity.tsx";
 
 export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
   const { state, service, navigation } = props;
@@ -20,11 +27,15 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
       title="读心术"
       back={{ label: "游戏室", onClick: navigation.pop }}
       right={
-        game &&
-        !game.result && (
-          <Button disabled={disabled} onClick={() => setConfirm(true)}>
-            认输
-          </Button>
+        game && (
+          <NavBarActionGroup label="对局操作">
+            <GameActivityButton navigation={navigation} />
+            {!game.result && (
+              <Button disabled={disabled} onClick={() => setConfirm(true)}>
+                认输
+              </Button>
+            )}
+          </NavBarActionGroup>
         )
       }
     />
@@ -38,22 +49,27 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
     );
   }
   const question = board.pending?.type === "question" ? board.questions : undefined;
-  const footer = game.result ? (
-    <Toolbar variant="action">
-      <Button variant="filled" className="games-start" onClick={navigation.pop}>
-        返回游戏室
-      </Button>
-    </Toolbar>
-  ) : (
-    <GameComposer service={service} question={question} disabled={disabled} />
-  );
+  const footer =
+    game.result || !state.models.selected ? (
+      <Toolbar variant="action">
+        <Button variant="filled" className="games-start" onClick={navigation.pop}>
+          {game.result ? "返回游戏室" : "返回游戏室选择 API"}
+        </Button>
+      </Toolbar>
+    ) : (
+      <GameComposer service={service} question={question} disabled={disabled} />
+    );
   return (
     <>
       <Page className="games" navBar={navBar} footer={footer} inert={!!showAlert}>
         <div className="games-board">
-          <Stage {...props} game={game} board={board} disabled={disabled} />
+          <Stage
+            {...props}
+            game={game}
+            board={board}
+            disabled={disabled || !state.models.selected}
+          />
           <GameNotice service={service} state={state} />
-          <GameActivity {...props} id={id} />
           <GameChat
             game={game}
             active={navigation.current}

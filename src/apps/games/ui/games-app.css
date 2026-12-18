@@ -91,6 +91,34 @@
   right: 0;
   z-index: -1;
 }
+:host .games-model {
+  min-width: 0;
+  border-radius: 14px;
+  background: white;
+  padding: 0 12px;
+}
+:host .games-model .ios-select-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+}
+:host .games-model .ios-text-field-label {
+  color: var(--games-indigo);
+  font-size: 14px;
+  font-weight: 600;
+}
+:host .games-model select {
+  color: var(--games-accent);
+  font-size: 14px;
+  text-align: end;
+}
+:host .games-model p[role="alert"] {
+  padding-bottom: 8px;
+  font-size: var(--ios-caption-size);
+  color: var(--ios-red);
+}
 :host .games-heading {
   display: flex;
   align-items: center;

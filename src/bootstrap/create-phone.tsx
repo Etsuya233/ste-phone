@@ -171,6 +171,7 @@ export function createPhone(dependencies: {
   });
   const notesQuitGuard = { request: () => true };
   const games = new GameService({
+    modelPreference: settings.gameModelPreference,
     chat: dependencies.chat,
     data,
     connections: settings.modelConnections,

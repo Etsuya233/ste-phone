@@ -1,7 +1,7 @@
 import { Agent, type AgentTool, type AgentMessage } from "@earendil-works/pi-agent-core";
 import { createCompletionModel, runAgent } from "../../core/ai/agent-run.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
-import type { ModelConnectionsReader } from "../settings/public.ts";
+import type { ModelConnectionsReader, GameModelPreference } from "../settings/public.ts";
 import { createStoryTools, type DataAppPublic, type DataScope } from "../data-source/public.ts";
 import type { GameActivity } from "./agent-activity.ts";
 import type { GameHistory } from "./agent-history.ts";
@@ -9,8 +9,48 @@ import type { GameHistory } from "./agent-history.ts";
 export interface GameAgentDependencies {
   transport: AiTransport;
   connections: ModelConnectionsReader;
+  modelPreference: GameModelPreference;
   data: DataAppPublic;
 }
+
+// 工具调用和空闲提醒都可能产生额外费用，游戏室只使用玩家明确选择的连接。
+export function gameModels(deps: GameAgentDependencies) {
+  const { connections } = deps.connections.getSnapshot();
+  const id = deps.modelPreference.getSnapshot();
+  const selected = connections.find((item) => item.id === id);
+  return {
+    connections,
+    selected,
+    missing: !!id && !selected,
+    requestLimit: deps.modelPreference.getRequestLimit(),
+  };
+}
+
+// 连接列表和应用偏好可以来自同一次设置保存。只在选中的连接或模型变化时中断对局。
+export function watchGameModels(
+  deps: GameAgentDependencies,
+  update: (models: ReturnType<typeof gameModels>, changed: boolean) => void,
+) {
+  let prior = gameModels(deps);
+  function refresh() {
+    const next = gameModels(deps);
+    if (
+      prior.connections === next.connections &&
+      prior.selected === next.selected &&
+      prior.missing === next.missing &&
+      prior.requestLimit === next.requestLimit
+    ) {
+      return;
+    }
+    const changed =
+      prior.selected?.id !== next.selected?.id || prior.selected?.model !== next.selected?.model;
+    prior = next;
+    update(next, changed);
+  }
+  deps.connections.subscribe(refresh);
+  deps.modelPreference.subscribe(refresh);
+}
+
 interface GameRequest {
   gameId: string;
   actorId: string;
@@ -30,11 +70,11 @@ const rolePrompt = `你正在手机游戏室和玩家互动。role 是你扮演�
 每轮 events 是新增的已发生记录，历史中已执行的动作仍有效。需要资料时使用原生查询工具。信息足够就直接输出游戏动作 JSON，不在工具调用时提前公布动作。`;
 
 function prepareGameTurn(deps: GameAgentDependencies, request: GameRequest, signal: AbortSignal) {
-  const id = deps.connections.getSnapshot().defaultModelConnectionId;
-  if (!id) {
-    throw new Error("请在手机设置中选择默认模型连接，再重试");
+  const { selected } = gameModels(deps);
+  if (!selected) {
+    throw new Error("请先在游戏室选择 API");
   }
-  const connection = deps.connections.getConnection(id);
+  const connection = deps.connections.getConnection(selected.id);
   const stream = deps.transport.createStream(connection, {
     app: "games",
     operation: request.operation,
@@ -71,9 +111,10 @@ export async function requestGameActions(
     request,
     signal,
   );
-  let rounds = 0;
-  let calls = 0;
-  let limit = false;
+  // 一次决策固定使用启动时的配置，修改上限从下一轮生效。
+  const requestLimit = deps.modelPreference.getRequestLimit();
+  let requests = 0;
+  let exhausted = false;
   const agent = new Agent({
     toolExecution: "sequential",
     initialState: {
@@ -84,19 +125,13 @@ export async function requestGameActions(
     },
     streamFn(model, context, options) {
       lifetime.throwIfAborted();
-      if (++rounds > 6 || limit) {
-        limit = true;
-        throw new Error("本轮查询达到上限");
+      if (requestLimit !== null && requests >= requestLimit) {
+        exhausted = true;
+        throw new Error("本轮模型请求达到上限");
       }
-      request.activity.request(connection.model);
+      requests++;
+      request.activity.request(connection.name, connection.model);
       return stream(model, context, { signal: options?.signal, maxTokens: 4096 });
-    },
-    async beforeToolCall() {
-      if (++calls > 12 || lifetime.aborted) {
-        limit = true;
-        return { block: true, reason: "本轮查询已停止" };
-      }
-      return undefined;
     },
   });
   const { reply } = await runAgent(agent, turn.input, {
@@ -110,26 +145,26 @@ export async function requestGameActions(
         event.type === "turn_end" &&
         event.message.role === "assistant" &&
         (event.message.stopReason === "toolUse" || event.message.stopReason === "stop") &&
-        !limit
+        !exhausted
       ) {
         turn.recordTools(event.message, event.toolResults);
       }
     },
   });
   signal.throwIfAborted();
-  return finishDecision(reply, timeout.aborted, limit, turn);
+  return finishDecision(reply, timeout.aborted, exhausted, turn);
 }
 function finishDecision(
   reply: AgentMessage | undefined,
   timedOut: boolean,
-  limit: boolean,
+  exhausted: boolean,
   turn: ReturnType<GameHistory["begin"]>,
 ) {
   if (timedOut) {
     throw new Error("等待角色回应超时，请重试");
   }
-  if (limit) {
-    throw new Error("本轮查询达到上限，请重试或补充线索");
+  if (exhausted) {
+    throw new Error("本轮模型请求达到上限，可在 Agent 记录中调整后重试");
   }
   if (reply?.role !== "assistant" || reply.stopReason !== "stop") {
     throw new Error(

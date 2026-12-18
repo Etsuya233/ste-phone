@@ -3,7 +3,7 @@ import type { DataScope } from "../data-source/public.ts";
 import { GameActivity, type GameRun } from "./agent-activity.ts";
 import { GameHistory } from "./agent-history.ts";
 import { decideMove } from "./mind-reader-agent.ts";
-import type { GameAgentDependencies } from "./game-agent.ts";
+import { gameModels, watchGameModels, type GameAgentDependencies } from "./game-agent.ts";
 import {
   newGame,
   type Setup,
@@ -21,6 +21,7 @@ interface GameDependencies extends GameAgentDependencies {
   storage: GameStorage;
 }
 interface Snapshot {
+  models: ReturnType<typeof gameModels>;
   activity: readonly GameRun[];
   scopeKey: string | null;
   people: GamePerson[];
@@ -35,8 +36,9 @@ interface GameScope {
   chatId: string;
   space: string;
 }
-function initial(): Snapshot {
+function initial(deps: GameDependencies): Snapshot {
   return {
+    models: gameModels(deps),
     activity: [],
     scopeKey: null,
     people: [],
@@ -52,7 +54,7 @@ export class GameService {
   readonly #deps: GameDependencies;
   readonly #listeners = new Set<() => void>();
   readonly #session: GameSession<Move, PlayerEvent["type"]>;
-  #snapshot = initial();
+  #snapshot: Snapshot;
   #opened = false;
   #generation = 0;
   #binding = "";
@@ -64,6 +66,7 @@ export class GameService {
 
   constructor(deps: GameDependencies) {
     this.#deps = deps;
+    this.#snapshot = initial(deps);
     this.#session = new GameSession<Move, PlayerEvent["type"]>({
       started: (trigger, signal) => this.#activity.start(this.#current().id, trigger, signal),
       status: (phase, wakeScheduled) => {
@@ -99,6 +102,23 @@ export class GameService {
     });
     deps.chat.subscribe(() => this.reload());
     deps.data.subscribe(() => this.#checkSource());
+    watchGameModels(deps, (models, changed) => {
+      const { phase, wakeScheduled } = this.#snapshot;
+      if (changed && (phase === "thinking" || phase === "playing" || wakeScheduled)) {
+        this.stop();
+      }
+      this.#publish({ models });
+    });
+  }
+
+  setRequestLimit(limit: number | null) {
+    this.#deps.modelPreference.setRequestLimit(limit);
+  }
+
+  selectModel(id: string) {
+    if (this.canQuit()) {
+      this.#deps.modelPreference.select(id);
+    }
   }
 
   getSnapshot = () => this.#snapshot;
@@ -134,7 +154,7 @@ export class GameService {
     this.#history.reset();
     this.#activity.clear();
     this.#generation++;
-    this.#publish(initial());
+    this.#publish(initial(this.#deps));
   }
 
   reload() {
@@ -210,6 +230,9 @@ export class GameService {
   }
 
   start(setup: Setup) {
+    if (!this.#snapshot.models.selected) {
+      throw new Error("请先在游戏室选择 API");
+    }
     const { people, games } = this.#snapshot;
     if (!this.#scope || !this.canQuit() || games.some((g) => !g.result)) {
       throw new Error("请先完成当前对局");
@@ -220,7 +243,7 @@ export class GameService {
     return game.id;
   }
   send(input: PlayerEvent) {
-    if (!this.#scope || !this.canQuit()) {
+    if (!this.#scope || !this.canQuit() || !this.#snapshot.models.selected) {
       return;
     }
     const game = this.#current();
@@ -232,7 +255,7 @@ export class GameService {
     }
   }
   resume() {
-    if (this.#snapshot.phase !== "idle" || this.#retry) {
+    if (this.#snapshot.phase !== "idle" || this.#retry || !this.#snapshot.models.selected) {
       return;
     }
     if (!inspectGame(this.#current()).pending) {

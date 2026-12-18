@@ -16,8 +16,11 @@ const model = {
   apiKey: "",
   customHeaders: {},
 };
-function reply() {
-  const content = JSON.stringify({ actions: [{ type: "question", text: "是动物吗？" }] });
+function reply(wakeAfter?: number) {
+  const content = JSON.stringify({
+    wakeAfter,
+    actions: [{ type: "question", text: "是动物吗？" }],
+  });
   return new Response(
     "data: " +
       JSON.stringify({ choices: [{ delta: { content }, finish_reason: "stop" }] }) +
@@ -25,7 +28,12 @@ function reply() {
   );
 }
 
-function fixture() {
+function fixture(preference: string | null = model.id) {
+  const other = { ...model, id: "default", name: "按次计费", model: "other-model" };
+  let connections = [other, model];
+  let connectionsChanged = () => {};
+  let preferenceChanged = () => {};
+  let requestLimit: number | null = 6;
   const saved = new Map<string, GameData>();
   const prompts: string[] = [];
   let current = "A";
@@ -48,9 +56,28 @@ function fixture() {
       },
     },
     connections: {
-      getSnapshot: () => ({ defaultModelConnectionId: model.id, connections: [model] }),
-      subscribe: () => () => {},
-      getConnection: () => model,
+      getSnapshot: () => ({ defaultModelConnectionId: other.id, connections }),
+      subscribe: (fn) => {
+        connectionsChanged = fn;
+        return () => {};
+      },
+      getConnection: (id) => connections.find((item) => item.id === id)!,
+    },
+    modelPreference: {
+      getSnapshot: () => preference,
+      getRequestLimit: () => requestLimit,
+      setRequestLimit(limit) {
+        requestLimit = limit;
+        preferenceChanged();
+      },
+      subscribe: (fn) => {
+        preferenceChanged = fn;
+        return () => {};
+      },
+      select(id) {
+        preference = id;
+        preferenceChanged();
+      },
     },
     transport: createStAiTransport(() => ({}), {
       log() {},
@@ -81,6 +108,10 @@ function fixture() {
     service,
     prompts,
     saved,
+    removeGameModel() {
+      connections = [other];
+      connectionsChanged();
+    },
     changeChat(chat: string) {
       current = chat;
       changed();
@@ -308,5 +339,80 @@ test("连续工具循环有整轮上限，失败不写入游戏动作，可手�
   f.service.retry();
   await idle(f.service);
   assert.equal(f.service.getSnapshot().error, null);
+  assert.equal(f.service.getSnapshot().games[0]?.events.length, 1);
+});
+
+test("游戏室必须显式选择 API，删除连接会取消提醒且不调用默认连接", async () => {
+  const f = fixture(null);
+  await idle(f.service);
+  assert.throws(() => f.service.start(setup), /选择 API/);
+  f.service.selectModel(model.id);
+  assert.equal(f.prompts.length, 0);
+  f.onRequest(async () => reply(25));
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(JSON.parse(f.prompts[0]!).model, model.model);
+  assert.equal(f.service.getSnapshot().wakeScheduled, true);
+  f.removeGameModel();
+  assert.equal(f.service.getSnapshot().models.missing, true);
+  assert.equal(f.service.getSnapshot().wakeScheduled, false);
+  f.service.send({ type: "answer", text: "是" });
+  await idle(f.service);
+  assert.equal(f.prompts.length, 1);
+  assert.equal(f.service.getSnapshot().games[0]!.events.length, 1);
+});
+
+test("切换连接中断当前查询，手动继续后不转发原连接的工具结果", async () => {
+  const f = fixture();
+  await idle(f.service);
+  const gate = Promise.withResolvers<Response>();
+  const started = Promise.withResolvers<void>();
+  f.onRequest(async () => {
+    if (f.prompts.length === 1) {
+      return toolOutput("first");
+    }
+    started.resolve();
+    return gate.promise;
+  });
+  f.service.start(setup);
+  await started.promise;
+  f.service.selectModel("default");
+  gate.resolve(reply());
+  await setImmediate();
+  assert.equal(f.service.getSnapshot().activity[0]?.status, "cancelled");
+  assert.equal(f.prompts.length, 2);
+  assert.match(f.prompts[1]!, /查询才能拿到的资料/);
+  f.onRequest(async () => reply());
+  f.service.retry();
+  await idle(f.service);
+  assert.equal(JSON.parse(f.prompts[2]!).model, "other-model");
+  assert.doesNotMatch(f.prompts[2]!, /查询才能拿到的资料/);
+  const requests = f.service
+    .getSnapshot()
+    .activity.flatMap((run) => run.steps)
+    .filter((step) => step.kind === "request");
+  assert.deepEqual(
+    requests.map((step) => step.connectionName),
+    ["游戏", "游戏", "按次计费"],
+  );
+});
+
+test("请求上限可调，选择不限后允许连续查询超过原有次数", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.service.setRequestLimit(2);
+  f.onRequest(async () =>
+    f.prompts.length <= 16 ? toolOutput("query-" + f.prompts.length) : reply(),
+  );
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(f.prompts.length, 2);
+  assert.match(f.service.getSnapshot().error!, /上限/);
+  f.service.setRequestLimit(null);
+  assert.equal(f.service.getSnapshot().models.requestLimit, null);
+  f.service.retry();
+  await idle(f.service);
+  assert.equal(f.service.getSnapshot().error, null);
+  assert.equal(f.prompts.length, 17);
   assert.equal(f.service.getSnapshot().games[0]?.events.length, 1);
 });

@@ -6,8 +6,8 @@ import type {
   WallpaperReader,
   WallpaperSnapshot,
   ModelConnectionsReader,
-  MapModelPreference,
-  BrowserModelPreference,
+  ModelPreference,
+  GameModelPreference,
   ModelConnectionsSnapshot,
   HomeScreenSettings,
   WechatPreferences,
@@ -22,6 +22,7 @@ import {
   phoneSettingsMigrationPlan,
   validateAppearance,
   validateAppLimit,
+  validateGameRequestLimit,
   validateWechatHistoryLimit,
 } from "./settings-migrations.ts";
 
@@ -31,20 +32,7 @@ import type {
   Wallpaper,
   WallpaperImage,
 } from "./ports/settings-storage.ts";
-export type {
-  PhoneSettings,
-  PhoneSettingsV2,
-  PhoneSettingsV3,
-  PhoneSettingsV4,
-  PhoneSettingsV5,
-  PhoneSettingsV6,
-  PhoneSettingsV7,
-  PhoneSettingsV8,
-  LegacyPhoneSettings,
-  SettingsStorage,
-  Wallpaper,
-  WallpaperImage,
-} from "./ports/settings-storage.ts";
+export type * from "./ports/settings-storage.ts";
 export const defaultSettings: PhoneSettings = {
   version: 9,
   appearance: { deviceModel: "iphone-6s", systemStyle: "classic" },
@@ -157,26 +145,34 @@ export class PhoneSettingsService {
     getSnapshot: () => this.wallpaperSnapshot,
     subscribe: (listener) => this.subscribe(listener),
   };
-  readonly browserModelPreference: BrowserModelPreference = {
-    getSnapshot: () => this.state.browserModelConnectionId ?? null,
-    subscribe: (listener) => this.subscribe(listener),
-    select: (id) => {
-      if (!this.state.modelConnections.some((connection) => connection.id === id)) {
-        throw new Error("浏览器模型连接不存在");
-      }
-      this.save({ ...this.state, browserModelConnectionId: id });
+  readonly browserModelPreference = this.modelPreference("browserModelConnectionId", "浏览器");
+  readonly mapModelPreference = this.modelPreference("mapModelConnectionId", "地图");
+  readonly gameModelPreference: GameModelPreference = {
+    ...this.modelPreference("gameModelConnectionId", "游戏室"),
+    // 旧设置沿用每轮 6 次，只有主动选择“不限”才保存 null。
+    getRequestLimit: () =>
+      this.state.gameRequestLimit === undefined ? 6 : this.state.gameRequestLimit,
+    setRequestLimit: (limit) => {
+      validateGameRequestLimit(limit);
+      this.save({ ...this.state, gameRequestLimit: limit });
     },
   };
-  readonly mapModelPreference: MapModelPreference = {
-    getSnapshot: () => this.state.mapModelConnectionId,
-    subscribe: (listener) => this.subscribe(listener),
-    select: (id) => {
-      if (!this.state.modelConnections.some((connection) => connection.id === id)) {
-        throw new Error("地图模型连接不存在");
-      }
-      this.save({ ...this.state, mapModelConnectionId: id });
-    },
-  };
+
+  private modelPreference(
+    key: "browserModelConnectionId" | "mapModelConnectionId" | "gameModelConnectionId",
+    app: string,
+  ): ModelPreference {
+    return {
+      getSnapshot: () => this.state[key] ?? null,
+      subscribe: (listener) => this.subscribe(listener),
+      select: (id) => {
+        if (!this.state.modelConnections.some((connection) => connection.id === id)) {
+          throw new Error(app + "模型连接不存在");
+        }
+        this.save({ ...this.state, [key]: id });
+      },
+    };
+  }
   readonly modelConnections: ModelConnectionsReader = {
     getSnapshot: () => this.connectionsSnapshot,
     subscribe: (listener) => this.subscribe(listener),

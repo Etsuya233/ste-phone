@@ -7,6 +7,12 @@ import {
   validateSteVoiceSpeechConnection,
 } from "../../core/speech/public.ts";
 
+export function validateGameRequestLimit(limit: unknown) {
+  if (limit !== null && (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1)) {
+    throw new Error("请求上限须为正整数");
+  }
+}
+
 export const defaultPerformance = { systemAnimations: false, appLimit: null } as const;
 
 // 历史步骤固定输出 v6；未来默认布局变化不能改写旧版本迁移的结果。
@@ -132,12 +138,16 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
   ) {
     throw new Error("地图模型连接设置无效");
   }
-  if (
-    settings.browserModelConnectionId !== undefined &&
-    (typeof settings.browserModelConnectionId !== "string" ||
-      !settings.browserModelConnectionId.trim())
-  ) {
-    throw new Error("浏览器模型连接设置无效");
+  if (settings.gameRequestLimit !== undefined) {
+    validateGameRequestLimit(settings.gameRequestLimit);
+  }
+  for (const [app, id] of [
+    ["浏览器", settings.browserModelConnectionId],
+    ["游戏室", settings.gameModelConnectionId],
+  ] as const) {
+    if (id !== undefined && (typeof id !== "string" || !id.trim())) {
+      throw new Error(app + "模型连接设置无效");
+    }
   }
   validateWechatHistoryLimit(settings.wechatHistoryMessageLimit as number);
   validateAppearance(settings.appearance);

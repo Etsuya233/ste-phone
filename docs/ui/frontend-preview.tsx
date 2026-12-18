@@ -107,6 +107,16 @@ if (
       customHeaders: {},
     });
   }
+  if (gamesPreview && settings.modelConnections.getSnapshot().connections.length === 1) {
+    settings.saveModelConnection({
+      id: "game-preview",
+      name: "游戏模拟",
+      model: "preview-lite",
+      baseUrl: "https://preview.invalid/v1",
+      apiKey: "",
+      customHeaders: {},
+    });
+  }
   if (
     (campusPreview || notesPreview || wechatPreview || gamesPreview) &&
     !settings.modelConnections.getSnapshot().defaultModelConnectionId

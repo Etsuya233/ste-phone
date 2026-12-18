@@ -8,7 +8,7 @@ interface Timing {
   status: Status;
 }
 export type GameStep = Timing & { id: string; label: string } & (
-    | { kind: "request"; model: string; tokens?: number }
+    | { kind: "request"; connectionName: string; model: string; tokens?: number }
     | { kind: "tool"; name: string; input: unknown; output?: string }
     | { kind: "action"; text?: string }
   );
@@ -66,9 +66,10 @@ export class GameActivity {
       ),
     }));
   }
-  request(model: string) {
+  request(connectionName: string, model: string) {
     this.#append({
       kind: "request",
+      connectionName,
       model,
       label: "模型请求",
       status: "running",

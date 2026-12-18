@@ -1,3 +1,32 @@
+:host .games-limit {
+  border-radius: 14px;
+  padding: 0 12px;
+  background: white;
+  font-size: 14px;
+}
+:host .games-limit summary {
+  color: var(--games-accent);
+  cursor: pointer;
+  line-height: var(--control-size);
+}
+:host .games-limit p {
+  color: var(--games-muted);
+  font-size: var(--ios-caption-size);
+  line-height: 1.5;
+}
+:host .games-limit p[role="alert"] {
+  color: var(--ios-red);
+  padding-bottom: 8px;
+}
+:host .games-limit form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+}
+:host .games-limit input {
+  flex: 1;
+}
 :host .games-activity {
   background: white;
   border-radius: 14px;
@@ -5,9 +34,7 @@
   font-size: 13px;
   color: var(--games-indigo);
   overflow-wrap: anywhere;
-  scroll-margin-block: var(--ios-space-small);
 }
-:host .games-activity-toggle,
 :host .games-activity-heading,
 :host .games-activity .agent-run-trigger {
   display: flex;
@@ -16,7 +43,6 @@
   padding: 0 12px;
   min-height: 38px;
 }
-:host .games-activity-toggle,
 :host .games-activity .agent-run-trigger {
   width: 100%;
   background: transparent;
@@ -26,20 +52,6 @@
   border-radius: inherit;
   text-align: left;
 }
-:host .games-activity-toggle[aria-expanded="true"] svg:last-child {
-  transform: rotate(90deg);
-}
-:host .games-activity-toggle svg,
-:host .games-activity-toggle strong {
-  flex: none;
-}
-:host .games-activity-label {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:host .games-activity-label,
 :host .games-elapsed,
 :host .games-activity-heading span,
 :host .games-tool-name,
@@ -59,21 +71,6 @@
 }
 :host .games-activity-heading strong {
   flex: 1;
-}
-:host .games-activity-heading .ios-button {
-  min-height: 34px;
-  padding: 0;
-  font-size: 13px;
-}
-:host .games-activity-scroll {
-  max-height: 32cqh;
-  overflow: auto;
-  padding: 0 12px 4px;
-  overscroll-behavior: contain;
-}
-:host .games-activity-scroll:focus-visible {
-  outline: 2px solid var(--games-accent);
-  outline-offset: -2px;
 }
 :host .games-step {
   display: grid;
@@ -113,7 +110,6 @@
   white-space: pre-wrap;
 }
 :host .games-run-error,
-:host .games-activity[data-status="failed"] .games-activity-label,
 :host .games-activity[data-status="failed"] .agent-run-trigger,
 :host .games-step[data-status="failed"] .games-step-meta {
   color: var(--ios-red);
@@ -131,11 +127,4 @@
 }
 :host .games-activity .agent-chevron {
   margin-left: auto;
-}
-
-@container game-screen (max-height:640px) {
-  :host .games-activity-toggle {
-    min-height: 32px;
-    padding: 0 9px;
-  }
 }

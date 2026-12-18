@@ -73,23 +73,25 @@ function Chevron({ open }: { open: boolean }) {
 
 /**
  * 一次运行的过程组：思考、工具与旁白按发生顺序收在同一条时间线里。
- * 运行中默认展开，结束后默认收起；用户手动切换后保持自己的选择。
+ * 默认仅展开运行中的过程。调试页可指定默认展开的轮次，用户手动切换后保持自己的选择。
  */
 export function AgentRun({
   running,
   failed = false,
+  expandedByDefault = running,
   stepCount,
   label,
   children,
 }: {
   running: boolean;
   failed?: boolean;
+  expandedByDefault?: boolean;
   stepCount: number;
   label?: string;
   children: ReactNode;
 }) {
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const open = userOpen ?? running;
+  const open = userOpen ?? expandedByDefault;
   const description = running
     ? label
     : stepCount

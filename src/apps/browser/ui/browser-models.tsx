@@ -1,11 +1,11 @@
 import { useState, useSyncExternalStore } from "react";
 import { Button, NavBar, Page, SelectField } from "../../../frontend/foundation/foundation.tsx";
-import type { BrowserModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
+import type { ModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
 import { BrowserSparkleIcon } from "./browser-icons.tsx";
 
 export interface BrowserModels {
   connections: ModelConnectionsReader;
-  preference: BrowserModelPreference;
+  preference: ModelPreference;
   onSettings: () => void;
 }
 

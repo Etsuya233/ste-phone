@@ -1,5 +1,13 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button, NavBar, Page, Toolbar } from "../../../frontend/foundation/foundation.tsx";
+import {
+  Button,
+  NavBar,
+  NavBarActionGroup,
+  Page,
+  SelectField,
+  Toolbar,
+} from "../../../frontend/foundation/foundation.tsx";
+import { GameActivityButton } from "./game-activity.tsx";
 import { maxQuestions, maxGuesses } from "../mind-reader.ts";
 import { categories, type Category, type GamePerson } from "../game-records.ts";
 import { Crystal, GameAvatar } from "./game-art.tsx";
@@ -39,7 +47,7 @@ export function GamesLobby({
   const ready =
     phase !== "loading" &&
     phase !== "saving" &&
-    !!(ongoing || (partner && !state.canRetry && !state.error));
+    !!(ongoing || (state.models.selected && partner && !state.canRetry && !state.error));
   return (
     <Page
       className="games"
@@ -47,30 +55,25 @@ export function GamesLobby({
         <NavBar
           title="游戏室"
           back={{ label: "主屏", onClick: onHome }}
-          right={<Button onClick={() => navigation.push({ page: "history" })}>对局记录</Button>}
+          right={
+            <NavBarActionGroup label="游戏室记录">
+              <GameActivityButton navigation={navigation} />
+              <Button onClick={() => navigation.push({ page: "history" })}>对局记录</Button>
+            </NavBarActionGroup>
+          }
         />
       }
       footer={
         <Toolbar variant="action">
           <Button variant="filled" className="games-start" disabled={!ready} onClick={enterGame}>
-            {ongoing ? "继续游戏" : "开始游戏"}
+            {ongoing ? (state.models.selected ? "继续游戏" : "查看对局") : "开始游戏"}
           </Button>
         </Toolbar>
       }
     >
       <div className="games-lobby">
-        <div className="games-hero">
-          <Crystal />
-          <h2>读心术</h2>
-          <p>
-            你想一个答案，
-            <br />
-            让搭档来猜。
-          </p>
-          <b>
-            {maxQuestions} 个问题 · {maxGuesses} 次猜测
-          </b>
-        </div>
+        <MindReaderCover />
+        <GameModelPicker state={state} service={service} />
         <GameNotice state={state} service={service} />
         {phase === "loading" ? (
           <p role="status">正在读取游戏室…</p>
@@ -122,6 +125,60 @@ export function GamesLobby({
         )}
       </div>
     </Page>
+  );
+}
+
+function MindReaderCover() {
+  return (
+    <div className="games-hero">
+      <Crystal />
+      <h2>读心术</h2>
+      <p>
+        你想一个答案，
+        <br />
+        让搭档来猜。
+      </p>
+      <b>
+        {maxQuestions} 个问题 · {maxGuesses} 次猜测
+      </b>
+    </div>
+  );
+}
+
+function GameModelPicker({ state, service }: Pick<GamePageProps, "state" | "service">) {
+  const [error, setError] = useState("");
+  const { connections, selected, missing } = state.models;
+  const placeholder = !connections.length
+    ? "请先在手机设置中添加连接"
+    : missing
+      ? "原连接已删除，请重选"
+      : "请选择模型连接";
+  return (
+    <div className="games-model">
+      <SelectField
+        label="游戏室 API"
+        value={selected?.id ?? ""}
+        disabled={!connections.length || state.phase === "saving"}
+        onChange={(event) => {
+          try {
+            service.selectModel(event.target.value);
+            setError("");
+          } catch (cause) {
+            setError((cause as Error).message);
+          }
+        }}
+      >
+        <option disabled value="">
+          {placeholder}
+        </option>
+        {connections.map(({ id, name, model }) => (
+          <option key={id} value={id}>
+            {name} · {model}
+          </option>
+        ))}
+      </SelectField>
+      {error && <p role="alert">{error}</p>}
+    </div>
   );
 }
 

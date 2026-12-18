@@ -3,7 +3,7 @@ import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type {
-  MapModelPreference,
+  ModelPreference,
   ModelConnectionsReader,
   ModelConnectionSnapshot,
 } from "../settings/public.ts";
@@ -30,7 +30,7 @@ interface Dependencies {
   data: DataAppPublic;
   chat: ChatContext;
   connections: ModelConnectionsReader;
-  modelPreference: MapModelPreference;
+  modelPreference: ModelPreference;
   transport: AiTransport;
   logs?: PhoneLog;
 }

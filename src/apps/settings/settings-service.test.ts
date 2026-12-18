@@ -569,7 +569,7 @@ test("failed map model selection preserves the previously persisted choice", () 
   assert.equal(notifications, 0);
 });
 
-test("browser remembers its explicit connection independently of the default and map", () => {
+test("browser and games remember their own connections independently of the default and map", () => {
   let stored: PhoneSettings = {
     ...defaultSettings,
     modelConnections: [connection, { ...connection, id: "browser-only" }],
@@ -584,6 +584,15 @@ test("browser remembers its explicit connection independently of the default and
     },
   };
   const service = new PhoneSettingsService(storage);
+  assert.equal(service.gameModelPreference.getSnapshot(), null);
+  service.saveModelConnection({ ...connection, id: "games-only" });
+  service.gameModelPreference.select("games-only");
+  assert.equal(service.gameModelPreference.getRequestLimit(), 6);
+  assert.throws(() => service.gameModelPreference.setRequestLimit(0), /正整数/);
+  service.gameModelPreference.setRequestLimit(15);
+  assert.equal(new PhoneSettingsService(storage).gameModelPreference.getRequestLimit(), 15);
+  service.gameModelPreference.setRequestLimit(null);
+  assert.equal(new PhoneSettingsService(storage).gameModelPreference.getRequestLimit(), null);
   assert.equal(service.browserModelPreference.getSnapshot(), null);
   service.browserModelPreference.select("browser-only");
   assert.equal(
@@ -592,6 +601,10 @@ test("browser remembers its explicit connection independently of the default and
   );
   assert.equal(service.defaultModelConnection().id, connection.id);
   assert.equal(service.mapModelPreference.getSnapshot(), connection.id);
+  assert.equal(new PhoneSettingsService(storage).gameModelPreference.getSnapshot(), "games-only");
+  service.deleteModelConnection("games-only");
+  assert.equal(service.gameModelPreference.getSnapshot(), "games-only");
+  assert.throws(() => service.gameModelPreference.select("games-only"), /连接不存在/);
   service.deleteModelConnection("browser-only");
   assert.equal(service.browserModelPreference.getSnapshot(), "browser-only");
   assert.throws(() => service.browserModelPreference.select("browser-only"), /连接不存在/);

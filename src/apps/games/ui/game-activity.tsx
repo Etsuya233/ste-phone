@@ -1,6 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AgentRun, AgentToolCall } from "../../../frontend/agent/agent-activity.tsx";
-import { Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
+import { Button, Icon, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
 import type { GameRun, GameStep } from "../agent-activity.ts";
 import type { GamePageProps } from "./game-page.tsx";
 
@@ -62,7 +62,7 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
               <strong>{step.label}</strong>
               {step.kind === "request" && (
                 <span>
-                  {step.model}
+                  {step.connectionName} · {step.model}
                   {step.tokens !== undefined &&
                     " · " + step.tokens.toLocaleString("zh-CN") + " tokens"}
                 </span>
@@ -83,97 +83,86 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
   );
 }
 
-type ActivityProps = Pick<GamePageProps, "state" | "navigation"> & { id: string };
-
-export function GameActivity({ state, navigation, id }: ActivityProps) {
-  const [open, setOpen] = useState(false);
-  const statusId = useId();
-  const panel = useRef<HTMLElement>(null);
-  // 窄屏展开时让底部输入栏避开活动列表，后续步骤更新不抢走用户的滚动位置。
-  useLayoutEffect(() => {
-    if (open && navigation.current) {
-      panel.current?.scrollIntoView({ block: "nearest" });
-    }
-  }, [open, navigation.current]);
-  const runs = state.activity.filter((run) => run.gameId === id);
-  const latest = runs.at(-1);
-  if (!latest) {
-    return null;
-  }
-  const label =
-    latest.status === "running"
-      ? (latest.steps.findLast((step) => step.status === "running")?.label ?? "进行中")
-      : statuses[latest.status];
+export function GameActivityButton({ navigation }: Pick<GamePageProps, "navigation">) {
   return (
-    <section ref={panel} className="games-activity" data-status={latest.status}>
-      <button
-        type="button"
-        className="games-activity-toggle"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label="Agent 活动"
-        aria-describedby={statusId}
-      >
-        <svg
-          viewBox="0 0 20 20"
-          width="17"
-          height="17"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        >
-          <path d="M1 10h4l3-7 4 14 3-7h4" />
+    <Button
+      aria-label="Agent 记录"
+      title="Agent 记录"
+      onClick={() => navigation.push({ page: "activity" })}
+    >
+      <Icon>
+        <svg viewBox="0 0 24 24">
+          <path d="M2 12h5l3-8 4 16 3-8h5" />
         </svg>
-        <strong>Agent 活动</strong>
-        <span id={statusId} className="games-activity-label" role="status">
-          第 {runs.length} 轮 · {label}
-        </span>
-        <Elapsed key={latest.id} step={latest} active={navigation.current} />
-        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path
-            d="m5 3 5 5-5 5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-      {open && (
-        <>
-          <div className="games-activity-heading">
-            <strong>{triggers[latest.trigger]}</strong>
-            <Button onClick={() => navigation.push({ page: "activity", id })}>
-              全部 {runs.length} 轮
-            </Button>
-          </div>
-          <div
-            className="games-activity-scroll"
-            key={latest.id}
-            role="region"
-            aria-label="本轮活动"
-            tabIndex={0}
-          >
-            <Steps run={latest} active={navigation.current} />
-          </div>
-        </>
-      )}
-    </section>
+      </Icon>
+    </Button>
   );
 }
 
-export function GameActivityHistory({ state, navigation, id }: ActivityProps) {
-  const runs = state.activity.filter((run) => run.gameId === id);
+function RequestLimit({ state, service }: Pick<GamePageProps, "state" | "service">) {
+  const limit = state.models.requestLimit;
+  const [draft, setDraft] = useState(limit?.toString() ?? "");
+  const [error, setError] = useState("");
+  function save(value: number | null) {
+    try {
+      service.setRequestLimit(value);
+      setDraft(value?.toString() ?? "");
+      setError("");
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
+  return (
+    <details className="games-limit">
+      <summary>每轮模型请求上限 · {limit === null ? "不限" : limit + " 次"}</summary>
+      <p>从下一轮生效。查资料可能需要多次请求，空闲提醒单独算一轮。</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          save(Number(draft));
+        }}
+      >
+        <input
+          aria-label="请求次数"
+          type="number"
+          min="1"
+          step="1"
+          required
+          inputMode="numeric"
+          value={draft}
+          placeholder="次数"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" disabled={!draft}>
+          保存
+        </Button>
+        <Button onClick={() => save(null)}>不限</Button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+    </details>
+  );
+}
+
+export function GameActivityHistory({ state, navigation, service }: GamePageProps) {
+  const runs = state.activity;
+  const steps = runs.flatMap((run) => run.steps);
+  const requests = steps.filter((step) => step.kind === "request").length;
+  const tools = steps.filter((step) => step.kind === "tool").length;
   return (
     <Page
       className="games"
-      navBar={<NavBar title="Agent 活动" back={{ label: "返回", onClick: navigation.pop }} />}
+      navBar={<NavBar title="Agent 记录" back={{ label: "返回", onClick: navigation.pop }} />}
     >
-      <div className="games-lobby games-activity-history">
+      <div className="games-lobby">
+        <RequestLimit key={String(state.models.requestLimit)} state={state} service={service} />
+        <div className="games-info" role="status">
+          <strong>
+            {runs.length
+              ? `本次共 ${requests} 次模型请求 · ${tools} 次工具调用`
+              : "暂无 Agent 记录"}
+          </strong>
+          <span>仅保留本次运行记录，工具详情可能包含剧情秘密。</span>
+        </div>
         {runs.toReversed().map((run, i) => (
           <article
             className="games-activity"
@@ -189,6 +178,7 @@ export function GameActivityHistory({ state, navigation, id }: ActivityProps) {
               <Elapsed step={run} active={navigation.current} />
             </div>
             <AgentRun
+              expandedByDefault={i === 0}
               running={run.status === "running"}
               failed={run.status === "failed"}
               stepCount={run.steps.length}

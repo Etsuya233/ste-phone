@@ -26,6 +26,8 @@ export interface PhoneSettings {
   defaultModelConnectionId: string | null;
   mapModelConnectionId: string | null;
   browserModelConnectionId?: string;
+  gameModelConnectionId?: string;
+  gameRequestLimit?: number | null;
   homeLayout: HomeLayout;
   speechConnection?: OpenAiSpeechConnection;
   elevenLabsSpeechConnection?: ElevenLabsSpeechConnection;

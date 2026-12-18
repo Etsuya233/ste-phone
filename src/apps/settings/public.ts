@@ -31,15 +31,14 @@ export interface ModelConnectionsSnapshot {
   readonly connections: readonly ModelConnectionSummary[];
   readonly defaultModelConnectionId: string | null;
 }
-export interface BrowserModelPreference {
+export interface ModelPreference {
   getSnapshot(): string | null;
   subscribe(listener: () => void): () => void;
   select(id: string): void;
 }
-export interface MapModelPreference {
-  getSnapshot(): string | null;
-  subscribe(listener: () => void): () => void;
-  select(id: string): void;
+export interface GameModelPreference extends ModelPreference {
+  getRequestLimit(): number | null;
+  setRequestLimit(limit: number | null): void;
 }
 export interface ModelConnectionsReader {
   getSnapshot(): ModelConnectionsSnapshot;

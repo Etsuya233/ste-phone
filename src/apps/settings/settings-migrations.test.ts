@@ -136,6 +136,8 @@ test("damaged historical or current settings and unsupported versions fail befor
     missingVersion,
     { ...defaultSettings, version: 10 },
     { ...defaultSettings, mapModelConnectionId: 42 },
+    { ...defaultSettings, gameModelConnectionId: " " },
+    { ...defaultSettings, gameRequestLimit: -1 },
     { version: 1, blur: true, wallpaper: { kind: "host" }, savedUrls: [42] },
     { version: 2, wallpaper },
     { ...defaultSettings, blur: "yes" },

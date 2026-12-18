@@ -16,7 +16,7 @@ import { MapAgentActions, type MapAction } from "./map-agent-actions.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { useAgentSheet } from "./use-agent-sheet.ts";
-import type { MapModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
+import type { ModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
 import type { MapModelOptions } from "./map-model-selector.tsx";
 const EMPTY_IDS: string[] = [];
 
@@ -29,7 +29,7 @@ export function MapApp({
 }: {
   map: MapService;
   connections: ModelConnectionsReader;
-  modelPreference: MapModelPreference;
+  modelPreference: ModelPreference;
   active: boolean;
   onHome: () => void;
 }) {
