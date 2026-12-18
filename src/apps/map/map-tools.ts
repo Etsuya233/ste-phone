@@ -1,5 +1,5 @@
-import type { AgentTool } from "@earendil-works/pi-agent-core";
-import type { Static, TSchema } from "typebox";
+import type { AgentTool, AgentToolParams } from "@earendil-works/pi-agent-core";
+import type { TSchema } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { MapDocument, MapFeature, MapReply } from "./map.ts";
 import { validateMap } from "./map.ts";
@@ -21,7 +21,7 @@ function defineTool<S extends TSchema>(
   label: string,
   description: string,
   parameters: S,
-  execute: (args: Static<S>) => unknown | Promise<unknown>,
+  execute: (args: AgentToolParams<S>) => unknown | Promise<unknown>,
   signal: AbortSignal,
 ): AgentTool<S> {
   return {
@@ -40,7 +40,7 @@ function defineTool<S extends TSchema>(
         }
         throw new Error(`参数不符合工具结构：${name}\n${messages.join("\n")}`);
       }
-      return args;
+      return args as AgentToolParams<S>;
     },
     async execute(_id, args) {
       signal.throwIfAborted();

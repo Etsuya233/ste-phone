@@ -1,4 +1,10 @@
-import type { Api, Context, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
+import {
+  getCurrentTools,
+  type Api,
+  type TranscriptContext,
+  type Model,
+  type SimpleStreamOptions,
+} from "@earendil-works/pi-ai";
 import type { AiConnection } from "../../core/ai/public.ts";
 import type { StreamDiagnostics } from "./openai-stream.ts";
 
@@ -68,7 +74,7 @@ export function stPayload(
 export interface StRequest {
   toolChoice?: "auto" | "required";
   model: Model<Api>;
-  context: Context;
+  context: TranscriptContext;
   options?: SimpleStreamOptions;
   connection: AiConnection;
   send: typeof fetch;
@@ -99,7 +105,7 @@ export async function sendRequest(
       role: m.role,
       characters: typeof m.content === "string" ? m.content.length : undefined,
     })),
-    tools: context.tools?.map((t) => t.name),
+    tools: getCurrentTools(context.messages).map((t) => t.name),
     customHeaderNames: Object.keys(connection.customHeaders),
     input,
   });

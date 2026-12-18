@@ -331,7 +331,8 @@ export class MindReaderService {
     if (!partner || !player) {
       throw new Error("参与人物已不在当前资料中，可以认输后重新选择人物");
     }
-    return decideMove(this.#deps, { ...game, partner, player }, trigger, signal, {
+    return decideMove(this.#deps, { ...game, partner, player }, trigger, {
+      signal,
       scope: this.#scope.query,
       connectionId: selected.id,
       history: this.#history,

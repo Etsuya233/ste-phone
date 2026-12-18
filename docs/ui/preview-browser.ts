@@ -60,7 +60,7 @@ export function previewWebsiteReply(
     return "";
   }
   const results = messages.filter((message) => message.role === "toolResult");
-  const call = (name: string, args: Record<string, unknown>): ToolCall => ({
+  const call = (name: string, args: ToolCall["arguments"]): ToolCall => ({
     type: "toolCall",
     id: `preview-browser-${results.length}`,
     name,

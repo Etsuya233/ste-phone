@@ -1,5 +1,4 @@
-import type { AgentTool } from "@earendil-works/pi-agent-core";
-import type { Static, TSchema } from "typebox";
+import type { AgentTool, AgentToolParams } from "@earendil-works/pi-agent-core";
 import { Check, Errors } from "typebox/value";
 import { StoryQueries, type StoryToolOptions } from "./queries.ts";
 import { schemas } from "./parameters.ts";
@@ -23,12 +22,16 @@ function bindTools(options: StoryToolOptions) {
   // 聊天归属固定，每次查询使用当前资料版本。版本变化后不再复用旧的信息差。
   let cached = data.captureVersion(scope);
   let queries = new StoryQueries(options);
-  return function define<S extends TSchema>(
+  return function define<S extends (typeof schemas)[keyof typeof schemas]>(
     name: string,
     label: string,
     description: string,
     parameters: S,
-    query: (queries: StoryQueries, params: Static<S>, signal: AbortSignal) => Promise<unknown>,
+    query: (
+      queries: StoryQueries,
+      params: AgentToolParams<S>,
+      signal: AbortSignal,
+    ) => Promise<unknown>,
   ): AgentTool<S> {
     return {
       name,
@@ -40,7 +43,7 @@ function bindTools(options: StoryToolOptions) {
           const errors = Errors(parameters, args).map((e) => e.instancePath + " " + e.message);
           throw new Error("资料查询参数不符合结构：" + errors.join("，"));
         }
-        return args;
+        return args as AgentToolParams<S>;
       },
       async execute(_id, args, callSignal) {
         const signal = callSignal ? AbortSignal.any([callSignal, options.signal]) : options.signal;

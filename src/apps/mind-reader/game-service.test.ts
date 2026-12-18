@@ -312,6 +312,22 @@ test("Pi 原生查询按轮复用，输入只追加新事件，活动与存档�
     activity.steps.map((s) => s.kind),
     ["request", "tool", "request", "tool", "event"],
   );
+  const request = activity.steps[0]!;
+  assert.equal(request.kind, "request");
+  const input = request.input as {
+    systemPrompt: string;
+    tools: { name: string }[];
+    messages: { role: string }[];
+  };
+  assert.equal(input.systemPrompt, first.messages[0].content);
+  assert.deepEqual(
+    input.tools.map((tool) => tool.name),
+    first.tools.map((tool: { function: { name: string } }) => tool.function.name),
+  );
+  assert.deepEqual(
+    input.messages.map((m) => m.role),
+    ["user"],
+  );
   assert.equal(activity.steps[1]?.status, "completed");
   f.onRequest(async () => modelOutput([{ type: "guess", text: "猫" }]));
   f.service.send({ type: "answer", text: "是" });

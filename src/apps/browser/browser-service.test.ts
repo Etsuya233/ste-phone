@@ -503,7 +503,7 @@ test("创作过程属于发起的作品，停止后的模型内容不会进入�
   assert.equal(await retry, true);
 });
 
-const call = (id: string, name: string, args: Record<string, unknown>): ToolCall => ({
+const call = (id: string, name: string, args: ToolCall["arguments"]): ToolCall => ({
   type: "toolCall",
   id,
   name,

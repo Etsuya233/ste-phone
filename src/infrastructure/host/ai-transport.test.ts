@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Model } from "@earendil-works/pi-ai";
+import { normalizeContext, type Model } from "@earendil-works/pi-ai";
 import { createStAiTransport } from "./ai-transport.ts";
 const model: Model<"openai-completions"> = {
   id: "application-model",
@@ -35,7 +35,7 @@ test("request logs retain the exact malformed response and its original cause", 
   const result = await (
     await stream(
       model,
-      { messages: [{ role: "user", content: "private-prompt", timestamp: 0 }] },
+      normalizeContext({ messages: [{ role: "user", content: "private-prompt", timestamp: 0 }] }),
       { maxTokens: 10240 },
     )
   ).result();
@@ -70,7 +70,7 @@ test("completed request logs share an id and report output size and finish reaso
     { id: "test-connection", baseUrl: "https://example.com", apiKey: "", customHeaders: {} },
     { operation: "连接测试", app: "settings" },
   );
-  const result = await (await stream(model, { messages: [] })).result();
+  const result = await (await stream(model, normalizeContext({ messages: [] }))).result();
   assert.equal(result.stopReason, "stop");
   assert.deepEqual(
     logs.map((entry) => entry.event),
@@ -101,14 +101,14 @@ test("transport binds credentials at creation and isolates simultaneous streams 
     Promise.resolve(
       stream(
         model,
-        { messages: [{ role: "user", content: "A", timestamp: 0 }] },
+        normalizeContext({ messages: [{ role: "user", content: "A", timestamp: 0 }] }),
         { maxTokens: 23, temperature: 0.4 },
       ),
     ).then((value) => value.result()),
     Promise.resolve(
       stream(
         { ...model, id: "other" },
-        { messages: [{ role: "user", content: "B", timestamp: 0 }] },
+        normalizeContext({ messages: [{ role: "user", content: "B", timestamp: 0 }] }),
         { maxTokens: 5 },
       ),
     ).then((value) => value.result()),
@@ -138,14 +138,19 @@ test("tools and reasoning options reach the ST protocol without application rest
     apiKey: "",
     customHeaders: {},
   });
-  const toolRun = await stream(model, {
-    messages: [],
-    tools: [
-      { name: "unsupported", description: "", parameters: { type: "object", properties: {} } },
-    ],
-  });
+  const toolRun = await stream(
+    model,
+    normalizeContext({
+      messages: [],
+      tools: [
+        { name: "unsupported", description: "", parameters: { type: "object", properties: {} } },
+      ],
+    }),
+  );
   assert.equal((await toolRun.result()).stopReason, "stop");
-  const reasoningRun = await stream(model, { messages: [] }, { reasoning: "low" });
+  const reasoningRun = await stream(model, normalizeContext({ messages: [] }), {
+    reasoning: "low",
+  });
   assert.equal((await reasoningRun.result()).stopReason, "stop");
   assert.equal(requests, 2);
 });
@@ -173,7 +178,7 @@ test("transport sends explicit authentication and custom Authorization overrides
       baseUrl: "https://example.com",
       apiKey,
       customHeaders,
-    })(model, { messages: [] });
+    })(model, normalizeContext({ messages: [] }));
     assert.equal((await stream.result()).stopReason, "stop");
   }
 });
@@ -206,11 +211,10 @@ test("transport propagates caller cancellation and timeout to pending reads", as
     // Keep the Node test process alive while the platform's timeout signal waits.
     const keepAlive = setTimeout(() => {}, 1000);
     try {
-      const stream = await streamFn(
-        model,
-        { messages: [] },
-        { signal: controller.signal, ...(timeout ? { timeoutMs: 15 } : {}) },
-      );
+      const stream = await streamFn(model, normalizeContext({ messages: [] }), {
+        signal: controller.signal,
+        ...(timeout ? { timeoutMs: 15 } : {}),
+      });
       await started;
       if (!timeout) {
         controller.abort();

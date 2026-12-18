@@ -1,4 +1,9 @@
-import type { UserMessage } from "@earendil-works/pi-ai";
+import {
+  getCurrentTools,
+  getCurrentSystemPrompt,
+  withoutInitialSystemMessage,
+  type UserMessage,
+} from "@earendil-works/pi-ai";
 import { Agent, type AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AiTransport } from "../../core/ai/public.ts";
 import { createCompletionModel, runAgent } from "../../core/ai/agent-run.ts";
@@ -121,14 +126,15 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
     },
     streamFn(model, context, options) {
       // 请求中的工具调用已经配齐结果。失败时保留此前缀，避免重放截断的工具参数。
-      input.recordMessages(context.messages.slice(input.history.length));
+      const messages = withoutInitialSystemMessage(context.messages);
+      input.recordMessages(messages.slice(input.history.length));
       counters.rounds++;
       trace({
         type: "request",
         round: counters.rounds,
-        system: context.systemPrompt,
-        tools: context.tools,
-        messages: context.messages.map((message) =>
+        system: getCurrentSystemPrompt(context.messages),
+        tools: getCurrentTools(context.messages),
+        messages: messages.map((message) =>
           message.role === "assistant"
             ? {
                 role: message.role,
@@ -221,7 +227,9 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
     });
     input.signal.throwIfAborted();
     const result = finishMapTurn(reply, draft, input.candidate);
-    input.recordMessages(agent.state.messages.slice(input.history.length));
+    input.recordMessages(
+      withoutInitialSystemMessage(agent.state.messages).slice(input.history.length),
+    );
     trace({ type: "final", ...counters, reason: "stop", result });
     return result;
   } catch (error) {

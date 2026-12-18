@@ -1,13 +1,13 @@
 import type { ChatCompletionsExchange } from "./chat-completions-exchange.ts";
 
-export interface StreamEventSummary {
+export type StreamEventSummary = {
   readonly eventIndex: number;
   readonly payloadCharacters: number;
   readonly fields?: readonly string[];
   readonly choiceCount?: number;
   readonly finishReason?: string | null;
   readonly delta?: Readonly<Record<string, { type: string; length?: number }>>;
-}
+};
 
 type JsonObject = Record<string, unknown>;
 export interface StreamDiagnostics {

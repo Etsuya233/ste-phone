@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Agent } from "@earendil-works/pi-agent-core";
-import { Type, type Model } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
+import { normalizeContext, type Model } from "@earendil-works/pi-ai";
 import { createStAiTransport } from "./ai-transport.ts";
 
 const model: Model<"openai-completions"> = {
@@ -110,7 +111,7 @@ test("HTTP errors preserve the complete response and original credentials in Pi 
     log: (entry) => logs.push(entry),
     fetchImpl: async () => new Response(body, { status: 400 }),
   }).createStream(connection);
-  const reply = await (await stream(model, { messages: [] })).result();
+  const reply = await (await stream(model, normalizeContext({ messages: [] }))).result();
   assert.ok(reply.errorMessage!.includes(body));
   assert.equal(reply.diagnostics?.at(-1)?.details?.responseBody, body);
   assert.ok(logs.some((entry) => entry.responseBody === body));
@@ -124,7 +125,7 @@ test("network failures preserve the actual thrown object and its cause through P
       fetchImpl: async () => {
         throw original;
       },
-    }).createStream(connection)(model, { messages: [] })
+    }).createStream(connection)(model, normalizeContext({ messages: [] }))
   ).result();
   assert.ok(reply.errorMessage!.includes(original.message));
   assert.equal(reply.diagnostics?.at(-1)?.details?.originalError, original);
@@ -145,10 +146,11 @@ test("SSE errors preserve every upstream error field and malformed JSON keeps it
       await createStAiTransport(() => ({}), {
         log: () => {},
         fetchImpl: async () => new Response(source),
-      }).createStream(connection)(model, { messages: [] })
+      }).createStream(connection)(model, normalizeContext({ messages: [] }))
     ).result();
     assert.equal(reply.stopReason, "error");
-    const error = reply.diagnostics!.at(-1)!.details!.originalError as Error;
+    const error = reply.diagnostics!.at(-1)!.details!.originalError;
+    assert.ok(error instanceof Error);
     if (source.includes("broken")) {
       assert.match(reply.errorMessage!, /broken payload/);
       assert.ok(error.cause instanceof SyntaxError);
@@ -181,7 +183,7 @@ test("parallel tool call fragments retain separate identities and complete argum
     await createStAiTransport(() => ({}), {
       log: () => {},
       fetchImpl: async () => new Response(wire),
-    }).createStream(connection)(model, { messages: [] })
+    }).createStream(connection)(model, normalizeContext({ messages: [] }))
   ).result();
   assert.equal(reply.stopReason, "toolUse");
   assert.deepEqual(
@@ -211,7 +213,7 @@ test("stream cleanup failures do not replace the original protocol failure", asy
     await createStAiTransport(() => ({}), {
       log: () => {},
       fetchImpl: async () => response,
-    }).createStream(connection)(model, { messages: [] })
+    }).createStream(connection)(model, normalizeContext({ messages: [] }))
   ).result();
   assert.match(reply.errorMessage!, /无效 JSON.*broken/);
   assert.equal(
@@ -219,9 +221,8 @@ test("stream cleanup failures do not replace the original protocol failure", asy
       ?.originalError,
     cleanup,
   );
-  assert.ok(
-    (reply.diagnostics!.at(-1)!.details!.originalError as Error).cause instanceof SyntaxError,
-  );
+  const error = reply.diagnostics!.at(-1)!.details!.originalError;
+  assert.ok(error instanceof Error && error.cause instanceof SyntaxError);
 });
 
 test("legacy function calls map to Pi toolUse and malformed complete arguments retain their input", async () => {
@@ -236,14 +237,13 @@ test("legacy function calls map to Pi toolUse and malformed complete arguments r
       await createStAiTransport(() => ({}), {
         log: () => {},
         fetchImpl: async () => new Response(source),
-      }).createStream(connection)(model, { messages: [] })
+      }).createStream(connection)(model, normalizeContext({ messages: [] }))
     ).result();
     assert.equal(reply.stopReason, succeeds ? "toolUse" : "error");
     if (!succeeds) {
       assert.ok(reply.errorMessage!.includes(args));
-      assert.ok(
-        (reply.diagnostics!.at(-1)!.details!.originalError as Error).cause instanceof SyntaxError,
-      );
+      const error = reply.diagnostics!.at(-1)!.details!.originalError;
+      assert.ok(error instanceof Error && error.cause instanceof SyntaxError);
     }
   }
 });

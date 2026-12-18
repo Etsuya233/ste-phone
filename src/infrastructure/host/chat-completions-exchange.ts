@@ -1,4 +1,4 @@
-import type { AssistantMessage, Context, Model } from "@earendil-works/pi-ai";
+import type { AssistantMessage, TranscriptContext, Model, ToolCall } from "@earendil-works/pi-ai";
 import type { AiConnection } from "../../core/ai/public.ts";
 
 const REASONING_FIELDS = ["reasoning_content", "reasoning", "reasoning_text", "thinking"] as const;
@@ -86,7 +86,7 @@ function appendReasoningDetails(details: ReasoningDetail[], incoming: unknown): 
 }
 
 /** Pi 会宽松补全流式 JSON。工具执行前必须用完整的原始参数重新校验。 */
-function completeArguments(name: string, raw: string | undefined): JsonObject {
+function completeArguments(name: string, raw: string | undefined): ToolCall["arguments"] {
   if (raw === "") {
     return {};
   }
@@ -103,7 +103,7 @@ function completeArguments(name: string, raw: string | undefined): JsonObject {
   if (!args) {
     throw new Error("工具 " + name + " 的参数必须是对象：" + raw, { cause: parsed });
   }
-  return args;
+  return args as ToolCall["arguments"];
 }
 
 /** 一次请求独占一个实例，按上游索引汇总并行工具分片。 */
@@ -206,7 +206,7 @@ export class ChatCompletionsExchange {
 }
 
 /** 思考不交给 Pi 做跨模型转换。旧版地图消息没有来源，仍保留正文和工具。 */
-export function prepareContext(context: Context): Context {
+export function prepareContext(context: TranscriptContext): TranscriptContext {
   return {
     ...context,
     messages: context.messages.map((message) => {
@@ -237,7 +237,7 @@ export function prepareContext(context: Context): Context {
 
 /** 对齐 Pi 实际发出的助手轮次，思考与签名只回传给原连接的同一模型。 */
 export function decorateRequest(
-  context: Context,
+  context: TranscriptContext,
   payload: JsonObject,
   model: Model<"openai-completions">,
   connection: AiConnection,

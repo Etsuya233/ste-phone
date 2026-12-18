@@ -8,13 +8,12 @@ export interface AiConnection {
   readonly apiKey: string;
   readonly customHeaders: Readonly<Record<string, string>>;
 }
+export interface AiOperation {
+  readonly operation: string;
+  readonly app: AppId;
+  readonly toolChoice?: "required" | "auto";
+}
+
 export interface AiTransport {
-  createStream(
-    connection: AiConnection,
-    options?: {
-      readonly operation: string;
-      readonly app: AppId;
-      readonly toolChoice?: "required" | "auto";
-    },
-  ): StreamFn;
+  createStream(connection: AiConnection, options?: AiOperation): StreamFn;
 }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { normalizeContext } from "@earendil-works/pi-ai";
 import { createStAiTransport } from "./ai-transport.ts";
 import { createCompletionModel } from "../../core/ai/agent-run.ts";
 
@@ -26,7 +27,7 @@ async function readOpenAiTextStream(
     baseUrl: "https://example.com",
     apiKey: "",
     customHeaders: {},
-  })(createCompletionModel("test"), { messages: [] }, { signal });
+  })(createCompletionModel("test"), normalizeContext({ messages: [] }), { signal });
   let text = "";
   for await (const event of stream) {
     if (event.type === "text_delta") {

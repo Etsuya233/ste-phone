@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AssistantMessage, Model } from "@earendil-works/pi-ai";
+import { normalizeContext, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
 import { IDBFactory } from "fake-indexeddb";
 import { createIndexedDbLogStorage } from "../browser/log-storage.ts";
 import { createPhoneLog } from "../../apps/logs/public.ts";
@@ -45,7 +45,7 @@ test("one terminal log retains the sent input and complete structured output acr
   const result = await (
     await stream(
       model,
-      {
+      normalizeContext({
         systemPrompt: "完整系统规则",
         messages: [{ role: "user", content: "完整用户输入", timestamp: 0 }],
         tools: [
@@ -55,7 +55,7 @@ test("one terminal log retains the sent input and complete structured output acr
             parameters: { type: "object", properties: {} },
           },
         ],
-      },
+      }),
       { maxTokens: 123, temperature: 0.3, reasoning: "low" },
     )
   ).result();
@@ -113,9 +113,9 @@ test("terminal logs preserve partial output on truncation, stream failure and ca
     }).createStream(connection);
     const response = await stream(
       model,
-      {
+      normalizeContext({
         messages: [{ role: "user", content: "本轮输入", timestamp: 0 }],
-      },
+      }),
       { signal: controller.signal },
     );
     for await (const event of response) {

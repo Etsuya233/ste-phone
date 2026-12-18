@@ -152,7 +152,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
     },
     transport: {
       createStream: () => (model, context) => {
-        prompts.push(JSON.stringify([context.systemPrompt, context.messages]));
+        prompts.push(JSON.stringify(context.messages));
         const stream = createAssistantMessageEventStream();
         const message: AssistantMessage = {
           role: "assistant",

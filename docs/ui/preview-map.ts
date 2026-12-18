@@ -1,4 +1,9 @@
-import type { Message, ToolCall, ToolResultMessage } from "@earendil-works/pi-ai";
+import type {
+  JsonRepresentation,
+  Message,
+  ToolCall,
+  ToolResultMessage,
+} from "@earendil-works/pi-ai";
 import { findMapRoute } from "../../src/apps/map/map-query.ts";
 import {
   readMapData,
@@ -218,7 +223,8 @@ export function previewMapReply(
   }
   const { summary, ...patch } = previewMapPatch(map, input, mode);
   if (!results.has("map_apply")) {
-    return call("map_apply", patch);
+    const args: JsonRepresentation<typeof patch> = patch;
+    return call("map_apply", args);
   }
   if (!results.has("map_check")) {
     return call("map_check");

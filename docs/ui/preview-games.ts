@@ -94,13 +94,13 @@ function previewGameOutput(prompt: string, mode: string | null): ToolCall["argum
   }
   const guess = turn.questions >= 3 + turn.guesses;
   const action = guess
-    ? { type: "guess", text: guesses[turn.category][turn.guesses] }
-    : { type: "question", text: questions[turn.questions] };
+    ? { type: "guess", text: guesses[turn.category][turn.guesses]! }
+    : { type: "question", text: questions[turn.questions]! };
   const text = guess
     ? "等下，我有个大胆的猜想。"
     : turn.guesses
       ? "差一点，再给我个机会。"
-      : ["心里想好了吗？我来试试。", "先排除几个……", "好，范围小多了。"][turn.questions];
+      : ["心里想好了吗？我来试试。", "先排除几个……", "好，范围小多了。"][turn.questions]!;
   return {
     actions: [
       { type: "expression", text: guess ? "得意" : "思考" },

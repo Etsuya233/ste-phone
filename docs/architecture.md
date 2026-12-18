@@ -29,7 +29,7 @@ App 模块覆盖业务与页面。模块的公开能力不依赖页面先打开�
 
 Core 对外以 Pi 的 `StreamFn` 契约为中心，统一请求、流协议转换、取消传递与错误表达。生产实现通过 ST 同源代理发送请求；文本、工具调用和思考内容按声明支持的能力转换成 Pi 事件。工具调用的流解析由传输实现完成，工具执行由应用的 Agent 负责。
 
-公开契约如下；使用项目锁定版本的 Pi 类型，避免重新定义一套消息、工具和流事件协议：
+Phone 直接使用 Pi 的消息、工具和流事件类型。系统提示词与工具声明随 `TranscriptContext.messages` 传递，调试页用 Pi 的 `getCurrentSystemPrompt` 和 `getCurrentTools` 读取。
 
 ```ts
 interface AiConnection {
@@ -39,17 +39,20 @@ interface AiConnection {
   readonly customHeaders: Readonly<Record<string, string>>;
 }
 
+interface AiOperation {
+  readonly operation: string;
+  readonly app: AppId;
+  readonly toolChoice?: "required" | "auto";
+}
+
 interface AiTransport {
-  createStream(
-    connection: AiConnection,
-    options?: { readonly operation: string; readonly app: AppId; readonly toolChoice?: "required" | "auto" },
-  ): StreamFn;
+  createStream(connection: AiConnection, options?: AiOperation): StreamFn;
 }
 ```
 
 `createStream` 固定该次传输使用的连接副本。模型由应用通过 Pi 调用参数传入，设置中保存的模型 ID 可作为应用的选择来源。Core 可以提供协议要求的模型对象构造能力，不能擅自选择默认连接或覆盖应用模型。
 
-`src/core/ai/agent-run.ts` 的 `runAgent` 管理已有 Pi Agent 的订阅和取消。`runToolAgent` 使用 Pi 的 `runAgentLoop` 执行工具，支持按应用传入的条件在整批工具执行后结束。启用整次请求重试时，`agentStream` 关闭底层重试，按配置重发失败或截断的请求，保留各次请求详情。其他应用仍可使用原有传输层临时故障重试。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，流式片段不会触发业务页面更新。
+应用直接创建 Pi 的 `Agent`，通过原生回调干预执行。`src/core/ai/agent-run.ts` 的 `runAgent` 负责订阅、取消与应用指定的超时。读心术在 `finishTurn` 中保留已完成的查询，本轮计划提交成功后结束。`createAgentStream` 按应用配置重试整次请求并记录各次尝试，此时关闭传输层重试。其他应用可以直接使用 `AiTransport.createStream` 接收流式输出。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，流式片段不会触发业务页面更新。
 
 Game Center 在 `src/apps/game-center/public.ts` 提供游戏接入契约和模型选择。读心术自行调度动作、提醒与存档。剧情查询可选，提交动作始终使用 `submit_actions`。动作错误直接作为工具结果返回，成功后结束本轮决策。跨轮复用已完成的查询，动作只从已保存的对局事件读取。
 

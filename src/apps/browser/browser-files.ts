@@ -1,5 +1,5 @@
-import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { Type, type Static, type TSchema } from "typebox";
+import type { AgentTool, AgentToolParams } from "@earendil-works/pi-agent-core";
+import { Type, type TSchema } from "typebox";
 import type { WebsiteWork } from "./browser.ts";
 
 const files = { "index.html": "html", "style.css": "css", "script.js": "js" } as const;
@@ -18,7 +18,7 @@ export function websiteWorkspace(work: WebsiteWork, signal: AbortSignal) {
     label: string,
     description: string,
     parameters: S,
-    apply: (args: Static<S>) => string,
+    apply: (args: AgentToolParams<S>) => string,
   ): AgentTool<S> {
     return {
       name,

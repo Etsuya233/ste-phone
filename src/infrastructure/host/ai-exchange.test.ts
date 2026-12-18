@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Agent } from "@earendil-works/pi-agent-core";
-import { Type, type AssistantMessage } from "@earendil-works/pi-ai";
+import { Type } from "typebox";
+import { normalizeContext, type AssistantMessage } from "@earendil-works/pi-ai";
 import { createCompletionModel } from "../../core/ai/agent-run.ts";
 import { createStAiTransport } from "./ai-transport.ts";
 
@@ -171,7 +172,7 @@ test("同模型同地址的不同连接、修改地址、切换模型和旧历�
     },
   });
   const stream = transport.createStream(connection);
-  const reply = await (await stream(model, { messages: [] })).result();
+  const reply = await (await stream(model, normalizeContext({ messages: [] }))).result();
   const old = structuredClone(reply) as AssistantMessage & { stChatCompletions?: unknown };
   delete old.stChatCompletions;
   for (const [nextModel, nextConnection, message] of [
@@ -182,12 +183,15 @@ test("同模型同地址的不同连接、修改地址、切换模型和旧历�
     [model, connection, { ...reply, stopReason: "length" }],
   ] as const) {
     const result = await (
-      await transport.createStream(nextConnection)(nextModel, { messages: [message] })
+      await transport.createStream(nextConnection)(
+        nextModel,
+        normalizeContext({ messages: [message] }),
+      )
     ).result();
     assert.equal(result.stopReason, "stop");
     assert.deepEqual(history.at(-1), [{ role: "assistant", content: "正文" }]);
   }
-  await (await stream(model, { messages: [reply] })).result();
+  await (await stream(model, normalizeContext({ messages: [reply] }))).result();
   assert.deepEqual(history.at(-1), [{ role: "assistant", content: "正文", reasoning: "私有思考" }]);
 });
 
@@ -240,7 +244,10 @@ test("重试等待期间取消会终止当前轮次", async () => {
   }).createStream(connection);
   const response = await stream(
     model,
-    { messages: [], tools: [{ name: "lookup", description: "查询", parameters: Type.Object({}) }] },
+    normalizeContext({
+      messages: [],
+      tools: [{ name: "lookup", description: "查询", parameters: Type.Object({}) }],
+    }),
     { signal: controller.signal, maxRetries: 1 },
   );
   await scheduled.promise;
@@ -267,10 +274,10 @@ test("额度不足、鉴权失败和已有部分输出的断流都不自动重�
     const reply = await (
       await stream(
         model,
-        {
+        normalizeContext({
           messages: [],
           tools: [{ name: "lookup", description: "查询", parameters: Type.Object({}) }],
-        },
+        }),
         { maxRetries: 1 },
       )
     ).result();

@@ -4,6 +4,7 @@ import {
   formatThrownValue,
   retryAssistantCall,
   type AssistantMessage,
+  type JsonObject as DiagnosticDetails,
   type AssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
 import { stream as streamChatCompletions } from "@earendil-works/pi-ai/api/openai-completions";
@@ -53,6 +54,11 @@ async function runAttempt(request: Request, state: RequestState) {
     async fetch(_, init) {
       try {
         const response = await sendRequest(request, state, init?.body);
+        // 请求返回到读取首个 SSE 分片之间也可能发生取消。
+        if (signal.aborted) {
+          await response.body?.cancel(signal.reason);
+          signal.throwIfAborted();
+        }
         return observeResponse(response, signal, exchange, state);
       } catch (error) {
         state.failure = error;
@@ -170,6 +176,12 @@ async function runRequest(request: Request, requestId: string) {
   finishRequest(request, state, output, failure);
 }
 
+// Pi 的 details 只接收 JSON。保留不可枚举的原始异常，便于调用方继续追踪 cause。
+function requestDiagnostic(type: string, error: unknown, details: DiagnosticDetails = {}) {
+  Object.defineProperty(details, "originalError", { value: error });
+  return createAssistantMessageDiagnostic(type, error, details);
+}
+
 function recordFailure(
   output: AssistantMessage,
   requestId: string,
@@ -179,9 +191,7 @@ function recordFailure(
 ) {
   if (state.cleanupFailure && state.cleanupFailure !== error) {
     (output.diagnostics ??= []).push(
-      createAssistantMessageDiagnostic("stream_cleanup_error", state.cleanupFailure, {
-        originalError: state.cleanupFailure,
-      }),
+      requestDiagnostic("stream_cleanup_error", state.cleanupFailure),
     );
   }
   output.stopReason = signal.aborted ? "aborted" : "error";
@@ -195,16 +205,18 @@ function recordFailure(
   const details = {
     requestId,
     stage: state.stage,
-    status: state.status,
-    responseBody: state.responseBody,
+    ...(state.status !== undefined && { status: state.status }),
+    ...(state.responseBody !== undefined && { responseBody: state.responseBody }),
+    ...(state.lastEvent && { streamEvent: state.lastEvent }),
+  };
+  (output.diagnostics ??= []).push(requestDiagnostic("st_request_error", reason, details));
+  const failure = {
+    ...details,
     originalError: reason,
     abortReason: signal.reason,
-    streamEvent: state.lastEvent,
+    message: output.errorMessage,
+    diagnostics: output.diagnostics,
   };
-  (output.diagnostics ??= []).push(
-    createAssistantMessageDiagnostic("st_request_error", reason, details),
-  );
-  const failure = { ...details, message: output.errorMessage, diagnostics: output.diagnostics };
   output.errorMessage += `（请求 ${requestId}，详情见控制台 STE Phone AI 日志）`;
   return failure;
 }

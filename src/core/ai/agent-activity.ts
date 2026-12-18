@@ -1,5 +1,12 @@
 import type { AgentEvent, AgentTool } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage, Context, Usage } from "@earendil-works/pi-ai";
+import {
+  getCurrentSystemPrompt,
+  getCurrentTools,
+  withoutInitialSystemMessage,
+  type AssistantMessage,
+  type TranscriptContext,
+  type Usage,
+} from "@earendil-works/pi-ai";
 
 type TraceBlock =
   | AssistantMessage["content"][number]
@@ -94,7 +101,7 @@ export class AgentActivity {
   request(
     connectionName: string,
     model: string,
-    context: Context,
+    context: TranscriptContext,
     maxTokens: number | null,
     attempt: number,
   ) {
@@ -106,17 +113,13 @@ export class AgentActivity {
       input: {
         model,
         maxTokens: maxTokens ?? undefined,
-        systemPrompt: context.systemPrompt,
-        messages: context.messages.map((m) =>
+        systemPrompt: getCurrentSystemPrompt(context.messages),
+        messages: withoutInitialSystemMessage(context.messages).map((m) =>
           m.role === "toolResult"
             ? { role: m.role, content: m.content, toolCallId: m.toolCallId, toolName: m.toolName }
             : { role: m.role, content: m.content },
         ),
-        tools: context.tools?.map(({ name, description, parameters }) => ({
-          name,
-          description,
-          parameters,
-        })),
+        tools: getCurrentTools(context.messages),
       },
       content: [],
       label: attempt ? "第 " + attempt + " 次重试" : "模型请求",

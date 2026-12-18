@@ -4,6 +4,9 @@ import { previewCampusOutput } from "./preview-campus.ts";
 import { previewGameReply } from "./preview-games.ts";
 import { previewMapReply } from "./preview-map.ts";
 import {
+  getCurrentTools,
+  getCurrentSystemPrompt,
+  withoutInitialSystemMessage,
   createAssistantMessageEventStream,
   type AssistantMessage,
   type ToolCall,
@@ -16,13 +19,15 @@ import { previewMomentOutput } from "./preview-wechat-moments-ai.ts";
 export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): AiTransport {
   return {
     createStream: (_connection, diagnostics) => (model, context, options) => {
+      const messages = withoutInitialSystemMessage(context.messages);
+      const systemPrompt = getCurrentSystemPrompt(context.messages);
       const app = diagnostics?.app ?? "system";
       const operation = diagnostics?.operation ?? "模型请求";
       logs.info(app, "STE Phone AI", `${operation} 模拟请求`, {
         simulated: true,
         model: model.id,
         mode: mode ?? "normal",
-        messages: context.messages.length,
+        messages: messages.length,
       });
       const stream = createAssistantMessageEventStream();
       const output: AssistantMessage = {
@@ -71,7 +76,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           let mapReply: string | ToolCall | undefined;
           if (app === "map") {
             try {
-              mapReply = previewMapReply(context.messages, mode);
+              mapReply = previewMapReply(messages, mode);
             } catch (error) {
               output.stopReason = "error";
               output.errorMessage = String(error);
@@ -106,14 +111,16 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           }
           const browserReply =
             app === "browser" && mode !== "length"
-              ? previewWebsiteReply(context.messages, mode)
+              ? previewWebsiteReply(messages, mode)
               : undefined;
           const gameReply =
             app === "games" && mode !== "length"
               ? previewGameReply(
-                  context.messages,
+                  messages,
                   mode,
-                  !!context.tools?.some((tool) => tool.name === "get_participants"),
+                  getCurrentTools(context.messages).some(
+                    (tool) => tool.name === "get_participants",
+                  ),
                 )
               : undefined;
           const toolReply =
@@ -139,7 +146,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             stream.push({ type: "done", reason: "toolUse", message: output });
             return;
           }
-          const last = context.messages.at(-1);
+          const last = messages.at(-1);
           let appReply = app === "games" && mode === "length" ? "模拟截断" : undefined;
           if (app === "campus-community" && last?.role === "user") {
             const prompt =
@@ -153,8 +160,8 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           const text =
             (typeof browserReply === "string" ? browserReply : undefined) ??
             appReply ??
-            (context.systemPrompt?.includes("你为微信群聊")
-              ? previewWechatGroupOutput(context.messages, mode)
+            (systemPrompt.includes("你为微信群聊")
+              ? previewWechatGroupOutput(messages, mode)
               : undefined) ??
             (typeof mapReply === "string" ? mapReply : undefined) ??
             (app === "notes"
@@ -163,10 +170,10 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             (operation === "朋友圈配图提示词" || operation === "微信图片提示词"
               ? mode === "invalid"
                 ? "模拟非法 JSON"
-                : previewWechatImagePrompt(context.messages)
-              : context.systemPrompt?.includes("微信朋友圈内容")
-                ? previewMomentOutput(context.messages, mode)
-                : context.systemPrompt?.includes("微信单聊")
+                : previewWechatImagePrompt(messages)
+              : systemPrompt.includes("微信朋友圈内容")
+                ? previewMomentOutput(messages, mode)
+                : systemPrompt.includes("微信单聊")
                   ? mode === "invalid"
                     ? "模拟非法 JSON"
                     : JSON.stringify({
@@ -175,7 +182,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
                           {
                             type: "text",
                             text:
-                              previewWechatSticker(context.messages) ??
+                              previewWechatSticker(messages) ??
                               "明天一起去图书馆吧，稿件我会带上。",
                           },
                         ],
@@ -187,7 +194,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
                           imagePrompt:
                             "小红和小蓝坐在图书馆窗边，共同翻阅蓝色笔记本，暖色日光落在稿纸上，安静温柔的午后。",
                         })
-                    : context.systemPrompt?.includes("日记")
+                    : systemPrompt.includes("日记")
                       ? mode === "invalid"
                         ? "模拟非法 JSON"
                         : JSON.stringify({
@@ -215,7 +222,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           });
           stream.push({ type: "done", reason: output.stopReason, message: output });
         },
-        context.messages.at(-1)?.role === "toolResult" ? 0 : mode === "slow" ? 15_000 : 600,
+        messages.at(-1)?.role === "toolResult" ? 0 : mode === "slow" ? 15_000 : 600,
       );
       options?.signal?.addEventListener("abort", abort, { once: true });
       if (options?.signal?.aborted) {
