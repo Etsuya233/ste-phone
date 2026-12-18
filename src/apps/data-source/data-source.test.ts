@@ -67,10 +67,7 @@ test("剧情工具按需读取，区分有效认知和实际关系，保留双�
   }
   assert.equal((await call("get_participants", { characterIds: ["other"] })).ok, false);
   await assert.rejects(call("get_participants", { scopeId: "other" }), /资料查询参数/);
-  await assert.rejects(
-    call("browse_records", { table: "characters", limit: 1000 }),
-    /资料查询参数/,
-  );
+  assert.ok((await call("browse_records", { table: "characters", limit: 1000 })).ok);
   const world = await call("get_story_context");
   assert.ok(world.value.worldState);
   assert.equal(world.value.storyContext, undefined);
@@ -124,6 +121,27 @@ test("资料检索复用覆写与稳定引用，支持多人筛选、分页和�
   const links = await records.execute("refs", { table: "items", ids: ["notebook"] });
   assert.match(JSON.stringify(links.details), /新名字/);
   assert.doesNotMatch(JSON.stringify(links.details), /instance-/);
+});
+
+test("剧情工具跨页读取大批记录，详情超过原字符预算也完整返回", async (t) => {
+  const { call, memory } = toolFixture(t);
+  memory.db.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<215)
+    INSERT INTO chronicle("$record_id","$stable_id","$created_at","$updated_at",summary,details,start_time,end_time,related_characters)
+    SELECT 'batch'||i,printf('row%04d',i),'2027','2027','大批纪要'||i,'详情'||i,'2027-01-01 00:00:00','2027-01-02 00:00:00','["red"]' FROM n`);
+  const browse = await call("browse_records", {
+    table: "chronicle",
+    query: "大批纪要",
+    limit: 210,
+  });
+  assert.equal(browse.value.records.length, 210);
+  assert.equal(browse.value.nextOffset, 210);
+  const queries = memory.stats.queries.filter((sql) => sql.includes('FROM "chronicle"'));
+  assert.equal(queries.length, 2);
+  const ids = browse.value.records.map((item: { id: string }) => item.id);
+  const details = await call("get_records", { table: "chronicle", ids });
+  assert.equal(details.value.records.length, 210);
+  assert.deepEqual(details.value.missingIds, []);
+  assert.ok(JSON.stringify(details).length > 24000);
 });
 
 test("取消工具查询立即结束等待，迟到结果不能跨聊天使用", async (t) => {

@@ -7,9 +7,26 @@ import {
   validateSteVoiceSpeechConnection,
 } from "../../core/speech/public.ts";
 
-export function validateGameRequestLimit(limit: unknown) {
+function validateGameRequestLimit(limit: unknown) {
   if (limit !== null && (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1)) {
     throw new Error("请求上限须为正整数");
+  }
+}
+
+export function validateGameAgent(value: unknown) {
+  const { requestLimit, maxTokens, retries, retrySeconds } = settingsRecord(value);
+  validateGameRequestLimit(requestLimit);
+  if (
+    maxTokens !== null &&
+    (typeof maxTokens !== "number" || !Number.isSafeInteger(maxTokens) || maxTokens < 1)
+  ) {
+    throw new Error("最大输出 Token 须为正整数");
+  }
+  if (typeof retries !== "number" || !Number.isSafeInteger(retries) || retries < 0) {
+    throw new Error("重试次数须为非负整数");
+  }
+  if (typeof retrySeconds !== "number" || !Number.isFinite(retrySeconds) || retrySeconds < 0) {
+    throw new Error("重试间隔不能为负数");
   }
 }
 
@@ -137,6 +154,15 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
     (typeof settings.mapModelConnectionId !== "string" || !settings.mapModelConnectionId.trim())
   ) {
     throw new Error("地图模型连接设置无效");
+  }
+  if (settings.gameAgent !== undefined) {
+    validateGameAgent(settings.gameAgent);
+  }
+  if (
+    settings.mindReaderStoryTools !== undefined &&
+    typeof settings.mindReaderStoryTools !== "boolean"
+  ) {
+    throw new Error("读心术剧情查询设置无效");
   }
   if (settings.gameStoryTools !== undefined && typeof settings.gameStoryTools !== "boolean") {
     throw new Error("游戏剧情工具设置无效");

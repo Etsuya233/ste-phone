@@ -20,37 +20,6 @@ export function gameModels(deps: ModelSource) {
     selected,
     override,
     defaultId,
-    storyTools: deps.modelPreference.storyToolsEnabled(),
     missing: !!id && !selected,
-    requestLimit: deps.modelPreference.getRequestLimit(),
   };
-}
-
-// 连接列表和应用偏好可以来自同一次设置保存。合并重复通知，模型或资料权限变化时中止旧决策。
-export function watchGameModels(
-  deps: ModelSource,
-  update: (models: ReturnType<typeof gameModels>, changed: boolean) => void,
-) {
-  let prior = gameModels(deps);
-  function refresh() {
-    const next = gameModels(deps);
-    if (
-      prior.connections === next.connections &&
-      prior.selected === next.selected &&
-      prior.defaultId === next.defaultId &&
-      prior.override === next.override &&
-      prior.storyTools === next.storyTools &&
-      prior.requestLimit === next.requestLimit
-    ) {
-      return;
-    }
-    const changed =
-      prior.storyTools !== next.storyTools ||
-      prior.selected?.id !== next.selected?.id ||
-      prior.selected?.model !== next.selected?.model;
-    prior = next;
-    update(next, changed);
-  }
-  deps.connections.subscribe(refresh);
-  deps.modelPreference.subscribe(refresh);
 }

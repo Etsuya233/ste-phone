@@ -1,6 +1,8 @@
+import { AgentSettings } from "./agent-settings.tsx";
+import type { GameModelPreference } from "../../apps/settings/public.ts";
 import { useEffect, useState } from "react";
-import { AgentRun, AgentToolCall } from "../agent/agent-activity.tsx";
-import { Button, GroupedList, ListCell, Icon, NavBar, Page } from "../foundation/foundation.tsx";
+import { AgentRun, AgentToolCall, AgentThinking } from "../agent/agent-activity.tsx";
+import { Button, Icon, NavBar, Page } from "../foundation/foundation.tsx";
 import type { GameRun, GameStep } from "../../apps/game-sdk/public.ts";
 const statuses = {
   running: "进行中",
@@ -22,6 +24,61 @@ function Elapsed({ step, active }: { step: GameStep | GameRun; active: boolean }
   const ms = Math.max(0, (step.endedAt ?? now) - step.startedAt);
   return (
     <span className="games-elapsed">{ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s"}</span>
+  );
+}
+
+type RequestStep = Extract<GameStep, { kind: "request" }>;
+function Payload({ label, value }: { label: string; value: unknown }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="game-payload" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{label}</summary>
+      {open && <pre>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</pre>}
+    </details>
+  );
+}
+function RequestDetails({ step }: { step: RequestStep }) {
+  const { usage, content, stopReason } = step;
+  return (
+    <>
+      <span>
+        {step.connectionName} · {step.model}
+      </span>
+      {usage && (
+        <span>
+          输入 {usage.input} · 输出 {usage.output}
+          {usage.reasoning !== undefined && " · 其中推理 " + usage.reasoning}
+          {!!usage.cacheRead && " · 缓存读取 " + usage.cacheRead}
+          {!!usage.cacheWrite && " · 缓存写入 " + usage.cacheWrite}
+          {" · 共 " + step.tokens?.toLocaleString("zh-CN") + " tokens"}
+        </span>
+      )}
+      <Payload label="请求参数与消息" value={step.input} />
+      {content.map((block, index) => {
+        if (block.type === "thinking") {
+          return (
+            <AgentThinking
+              key={index}
+              text={block.thinking}
+              running={step.status === "running" && index === content.length - 1}
+            />
+          );
+        }
+        if (block.type === "text") {
+          return <Payload key={index} label="模型输出" value={block.text} />;
+        }
+        if (typeof block.arguments === "string") {
+          return (
+            <Payload key={index} label={"工具原始参数 · " + block.name} value={block.arguments} />
+          );
+        }
+        return <Payload key={index} label={"工具请求 · " + block.name} value={block} />;
+      })}
+      {stopReason && step.error !== "finish_reason: " + stopReason && (
+        <span>结束原因 · {stopReason}</span>
+      )}
+      {step.error && <p className="games-run-error">{step.error}</p>}
+    </>
   );
 }
 
@@ -50,25 +107,26 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
           ) : (
             <div className="games-step-message">
               <strong>{step.label}</strong>
-              {step.kind === "request" && (
-                <span>
-                  {step.connectionName} · {step.model}
-                  {step.tokens !== undefined &&
-                    " · " + step.tokens.toLocaleString("zh-CN") + " tokens"}
-                </span>
+              {step.kind === "request" ? (
+                <RequestDetails step={step} />
+              ) : (
+                step.text && <p>{step.text}</p>
               )}
-              {step.kind === "action" && step.text && <p>{step.text}</p>}
             </div>
           )}
           <div className="games-step-meta">
             {step.kind !== "tool" && step.status !== "completed" && (
               <span>{statuses[step.status]}</span>
             )}
-            {step.kind !== "action" && <Elapsed step={step} active={active} />}
+            {(step.kind === "request" || step.kind === "tool") && (
+              <Elapsed step={step} active={active} />
+            )}
           </div>
         </div>
       ))}
-      {run.error && <p className="games-run-error">{run.error}</p>}
+      {run.error && !requests.some((step) => step.error === run.error) && (
+        <p className="games-run-error">{run.error}</p>
+      )}
     </div>
   );
 }
@@ -85,70 +143,13 @@ export function GameActivityButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-interface LimitProps {
-  limit: number | null;
-  onSave: (value: number | null) => void;
-}
-export function RequestLimit({ limit, onSave }: LimitProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(limit?.toString() ?? "");
-  const [error, setError] = useState("");
-  function save(value: number | null) {
-    try {
-      onSave(value);
-      setEditing(false);
-      setDraft(value?.toString() ?? "");
-      setError("");
-    } catch (cause) {
-      setError((cause as Error).message);
-    }
-  }
-  return (
-    <>
-      <ListCell
-        title="每轮模型请求上限"
-        value={limit === null ? "不限" : limit + " 次"}
-        onClick={() => setEditing(!editing)}
-      />
-      {editing && (
-        <div className="games-limit">
-          <p>从下一轮生效。查询资料可能需要多次请求，空闲提醒单独算一轮。</p>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              save(Number(draft));
-            }}
-          >
-            <input
-              aria-label="请求次数"
-              type="number"
-              min="1"
-              step="1"
-              required
-              inputMode="numeric"
-              value={draft}
-              placeholder="次数"
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <Button type="submit" disabled={!draft}>
-              保存
-            </Button>
-            <Button onClick={() => save(null)}>不限</Button>
-          </form>
-          {error && <p role="alert">{error}</p>}
-        </div>
-      )}
-    </>
-  );
-}
-
 export function GameActivityHistory({
   runs,
   active,
   onBack,
-  limit,
-  onSave,
-}: LimitProps & {
+  preferences,
+}: {
+  preferences: GameModelPreference;
   runs: readonly GameRun[];
   active: boolean;
   onBack: () => void;
@@ -163,9 +164,7 @@ export function GameActivityHistory({
     >
       <div className="game-debug-content">
         <div className="game-settings">
-          <GroupedList>
-            <RequestLimit key={String(limit)} limit={limit} onSave={onSave} />
-          </GroupedList>
+          <AgentSettings preferences={preferences} />
         </div>
         <div className="game-debug-summary" role="status">
           <strong>
@@ -173,7 +172,6 @@ export function GameActivityHistory({
               ? `本次共 ${requests} 次模型请求 · ${tools} 次工具调用`
               : "暂无 Agent 记录"}
           </strong>
-          <span>仅保留本次运行记录，工具详情可能包含剧情秘密。</span>
         </div>
         {runs.toReversed().map((run, i) => (
           <article
@@ -190,7 +188,6 @@ export function GameActivityHistory({
               <Elapsed step={run} active={active} />
             </div>
             <AgentRun
-              expandedByDefault={i === 0}
               running={run.status === "running"}
               failed={run.status === "failed"}
               stepCount={run.steps.length}

@@ -47,7 +47,6 @@ export function GameComposer({
       )}
       <div className="games-send">
         <input
-          maxLength={500}
           value={text}
           aria-label={modes[mode]}
           placeholder={placeholders[mode]}

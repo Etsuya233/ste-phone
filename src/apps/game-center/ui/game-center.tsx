@@ -79,7 +79,6 @@ export function GameCenterApp(props: Props) {
   const [error, setError] = useState("");
   const state = useSyncExternalStore(entry.subscribe, entry.getSnapshot);
   const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
-  const limit = useSyncExternalStore(preferences.subscribe, preferences.getRequestLimit);
   const installed = [...layout.grid, ...layout.dock].includes(entry.id);
   useEffect(() => {
     if (active) {
@@ -108,8 +107,7 @@ export function GameCenterApp(props: Props) {
             runs={state.activity}
             active={nav.current}
             onBack={nav.pop}
-            limit={limit}
-            onSave={(value) => preferences.setRequestLimit(value)}
+            preferences={preferences}
           />
         ) : (
           <Page
@@ -126,7 +124,7 @@ export function GameCenterApp(props: Props) {
             <div className="gc-content" key={tab}>
               {error && <p role="alert">{error}</p>}
               {tab === "设置" ? (
-                <GameSettings {...props} limit={limit} />
+                <GameSettings {...props} />
               ) : (
                 <>
                   {entries.length > 1 && (

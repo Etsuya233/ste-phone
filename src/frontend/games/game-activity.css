@@ -217,3 +217,26 @@
 :host .games-activity .agent-chevron {
   margin-left: auto;
 }
+
+:host .games-step-message > * {
+  max-width: 100%;
+}
+:host .game-payload,
+:host .games-step-message .agent-thinking {
+  width: 100%;
+}
+:host .game-payload summary {
+  cursor: pointer;
+  color: var(--games-accent);
+  padding-block: var(--ios-space-small);
+}
+:host .game-payload pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--ios-space-small);
+  font-size: var(--ios-caption-size);
+  background: var(--ios-surface);
+}

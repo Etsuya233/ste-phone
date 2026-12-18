@@ -25,13 +25,7 @@ export async function browse(
   request: BrowseRequest,
 ): Promise<BrowsePage> {
   const { table, query, id, characterId, offset = 0, limit = 40 } = request;
-  if (
-    !Number.isSafeInteger(limit) ||
-    limit < 1 ||
-    limit > 200 ||
-    !Number.isSafeInteger(offset) ||
-    offset < 0
-  ) {
+  if (!Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(offset) || offset < 0) {
     throw new Error("资料分页参数错误");
   }
   const needle = query?.trim().toLocaleLowerCase();

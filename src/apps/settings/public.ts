@@ -36,13 +36,19 @@ export interface ModelPreference {
   subscribe(listener: () => void): () => void;
   select(id: string): void;
 }
+export interface GameAgentOptions {
+  requestLimit: number | null;
+  maxTokens: number | null;
+  retries: number;
+  retrySeconds: number;
+}
 export interface GameModelPreference extends ModelPreference {
   getOverride(app: AppId): string | null;
   setOverride(app: AppId, id: string | null): void;
-  storyToolsEnabled(): boolean;
-  setStoryTools(enabled: boolean): void;
-  getRequestLimit(): number | null;
-  setRequestLimit(limit: number | null): void;
+  mindReaderStoryTools(): boolean;
+  setMindReaderStoryTools(enabled: boolean): void;
+  getAgentOptions(): GameAgentOptions;
+  setAgentOptions(change: Partial<GameAgentOptions>): void;
 }
 export interface ModelConnectionsReader {
   getSnapshot(): ModelConnectionsSnapshot;

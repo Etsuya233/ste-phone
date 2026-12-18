@@ -115,7 +115,7 @@ export class PhoneDataService implements DataAppPublic, DatabaseAccess, DataChan
     await this.describe(scope, { force: true });
   }
   /** 一个调用只读一个来源版本。包括分页和引用解析在内的每次查询都受同一绑定约束。 */
-  async #read<R extends DataScope, T>(
+  async #read<R extends DataScope & { signal?: AbortSignal }, T>(
     request: R,
     operation: (records: StoryRecords, input: R) => Promise<T>,
   ): Promise<T> {
@@ -129,6 +129,7 @@ export class PhoneDataService implements DataAppPublic, DatabaseAccess, DataChan
     const schema = await this.describe(scope);
     this.assertVersion(scope, version);
     const source = this.#provider.openReader(schema, async (sql, params) => {
+      input.signal?.throwIfAborted();
       this.assertVersion(scope, version);
       const result = await this.query({ ...scope, sql, params });
       this.assertVersion(scope, version);

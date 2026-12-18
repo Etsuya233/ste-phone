@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readGameData, type Game } from "./game-records.ts";
+import { readGameData, type PartnerEvent, type Game } from "./game-records.ts";
 import { gamePrompt } from "./mind-reader-agent.ts";
 import { inspectGame, playMoves, respond, readPlan } from "./mind-reader.ts";
 
@@ -64,13 +64,35 @@ test("整批校验拒绝越权动作、双重提问、失控等待和过密唤�
   for (const actions of [
     [ask, ask],
     [ask, { type: "answer", text: "是" }],
-    [{ type: "wait", seconds: 60 }, ask],
+    [{ type: "wait", seconds: 601 }, ask],
     [{ type: "resign" }, ask],
     [{ type: "say", text: "我赢了" }],
   ]) {
     assert.throws(() => readPlan(initial, JSON.stringify({ actions })));
   }
-  assert.throws(() => readPlan(initial, JSON.stringify({ actions: [ask], wakeAfter: 1 })));
+  assert.throws(() => readPlan(initial, JSON.stringify({ actions: [ask], wakeAfter: 0 })));
   assert.deepEqual(initial.events, []);
   assert.equal(playMoves(initial, [{ type: "resign" }]).result, "partnerResigned");
+});
+
+test("长文本、多动作和早期角色发言在恢复对局后完整保留，等待和提醒可到 600 秒", () => {
+  const text = "很长的线索".repeat(120);
+  const actions: PartnerEvent[] = [
+    { type: "expression", text: "仍在考虑应该从哪个方向来缩小范围" },
+    ...Array.from({ length: 35 }, (_, i) => ({
+      type: "say" as const,
+      text: i === 0 ? "最早的发言" : text,
+    })),
+    { type: "question", text },
+  ];
+  const plan = readPlan(
+    initial,
+    JSON.stringify({ actions: [{ type: "wait", seconds: 600 }, ...actions], wakeAfter: 600 }),
+  );
+  assert.equal(plan.wakeAfter, 600);
+  assert.equal(readPlan(initial, JSON.stringify({ actions, wakeAfter: 1 })).wakeAfter, 1);
+  assert.throws(() => readPlan(initial, JSON.stringify({ actions, wakeAfter: 601 })));
+  const game = respond(playMoves({ ...initial, secret: text }, actions), { type: "answer", text });
+  const restored = readGameData({ version: 1, games: [game] }).games[0]!;
+  assert.deepEqual(JSON.parse(gamePrompt(restored, "resume")).events, game.events);
 });

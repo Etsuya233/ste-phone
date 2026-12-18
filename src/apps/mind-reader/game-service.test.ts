@@ -1,3 +1,4 @@
+import type { GameAgentOptions } from "../settings/public.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
@@ -29,12 +30,18 @@ function reply(wakeAfter?: number) {
   );
 }
 
-function fixture(preference: string | null = model.id) {
+function fixture(preference: string | null = model.id, profileText = "查询才能拿到的资料") {
   const other = { ...model, id: "default", name: "按次计费", model: "other-model" };
   let connections = [other, model];
   let connectionsChanged = () => {};
-  let preferenceChanged = () => {};
-  let requestLimit: number | null = 6;
+  let options: GameAgentOptions = {
+    requestLimit: null,
+    maxTokens: null,
+    retries: 3,
+    retrySeconds: 0,
+  };
+  const preferenceListeners = new Set<() => void>();
+  const preferenceChanged = () => preferenceListeners.forEach((listener) => listener());
   const saved = new Map<string, GameData>();
   const prompts: string[] = [];
   let current = "A";
@@ -74,19 +81,19 @@ function fixture(preference: string | null = model.id) {
         override = id;
         preferenceChanged();
       },
-      storyToolsEnabled: () => storyTools,
-      setStoryTools(enabled) {
+      mindReaderStoryTools: () => storyTools,
+      setMindReaderStoryTools(enabled) {
         storyTools = enabled;
         preferenceChanged();
       },
-      getRequestLimit: () => requestLimit,
-      setRequestLimit(limit) {
-        requestLimit = limit;
+      getAgentOptions: () => options,
+      setAgentOptions(change) {
+        options = { ...options, ...change };
         preferenceChanged();
       },
-      subscribe: (fn) => {
-        preferenceChanged = fn;
-        return () => {};
+      subscribe(fn) {
+        preferenceListeners.add(fn);
+        return () => preferenceListeners.delete(fn);
       },
       select(id) {
         preference = id;
@@ -112,7 +119,7 @@ function fixture(preference: string | null = model.id) {
       }),
       readCharacters: async () => [
         { name: "甲", id: "p", profileText: "玩家" },
-        { name: "乙", id: "a", profileText: "查询才能拿到的资料" },
+        { name: "乙", id: "a", profileText },
       ],
       readRelationships: async () => [],
     }),
@@ -125,6 +132,10 @@ function fixture(preference: string | null = model.id) {
     storyTools(enabled: boolean) {
       storyTools = enabled;
       preferenceChanged();
+    },
+    changeUrl(baseUrl: string) {
+      connections = [other, { ...model, baseUrl }];
+      connectionsChanged();
     },
     removeGameModel() {
       connections = [other];
@@ -252,10 +263,10 @@ function modelOutput(actions: unknown[]) {
   );
 }
 
-function toolOutput(id: string, name = "get_participants") {
+function toolOutput(id: string, name = "get_participants", args = "{}") {
   const delta = {
     role: "assistant",
-    tool_calls: [{ index: 0, id, type: "function", function: { name, arguments: "{}" } }],
+    tool_calls: [{ index: 0, id, type: "function", function: { name, arguments: args } }],
   };
   return new Response(
     "data: " +
@@ -311,7 +322,7 @@ test("Pi 原生查询按轮复用，输入只追加新事件，活动与存档�
   assert.equal(f.service.getSnapshot().activity.length, 1);
 });
 
-test("插话只继承已完成的工具查询和动作，不会暴露尚未播放的猜测", async () => {
+test("插话只继承已完成的查询和动作，未播放的猜测仅在调试记录中可见", async () => {
   const f = fixture();
   await idle(f.service);
   const waiting = Promise.withResolvers<void>();
@@ -340,12 +351,14 @@ test("插话只继承已完成的工具查询和动作，不会暴露尚未播�
   assert.equal(activity[1]?.status, "completed");
   assert.match(f.prompts.at(-1)!, /查询才能拿到的资料/);
   assert.match(f.prompts.at(-1)!, /我知道了/);
-  assert.doesNotMatch(f.prompts.at(-1)! + JSON.stringify(activity), /未公布的答案/);
+  assert.doesNotMatch(f.prompts.at(-1)!, /未公布的答案/);
+  assert.match(JSON.stringify(activity[0]), /未公布的答案/);
 });
 
-test("连续工具循环有整轮上限，失败不写入游戏动作，可手动重试", async () => {
+test("设置请求上限后中止连续工具循环，失败不写入游戏动作，可手动重试", async () => {
   const f = fixture();
   await idle(f.service);
+  f.service.preferences.setAgentOptions({ requestLimit: 6 });
   f.onRequest(async () => toolOutput("loop-" + f.prompts.length));
   f.service.start(setup);
   await idle(f.service);
@@ -418,7 +431,7 @@ test("切换连接中断当前查询，手动继续后不转发原连接的工�
 test("请求上限可调，选择不限后允许连续查询超过原有次数", async () => {
   const f = fixture();
   await idle(f.service);
-  f.service.setRequestLimit(2);
+  f.service.preferences.setAgentOptions({ requestLimit: 2 });
   f.onRequest(async () =>
     f.prompts.length <= 16 ? toolOutput("query-" + f.prompts.length) : reply(),
   );
@@ -426,8 +439,8 @@ test("请求上限可调，选择不限后允许连续查询超过原有次数",
   await idle(f.service);
   assert.equal(f.prompts.length, 2);
   assert.match(f.service.getSnapshot().error!, /上限/);
-  f.service.setRequestLimit(null);
-  assert.equal(f.service.getSnapshot().models.requestLimit, null);
+  f.service.preferences.setAgentOptions({ requestLimit: null });
+  assert.equal(f.service.preferences.getAgentOptions().requestLimit, null);
   f.service.retry();
   await idle(f.service);
   assert.equal(f.service.getSnapshot().error, null);
@@ -497,4 +510,261 @@ test("关闭剧情查询后不注册工具且不携带此前的工具结果", as
   assert.equal(JSON.parse(last).tools?.length ?? 0, 0);
   assert.doesNotMatch(last, /查询才能拿到的资料|tool_call_id/);
   assert.match(last, /是动物吗/);
+});
+
+function truncated() {
+  const data = {
+    choices: [
+      { delta: { reasoning_content: "逐条核对", content: "残缺回复" }, finish_reason: "length" },
+    ],
+    usage: { prompt_tokens: 28771, completion_tokens: 4096, total_tokens: 32867 },
+  };
+  return new Response("data: " + JSON.stringify(data) + "\n\ndata: [DONE]\n\n");
+}
+
+test("截断、部分断流和 HTTP 错误都重发同一个请求，三次重试不占决策次数", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.service.preferences.setAgentOptions({ requestLimit: 2, maxTokens: 32768 });
+  f.onRequest(async () => {
+    switch (f.prompts.length) {
+      case 1:
+        return toolOutput("once");
+      case 2:
+        return truncated();
+      case 3:
+        return new Response('data: {"choices":[{"delta":{"content":"半截"}}]}\n\n');
+      case 4:
+        return new Response("denied", { status: 401 });
+      default:
+        return reply();
+    }
+  });
+  f.service.start(setup);
+  await idle(f.service);
+  const { activity, error, games } = f.service.getSnapshot();
+  assert.equal(error, null);
+  assert.equal(f.prompts.length, 5);
+  assert.equal(new Set(f.prompts.slice(1)).size, 1);
+  assert.equal(JSON.parse(f.prompts[0]!).max_tokens, 32768);
+  assert.equal(games[0]!.events.length, 1);
+  const steps = activity[0]!.steps;
+  assert.equal(steps.filter((s) => s.kind === "tool").length, 1);
+  const requests = steps.filter((s) => s.kind === "request");
+  assert.deepEqual(
+    requests.map((s) => s.status),
+    ["completed", "failed", "failed", "failed", "completed"],
+  );
+  assert.equal(requests[1]?.stopReason, "length");
+  assert.equal(requests[1]?.tokens, 32867);
+  assert.equal(requests[1]?.usage?.output, 4096);
+  assert.match(JSON.stringify(requests[1]?.content), /逐条核对/);
+  assert.doesNotMatch(JSON.stringify(games), /半截|残缺|逐条核对/);
+});
+
+test("不指定输出上限，工具和动作错误在同一轮纠正，仅执行最终动作", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () => {
+    switch (f.prompts.length) {
+      case 1:
+        return toolOutput("missing", "unknown");
+      case 2:
+        return new Response(
+          'data: {"choices":[{"delta":{"content":"{"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n',
+        );
+      case 3:
+        return modelOutput([{ type: "say", text: "错误草稿" }]);
+      default:
+        return reply();
+    }
+  });
+  f.service.start(setup);
+  await idle(f.service);
+  const { activity, error, games } = f.service.getSnapshot();
+  assert.equal(error, null);
+  assert.equal(f.prompts.length, 4);
+  const last = JSON.parse(f.prompts.at(-1)!);
+  assert.ok(!("max_tokens" in last || "max_completion_tokens" in last));
+  assert.match(last.messages.at(-1).content, /没有提问或猜测/);
+  assert.match(f.prompts.at(-1)!, /错误草稿/);
+  assert.equal(activity.length, 1);
+  const tool = activity[0]?.steps.find((s) => s.kind === "tool");
+  assert.match(tool?.output ?? "", /Tool unknown not found/);
+  assert.equal(activity[0]?.steps.filter((s) => s.kind === "correction").length, 2);
+  assert.deepEqual(games[0]?.events, [{ type: "question", text: "是动物吗？" }]);
+});
+
+test("重试耗尽保留实际错误，关闭重试立即返回，玩家可再次发起", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () => truncated());
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(f.prompts.length, 4);
+  assert.match(f.service.getSnapshot().error!, /length/);
+  assert.equal(f.service.getSnapshot().games[0]?.events.length, 0);
+  f.service.preferences.setAgentOptions({ retries: 0 });
+  f.service.retry();
+  await idle(f.service);
+  assert.equal(f.prompts.length, 5);
+  f.onRequest(async () => reply());
+  f.service.retry();
+  await idle(f.service);
+  assert.equal(f.service.getSnapshot().error, null);
+});
+
+test("重试倒计时可以立即停止，停止后不再发送请求", async (t) => {
+  const f = fixture();
+  await idle(f.service);
+  f.service.preferences.setAgentOptions({ retrySeconds: 2 });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const failure = Promise.withResolvers<void>();
+  f.service.subscribe(() => {
+    if (f.service.getSnapshot().activity[0]?.steps[0]?.status === "failed") {
+      failure.resolve();
+    }
+  });
+  f.onRequest(async () => truncated());
+  f.service.start(setup);
+  await failure.promise;
+  await setImmediate();
+  t.mock.timers.tick(1999);
+  await setImmediate();
+  assert.equal(f.prompts.length, 1);
+  f.service.stop();
+  t.mock.timers.tick(5000);
+  await setImmediate();
+  assert.equal(f.prompts.length, 1);
+  assert.equal(f.service.getSnapshot().activity[0]?.status, "cancelled");
+});
+
+test("超过旧工具预算后仍沿用早期查询，长时间等待不打断当前请求", async (t) => {
+  const f = fixture(model.id, "人物资料".repeat(13000));
+  await idle(f.service);
+  const gate = Promise.withResolvers<Response>();
+  const waiting = Promise.withResolvers<void>();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  f.onRequest(async () => {
+    if (f.prompts.length === 1) {
+      return toolOutput("early", "list_tables");
+    }
+    if (f.prompts.length === 3) {
+      return toolOutput("large");
+    }
+    if (f.prompts.length === 5) {
+      waiting.resolve();
+      return gate.promise;
+    }
+    return reply();
+  });
+  f.service.start(setup);
+  await idle(f.service);
+  f.service.send({ type: "answer", text: "是" });
+  await idle(f.service);
+  f.service.send({ type: "answer", text: "否" });
+  await waiting.promise;
+  t.mock.timers.tick(120000);
+  gate.resolve(reply());
+  await idle(f.service);
+  assert.equal(f.service.getSnapshot().error, null);
+  const messages = JSON.parse(f.prompts[4]!).messages.filter(
+    (m: { role: string }) => m.role === "tool",
+  );
+  assert.equal(messages[0].tool_call_id, "early");
+  assert.equal(messages[1].tool_call_id, "large");
+  assert.ok(messages[1].content.length > 48000);
+});
+
+test("同一连接改地址会取消倒计时，继续时只请求新地址", async (t) => {
+  const f = fixture();
+  await idle(f.service);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  f.service.preferences.setAgentOptions({ retrySeconds: 2 });
+  const failure = Promise.withResolvers<void>();
+  f.service.subscribe(() => {
+    if (f.service.getSnapshot().activity[0]?.steps[0]?.status === "failed") {
+      failure.resolve();
+    }
+  });
+  f.onRequest(async () => (f.prompts.length === 1 ? truncated() : reply()));
+  f.service.start(setup);
+  await failure.promise;
+  await setImmediate();
+  f.changeUrl("https://new.invalid/v1");
+  t.mock.timers.tick(3000);
+  await setImmediate();
+  assert.equal(f.prompts.length, 1);
+  assert.equal(f.service.getSnapshot().activity[0]?.status, "cancelled");
+  assert.deepEqual(f.saved.get("A")!.games[0]!.events, []);
+  f.service.retry();
+  await idle(f.service);
+  assert.deepEqual(
+    f.prompts.map((p) => JSON.parse(p).custom_url),
+    [model.baseUrl, "https://new.invalid/v1"],
+  );
+});
+
+test("同一连接改地址后忽略旧请求的迟到回复", async () => {
+  const f = fixture();
+  await idle(f.service);
+  const pending = Promise.withResolvers<Response>();
+  const sent = Promise.withResolvers<void>();
+  f.onRequest(() => {
+    sent.resolve();
+    return pending.promise;
+  });
+  f.service.start(setup);
+  await sent.promise;
+  f.changeUrl("https://new.invalid/v1");
+  pending.resolve(reply());
+  await setImmediate();
+  assert.equal(f.service.getSnapshot().activity[0]?.status, "cancelled");
+  assert.deepEqual(f.saved.get("A")!.games[0]!.events, []);
+});
+
+test("错误参数在工具记录中显示模型收到的错误", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () =>
+    f.prompts.length === 1 ? toolOutput("bad", "get_records", "{}") : reply(),
+  );
+  f.service.start(setup);
+  await idle(f.service);
+  const step = f.service.getSnapshot().activity[0]?.steps.find((s) => s.kind === "tool");
+  assert.equal(step?.status, "failed");
+  assert.equal(step?.output, JSON.parse(f.prompts[1]!).messages.at(-1).content);
+});
+
+test("截断的工具保留分片原文和 length，重试成功前不执行工具", async () => {
+  const f = fixture();
+  await idle(f.service);
+  const parts = ['{"characterIds":["', "未完成"];
+  const frames = parts.map((text, index) => {
+    const call = {
+      index: 0,
+      ...(!index ? { id: "lookup", type: "function" } : {}),
+      function: { name: index ? undefined : "get_participants", arguments: text },
+    };
+    const choice = { delta: { tool_calls: [call] }, finish_reason: index ? "length" : null };
+    return "data: " + JSON.stringify({ choices: [choice] }) + "\n\n";
+  });
+  f.onRequest(async () =>
+    f.prompts.length === 1 ? new Response(frames.join("") + "data: [DONE]\n\n") : reply(),
+  );
+  f.service.start(setup);
+  await idle(f.service);
+  const steps = f.service.getSnapshot().activity[0]!.steps;
+  const first = steps[0]!;
+  assert.equal(first.kind, "request");
+  assert.equal(first.status, "failed");
+  assert.equal(first.stopReason, "length");
+  const call = first.content[0]!;
+  assert.equal(call.type, "toolCall");
+  assert.equal(call.arguments, parts.join(""));
+  assert.deepEqual(
+    steps.map((s) => s.kind),
+    ["request", "request", "action"],
+  );
+  assert.equal(f.prompts[0], f.prompts[1]);
 });

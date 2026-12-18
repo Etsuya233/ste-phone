@@ -146,15 +146,15 @@ export class StoryQueries {
     { table, query, offset = 0, limit = 10, characterIds }: Static<typeof schemas.browse>,
     signal: AbortSignal,
   ) {
-    const { data, scope } = this.#options;
-    const page = await data.browse({
-      ...scope,
+    // 由资料服务在一次搜索中扫描底层分页，避免每个结果页从头重查。
+    const page = await this.#options.data.browse({
+      ...this.#options.scope,
       signal,
       table,
       query,
+      characterId: characterIds,
       offset,
       limit,
-      characterId: characterIds,
     });
     signal.throwIfAborted();
     return {
@@ -170,8 +170,13 @@ export class StoryQueries {
   }
 
   async records({ table, ids }: Static<typeof schemas.records>, signal: AbortSignal) {
-    const { data, scope } = this.#options;
-    const page = await data.browse({ ...scope, signal, table, id: ids, limit: ids.length });
+    const page = await this.#options.data.browse({
+      ...this.#options.scope,
+      signal,
+      table,
+      id: ids,
+      limit: ids.length,
+    });
     signal.throwIfAborted();
     // raw 是来源原值，可能含已覆写字段及实例 ID。只返回生效后的显示值与稳定引用。
     return {

@@ -589,22 +589,52 @@ test("browser and games remember their own connections independently of the defa
   service.gameModelPreference.select("games-only");
   assert.equal(service.gameModelPreference.getOverride("mind-reader"), null);
   service.gameModelPreference.setOverride("mind-reader", connection.id);
-  service.gameModelPreference.setStoryTools(false);
+  service.gameModelPreference.setMindReaderStoryTools(false);
   const restored = new PhoneSettingsService(storage).gameModelPreference;
   assert.equal(restored.getSnapshot(), "games-only");
   assert.equal(restored.getOverride("mind-reader"), connection.id);
-  assert.equal(restored.storyToolsEnabled(), false);
+  assert.equal(restored.mindReaderStoryTools(), false);
   service.gameModelPreference.setOverride("mind-reader", null);
   assert.equal(
     new PhoneSettingsService(storage).gameModelPreference.getOverride("mind-reader"),
     null,
   );
-  assert.equal(service.gameModelPreference.getRequestLimit(), 6);
-  assert.throws(() => service.gameModelPreference.setRequestLimit(0), /正整数/);
-  service.gameModelPreference.setRequestLimit(15);
-  assert.equal(new PhoneSettingsService(storage).gameModelPreference.getRequestLimit(), 15);
-  service.gameModelPreference.setRequestLimit(null);
-  assert.equal(new PhoneSettingsService(storage).gameModelPreference.getRequestLimit(), null);
+  const legacy = new PhoneSettingsService({
+    ...storage,
+    read: () => ({
+      ...stored,
+      mindReaderStoryTools: undefined,
+      gameStoryTools: false,
+      gameRequestLimit: 6,
+    }),
+  }).gameModelPreference;
+  assert.equal(legacy.getAgentOptions().requestLimit, 6);
+  assert.equal(legacy.mindReaderStoryTools(), false);
+  const preferences = service.gameModelPreference;
+  assert.deepEqual(preferences.getAgentOptions(), {
+    requestLimit: null,
+    maxTokens: null,
+    retries: 3,
+    retrySeconds: 2,
+  });
+  assert.throws(() => preferences.setAgentOptions({ requestLimit: 0 }), /正整数/);
+  assert.throws(() => preferences.setAgentOptions({ maxTokens: 0 }), /正整数/);
+  assert.throws(() => preferences.setAgentOptions({ retries: -1 }), /非负整数/);
+  preferences.setAgentOptions({
+    requestLimit: 15,
+    maxTokens: 32768,
+    retrySeconds: 0.5,
+    retries: 0,
+  });
+  assert.deepEqual(
+    new PhoneSettingsService(storage).gameModelPreference.getAgentOptions(),
+    preferences.getAgentOptions(),
+  );
+  preferences.setAgentOptions({ requestLimit: null });
+  assert.equal(
+    new PhoneSettingsService(storage).gameModelPreference.getAgentOptions().requestLimit,
+    null,
+  );
   assert.equal(service.browserModelPreference.getSnapshot(), null);
   service.browserModelPreference.select("browser-only");
   assert.equal(

@@ -13,7 +13,7 @@ interface SessionDriver<Action, Input extends string> {
   failed(error: unknown, retry: () => void): void;
 }
 
-function delay(seconds: number, signal: AbortSignal) {
+export function delay(seconds: number, signal: AbortSignal) {
   signal.throwIfAborted();
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {

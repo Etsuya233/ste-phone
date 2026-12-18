@@ -47,13 +47,7 @@ export function newGame(
 ): Game {
   const player = people.find((p) => p.id === playerId);
   const partner = people.find((p) => p.id === partnerId);
-  if (
-    !player ||
-    !partner ||
-    player === partner ||
-    !categories.includes(category) ||
-    (secret && secret.length > 100)
-  ) {
+  if (!player || !partner || player === partner || !categories.includes(category)) {
     throw new Error("请检查人物、范围和答案");
   }
   return {
@@ -127,7 +121,7 @@ function validateRecords(value: unknown): asserts value is GameData {
       !validPerson(game.player) ||
       !validPerson(game.partner) ||
       game.player.id === game.partner.id ||
-      (game.secret !== undefined && (!nonempty(game.secret) || game.secret.length > 100)) ||
+      (game.secret !== undefined && !nonempty(game.secret)) ||
       !Array.isArray(game.events) ||
       (index > 0 && !game.result)
     ) {

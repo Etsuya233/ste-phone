@@ -1,13 +1,12 @@
 import type { ChatContext } from "../../core/chat/public.ts";
-import type { DataScope } from "../data-source/public.ts";
-import { decideMove } from "./mind-reader-agent.ts";
+import type { DataAppPublic, DataScope } from "../data-source/public.ts";
+import { decideMove, watchReaderModels } from "./mind-reader-agent.ts";
 import {
   GameActivity,
   type GameRun,
   GameHistory,
   GameSession,
   gameModels,
-  watchGameModels,
   type GameAgentDependencies,
 } from "../game-sdk/public.ts";
 import {
@@ -25,6 +24,7 @@ import {
 import { inspectGame, moveLabels, playMoves, respond, type Move } from "./mind-reader.ts";
 
 interface GameDependencies extends GameAgentDependencies {
+  data: DataAppPublic;
   chat: ChatContext;
   storage: GameStorage;
 }
@@ -55,6 +55,7 @@ function initial(deps: GameDependencies): Snapshot {
 
 export class MindReaderService {
   readonly #deps: GameDependencies;
+  readonly preferences: GameDependencies["modelPreference"];
   readonly #listeners = new Set<() => void>();
   readonly #session: GameSession<Move, PlayerEvent["type"]>;
   #snapshot: Snapshot;
@@ -69,6 +70,7 @@ export class MindReaderService {
 
   constructor(deps: GameDependencies) {
     this.#deps = deps;
+    this.preferences = deps.modelPreference;
     this.#snapshot = initial(deps);
     this.#session = new GameSession<Move, PlayerEvent["type"]>({
       started: (trigger, signal) =>
@@ -79,13 +81,7 @@ export class MindReaderService {
         }
         this.#publish({ phase, wakeScheduled, error: null });
       },
-      failed: (error, retry) => {
-        this.#activity.finish(
-          "failed",
-          this.#snapshot.phase === "saving" ? "动作保存失败" : "本轮决策失败",
-        );
-        this.#failed(error, retry);
-      },
+      failed: (error, retry) => this.#failed(error, retry),
       decide: (trigger, signal) => this.#decide(trigger, signal),
       commit: async (moves) => {
         const next = playMoves(this.#current(), moves);
@@ -106,17 +102,16 @@ export class MindReaderService {
     });
     deps.chat.subscribe(() => this.reload());
     deps.data.subscribe(() => this.#checkSource());
-    watchGameModels(deps, (models, changed) => {
+    watchReaderModels(deps, (models, changed) => {
       const { phase, wakeScheduled } = this.#snapshot;
+      if (changed) {
+        this.#history.reset();
+      }
       if (changed && (phase === "thinking" || phase === "playing" || wakeScheduled)) {
         this.stop();
       }
       this.#publish({ models });
     });
-  }
-
-  setRequestLimit(limit: number | null) {
-    this.#deps.modelPreference.setRequestLimit(limit);
   }
 
   selectModel(id: string | null) {
@@ -339,11 +334,13 @@ export class MindReaderService {
   }
 
   #failed(error: unknown, retry?: () => void) {
+    const message = error instanceof Error ? error.message : String(error);
+    this.#activity.finish("failed", message);
     this.#retry = retry;
     this.#publish({
       phase: "idle",
       wakeScheduled: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: message,
     });
   }
 }

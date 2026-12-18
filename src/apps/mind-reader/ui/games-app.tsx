@@ -51,8 +51,7 @@ export function MindReaderApp({
                 runs={state.activity}
                 active={navigation.current}
                 onBack={navigation.pop}
-                limit={state.models.requestLimit}
-                onSave={(value) => service.setRequestLimit(value)}
+                preferences={service.preferences}
               />
             );
         }

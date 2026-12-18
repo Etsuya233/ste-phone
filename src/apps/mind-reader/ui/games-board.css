@@ -201,3 +201,9 @@
     gap: 3px;
   }
 }
+
+:host .games-person span,
+:host .games-prompt,
+:host .games-notice {
+  overflow-wrap: anywhere;
+}

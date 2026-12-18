@@ -42,7 +42,11 @@ export function previewGameReply(
   mode: string | null,
   storyTools: boolean,
 ): ToolCall | string {
-  const user = messages.findLast((m) => m.role === "user");
+  // 模拟模型在收到一次校验错误后改正，仍以原对局状态作答。
+  const user = messages.findLast((m) => m.role === "user" && Array.isArray(m.content));
+  if (mode === "invalid" && messages.at(-1)?.role === "user" && messages.at(-1) !== user) {
+    mode = null;
+  }
   if (!user) {
     throw new Error("游戏缺少本轮输入");
   }

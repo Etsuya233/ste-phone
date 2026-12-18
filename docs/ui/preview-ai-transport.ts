@@ -80,11 +80,13 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             }
           }
           let contentIndex = output.content.length;
-          if (app === "map" || app === "browser") {
+          if (app === "map" || app === "browser" || app === "games") {
             const thinking =
               app === "browser"
                 ? "模拟过程：核对当前源码，再根据创作指令更新网页。"
-                : "先读取当前地图与剧情资料，再按指令修改草稿并检查引用。";
+                : app === "games"
+                  ? "模拟过程：根据已回答的问题和线索缩小范围。"
+                  : "先读取当前地图与剧情资料，再按指令修改草稿并检查引用。";
             output.content.push({ type: "thinking", thinking: "" });
             stream.push({ type: "thinking_start", contentIndex, partial: output });
             output.content[contentIndex] = { type: "thinking", thinking };

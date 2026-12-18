@@ -1,4 +1,14 @@
 import type { AgentEvent, AgentTool } from "@earendil-works/pi-agent-core";
+import type { AssistantMessage, Context, Usage } from "@earendil-works/pi-ai";
+
+type TraceBlock =
+  | AssistantMessage["content"][number]
+  | {
+      type: "toolCall";
+      id: string;
+      name: string;
+      arguments: string;
+    };
 
 type Status = "running" | "completed" | "cancelled" | "failed";
 interface Timing {
@@ -7,8 +17,19 @@ interface Timing {
   status: Status;
 }
 export type GameStep = Timing & { id: string; label: string } & (
-    | { kind: "request"; connectionName: string; model: string; tokens?: number }
+    | {
+        kind: "request";
+        connectionName: string;
+        model: string;
+        input: unknown;
+        tokens?: number;
+        usage?: Usage;
+        stopReason?: string;
+        error?: string;
+        content: TraceBlock[];
+      }
     | { kind: "tool"; name: string; input: unknown; output?: string }
+    | { kind: "correction"; text: string }
     | { kind: "action"; text?: string }
   );
 export interface GameRun extends Timing {
@@ -19,7 +40,7 @@ export interface GameRun extends Timing {
   steps: readonly GameStep[];
 }
 
-/** 活动只在当前对局内存中展示。模型文本可能包含尚未执行的动作，只有已提交的动作可见。 */
+/** 活动只在当前对局内存中展示。原始回复供调试查看，不能据此恢复对局。 */
 export class GameActivity {
   readonly #publish: (runs: readonly GameRun[]) => void;
   #runs: GameRun[] = [];
@@ -65,14 +86,97 @@ export class GameActivity {
       ),
     }));
   }
-  request(connectionName: string, model: string) {
+  request(
+    connectionName: string,
+    model: string,
+    context: Context,
+    maxTokens: number | null,
+    attempt: number,
+  ) {
     this.#append({
       kind: "request",
       connectionName,
       model,
-      label: "模型请求",
+      // 只记录发给模型的消息和工具定义，不保存连接凭据、请求头或工具执行函数。
+      input: {
+        model,
+        maxTokens: maxTokens ?? undefined,
+        systemPrompt: context.systemPrompt,
+        messages: context.messages.map((m) =>
+          m.role === "toolResult"
+            ? { role: m.role, content: m.content, toolCallId: m.toolCallId, toolName: m.toolName }
+            : { role: m.role, content: m.content },
+        ),
+        tools: context.tools?.map(({ name, description, parameters }) => ({
+          name,
+          description,
+          parameters,
+        })),
+      },
+      content: [],
+      label: attempt ? "第 " + attempt + " 次重试" : "模型请求",
       status: "running",
       startedAt: Date.now(),
+    });
+  }
+  partial(message: AssistantMessage) {
+    // Pi 持续修改 partial，复制当前文字块以便 React 按快照显示。
+    this.#update((run) => {
+      const step = run.steps.at(-1);
+      if (step?.kind !== "request") {
+        return run;
+      }
+      return {
+        ...run,
+        steps: run.steps.with(-1, {
+          ...step,
+          content: message.content.map((block) => ({ ...block })),
+        }),
+      };
+    });
+  }
+  response(reply?: AssistantMessage, error?: string, rawArguments?: string[]) {
+    const usage = reply?.usage;
+    const tokens =
+      usage &&
+      (usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite);
+    this.#update((run) => {
+      const step = run.steps.at(-1);
+      if (step?.kind !== "request") {
+        return run;
+      }
+      // Pi 可能补全未结束的 JSON。失败时只在记录中还原模型发来的参数原文。
+      const blocks = reply?.content.length ? reply.content : step.content;
+      const content = blocks.map((block, index) => {
+        const raw = rawArguments?.[index];
+        return block.type === "toolCall" && raw !== undefined
+          ? { ...block, arguments: raw }
+          : block;
+      });
+      return {
+        ...run,
+        steps: run.steps.with(-1, {
+          ...step,
+          content,
+          stopReason: reply?.rawStopReason ?? reply?.stopReason,
+          tokens: tokens || undefined,
+          usage: tokens ? usage : undefined,
+          error,
+          status: error === undefined ? "completed" : "failed",
+          endedAt: Date.now(),
+        }),
+      };
+    });
+  }
+  correction(text: string) {
+    const now = Date.now();
+    this.#append({
+      kind: "correction",
+      label: "动作校验",
+      text,
+      status: "failed",
+      startedAt: now,
+      endedAt: now,
     });
   }
   action(label: string, text?: string) {
@@ -87,14 +191,6 @@ export class GameActivity {
     });
   }
   observe(event: AgentEvent, tools: AgentTool[]) {
-    if (event.type === "message_end" && event.message.role === "assistant") {
-      const { usage, stopReason } = event.message;
-      const tokens =
-        usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
-      this.#complete("request", stopReason !== "stop" && stopReason !== "toolUse", {
-        tokens: tokens || undefined,
-      });
-    }
     if (event.type === "tool_execution_start") {
       const name = event.toolName;
       const label = tools.find((tool) => tool.name === name)?.label ?? name;
@@ -110,26 +206,26 @@ export class GameActivity {
     if (event.type === "tool_execution_end") {
       const details = event.result.details;
       const failed = event.isError || details?.ok === false;
-      const output = details
-        ? JSON.stringify(details, null, 2)
-        : event.result.content.map((part: { text?: string }) => part.text).join("\n");
-      this.#complete("tool", failed, { output });
+      const output =
+        !event.isError && details
+          ? JSON.stringify(details, null, 2)
+          : event.result.content.map((part: { text?: string }) => part.text).join("\n");
+      this.#update((run) => {
+        const step = run.steps.at(-1);
+        if (step?.kind !== "tool") {
+          return run;
+        }
+        return {
+          ...run,
+          steps: run.steps.with(-1, {
+            ...step,
+            output,
+            status: failed ? "failed" : "completed",
+            endedAt: Date.now(),
+          }),
+        };
+      });
     }
-  }
-  // Pi 使用串行工具执行，同一时刻最多有一个执行中的步骤。
-  #complete(
-    kind: "tool" | "request",
-    failed: boolean,
-    fields: { output?: string; tokens?: number },
-  ) {
-    this.#update((run) => ({
-      ...run,
-      steps: run.steps.map((step) =>
-        step.kind === kind && step.status === "running"
-          ? { ...step, ...fields, status: failed ? "failed" : "completed", endedAt: Date.now() }
-          : step,
-      ),
-    }));
   }
   #append(step: NewStep<GameStep>) {
     this.#update((run) => ({

@@ -1,12 +1,23 @@
 import type { GameModelPreference, ModelPreference } from "./public.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
-import { validateGameRequestLimit } from "./settings-migrations.ts";
+import { validateGameAgent } from "./settings-migrations.ts";
 
 export function gamePreferences(
   defaults: ModelPreference,
   read: () => PhoneSettings,
   save: (settings: PhoneSettings) => void,
 ): GameModelPreference {
+  function getAgentOptions() {
+    const settings = read();
+    return (
+      settings.gameAgent ?? {
+        requestLimit: settings.gameRequestLimit ?? null,
+        maxTokens: null,
+        retries: 3,
+        retrySeconds: 2,
+      }
+    );
+  }
   return {
     ...defaults,
     getOverride: (app) => read().gameModelOverrides?.[app] ?? null,
@@ -23,16 +34,19 @@ export function gamePreferences(
       }
       save({ ...settings, gameModelOverrides: overrides });
     },
-    storyToolsEnabled: () => read().gameStoryTools ?? true,
-    setStoryTools: (enabled) => save({ ...read(), gameStoryTools: enabled }),
-    getRequestLimit() {
-      // 旧设置沿用每轮 6 次，只有主动选择“不限”才保存 null。
-      const limit = read().gameRequestLimit;
-      return limit === undefined ? 6 : limit;
+    mindReaderStoryTools: () => read().mindReaderStoryTools ?? read().gameStoryTools ?? true,
+    setMindReaderStoryTools(enabled) {
+      const settings = { ...read(), mindReaderStoryTools: enabled };
+      delete settings.gameStoryTools;
+      save(settings);
     },
-    setRequestLimit(limit) {
-      validateGameRequestLimit(limit);
-      save({ ...read(), gameRequestLimit: limit });
+    getAgentOptions,
+    setAgentOptions(change) {
+      const gameAgent = { ...getAgentOptions(), ...change };
+      validateGameAgent(gameAgent);
+      const settings = { ...read(), gameAgent };
+      delete settings.gameRequestLimit;
+      save(settings);
     },
   };
 }

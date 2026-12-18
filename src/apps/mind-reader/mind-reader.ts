@@ -12,8 +12,8 @@ export interface Board {
 
 function applyEvent(board: Board, event: GameEvent): Game["result"] {
   const { type, text } = event;
-  if (typeof text !== "string" || !text.trim() || text.length > 500) {
-    throw new Error("内容不能为空或超过 500 字");
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("内容不能为空");
   }
   switch (type) {
     case "expression":
@@ -105,18 +105,11 @@ export const moveLabels: Record<Move["type"], string> = {
   resign: "认输",
 };
 
-const invalidPlan = "角色动作格式不正确，请重试";
-
 /** 先模拟整批，再交给播放队列，避免先播出台词才发现模型连续提了两题。 */
 export function readPlan(game: Game, raw: string): ActionPlan<Move> {
-  let value;
-  try {
-    value = JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, ""));
-  } catch {
-    throw new Error(invalidPlan);
-  }
-  if (!Array.isArray(value?.actions) || !value.actions.length || value.actions.length > 8) {
-    throw new Error(invalidPlan);
+  const value = JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, ""));
+  if (!Array.isArray(value?.actions) || !value.actions.length) {
+    throw new Error("actions 必须是非空数组");
   }
   const board = inspectGame(game);
   const plan: ActionPlan<Move> = { actions: [] };
@@ -127,8 +120,8 @@ export function readPlan(game: Game, raw: string): ActionPlan<Move> {
     }
     const type = item?.type;
     if (type === "wait") {
-      if (!Number.isFinite(item.seconds) || item.seconds <= 0 || item.seconds > 4) {
-        throw new Error(invalidPlan);
+      if (!Number.isFinite(item.seconds) || item.seconds <= 0 || item.seconds > 600) {
+        throw new Error("wait.seconds 应大于 0 且不超过 600 秒");
       }
       plan.actions.push({ type, seconds: item.seconds });
     } else if (type === "resign") {
@@ -139,22 +132,19 @@ export function readPlan(game: Game, raw: string): ActionPlan<Move> {
         !["say", "expression", "question", "guess", "requestHint"].includes(type) ||
         typeof item.text !== "string"
       ) {
-        throw new Error(invalidPlan);
+        throw new Error("未知动作或缺少 text：" + type);
       }
       const action: PartnerEvent = { type, text: item.text.trim() };
-      if (type === "expression" && action.text.length > 12) {
-        throw new Error(invalidPlan);
-      }
       applyEvent(board, action);
       plan.actions.push(action);
     }
   }
   if (!finished && !board.pending) {
-    throw new Error("角色没有提问或猜测，请重试");
+    throw new Error("角色没有提问或猜测");
   }
   if (value.wakeAfter != null && !finished) {
-    if (!Number.isInteger(value.wakeAfter) || value.wakeAfter < 20 || value.wakeAfter > 180) {
-      throw new Error(invalidPlan);
+    if (!Number.isInteger(value.wakeAfter) || value.wakeAfter < 1 || value.wakeAfter > 600) {
+      throw new Error("wakeAfter 应为 1 至 600 的整数秒数");
     }
     plan.wakeAfter = value.wakeAfter;
   }

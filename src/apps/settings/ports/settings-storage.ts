@@ -1,4 +1,5 @@
 import type {
+  GameAgentOptions,
   AppearanceSnapshot,
   DisplayMode,
   PerformanceSnapshot,
@@ -27,8 +28,10 @@ export interface PhoneSettings {
   mapModelConnectionId: string | null;
   browserModelConnectionId?: string;
   gameModelConnectionId?: string;
+  gameAgent?: GameAgentOptions;
   gameRequestLimit?: number | null;
   gameModelOverrides?: Partial<Record<AppId, string>>;
+  mindReaderStoryTools?: boolean;
   gameStoryTools?: boolean;
   homeLayout: HomeLayout;
   speechConnection?: OpenAiSpeechConnection;

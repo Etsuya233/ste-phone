@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Button,
   NavBar,
   NavBarActionGroup,
   Page,
   GroupedList,
+  Switch,
   Toolbar,
 } from "../../../frontend/foundation/foundation.tsx";
 import { ModelRow } from "../../../frontend/games/model-row.tsx";
@@ -113,7 +114,6 @@ export function GamesLobby({
             <label className="games-secret">
               <input
                 value={secret}
-                maxLength={100}
                 onChange={(e) => setSecret(e.target.value)}
                 placeholder="封存答案（选填）"
                 aria-label="封存答案"
@@ -148,6 +148,17 @@ function MindReaderCover() {
 
 function GameModelPicker({ state, service }: Pick<GamePageProps, "state" | "service">) {
   const { connections, override, defaultId } = state.models;
+  const { preferences } = service;
+  const storyTools = useSyncExternalStore(preferences.subscribe, preferences.mindReaderStoryTools);
+  const [error, setError] = useState("");
+  function changeTools(value: boolean) {
+    try {
+      preferences.setMindReaderStoryTools(value);
+      setError("");
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
   return (
     <div className="game-settings">
       <GroupedList>
@@ -159,7 +170,14 @@ function GameModelPicker({ state, service }: Pick<GamePageProps, "state" | "serv
           disabled={state.phase === "saving"}
           onSelect={(id) => service.selectModel(id)}
         />
+        <Switch
+          label="允许查询剧情资料"
+          disabled={state.phase === "saving"}
+          checked={storyTools}
+          onCheckedChange={changeTools}
+        />
       </GroupedList>
+      {error && <p role="alert">{error}</p>}
     </div>
   );
 }

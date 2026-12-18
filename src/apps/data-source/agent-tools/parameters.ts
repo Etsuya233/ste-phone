@@ -1,11 +1,11 @@
 import { Type } from "typebox";
 
-const id = Type.String({ minLength: 1, maxLength: 256 });
-const ids = Type.Array(id, { minItems: 1, maxItems: 10, uniqueItems: true });
-const table = Type.String({ minLength: 1, maxLength: 160 });
+const id = Type.String({ minLength: 1 });
+const ids = Type.Array(id, { minItems: 1, uniqueItems: true });
+const table = Type.String({ minLength: 1 });
 const paging = {
-  offset: Type.Optional(Type.Integer({ minimum: 0, maximum: 1000000 })),
-  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 20 })),
+  offset: Type.Optional(Type.Integer({ minimum: 0 })),
+  limit: Type.Optional(Type.Integer({ minimum: 1 })),
 };
 const strict = { additionalProperties: false };
 export const schemas = {
@@ -29,7 +29,7 @@ export const schemas = {
           uniqueItems: true,
         }),
       ),
-      recentChatCount: Type.Optional(Type.Integer({ minimum: 1, maximum: 20 })),
+      recentChatCount: Type.Optional(Type.Integer({ minimum: 1 })),
       ...paging,
     },
     strict,
@@ -38,7 +38,7 @@ export const schemas = {
   browse: Type.Object(
     {
       table,
-      query: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
+      query: Type.Optional(Type.String({ minLength: 1 })),
       characterIds: Type.Optional(ids),
       ...paging,
     },

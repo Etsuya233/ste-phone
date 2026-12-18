@@ -53,22 +53,20 @@ export class GameHistory {
     connection: ModelConnectionSnapshot,
     eventCount: number,
     buildPrompt: (offset: number) => string,
-    storyTools: boolean,
+    toolNames: string[],
   ) {
     const key = JSON.stringify([
       gameId,
       connection.id,
       connection.model,
       connection.baseUrl,
-      storyTools,
+      toolNames,
     ]);
     if (this.#key !== key) {
       this.reset();
       this.#key = key;
     }
-    // 超出工具预算时整组移除早期检索，保留参与者查询、最近一轮和全部已发生的动作。
     this.#pending = undefined;
-    this.#trimQueries();
     const messages = this.#messages();
     const input: UserMessage = {
       role: "user",
@@ -114,33 +112,6 @@ export class GameHistory {
       }
       turn.actions.push(...actions);
       this.#offset = eventCount;
-    }
-  }
-  #trimQueries() {
-    let remaining = 48000;
-    let retainedCast = false;
-    for (let i = this.#turns.length - 1; i >= 0; i--) {
-      const turn = this.#turns[i]!;
-      if (!turn.queries.length) {
-        continue;
-      }
-      const participants = turn.queries.some(
-        (m) => m.role === "toolResult" && m.toolName === "get_participants" && !m.isError,
-      );
-      const size = turn.queries.reduce((n, m) => {
-        if (m.role !== "toolResult") {
-          return n;
-        }
-        return (
-          n + m.content.reduce((count, c) => count + (c.type === "text" ? c.text.length : 0), 0)
-        );
-      }, 0);
-      if (size > remaining && i < this.#turns.length - 1 && !(participants && !retainedCast)) {
-        turn.queries = [];
-        continue;
-      }
-      remaining -= size;
-      retainedCast ||= participants;
     }
   }
 }

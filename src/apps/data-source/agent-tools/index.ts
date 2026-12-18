@@ -35,9 +35,7 @@ function bindTools(options: StoryToolOptions) {
       parameters,
       prepareArguments(args) {
         if (!Check(parameters, args)) {
-          const errors = Errors(parameters, args)
-            .slice(0, 4)
-            .map((e) => e.instancePath + " " + e.message);
+          const errors = Errors(parameters, args).map((e) => e.instancePath + " " + e.message);
           throw new Error("资料查询参数不符合结构：" + errors.join("，"));
         }
         return args;
@@ -52,9 +50,6 @@ function bindTools(options: StoryToolOptions) {
             throw new Error("相关有效信息差随查询自动提供，不支持读取原表");
           }
           const value = await readWhileActive(signal, () => query(args, signal));
-          if (JSON.stringify(value).length > 24000) {
-            throw new Error("资料过长，请减少查询条数或改用 browse_records 读取摘要");
-          }
           details = { ok: true, value };
         } catch (error) {
           details = {
@@ -116,7 +111,7 @@ export function createStoryTools(options: StoryToolOptions): AgentTool[] {
     tool(
       "get_records",
       "读取资料详情",
-      "按表键和最多十条稳定 ID 读取详情及引用。使用 browse_records 返回的 ID。",
+      "按表键和稳定 ID 读取详情及引用。使用 browse_records 返回的 ID。",
       schemas.records,
       (args, signal) => queries.records(args, signal),
     ),
