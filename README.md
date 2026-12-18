@@ -4,7 +4,7 @@
 
 ## 安装与运行要求
 
-当前版本：0.0.27。资料与数据库功能需要 **STE Memory >= 0.2.6**（提供 STE_MEMORY_API.database v1）。保存聊天数据还需启用 **STE Storage**（提供 STE_STORAGE_API v1），缺失时可读取和导出。请先安装依赖，再刷新 ST。
+当前版本：0.0.28。资料与数据库功能需要 **STE Memory >= 0.2.6**（提供 STE_MEMORY_API.database v1）。保存聊天数据还需启用 **STE Storage**（提供 STE_STORAGE_API v1），缺失时可读取和导出。请先安装依赖，再刷新 ST。
 
 在 ST「扩展 → 安装扩展」中填写：
 
@@ -16,4 +16,4 @@
 
 安装后刷新页面，从聊天输入区的**魔法棒菜单 → 小手机**打开。更新时使用扩展面板的 Update。未连接 Memory 时手机外壳、秒表与组件应用仍可使用。
 
-源提交：7237d53ea49feb3ecaebd5e68061cf9fe57b022a（main）
+源提交：5abda0ed205380d53e13f4ca1b46c19bbba5dbae（main）
