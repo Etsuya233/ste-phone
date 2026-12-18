@@ -1,5 +1,4 @@
 import type { AgentEvent, AgentTool } from "@earendil-works/pi-agent-core";
-import type { TurnTrigger } from "./game-records.ts";
 
 type Status = "running" | "completed" | "cancelled" | "failed";
 interface Timing {
@@ -15,7 +14,7 @@ export type GameStep = Timing & { id: string; label: string } & (
 export interface GameRun extends Timing {
   id: number;
   gameId: string;
-  trigger: TurnTrigger;
+  trigger: string;
   error?: string;
   steps: readonly GameStep[];
 }
@@ -33,7 +32,7 @@ export class GameActivity {
     this.#runs = [];
     this.#publish([]);
   }
-  start(gameId: string, trigger: TurnTrigger, signal: AbortSignal) {
+  start(gameId: string, trigger: string, signal: AbortSignal) {
     const run: GameRun = {
       id: ++this.#sequence,
       gameId,

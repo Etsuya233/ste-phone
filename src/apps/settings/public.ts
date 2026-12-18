@@ -37,6 +37,10 @@ export interface ModelPreference {
   select(id: string): void;
 }
 export interface GameModelPreference extends ModelPreference {
+  getOverride(app: AppId): string | null;
+  setOverride(app: AppId, id: string | null): void;
+  storyToolsEnabled(): boolean;
+  setStoryTools(enabled: boolean): void;
   getRequestLimit(): number | null;
   setRequestLimit(limit: number | null): void;
 }

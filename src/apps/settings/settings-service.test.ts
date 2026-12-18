@@ -587,6 +587,18 @@ test("browser and games remember their own connections independently of the defa
   assert.equal(service.gameModelPreference.getSnapshot(), null);
   service.saveModelConnection({ ...connection, id: "games-only" });
   service.gameModelPreference.select("games-only");
+  assert.equal(service.gameModelPreference.getOverride("mind-reader"), null);
+  service.gameModelPreference.setOverride("mind-reader", connection.id);
+  service.gameModelPreference.setStoryTools(false);
+  const restored = new PhoneSettingsService(storage).gameModelPreference;
+  assert.equal(restored.getSnapshot(), "games-only");
+  assert.equal(restored.getOverride("mind-reader"), connection.id);
+  assert.equal(restored.storyToolsEnabled(), false);
+  service.gameModelPreference.setOverride("mind-reader", null);
+  assert.equal(
+    new PhoneSettingsService(storage).gameModelPreference.getOverride("mind-reader"),
+    null,
+  );
   assert.equal(service.gameModelPreference.getRequestLimit(), 6);
   assert.throws(() => service.gameModelPreference.setRequestLimit(0), /正整数/);
   service.gameModelPreference.setRequestLimit(15);

@@ -1,13 +1,15 @@
-import { requestGameActions, type GameAgentDependencies } from "./game-agent.ts";
+import {
+  requestGameActions,
+  type GameAgentDependencies,
+  type GameHistory,
+  type GameActivity,
+} from "../game-sdk/public.ts";
 import type { DataScope } from "../data-source/public.ts";
 import type { Game, TurnTrigger } from "./game-records.ts";
 import { inspectGame, maxGuesses, maxQuestions, readPlan } from "./mind-reader.ts";
 
-import type { GameHistory } from "./agent-history.ts";
-import type { GameActivity } from "./agent-activity.ts";
-
-const instructions = `你是 role，在手机游戏室和 player 玩「读心术」。玩家心中有一个目标，你来猜。
-开局读取双方资料后直接开始提问。「我们的世界」可结合线索用 list_tables、browse_records 找候选，用 get_records 核实细节。其他模式仅当玩家提及共同经历时再查剧情，不要翻资料库猜现实或虚构人物。候选不等于答案。
+const instructions = `你是 role，正在和 player 玩「读心术」。玩家心中有一个目标，你来猜。
+如有剧情工具，开局先读取双方资料。没有工具时依据已有信息直接提问。「我们的世界」可结合线索用 list_tables、browse_records 找候选，用 get_records 核实细节。其他模式仅当玩家提及共同经历时再查剧情，不要翻资料库猜现实或虚构人物。候选不等于答案。
 返回一个 JSON 对象，形如 {"actions":[{"type":"say","text":"让我想想…"},{"type":"wait","seconds":0.8},{"type":"question","text":"这个人还在世吗？"}],"wakeAfter":45}。不加代码围栏或解释。
 actions 按顺序执行 1 至 8 个动作，除 wait 和 resign 外每个动作都有简短 text。
 可用动作：

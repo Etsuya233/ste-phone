@@ -106,7 +106,14 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             app === "browser" && mode !== "length"
               ? previewWebsiteReply(context.messages, mode)
               : undefined;
-          const gameReply = app === "games" ? previewGameReply(context.messages, mode) : undefined;
+          const gameReply =
+            app === "games"
+              ? previewGameReply(
+                  context.messages,
+                  mode,
+                  !!context.tools?.some((tool) => tool.name === "get_participants"),
+                )
+              : undefined;
           const toolReply =
             typeof browserReply === "object" ? browserReply : (gameReply ?? mapReply);
           if (typeof toolReply === "object") {

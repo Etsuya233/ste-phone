@@ -83,7 +83,8 @@ if (options.get("voice-playground") === "1") {
   }
 }
 // 需要生成能力的入口提供模拟连接，全部请求仍由 preview-ai-transport 截获。
-const gamesPreview = options.get("games") === "1";
+const readerPreview = options.get("games") === "reader";
+const gamesPreview = options.get("games") === "1" || readerPreview;
 const campusPreview = options.get("twitter") === "1" || options.get("campus-community") === "1";
 const notesPreview = options.get("notes") === "1";
 const browserPreview = options.get("browser") === "1";
@@ -190,9 +191,11 @@ const shortcut = browserPreview
     ? "notes"
     : campusPreview
       ? "campus-community"
-      : gamesPreview
-        ? "games"
-        : null;
+      : readerPreview
+        ? "mind-reader"
+        : gamesPreview
+          ? "games"
+          : null;
 if (shortcut) {
   // A stored desktop layout can predate the shortcut. Install before mounting so
   // Home and Expose can reopen the same app through the regular launcher.

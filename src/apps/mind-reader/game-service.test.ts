@@ -3,7 +3,8 @@ import test from "node:test";
 import { setImmediate } from "node:timers/promises";
 import { appData } from "../../../tests/fixtures/app-data.ts";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
-import { GameService } from "./game-service.ts";
+import { MindReaderEntry } from "./entry.ts";
+import { MindReaderService } from "./game-service.ts";
 import { readGameData, type GameData } from "./game-records.ts";
 import { inspectGame } from "./mind-reader.ts";
 
@@ -40,7 +41,10 @@ function fixture(preference: string | null = model.id) {
   let changed = () => {};
   let modelReply = async () => reply();
   let save = async () => {};
-  const service = new GameService({
+  let override: string | null = null;
+  let storyTools = true;
+  const service = new MindReaderService({
+    appId: "mind-reader",
     chat: {
       getSnapshot: () => ({ id: current, name: current }),
       subscribe: (fn) => {
@@ -65,6 +69,16 @@ function fixture(preference: string | null = model.id) {
     },
     modelPreference: {
       getSnapshot: () => preference,
+      getOverride: () => override,
+      setOverride(_, id) {
+        override = id;
+        preferenceChanged();
+      },
+      storyToolsEnabled: () => storyTools,
+      setStoryTools(enabled) {
+        storyTools = enabled;
+        preferenceChanged();
+      },
       getRequestLimit: () => requestLimit,
       setRequestLimit(limit) {
         requestLimit = limit;
@@ -108,6 +122,10 @@ function fixture(preference: string | null = model.id) {
     service,
     prompts,
     saved,
+    storyTools(enabled: boolean) {
+      storyTools = enabled;
+      preferenceChanged();
+    },
     removeGameModel() {
       connections = [other];
       connectionsChanged();
@@ -125,7 +143,7 @@ function fixture(preference: string | null = model.id) {
   };
 }
 
-async function idle(service: GameService) {
+async function idle(service: MindReaderService) {
   if (service.getSnapshot().phase === "idle") {
     return;
   }
@@ -342,7 +360,7 @@ test("连续工具循环有整轮上限，失败不写入游戏动作，可手�
   assert.equal(f.service.getSnapshot().games[0]?.events.length, 1);
 });
 
-test("游戏室必须显式选择 API，删除连接会取消提醒且不调用默认连接", async () => {
+test("读心术必须显式选择 API，删除连接会取消提醒且不调用默认连接", async () => {
   const f = fixture(null);
   await idle(f.service);
   assert.throws(() => f.service.start(setup), /选择 API/);
@@ -415,4 +433,68 @@ test("请求上限可调，选择不限后允许连续查询超过原有次数",
   assert.equal(f.service.getSnapshot().error, null);
   assert.equal(f.prompts.length, 17);
   assert.equal(f.service.getSnapshot().games[0]?.events.length, 1);
+});
+
+test("游戏中心只读旧版对局，能续局和回顾，切换聊天时同步清空", async () => {
+  const f = fixture();
+  await idle(f.service);
+  const entry = new MindReaderEntry(f.service);
+  const id = f.service.start(setup);
+  await idle(f.service);
+  const ongoing = entry.getSnapshot();
+  assert.equal(entry.getSnapshot(), ongoing);
+  assert.equal(ongoing.matches[0]?.result, undefined);
+  assert.doesNotMatch(JSON.stringify(ongoing.matches), /保密内容|是动物吗/);
+  entry.launch(id);
+  assert.deepEqual(entry.target, { page: "play", id });
+  assert.equal(f.prompts.length, 1);
+  f.service.resign();
+  await idle(f.service);
+  assert.equal(entry.getSnapshot().matches[0]?.result, "loss");
+  assert.ok(entry.getSnapshot().matches[0]?.finishedAt);
+  entry.quit();
+  delete f.saved.get("A")!.games[0]!.finishedAt;
+  entry.open();
+  await idle(f.service);
+  assert.equal(entry.getSnapshot().matches[0]?.finishedAt, undefined);
+  entry.launch(id);
+  assert.deepEqual(entry.target, { page: "review", id });
+  assert.equal(f.prompts.length, 1);
+  f.changeChat("B");
+  assert.equal(entry.getSnapshot().matches.length, 0);
+  await idle(f.service);
+  assert.equal(entry.getSnapshot().matches.length, 0);
+});
+
+test("独立 API 找不到时阻止开局，只有明确恢复跟随才使用中心连接", async () => {
+  const f = fixture("default");
+  await idle(f.service);
+  f.service.selectModel("test");
+  assert.equal(f.service.getSnapshot().models.selected?.id, "test");
+  f.removeGameModel();
+  assert.equal(f.service.getSnapshot().models.selected, undefined);
+  assert.throws(() => f.service.start(setup), /选择 API/);
+  f.service.selectModel(null);
+  assert.equal(f.prompts.length, 0);
+  f.service.start(setup);
+  await idle(f.service);
+  assert.equal(JSON.parse(f.prompts[0]!).model, "other-model");
+});
+
+test("关闭剧情查询后不注册工具且不携带此前的工具结果", async () => {
+  const f = fixture();
+  await idle(f.service);
+  f.onRequest(async () => (f.prompts.length === 1 ? toolOutput("read") : reply(30)));
+  f.service.start(setup);
+  await idle(f.service);
+  assert.match(f.prompts[1]!, /查询才能拿到的资料/);
+  f.storyTools(false);
+  assert.equal(f.service.getSnapshot().wakeScheduled, false);
+  f.onRequest(async () => reply());
+  f.service.send({ type: "answer", text: "是" });
+  await idle(f.service);
+  const last = f.prompts.at(-1)!;
+  assert.equal(JSON.parse(last).tools?.length ?? 0, 0);
+  assert.doesNotMatch(last, /查询才能拿到的资料|tool_call_id/);
+  assert.match(last, /是动物吗/);
 });

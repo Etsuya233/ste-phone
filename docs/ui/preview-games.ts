@@ -3,8 +3,8 @@ import {
   readGameData,
   type Category,
   type GameStorage,
-} from "../../src/apps/games/game-records.ts";
-import type { Board } from "../../src/apps/games/mind-reader.ts";
+} from "../../src/apps/mind-reader/game-records.ts";
+import type { Board } from "../../src/apps/mind-reader/mind-reader.ts";
 
 export function createPreviewGameStorage(mode: string | null): GameStorage {
   function key(chatId: string, space: string) {
@@ -37,7 +37,11 @@ const questions = [
 ];
 
 /** 模拟模型发出原生工具请求，实际执行正式工具读取预览资料。 */
-export function previewGameReply(messages: Message[], mode: string | null): ToolCall | string {
+export function previewGameReply(
+  messages: Message[],
+  mode: string | null,
+  storyTools: boolean,
+): ToolCall | string {
   const user = messages.findLast((m) => m.role === "user");
   if (!user) {
     throw new Error("游戏缺少本轮输入");
@@ -54,6 +58,9 @@ export function previewGameReply(messages: Message[], mode: string | null): Tool
     name,
     arguments: args,
   });
+  if (!storyTools) {
+    return previewGameOutput(prompt, mode);
+  }
   if (!read("get_participants")) {
     return call("get_participants");
   }

@@ -1,6 +1,7 @@
 import { BrowserConversations } from "../apps/browser/browser-conversations.ts";
-import { GameService } from "../apps/games/game-service.ts";
-import type { GameStorage } from "../apps/games/game-records.ts";
+import { MindReaderEntry } from "../apps/mind-reader/entry.ts";
+import { MindReaderService } from "../apps/mind-reader/game-service.ts";
+import type { GameStorage } from "../apps/mind-reader/game-records.ts";
 import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
 import { CampusApp } from "../apps/campus-community/ui/campus-app.tsx";
@@ -67,9 +68,13 @@ import { WechatStickerLibrary } from "../apps/wechat/wechat-sticker-library.ts";
 import type { WechatStickerStorage } from "../apps/wechat/wechat-stickers.ts";
 
 const MapApp = deferredApp("地图", async () => (await import("../apps/map/ui/map-app.tsx")).MapApp);
-const GamesApp = deferredApp(
-  "游戏室",
-  async () => (await import("../apps/games/ui/games-app.tsx")).GamesApp,
+const GameCenterApp = deferredApp(
+  "Game Center",
+  async () => (await import("../apps/game-center/ui/game-center.tsx")).GameCenterApp,
+);
+const MindReaderApp = deferredApp(
+  "读心术",
+  async () => (await import("../apps/mind-reader/ui/games-app.tsx")).MindReaderApp,
 );
 const NotesApp = deferredApp(
   "备忘录",
@@ -170,7 +175,8 @@ export function createPhone(dependencies: {
     transport: dependencies.aiTransport,
   });
   const notesQuitGuard = { request: () => true };
-  const games = new GameService({
+  const readerService = new MindReaderService({
+    appId: "mind-reader",
     modelPreference: settings.gameModelPreference,
     chat: dependencies.chat,
     data,
@@ -178,6 +184,8 @@ export function createPhone(dependencies: {
     transport: dependencies.aiTransport,
     storage: dependencies.gameStorage,
   });
+  const reader = new MindReaderEntry(readerService);
+  const gameLibrary = [reader];
   const campus = new CampusService({
     imageHub: dependencies.imageHub,
     storage: dependencies.campusStorage,
@@ -213,35 +221,50 @@ export function createPhone(dependencies: {
     diary,
     browser,
     campus,
-    games,
+    reader: readerService,
   });
   function gameInteractionRunning() {
-    const { phase, wakeScheduled } = games.getSnapshot();
+    const { phase, wakeScheduled } = readerService.getSnapshot();
     return phase === "thinking" || phase === "playing" || wakeScheduled;
   }
   const apps: Record<AppId, AppDefinition> = {
     games: {
+      render: ({ active, onHome, onOpen }) => (
+        <GalleryContext.Provider value={gallery}>
+          <GameCenterApp
+            active={active}
+            onHome={onHome}
+            onOpen={onOpen}
+            entries={gameLibrary}
+            homeScreen={settings.homeScreen}
+            preferences={settings.gameModelPreference}
+            connections={settings.modelConnections}
+          />
+        </GalleryContext.Provider>
+      ),
+    },
+    "mind-reader": {
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
-          <GamesApp active={active} onHome={onHome} service={games} />
+          <MindReaderApp active={active} onHome={onHome} entry={reader} />
         </GalleryContext.Provider>
       ),
       quitWarning: () => {
-        if (!games.canQuit()) {
+        if (!readerService.canQuit()) {
           return "正在保存对局";
         }
         return gameInteractionRunning() ? "对局互动将暂停" : undefined;
       },
       onQuitRequested: () => {
-        if (!games.canQuit()) {
+        if (!readerService.canQuit()) {
           return false;
         }
         if (gameInteractionRunning()) {
-          games.stop();
+          readerService.stop();
         }
         return true;
       },
-      onQuit: () => games.quit(),
+      onQuit: () => reader.quit(),
     },
     map: {
       render: ({ active, onHome }) => (

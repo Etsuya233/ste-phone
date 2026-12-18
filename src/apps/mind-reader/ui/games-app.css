@@ -1,5 +1,5 @@
 @import "./games-board.css";
-@import "./game-activity.css";
+@import "./reader.css";
 
 :host .games {
   container: game-screen / size;
@@ -32,92 +32,6 @@
   padding: var(--ios-space-large);
   max-width: 530px;
   margin: auto;
-}
-:host .games-hero,
-:host .games-stage {
-  border-radius: 22px;
-  position: relative;
-  overflow: hidden;
-  color: white;
-  background:
-    radial-gradient(circle at 85% 30%, #73eeff24, transparent 36%),
-    radial-gradient(ellipse at 75% 113%, #865cec 0%, transparent 65%),
-    linear-gradient(117deg, #211d4a, #353383);
-}
-:host .games-hero {
-  min-height: clamp(154px, 45cqi, 196px);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 16px 0 16px 18px;
-  isolation: isolate;
-}
-:host .games-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.6;
-  z-index: -1;
-  background:
-    radial-gradient(circle at 44% 65%, #cecfff 1px, transparent 1.5px),
-    radial-gradient(circle at 32% 70%, #cecfff 1px, transparent 1.5px),
-    radial-gradient(circle at 88% 95%, #d7fffd 1px, transparent 1.5px),
-    radial-gradient(circle at 58% 10%, #fff8c5 1.5px, transparent 2px),
-    radial-gradient(circle at 94% 29%, white 1px, transparent 2px);
-}
-:host .games-hero h2 {
-  font-size: clamp(30px, 9.3cqi, 40px);
-  margin: 0;
-  letter-spacing: 0.12em;
-  line-height: 1.2;
-}
-:host .games-hero p {
-  margin: 6px 0 13px;
-  line-height: 1.5;
-  color: #e5e4ff;
-  font-size: 14px;
-}
-:host .games-hero b {
-  color: var(--games-mint);
-  font-size: var(--ios-caption-size);
-}
-:host .games-crystal {
-  position: absolute;
-  width: 55%;
-  max-height: 100%;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 0;
-  z-index: -1;
-}
-:host .games-model {
-  min-width: 0;
-  border-radius: 14px;
-  background: white;
-  padding: 0 12px;
-}
-:host .games-model .ios-select-field {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 0;
-}
-:host .games-model .ios-text-field-label {
-  color: var(--games-indigo);
-  font-size: 14px;
-  font-weight: 600;
-}
-:host .games-model select {
-  color: var(--games-accent);
-  font-size: 14px;
-  text-align: end;
-}
-:host .games-model p[role="alert"] {
-  padding-bottom: 8px;
-  font-size: var(--ios-caption-size);
-  color: var(--ios-red);
 }
 :host .games-heading {
   display: flex;
@@ -302,13 +216,6 @@
   :host .games-lobby {
     padding: 10px 12px;
     gap: 8px;
-  }
-  :host .games-hero {
-    min-height: 116px;
-    padding-block: 8px;
-  }
-  :host .games-hero p {
-    margin: 4px 0;
   }
   :host .games-lobby .games-grid {
     gap: 5px;

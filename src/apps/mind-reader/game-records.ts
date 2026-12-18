@@ -1,8 +1,8 @@
 import { migrateData } from "../../core/storage/migrations.ts";
-import type { CharacterProfile } from "../data-source/public.ts";
+import type { CharacterProfile, DataAppPublic, DataScope } from "../data-source/public.ts";
 import { isGalleryImageReference } from "../gallery/public.ts";
 import { validateTranscript } from "./mind-reader.ts";
-import type { SessionTrigger } from "./session.ts";
+import type { SessionTrigger } from "../game-sdk/public.ts";
 
 export const categories = ["不限范围", "现实人物", "虚构人物", "我们的世界"] as const;
 export type Category = (typeof categories)[number];
@@ -14,11 +14,20 @@ export type PartnerEvent = {
 };
 export type GameEvent = PlayerEvent | PartnerEvent;
 export type TurnTrigger = SessionTrigger<PlayerEvent["type"]>;
+export const triggerLabels: Record<TurnTrigger, string> = {
+  start: "游戏开始",
+  answer: "回答问题",
+  chat: "玩家发言",
+  verdict: "判定猜测",
+  resume: "继续游戏",
+  idle: "主动提醒",
+};
 export interface Game {
   id: string;
   player: GamePerson;
   partner: GamePerson;
   createdAt: number;
+  finishedAt?: number;
   category: Category;
   secret?: string;
   events: GameEvent[];
@@ -61,6 +70,24 @@ export function newGame(
   };
 }
 
+export interface GameScope {
+  query: DataScope;
+  chatId: string;
+  space: string;
+}
+
+export async function readRoster(data: DataAppPublic, query: DataScope) {
+  const [identity, profiles] = await Promise.all([
+    data.identity(query),
+    data.readCharacters(query),
+  ]);
+  // 与旧存档保持相同的稳定空间键，只有人物身份和头像进入对局。
+  return {
+    space: JSON.stringify([identity.sourceId, identity.stableScopeId]),
+    people: profiles.map(({ id, name, avatar }) => ({ id, name, avatar })),
+  };
+}
+
 export interface GameData {
   version: 1;
   games: Game[];
@@ -87,7 +114,7 @@ function validPerson(person: GamePerson) {
 function validateRecords(value: unknown): asserts value is GameData {
   const games = (value as GameData).games;
   if (!Array.isArray(games)) {
-    throw new Error("游戏室存档缺少对局列表");
+    throw new Error("读心术存档缺少对局列表");
   }
   const ids = new Set<string>();
   for (const [index, game] of games.entries()) {
@@ -95,6 +122,7 @@ function validateRecords(value: unknown): asserts value is GameData {
       !nonempty(game?.id) ||
       ids.has(game.id) ||
       !Number.isSafeInteger(game.createdAt) ||
+      (game.finishedAt !== undefined && (!game.result || !Number.isSafeInteger(game.finishedAt))) ||
       !categories.includes(game.category) ||
       !validPerson(game.player) ||
       !validPerson(game.partner) ||
@@ -103,7 +131,7 @@ function validateRecords(value: unknown): asserts value is GameData {
       !Array.isArray(game.events) ||
       (index > 0 && !game.result)
     ) {
-      throw new Error("游戏室对局资料无效");
+      throw new Error("读心术对局资料无效");
     }
     // 早期预览将提示单列。读取副本时并入聊天，不改原存档。
     for (const event of game.events) {

@@ -138,6 +138,7 @@ test("moving between home and dock, uninstalling and reinstalling survive a new 
       "image-playground",
       "voice-playground",
       "games",
+      "mind-reader",
       "app-store",
       "logs",
       "database",

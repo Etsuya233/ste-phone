@@ -9,7 +9,7 @@ export function GameHistory({ state, navigation }: GamePageProps) {
   return (
     <Page
       className="games"
-      navBar={<NavBar title="对局记录" back={{ label: "游戏室", onClick: navigation.pop }} />}
+      navBar={<NavBar title="对局记录" back={{ label: "读心术", onClick: navigation.pop }} />}
     >
       <div className="games-lobby">
         {games.length ? <h3>读心术 · 共 {games.length} 局</h3> : <p>对局结束后会显示在这里。</p>}

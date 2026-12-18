@@ -7,9 +7,7 @@
   max-width: 530px;
   margin: auto;
 }
-:host .games-stage {
-  padding: 14px 16px;
-}
+
 :host .games-progress,
 :host .games-person {
   display: flex;
@@ -174,7 +172,6 @@
   }
   :host .games-stage {
     padding: 10px 12px;
-    border-radius: 16px;
   }
   :host .games-person {
     margin-top: 5px;

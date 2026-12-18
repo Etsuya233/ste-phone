@@ -5,7 +5,7 @@ import type {
   WechatSendMode,
 } from "../public.ts";
 import type { ModelConnection } from "../model-connections.ts";
-import type { HomeLayout } from "../../../core/launcher/catalog.ts";
+import type { AppId, HomeLayout } from "../../../core/launcher/catalog.ts";
 import type {
   ElevenLabsSpeechConnection,
   OpenAiSpeechConnection,
@@ -28,6 +28,8 @@ export interface PhoneSettings {
   browserModelConnectionId?: string;
   gameModelConnectionId?: string;
   gameRequestLimit?: number | null;
+  gameModelOverrides?: Partial<Record<AppId, string>>;
+  gameStoryTools?: boolean;
   homeLayout: HomeLayout;
   speechConnection?: OpenAiSpeechConnection;
   elevenLabsSpeechConnection?: ElevenLabsSpeechConnection;

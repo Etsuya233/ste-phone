@@ -1,0 +1,268 @@
+:host .games.reader {
+  --games-indigo: #33245a;
+  --games-accent: #6b46b9;
+  --games-muted: #75678b;
+  --games-rule: #e0d6f0;
+  --games-tint: #ece2ff;
+  --games-paper: #f6f1ff;
+  --ios-bar: #f6f1fff5;
+  --ios-footer-surface: #f6f1fff0;
+  --ios-line: #e1d5f5;
+  background: linear-gradient(#e6d7ff, var(--games-paper) 58%);
+}
+:host .games.reader .games-lobby {
+  gap: 12px;
+  padding-top: 12px;
+}
+:host .games.reader .games-grid button {
+  border-radius: 18px;
+  box-shadow: 0 2px 0 #54359015;
+}
+:host .games.reader .games-grid button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #7352be, #8056d4);
+  color: white;
+  border-color: #6447ae;
+  box-shadow: 0 2px 0 #462981;
+}
+:host .games.reader .ios-action-bar .games-start:not(:disabled) {
+  border: 1px solid #614398;
+  color: #fff5cb;
+  background: linear-gradient(117deg, #4c308b, #7444b7 58%, #533288);
+  border-radius: 999px;
+  letter-spacing: 0.12em;
+  box-shadow:
+    0 3px 0 #321958,
+    inset 0 2px 1px #a983ea;
+}
+:host .games.reader .games-start:not(:disabled)::before,
+:host .games.reader .games-start:not(:disabled)::after {
+  content: "✦" / "";
+  margin: 0 1em;
+  font-size: 13px;
+  color: #ffdf96;
+}
+:host .games.reader .games-start:not(:disabled):active {
+  transform: translateY(2px);
+}
+:host .reader .games-stage,
+:host .reader .games-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #fffafa;
+  background:
+    radial-gradient(ellipse at 68% 85%, #9475e6, transparent 50%),
+    radial-gradient(ellipse at 10% 80%, #6945a1, transparent 48%),
+    linear-gradient(136deg, #251548, #3d2e7e 72%, #8a56ad);
+}
+:host .reader .games-stage::before,
+:host .reader .games-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 8% 28%, #fff0af 1px, transparent 1.6px) 0 0/98px 91px,
+    radial-gradient(circle at 38% 74%, #efd8ff 1px, transparent 1.5px) 0 0/120px 89px,
+    radial-gradient(circle at 65% 33%, white 0.6px, transparent 1.4px) 0 0/78px 52px;
+  opacity: 0.7;
+}
+:host .reader .games-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(to bottom, #554197, #2c1b56);
+  clip-path: polygon(
+    0 66%,
+    9% 81%,
+    18% 75%,
+    37% 93%,
+    54% 81%,
+    73% 93%,
+    89% 73%,
+    94% 77%,
+    100% 64%,
+    100% 100%,
+    0 100%
+  );
+}
+:host .reader .games-hero {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(162px, 49cqi, 240px);
+  padding: 16px 0 18px 7%;
+  border-radius: 0 0 44% 9%/0 0 12% 7%;
+}
+:host .reader .games-hero h2 {
+  font-family: "STKaiti", "KaiTi", "Noto Serif SC", serif;
+  margin: 0;
+  color: #ffe8aa;
+  font-size: clamp(32px, 10.6cqi, 54px);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-shadow: 0 3px 2px #301552;
+}
+:host .reader .games-hero p {
+  font-size: 14px;
+  color: #f7e5ff;
+  line-height: 1.5;
+  margin: 6px 0 10px;
+}
+:host .reader .games-hero b {
+  font-size: var(--ios-caption-size);
+  color: #fcd987;
+}
+:host .reader-oracle {
+  position: absolute;
+  z-index: -1;
+  right: 1%;
+  top: 49%;
+  transform: translateY(-50%);
+  height: 99%;
+  max-width: 55%;
+  filter: drop-shadow(0 5px 7px #1c0e4a45);
+}
+:host .reader .games-stage {
+  border-radius: 24px;
+  padding: 13px 15px;
+}
+:host .reader .games-stage .reader-oracle {
+  height: clamp(114px, 37cqi, 165px);
+  max-width: 46%;
+  right: 0;
+  top: 23px;
+  transform: none;
+}
+:host .reader .games-person {
+  margin-top: 0;
+  min-height: clamp(84px, 27cqi, 128px);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 0 10px;
+  width: 58%;
+  padding-top: 8px;
+}
+:host .reader .games-person .ios-button {
+  grid-column: 1/-1;
+  justify-self: start;
+  min-height: 30px;
+  font-size: 13px;
+}
+:host .reader .games-progress {
+  color: #efdef9;
+}
+:host .reader .games-prompt {
+  position: relative;
+  margin-top: 0;
+  background: linear-gradient(135deg, #fffaf0, #ffeffd);
+  border: 1px solid #fff0b5;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 #28135160;
+}
+:host .reader .games-guess {
+  background: linear-gradient(115deg, #ffedb4, #fff7df, #fcd7f4);
+}
+:host .games-ponder {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+}
+:host .games-ponder i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7452b4;
+}
+:host .reader .games-chat .games-heading h3 {
+  font-size: 15px;
+}
+:host .reader .games-chat .games-heading .ios-button {
+  min-height: 32px;
+}
+:host .reader .games-chat-log {
+  min-height: 56px;
+}
+:host .reader .games-transcript .games-mine {
+  background: #e4d8fc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host .reader-sphere {
+    animation: reader-float 3s ease-in-out infinite alternate;
+  }
+  :host .reader-eyes {
+    animation: reader-blink 5.3s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  :host .reader-oracle[data-thinking="true"] .reader-oracle-head {
+    animation: reader-tilt 1.2s ease-in-out infinite alternate;
+    transform-origin: 52% 62%;
+  }
+  :host .games-ponder i {
+    animation: reader-float 0.45s ease-in-out infinite alternate;
+  }
+  :host .games-ponder i:nth-child(2) {
+    animation-delay: 0.12s;
+  }
+  :host .games-ponder i:nth-child(3) {
+    animation-delay: 0.24s;
+  }
+}
+@keyframes reader-float {
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes reader-blink {
+  0%,
+  50%,
+  54%,
+  100% {
+    transform: scaleY(1);
+  }
+  52% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes reader-tilt {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@container game-screen (max-height:640px) {
+  :host .reader .games-hero {
+    min-height: 126px;
+    padding-block: 10px;
+  }
+  :host .reader .games-hero p {
+    margin: 3px 0 4px;
+    font-size: 13px;
+  }
+  :host .games.reader .games-lobby {
+    gap: 9px;
+  }
+  :host .reader .games-stage {
+    padding: 9px 12px;
+    border-radius: 17px;
+  }
+  :host .reader .games-stage .reader-oracle {
+    height: 105px;
+    right: 4%;
+  }
+  :host .reader .games-person {
+    min-height: 77px;
+  }
+  :host .reader .games-prompt {
+    font-size: 15px;
+  }
+}

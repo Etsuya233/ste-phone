@@ -15,7 +15,16 @@ export const appCatalog = {
   wechat: { name: "微信", description: "切换人物帐号，与故事中的好友聊天", removable: true },
   "voice-playground": { name: "声乐园", description: "为台词配音，试听不同音色", removable: true },
   browser: { name: "浏览器", description: "和角色创作并运行网页作品", removable: true },
-  games: { name: "游戏室", description: "和角色玩读心术，看看谁能猜中你的心思", removable: true },
+  games: {
+    name: "Game Center",
+    description: "启动游戏，查看战绩、胜率和角色排行榜",
+    removable: true,
+  },
+  "mind-reader": {
+    name: "读心术",
+    description: "想好一个答案，让搭档在二十个问题内猜中它",
+    removable: true,
+  },
   diary: { name: "日记", description: "以人物的视角记录故事与回忆", removable: true },
   notes: { name: "备忘录", description: "为角色记录图文，用 AI 起草和补写", removable: true },
   database: {
@@ -49,6 +58,7 @@ export const defaultHomeLayout: HomeLayout = {
     "image-playground",
     "voice-playground",
     "games",
+    "mind-reader",
     "stopwatch",
     "app-store",
     "logs",

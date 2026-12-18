@@ -1,15 +1,13 @@
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 import { Button } from "../../../frontend/foundation/foundation.tsx";
-import type { GameService } from "../game-service.ts";
+import type { MindReaderService } from "../game-service.ts";
 import type { Game } from "../game-records.ts";
 
 export type GameRoute =
-  | { page: "home" | "history" | "activity" }
-  | { page: "review" | "clues"; id: string }
-  | { page: "play"; id: string };
+  { page: "home" | "history" | "activity" } | { page: "review" | "clues" | "play"; id: string };
 export interface GamePageProps {
-  service: GameService;
-  state: ReturnType<GameService["getSnapshot"]>;
+  service: MindReaderService;
+  state: ReturnType<MindReaderService["getSnapshot"]>;
   navigation: Navigation<GameRoute>;
 }
 export const outcome = {
@@ -38,6 +36,8 @@ export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "se
 }
 
 export function GameInfo({ game }: { game: Game }) {
+  const seconds =
+    game.finishedAt === undefined ? null : Math.round((game.finishedAt - game.createdAt) / 1000);
   return (
     <div className="games-info">
       <strong>
@@ -51,6 +51,9 @@ export function GameInfo({ game }: { game: Game }) {
           hour: "2-digit",
           minute: "2-digit",
         })}
+        {seconds !== null &&
+          seconds >= 0 &&
+          " · 历时 " + Math.floor(seconds / 60) + " 分 " + (seconds % 60) + " 秒"}
       </span>
     </div>
   );

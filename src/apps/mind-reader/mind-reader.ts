@@ -1,5 +1,5 @@
 import type { Game, GameEvent, PartnerEvent, PlayerEvent } from "./game-records.ts";
-import type { ActionPlan } from "./session.ts";
+import type { ActionPlan } from "../game-sdk/public.ts";
 
 export const maxQuestions = 20;
 export const maxGuesses = 3;

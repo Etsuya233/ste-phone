@@ -138,12 +138,21 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
   ) {
     throw new Error("地图模型连接设置无效");
   }
+  if (settings.gameStoryTools !== undefined && typeof settings.gameStoryTools !== "boolean") {
+    throw new Error("游戏剧情工具设置无效");
+  }
+  if (settings.gameModelOverrides !== undefined) {
+    const overrides = settingsRecord(settings.gameModelOverrides);
+    if (Object.values(overrides).some((id) => typeof id !== "string" || !id.trim())) {
+      throw new Error("游戏独立连接设置无效");
+    }
+  }
   if (settings.gameRequestLimit !== undefined) {
     validateGameRequestLimit(settings.gameRequestLimit);
   }
   for (const [app, id] of [
     ["浏览器", settings.browserModelConnectionId],
-    ["游戏室", settings.gameModelConnectionId],
+    ["Game Center", settings.gameModelConnectionId],
   ] as const) {
     if (id !== undefined && (typeof id !== "string" || !id.trim())) {
       throw new Error(app + "模型连接设置无效");

@@ -21,6 +21,9 @@
   stroke: none;
 }
 
+:host .reader-app-icon {
+  background: linear-gradient(151deg, #ac77ee, #493287 78%);
+}
 :host .games-app-icon {
   background: var(--games-icon-fill);
   color: var(--games-icon-mark);

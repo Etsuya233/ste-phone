@@ -9,14 +9,15 @@ import {
 } from "../../../frontend/foundation/foundation.tsx";
 import { inspectGame, maxQuestions, maxGuesses, type Board } from "../mind-reader.ts";
 import type { Game } from "../game-records.ts";
-import { GameAvatar, Life } from "./game-art.tsx";
+import { Oracle, GameAvatar, Life } from "./game-art.tsx";
 import { GameComposer } from "./game-composer.tsx";
 import { GameNotice, outcome, type GamePageProps } from "./game-page.tsx";
-import { GameActivityButton } from "./game-activity.tsx";
+import { GameActivityButton } from "../../../frontend/games/game-activity.tsx";
 import { GameChat } from "./game-history.tsx";
 
-export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
+export function MindReader({ id: initialId, ...props }: GamePageProps & { id: string }) {
   const { state, service, navigation } = props;
+  const [id, setId] = useState(initialId);
   const [confirm, setConfirm] = useState(false);
   const game = state.games.find((g) => g.id === id);
   const board = game && inspectGame(game);
@@ -25,11 +26,11 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
   const navBar = (
     <NavBar
       title="读心术"
-      back={{ label: "游戏室", onClick: navigation.pop }}
+      back={{ label: "大厅", onClick: navigation.pop }}
       right={
         game && (
           <NavBarActionGroup label="对局操作">
-            <GameActivityButton navigation={navigation} />
+            <GameActivityButton onClick={() => navigation.push({ page: "activity" })} />
             {!game.result && (
               <Button disabled={disabled} onClick={() => setConfirm(true)}>
                 认输
@@ -49,11 +50,33 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
     );
   }
   const question = board.pending?.type === "question" ? board.questions : undefined;
+  const canReplay =
+    game.result &&
+    state.models.selected &&
+    state.people.some((p) => p.id === game.partner.id) &&
+    state.people.some((p) => p.id === game.player.id);
   const footer =
     game.result || !state.models.selected ? (
       <Toolbar variant="action">
-        <Button variant="filled" className="games-start" onClick={navigation.pop}>
-          {game.result ? "返回游戏室" : "返回游戏室选择 API"}
+        <Button
+          variant="filled"
+          className="games-start"
+          disabled={disabled}
+          onClick={() => {
+            if (canReplay) {
+              setId(
+                service.start({
+                  playerId: game.player.id,
+                  partnerId: game.partner.id,
+                  category: game.category,
+                }),
+              );
+            } else {
+              navigation.pop();
+            }
+          }}
+        >
+          {canReplay ? "再来一局" : state.models.selected ? "返回大厅" : "返回大厅选择 API"}
         </Button>
       </Toolbar>
     ) : (
@@ -61,7 +84,7 @@ export function MindReader({ id, ...props }: GamePageProps & { id: string }) {
     );
   return (
     <>
-      <Page className="games" navBar={navBar} footer={footer} inert={!!showAlert}>
+      <Page className="games reader" navBar={navBar} footer={footer} inert={!!showAlert}>
         <div className="games-board">
           <Stage
             {...props}
@@ -137,6 +160,7 @@ function Stage({
             ))}
           </span>
         </div>
+        <Oracle thinking={busy} />
         <div className="games-person">
           <GameAvatar person={game.partner} />
           <div>
@@ -149,6 +173,9 @@ function Stage({
         </div>
         {game.result ? (
           <div className="games-prompt games-guess">
+            <span>
+              {questions} 个问题 · {guesses} 次猜测
+            </span>
             <strong>{outcome[game.result]}</strong>
             {game.secret && <span>封存答案 · {game.secret}</span>}
           </div>
@@ -159,6 +186,12 @@ function Stage({
           >
             {guessing && <span>我的答案是</span>}
             <strong>{pending.text}</strong>
+          </div>
+        ) : busy ? (
+          <div className="games-prompt games-ponder" aria-label="等待提问">
+            <i />
+            <i />
+            <i />
           </div>
         ) : null}
       </section>

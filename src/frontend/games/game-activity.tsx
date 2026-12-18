@@ -1,17 +1,7 @@
 import { useEffect, useState } from "react";
-import { AgentRun, AgentToolCall } from "../../../frontend/agent/agent-activity.tsx";
-import { Button, Icon, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
-import type { GameRun, GameStep } from "../agent-activity.ts";
-import type { GamePageProps } from "./game-page.tsx";
-
-const triggers: Record<GameRun["trigger"], string> = {
-  start: "游戏开始",
-  answer: "回答问题",
-  chat: "玩家发言",
-  verdict: "判定猜测",
-  resume: "继续游戏",
-  idle: "主动提醒",
-};
+import { AgentRun, AgentToolCall } from "../agent/agent-activity.tsx";
+import { Button, GroupedList, ListCell, Icon, NavBar, Page } from "../foundation/foundation.tsx";
+import type { GameRun, GameStep } from "../../apps/game-sdk/public.ts";
 const statuses = {
   running: "进行中",
   completed: "已完成",
@@ -83,13 +73,9 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
   );
 }
 
-export function GameActivityButton({ navigation }: Pick<GamePageProps, "navigation">) {
+export function GameActivityButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button
-      aria-label="Agent 记录"
-      title="Agent 记录"
-      onClick={() => navigation.push({ page: "activity" })}
-    >
+    <Button aria-label="Agent 记录" title="Agent 记录" onClick={onClick}>
       <Icon>
         <svg viewBox="0 0 24 24">
           <path d="M2 12h5l3-8 4 16 3-8h5" />
@@ -99,13 +85,18 @@ export function GameActivityButton({ navigation }: Pick<GamePageProps, "navigati
   );
 }
 
-function RequestLimit({ state, service }: Pick<GamePageProps, "state" | "service">) {
-  const limit = state.models.requestLimit;
+interface LimitProps {
+  limit: number | null;
+  onSave: (value: number | null) => void;
+}
+export function RequestLimit({ limit, onSave }: LimitProps) {
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(limit?.toString() ?? "");
   const [error, setError] = useState("");
   function save(value: number | null) {
     try {
-      service.setRequestLimit(value);
+      onSave(value);
+      setEditing(false);
       setDraft(value?.toString() ?? "");
       setError("");
     } catch (cause) {
@@ -113,49 +104,70 @@ function RequestLimit({ state, service }: Pick<GamePageProps, "state" | "service
     }
   }
   return (
-    <details className="games-limit">
-      <summary>每轮模型请求上限 · {limit === null ? "不限" : limit + " 次"}</summary>
-      <p>从下一轮生效。查资料可能需要多次请求，空闲提醒单独算一轮。</p>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          save(Number(draft));
-        }}
-      >
-        <input
-          aria-label="请求次数"
-          type="number"
-          min="1"
-          step="1"
-          required
-          inputMode="numeric"
-          value={draft}
-          placeholder="次数"
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <Button type="submit" disabled={!draft}>
-          保存
-        </Button>
-        <Button onClick={() => save(null)}>不限</Button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-    </details>
+    <>
+      <ListCell
+        title="每轮模型请求上限"
+        value={limit === null ? "不限" : limit + " 次"}
+        onClick={() => setEditing(!editing)}
+      />
+      {editing && (
+        <div className="games-limit">
+          <p>从下一轮生效。查询资料可能需要多次请求，空闲提醒单独算一轮。</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              save(Number(draft));
+            }}
+          >
+            <input
+              aria-label="请求次数"
+              type="number"
+              min="1"
+              step="1"
+              required
+              inputMode="numeric"
+              value={draft}
+              placeholder="次数"
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <Button type="submit" disabled={!draft}>
+              保存
+            </Button>
+            <Button onClick={() => save(null)}>不限</Button>
+          </form>
+          {error && <p role="alert">{error}</p>}
+        </div>
+      )}
+    </>
   );
 }
 
-export function GameActivityHistory({ state, navigation, service }: GamePageProps) {
-  const runs = state.activity;
+export function GameActivityHistory({
+  runs,
+  active,
+  onBack,
+  limit,
+  onSave,
+}: LimitProps & {
+  runs: readonly GameRun[];
+  active: boolean;
+  onBack: () => void;
+}) {
   const steps = runs.flatMap((run) => run.steps);
   const requests = steps.filter((step) => step.kind === "request").length;
   const tools = steps.filter((step) => step.kind === "tool").length;
   return (
     <Page
-      className="games"
-      navBar={<NavBar title="Agent 记录" back={{ label: "返回", onClick: navigation.pop }} />}
+      className="game-debug"
+      navBar={<NavBar title="Agent 记录" back={{ label: "返回", onClick: onBack }} />}
     >
-      <div className="games-lobby">
-        <RequestLimit key={String(state.models.requestLimit)} state={state} service={service} />
-        <div className="games-info" role="status">
+      <div className="game-debug-content">
+        <div className="game-settings">
+          <GroupedList>
+            <RequestLimit key={String(limit)} limit={limit} onSave={onSave} />
+          </GroupedList>
+        </div>
+        <div className="game-debug-summary" role="status">
           <strong>
             {runs.length
               ? `本次共 ${requests} 次模型请求 · ${tools} 次工具调用`
@@ -172,10 +184,10 @@ export function GameActivityHistory({ state, navigation, service }: GamePageProp
           >
             <div className="games-activity-heading">
               <strong>
-                第 {runs.length - i} 轮 · {triggers[run.trigger]}
+                第 {runs.length - i} 轮 · {run.trigger}
               </strong>
               <span>{statuses[run.status]}</span>
-              <Elapsed step={run} active={navigation.current} />
+              <Elapsed step={run} active={active} />
             </div>
             <AgentRun
               expandedByDefault={i === 0}
@@ -184,7 +196,7 @@ export function GameActivityHistory({ state, navigation, service }: GamePageProp
               stepCount={run.steps.length}
               label={run.steps.at(-1)?.label}
             >
-              <Steps run={run} active={navigation.current} />
+              <Steps run={run} active={active} />
             </AgentRun>
           </article>
         ))}

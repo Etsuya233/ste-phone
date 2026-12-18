@@ -1,3 +1,4 @@
+import { gamePreferences } from "./game-preferences.ts";
 import { validateSpeechConnection, type SpeechConnection } from "../../core/speech/public.ts";
 import type {
   AppearanceSettings,
@@ -7,7 +8,6 @@ import type {
   WallpaperSnapshot,
   ModelConnectionsReader,
   ModelPreference,
-  GameModelPreference,
   ModelConnectionsSnapshot,
   HomeScreenSettings,
   WechatPreferences,
@@ -22,7 +22,6 @@ import {
   phoneSettingsMigrationPlan,
   validateAppearance,
   validateAppLimit,
-  validateGameRequestLimit,
   validateWechatHistoryLimit,
 } from "./settings-migrations.ts";
 
@@ -147,17 +146,11 @@ export class PhoneSettingsService {
   };
   readonly browserModelPreference = this.modelPreference("browserModelConnectionId", "浏览器");
   readonly mapModelPreference = this.modelPreference("mapModelConnectionId", "地图");
-  readonly gameModelPreference: GameModelPreference = {
-    ...this.modelPreference("gameModelConnectionId", "游戏室"),
-    // 旧设置沿用每轮 6 次，只有主动选择“不限”才保存 null。
-    getRequestLimit: () =>
-      this.state.gameRequestLimit === undefined ? 6 : this.state.gameRequestLimit,
-    setRequestLimit: (limit) => {
-      validateGameRequestLimit(limit);
-      this.save({ ...this.state, gameRequestLimit: limit });
-    },
-  };
-
+  readonly gameModelPreference = gamePreferences(
+    this.modelPreference("gameModelConnectionId", "Game Center"),
+    () => this.state,
+    (settings) => this.save(settings),
+  );
   private modelPreference(
     key: "browserModelConnectionId" | "mapModelConnectionId" | "gameModelConnectionId",
     app: string,

@@ -1,4 +1,4 @@
-import { readGameData, type GameStorage } from "../../apps/games/game-records.ts";
+import { readGameData, type GameStorage } from "../../apps/mind-reader/game-records.ts";
 import type { StChatMetadataStorage } from "./chat-metadata-storage.ts";
 
 function readSpaces(value: unknown): Record<string, unknown> {
@@ -15,7 +15,7 @@ function readSpaces(value: unknown): Record<string, unknown> {
     typeof value.spaces !== "object" ||
     Array.isArray(value.spaces)
   ) {
-    throw new Error("游戏室存储格式无效");
+    throw new Error("读心术存储格式无效");
   }
   return value.spaces as Record<string, unknown>;
 }
@@ -23,7 +23,7 @@ function readSpaces(value: unknown): Record<string, unknown> {
 export function createStGameStorage(metadata: StChatMetadataStorage): GameStorage {
   return {
     read(chatId, space) {
-      const spaces = readSpaces(metadata.read(chatId, "games", "游戏室"));
+      const spaces = readSpaces(metadata.read(chatId, "games", "读心术"));
       return Object.hasOwn(spaces, space) ? readGameData(spaces[space]) : null;
     },
     async write(chatId, space, data) {
@@ -31,7 +31,7 @@ export function createStGameStorage(metadata: StChatMetadataStorage): GameStorag
       await metadata.write({
         chatId,
         key: "games",
-        label: "游戏室",
+        label: "读心术",
         // 同一聊天可能加载不同资料空间，排到写入时再与其他空间的最新记录合并。
         update: (previous) => ({ version: 1, spaces: { ...readSpaces(previous), [space]: saved } }),
       });

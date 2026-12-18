@@ -138,6 +138,8 @@ test("damaged historical or current settings and unsupported versions fail befor
     { ...defaultSettings, mapModelConnectionId: 42 },
     { ...defaultSettings, gameModelConnectionId: " " },
     { ...defaultSettings, gameRequestLimit: -1 },
+    { ...defaultSettings, gameModelOverrides: { "mind-reader": "" } },
+    { ...defaultSettings, gameStoryTools: "yes" },
     { version: 1, blur: true, wallpaper: { kind: "host" }, savedUrls: [42] },
     { version: 2, wallpaper },
     { ...defaultSettings, blur: "yes" },

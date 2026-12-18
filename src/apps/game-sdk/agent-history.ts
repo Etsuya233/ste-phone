@@ -53,8 +53,15 @@ export class GameHistory {
     connection: ModelConnectionSnapshot,
     eventCount: number,
     buildPrompt: (offset: number) => string,
+    storyTools: boolean,
   ) {
-    const key = JSON.stringify([gameId, connection.id, connection.model, connection.baseUrl]);
+    const key = JSON.stringify([
+      gameId,
+      connection.id,
+      connection.model,
+      connection.baseUrl,
+      storyTools,
+    ]);
     if (this.#key !== key) {
       this.reset();
       this.#key = key;

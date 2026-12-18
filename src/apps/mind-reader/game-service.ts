@@ -1,20 +1,28 @@
 import type { ChatContext } from "../../core/chat/public.ts";
 import type { DataScope } from "../data-source/public.ts";
-import { GameActivity, type GameRun } from "./agent-activity.ts";
-import { GameHistory } from "./agent-history.ts";
 import { decideMove } from "./mind-reader-agent.ts";
-import { gameModels, watchGameModels, type GameAgentDependencies } from "./game-agent.ts";
+import {
+  GameActivity,
+  type GameRun,
+  GameHistory,
+  GameSession,
+  gameModels,
+  watchGameModels,
+  type GameAgentDependencies,
+} from "../game-sdk/public.ts";
 import {
   newGame,
+  triggerLabels,
   type Setup,
   type Game,
   type GamePerson,
   type GameStorage,
+  type GameScope,
+  readRoster,
   type PlayerEvent,
   type TurnTrigger,
 } from "./game-records.ts";
 import { inspectGame, moveLabels, playMoves, respond, type Move } from "./mind-reader.ts";
-import { GameSession } from "./session.ts";
 
 interface GameDependencies extends GameAgentDependencies {
   chat: ChatContext;
@@ -31,11 +39,6 @@ interface Snapshot {
   canRetry: boolean;
   wakeScheduled: boolean;
 }
-interface GameScope {
-  query: DataScope;
-  chatId: string;
-  space: string;
-}
 function initial(deps: GameDependencies): Snapshot {
   return {
     models: gameModels(deps),
@@ -50,7 +53,7 @@ function initial(deps: GameDependencies): Snapshot {
   };
 }
 
-export class GameService {
+export class MindReaderService {
   readonly #deps: GameDependencies;
   readonly #listeners = new Set<() => void>();
   readonly #session: GameSession<Move, PlayerEvent["type"]>;
@@ -68,7 +71,8 @@ export class GameService {
     this.#deps = deps;
     this.#snapshot = initial(deps);
     this.#session = new GameSession<Move, PlayerEvent["type"]>({
-      started: (trigger, signal) => this.#activity.start(this.#current().id, trigger, signal),
+      started: (trigger, signal) =>
+        this.#activity.start(this.#current().id, triggerLabels[trigger], signal),
       status: (phase, wakeScheduled) => {
         if (phase === "idle") {
           this.#activity.finish("completed");
@@ -115,9 +119,9 @@ export class GameService {
     this.#deps.modelPreference.setRequestLimit(limit);
   }
 
-  selectModel(id: string) {
+  selectModel(id: string | null) {
     if (this.canQuit()) {
-      this.#deps.modelPreference.select(id);
+      this.#deps.modelPreference.setOverride(this.#deps.appId, id);
     }
   }
 
@@ -202,16 +206,11 @@ export class GameService {
       if (this.#generation !== generation) {
         return;
       }
-      const [identity, profiles] = await Promise.all([
-        data.identity(query),
-        data.readCharacters(query),
-      ]);
+      const { people, space } = await readRoster(data, query);
       if (this.#generation !== generation) {
         return;
       }
-      const space = JSON.stringify([identity.sourceId, identity.stableScopeId]);
       const games = storage.read(chatId, space)?.games ?? [];
-      const people = profiles.map(({ id, name, avatar }) => ({ id, name, avatar }));
       this.#scope = { chatId, space, query };
       this.#publish({ people, games, scopeKey: JSON.stringify([chatId, space]), phase: "idle" });
     } catch (error) {
@@ -231,7 +230,7 @@ export class GameService {
 
   start(setup: Setup) {
     if (!this.#snapshot.models.selected) {
-      throw new Error("请先在游戏室选择 API");
+      throw new Error("请先在读心术选择 API");
     }
     const { people, games } = this.#snapshot;
     if (!this.#scope || !this.canQuit() || games.some((g) => !g.result)) {
@@ -304,6 +303,9 @@ export class GameService {
     const scope = this.#scope;
     if (!scope || this.#saving) {
       throw new Error("无法在当前范围保存对局");
+    }
+    if (game.result) {
+      game.finishedAt ??= Date.now();
     }
     const games = [game, ...this.#snapshot.games.filter((g) => g.id !== game.id)];
     this.#publish({ phase: "saving", error: null, wakeScheduled: false });

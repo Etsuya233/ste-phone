@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyGameData } from "../../apps/games/game-records.ts";
+import { emptyGameData } from "../../apps/mind-reader/game-records.ts";
 import { createStGameStorage } from "./game-storage.ts";
 import { storageFixture } from "./storage-fixture.ts";
 
-test("游戏室按聊天与资料空间隔离，同时写入不覆盖其他数据块", async () => {
+test("读心术按聊天与资料空间隔离，同时写入不覆盖其他数据块", async () => {
   const fixture = storageFixture({ diary: { version: 1, entries: [] } });
   const storage = createStGameStorage(fixture.metadata);
   const first = emptyGameData();
@@ -32,7 +32,7 @@ test("游戏室按聊天与资料空间隔离，同时写入不覆盖其他数�
   await assert.rejects(storage.write(fixture.id, "space-b", second), /聊天已变化/);
 });
 
-test("游戏室拒绝覆盖未知版本的存档", async () => {
+test("读心术拒绝覆盖未知版本的存档", async () => {
   const fixture = storageFixture({ games: { version: 2, spaces: {} } });
   const storage = createStGameStorage(fixture.metadata);
   assert.throws(() => storage.read(fixture.id, "space-a"), /存储格式无效/);

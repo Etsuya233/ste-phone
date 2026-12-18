@@ -1,7 +1,7 @@
 import type { ChatBackupStorage } from "../apps/settings/chat-backup.ts";
 import type { BrowserService } from "../apps/browser/browser-service.ts";
 import type { CampusService } from "../apps/campus-community/campus-service.ts";
-import type { GameService } from "../apps/games/game-service.ts";
+import type { MindReaderService } from "../apps/mind-reader/game-service.ts";
 import type { DiaryService } from "../apps/diary/diary-service.ts";
 import { isDiaryImageTaskRunning, isDiaryRunning } from "../apps/diary/diary.ts";
 import type { MapService } from "../apps/map/map-service.ts";
@@ -16,7 +16,7 @@ export function guardChatDataRestore(
     diary: DiaryService;
     browser: BrowserService;
     campus: CampusService;
-    games: GameService;
+    reader: MindReaderService;
   },
 ): (ChatBackupStorage & { assertAppsIdle(): void }) | undefined {
   if (!storage) {
@@ -26,7 +26,7 @@ export function guardChatDataRestore(
     const browser = apps.browser.getSnapshot();
     const diary = apps.diary.getSnapshot();
     const campus = apps.campus.getSnapshot();
-    const { phase: gamePhase, wakeScheduled } = apps.games.getSnapshot();
+    const { phase: gamePhase, wakeScheduled } = apps.reader.getSnapshot();
     const status: [string, boolean][] = [
       ["微信", wechatChatWriteBusy(apps.wechat.getSnapshot())],
       ["剧情地图", apps.map.getSnapshot().status !== "idle"],
@@ -34,8 +34,10 @@ export function guardChatDataRestore(
       ["浏览器", browser.generation !== null || browser.saving !== null],
       ["Twitter", campus.phase === "generating" || campus.phase === "saving"],
       [
-        "游戏室",
-        !apps.games.canQuit() || wakeScheduled || (gamePhase !== "idle" && gamePhase !== "loading"),
+        "读心术",
+        !apps.reader.canQuit() ||
+          wakeScheduled ||
+          (gamePhase !== "idle" && gamePhase !== "loading"),
       ],
     ];
     const busyApps = status.filter(([, busy]) => busy).map(([name]) => name);

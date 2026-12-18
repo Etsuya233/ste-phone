@@ -79,6 +79,22 @@ export function AppIcon({ app }: { app: AppId }) {
       </Icon>
     );
   }
+  if (app === "mind-reader") {
+    return (
+      <Icon appearance="app" className="reader-app-icon">
+        <svg viewBox="0 0 60 60">
+          <path d="M15 12Q7 10 10 22L15 28h30l5-6Q53 10 45 12l-9 4H24Z" fill="#edb5fd" />
+          <path d="M9 33C9 10 51 10 51 33S9 56 9 33" fill="#fcf3ff" />
+          <path d="M13 31Q30 17 47 31Q47 45 30 45T13 31" fill="#3d285e" />
+          <path d="M30 8Q31 16 37 17Q31 18 30 25Q29 18 23 17Q29 16 30 8" fill="#ffd574" />
+          <g fill="#bafbef">
+            <ellipse cx="23" cy="34" rx="2.5" ry="4" />
+            <ellipse cx="37" cy="34" rx="2.5" ry="4" />
+          </g>
+        </svg>
+      </Icon>
+    );
+  }
   if (app === "games") {
     return (
       <Icon appearance="app" className="games-app-icon">
