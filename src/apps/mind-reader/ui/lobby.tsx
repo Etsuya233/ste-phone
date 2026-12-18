@@ -9,7 +9,7 @@ import {
   Toolbar,
 } from "../../../frontend/foundation/foundation.tsx";
 import { ModelRow } from "../../../frontend/games/model-row.tsx";
-import { GameActivityButton } from "../../../frontend/games/game-activity.tsx";
+import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import { maxQuestions, maxGuesses } from "../mind-reader.ts";
 import { categories, type Category, type GamePerson } from "../game-records.ts";
 import { Oracle, GameAvatar } from "./game-art.tsx";
@@ -48,8 +48,8 @@ export function GamesLobby({
   }
   const ready =
     phase !== "loading" &&
-    phase !== "saving" &&
-    !!(ongoing || (state.models.selected && partner && !state.canRetry && !state.error));
+    !state.saving &&
+    !!(ongoing || (state.models.selected && partner && !state.retry && !state.error));
   return (
     <Page
       className="games reader"
@@ -59,7 +59,7 @@ export function GamesLobby({
           back={{ label: "主屏", onClick: onHome }}
           right={
             <NavBarActionGroup label="读心术记录">
-              <GameActivityButton onClick={() => navigation.push({ page: "activity" })} />
+              <AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />
               <Button onClick={() => navigation.push({ page: "history" })}>对局记录</Button>
             </NavBarActionGroup>
           }
@@ -167,12 +167,12 @@ function GameModelPicker({ state, service }: Pick<GamePageProps, "state" | "serv
           connections={connections}
           value={override}
           inherited={defaultId}
-          disabled={state.phase === "saving"}
+          disabled={state.saving}
           onSelect={(id) => service.selectModel(id)}
         />
         <Switch
           label="允许查询剧情资料"
-          disabled={state.phase === "saving"}
+          disabled={state.saving}
           checked={storyTools}
           onCheckedChange={changeTools}
         />

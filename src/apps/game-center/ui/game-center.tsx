@@ -1,3 +1,4 @@
+import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Button,
@@ -13,8 +14,8 @@ import type {
   HomeScreenSettings,
   ModelConnectionsReader,
 } from "../../settings/public.ts";
-import type { GameEntry, GameOverview, MatchSummary } from "../../game-sdk/public.ts";
-import { GameActivityButton, GameActivityHistory } from "../../../frontend/games/game-activity.tsx";
+import type { GameEntry, GameOverview, MatchSummary } from "../public.ts";
+import { AgentActivityButton, AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 import { GameSettings } from "./settings.tsx";
 import { Scoreboard, Rankings, MatchList } from "./scores.tsx";
 
@@ -99,16 +100,43 @@ export function GameCenterApp(props: Props) {
     }
   }
 
+  function tabContent() {
+    if (tab === "设置") {
+      return <GameSettings {...props} />;
+    }
+    if (state.loading) {
+      return <p role="status">正在读取战绩…</p>;
+    }
+    const name = appCatalog[entry.id].name;
+    switch (tab) {
+      case "游戏":
+        return (
+          <Library
+            state={state}
+            app={entry.id}
+            installed={installed}
+            launch={launch}
+            showAll={() => setTab("战绩")}
+          />
+        );
+      case "排行榜":
+        return <Rankings matches={state.matches} name={name} />;
+      case "战绩":
+        return (
+          <MatchList matches={state.matches} launch={launch} name={name} installed={installed} />
+        );
+    }
+  }
+
   return (
     <NavigationStack<Route> active={active} initialRoutes={["main"]} key={state.scopeKey}>
       {(route, nav) =>
         route === "activity" ? (
-          <GameActivityHistory
-            runs={state.activity}
-            active={nav.current}
-            onBack={nav.pop}
-            preferences={preferences}
-          />
+          <AgentHistoryPage activity={entry.activity} active={nav.current} onBack={nav.pop}>
+            <div className="game-settings">
+              <AgentSettings preferences={preferences} />
+            </div>
+          </AgentHistoryPage>
         ) : (
           <Page
             className="gc"
@@ -116,55 +144,28 @@ export function GameCenterApp(props: Props) {
               <NavBar
                 title={tab === "游戏" ? "Game Center" : tab}
                 back={{ label: "主屏", onClick: onHome }}
-                right={<GameActivityButton onClick={() => nav.push("activity")} />}
+                right={<AgentActivityButton onClick={() => nav.push("activity")} />}
               />
             }
             footer={<TabBar<Tab> label="游戏中心" items={tabs} value={tab} onSelect={setTab} />}
           >
             <div className="gc-content" key={tab}>
               {error && <p role="alert">{error}</p>}
-              {tab === "设置" ? (
-                <GameSettings {...props} />
-              ) : (
-                <>
-                  {entries.length > 1 && (
-                    <select
-                      aria-label="选择游戏"
-                      value={entry.id}
-                      onChange={(e) =>
-                        setEntry(entries.find((game) => game.id === e.target.value)!)
-                      }
-                    >
-                      {entries.map((game) => (
-                        <option key={game.id} value={game.id}>
-                          {appCatalog[game.id].name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {state.error && <p role="alert">{state.error}</p>}
-                  {state.loading ? (
-                    <p role="status">正在读取战绩…</p>
-                  ) : tab === "游戏" ? (
-                    <Library
-                      state={state}
-                      app={entry.id}
-                      installed={installed}
-                      launch={launch}
-                      showAll={() => setTab("战绩")}
-                    />
-                  ) : tab === "排行榜" ? (
-                    <Rankings matches={state.matches} name={appCatalog[entry.id].name} />
-                  ) : (
-                    <MatchList
-                      matches={state.matches}
-                      launch={launch}
-                      name={appCatalog[entry.id].name}
-                      installed={installed}
-                    />
-                  )}
-                </>
+              {tab !== "设置" && entries.length > 1 && (
+                <select
+                  aria-label="选择游戏"
+                  value={entry.id}
+                  onChange={(e) => setEntry(entries.find((game) => game.id === e.target.value)!)}
+                >
+                  {entries.map((game) => (
+                    <option key={game.id} value={game.id}>
+                      {appCatalog[game.id].name}
+                    </option>
+                  ))}
+                </select>
               )}
+              {tab !== "设置" && state.error && <p role="alert">{state.error}</p>}
+              {tabContent()}
             </div>
           </Page>
         )

@@ -1,11 +1,12 @@
+import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { useEffect, useSyncExternalStore } from "react";
 import { NavigationStack } from "../../../frontend/foundation/foundation.tsx";
 import type { MindReaderEntry } from "../entry.ts";
 import type { GameRoute } from "./game-page.tsx";
-import { GamesLobby } from "./games-lobby.tsx";
+import { GamesLobby } from "./lobby.tsx";
 import { GameHistory, GameReview } from "./game-history.tsx";
-import { MindReader } from "./mind-reader.tsx";
-import { GameActivityHistory } from "../../../frontend/games/game-activity.tsx";
+import { MindReader } from "./game-board.tsx";
+import { AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 
 export function MindReaderApp({
   entry,
@@ -47,12 +48,15 @@ export function MindReaderApp({
             return <MindReader {...props} id={route.id} />;
           case "activity":
             return (
-              <GameActivityHistory
-                runs={state.activity}
+              <AgentHistoryPage
+                activity={service.activity}
                 active={navigation.current}
                 onBack={navigation.pop}
-                preferences={service.preferences}
-              />
+              >
+                <div className="game-settings">
+                  <AgentSettings preferences={service.preferences} />
+                </div>
+              </AgentHistoryPage>
             );
         }
       }}

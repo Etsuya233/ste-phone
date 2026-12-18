@@ -20,7 +20,8 @@
 @import "../apps/browser/ui/browser-app.css";
 @import "../apps/notes/ui/notes-app.css";
 @import "../apps/notes/ui/notes-editor.css";
-@import "./games/game-activity.css";
+@import "./agent/agent-history.css";
+@import "./games/game-settings.css";
 @import "../apps/game-center/ui/game-center.css";
 @import "../apps/mind-reader/ui/games-app.css";
 @import "../apps/campus-community/ui/campus-community.css";

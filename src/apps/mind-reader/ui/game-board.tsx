@@ -12,7 +12,7 @@ import type { Game } from "../game-records.ts";
 import { Oracle, GameAvatar, Life } from "./game-art.tsx";
 import { GameComposer } from "./game-composer.tsx";
 import { GameNotice, outcome, type GamePageProps } from "./game-page.tsx";
-import { GameActivityButton } from "../../../frontend/games/game-activity.tsx";
+import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import { GameChat } from "./game-history.tsx";
 
 export function MindReader({ id: initialId, ...props }: GamePageProps & { id: string }) {
@@ -21,7 +21,7 @@ export function MindReader({ id: initialId, ...props }: GamePageProps & { id: st
   const [confirm, setConfirm] = useState(false);
   const game = state.games.find((g) => g.id === id);
   const board = game && inspectGame(game);
-  const disabled = state.phase === "loading" || state.phase === "saving";
+  const disabled = state.phase === "loading" || state.saving;
   const showAlert = confirm && game && !game.result;
   const navBar = (
     <NavBar
@@ -30,7 +30,7 @@ export function MindReader({ id: initialId, ...props }: GamePageProps & { id: st
       right={
         game && (
           <NavBarActionGroup label="对局操作">
-            <GameActivityButton onClick={() => navigation.push({ page: "activity" })} />
+            <AgentActivityButton onClick={() => navigation.push({ page: "activity" })} />
             {!game.result && (
               <Button disabled={disabled} onClick={() => setConfirm(true)}>
                 认输
@@ -137,14 +137,13 @@ function Stage({
   const busy = phase === "thinking" || phase === "playing";
   const guessing = pending?.type === "guess";
   const remaining = maxGuesses - guesses;
-  const status =
-    phase === "thinking"
+  const status = state.saving
+    ? "正在保存…"
+    : phase === "thinking"
       ? "正在思考…"
       : phase === "playing"
         ? "正在回应…"
-        : phase === "saving"
-          ? "正在保存…"
-          : expression;
+        : expression;
   const choices = guessing ? ["猜对了", "猜错了"] : ["是", "否", "不确定", "部分符合"];
   return (
     <>

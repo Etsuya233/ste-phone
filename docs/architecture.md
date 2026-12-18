@@ -42,12 +42,16 @@ interface AiConnection {
 interface AiTransport {
   createStream(
     connection: AiConnection,
-    diagnostics?: { readonly operation: string; readonly app: AppId },
+    options?: { readonly operation: string; readonly app: AppId; readonly toolChoice?: "required" | "auto" },
   ): StreamFn;
 }
 ```
 
 `createStream` 固定该次传输使用的连接副本。模型由应用通过 Pi 调用参数传入，设置中保存的模型 ID 可作为应用的选择来源。Core 可以提供协议要求的模型对象构造能力，不能擅自选择默认连接或覆盖应用模型。
+
+`src/core/ai/agent-run.ts` 的 `runAgent` 管理已有 Pi Agent 的订阅和取消。`runToolAgent` 使用 Pi 的 `runAgentLoop` 执行工具，支持按应用传入的条件在整批工具执行后结束。启用整次请求重试时，`agentStream` 关闭底层重试，按配置重发失败或截断的请求，保留各次请求详情。其他应用仍可使用原有传输层临时故障重试。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，流式片段不会触发业务页面更新。
+
+Game Center 在 `src/apps/game-center/public.ts` 提供游戏接入契约和模型选择。读心术自行调度动作、提醒与存档。剧情查询可选，提交动作始终使用 `submit_actions`。动作错误直接作为工具结果返回，成功后结束本轮决策。跨轮复用已完成的查询，动作只从已保存的对局事件读取。
 
 应用决定 Agent 数量、复用范围、提示词、历史、工具、超时参数、重试和取消时机。传输执行调用方提供的信号和参数，不读取当前 App、当前默认连接或 ST 主连接作为隐含输入。每次调用的流状态独立，失败依照 Pi 契约结束流；仅在应用指定 `maxRetries` 且尚未收到内容时重试临时故障，重试不执行工具。不支持的内容明确报错。
 

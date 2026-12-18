@@ -11,6 +11,10 @@ export interface AiConnection {
 export interface AiTransport {
   createStream(
     connection: AiConnection,
-    diagnostics?: { readonly operation: string; readonly app: AppId },
+    options?: {
+      readonly operation: string;
+      readonly app: AppId;
+      readonly toolChoice?: "required" | "auto";
+    },
   ): StreamFn;
 }

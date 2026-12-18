@@ -1,8 +1,7 @@
 import { migrateData } from "../../core/storage/migrations.ts";
-import type { CharacterProfile, DataAppPublic, DataScope } from "../data-source/public.ts";
+import type { CharacterProfile } from "../data-source/public.ts";
 import { isGalleryImageReference } from "../gallery/public.ts";
 import { validateTranscript } from "./mind-reader.ts";
-import type { SessionTrigger } from "../game-sdk/public.ts";
 
 export const categories = ["不限范围", "现实人物", "虚构人物", "我们的世界"] as const;
 export type Category = (typeof categories)[number];
@@ -13,7 +12,7 @@ export type PartnerEvent = {
   text: string;
 };
 export type GameEvent = PlayerEvent | PartnerEvent;
-export type TurnTrigger = SessionTrigger<PlayerEvent["type"]>;
+export type TurnTrigger = "start" | "idle" | "resume" | PlayerEvent["type"];
 export const triggerLabels: Record<TurnTrigger, string> = {
   start: "游戏开始",
   answer: "回答问题",
@@ -61,24 +60,6 @@ export function newGame(
     secret: secret?.trim() || undefined,
     createdAt: Date.now(),
     events: [],
-  };
-}
-
-export interface GameScope {
-  query: DataScope;
-  chatId: string;
-  space: string;
-}
-
-export async function readRoster(data: DataAppPublic, query: DataScope) {
-  const [identity, profiles] = await Promise.all([
-    data.identity(query),
-    data.readCharacters(query),
-  ]);
-  // 与旧存档保持相同的稳定空间键，只有人物身份和头像进入对局。
-  return {
-    space: JSON.stringify([identity.sourceId, identity.stableScopeId]),
-    people: profiles.map(({ id, name, avatar }) => ({ id, name, avatar })),
   };
 }
 

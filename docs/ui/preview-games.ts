@@ -41,10 +41,11 @@ export function previewGameReply(
   messages: Message[],
   mode: string | null,
   storyTools: boolean,
-): ToolCall | string {
+): ToolCall {
   // 模拟模型在收到一次校验错误后改正，仍以原对局状态作答。
   const user = messages.findLast((m) => m.role === "user" && Array.isArray(m.content));
-  if (mode === "invalid" && messages.at(-1)?.role === "user" && messages.at(-1) !== user) {
+  const last = messages.at(-1);
+  if (mode === "invalid" && last?.role === "toolResult" && last.toolName === "submit_actions") {
     mode = null;
   }
   if (!user) {
@@ -62,13 +63,10 @@ export function previewGameReply(
     name,
     arguments: args,
   });
-  if (!storyTools) {
-    return previewGameOutput(prompt, mode);
-  }
-  if (!read("get_participants")) {
+  if (storyTools && !read("get_participants")) {
     return call("get_participants");
   }
-  if (JSON.parse(prompt).category === "我们的世界") {
+  if (storyTools && JSON.parse(prompt).category === "我们的世界") {
     if (!read("list_tables")) {
       return call("list_tables");
     }
@@ -76,18 +74,23 @@ export function previewGameReply(
       return call("browse_records", { table: "characters", limit: 3 });
     }
   }
-  return previewGameOutput(prompt, mode);
+  return call("submit_actions", previewGameOutput(prompt, mode));
 }
 
 /** 模拟前三题后第一次猜测，猜错则多问一题。插话与唤醒保留当前待答项。 */
-export function previewGameOutput(prompt: string, mode: string | null): string {
+function previewGameOutput(prompt: string, mode: string | null): ToolCall["arguments"] {
   if (mode === "invalid") {
-    return "模拟非法 JSON";
+    return {
+      actions: [
+        { type: "question", text: "重复？" },
+        { type: "question", text: "重复？" },
+      ],
+    };
   }
   const turn = JSON.parse(prompt) as Board & { category: Category; trigger: string };
   if (turn.pending) {
     const text = turn.trigger === "idle" ? "还在想吗？我不急。" : "好啦，差点被你绕进去。";
-    return JSON.stringify({ actions: [{ type: "say", text }] });
+    return { actions: [{ type: "say", text }] };
   }
   const guess = turn.questions >= 3 + turn.guesses;
   const action = guess
@@ -98,7 +101,7 @@ export function previewGameOutput(prompt: string, mode: string | null): string {
     : turn.guesses
       ? "差一点，再给我个机会。"
       : ["心里想好了吗？我来试试。", "先排除几个……", "好，范围小多了。"][turn.questions];
-  return JSON.stringify({
+  return {
     actions: [
       { type: "expression", text: guess ? "得意" : "思考" },
       { type: "say", text },
@@ -106,5 +109,5 @@ export function previewGameOutput(prompt: string, mode: string | null): string {
       action,
     ],
     wakeAfter: 30,
-  });
+  };
 }

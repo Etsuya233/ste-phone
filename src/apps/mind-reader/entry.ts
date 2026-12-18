@@ -1,4 +1,4 @@
-import type { GameEntry, GameOverview, MatchSummary } from "../game-sdk/public.ts";
+import type { GameEntry, GameOverview, MatchSummary } from "../game-center/public.ts";
 import type { MindReaderService } from "./game-service.ts";
 import type { Game } from "./game-records.ts";
 import { inspectGame } from "./mind-reader.ts";
@@ -20,6 +20,7 @@ export function summarize(game: Game): MatchSummary {
 export class MindReaderEntry implements GameEntry {
   readonly id = "mind-reader";
   readonly service: MindReaderService;
+  readonly activity: MindReaderService["activity"];
   #source?: ReturnType<MindReaderService["getSnapshot"]>;
   #overview?: GameOverview;
   // 只有从中心明确打开时才重置游戏导航，切到后台再回来保留原页面。
@@ -28,6 +29,7 @@ export class MindReaderEntry implements GameEntry {
 
   constructor(service: MindReaderService) {
     this.service = service;
+    this.activity = service.activity;
   }
   open() {
     this.service.open();
@@ -46,7 +48,6 @@ export class MindReaderEntry implements GameEntry {
         loading: state.phase === "loading",
         error: state.scopeKey ? null : state.error,
         matches,
-        activity: state.activity,
       };
     }
     return this.#overview;

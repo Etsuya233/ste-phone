@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { MatchSummary } from "../game-sdk/public.ts";
+import type { MatchSummary } from "./public.ts";
 import { playerStats, standings } from "./results.ts";
 
 const a = { id: "a", name: "甲" };

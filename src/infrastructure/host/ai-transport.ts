@@ -48,7 +48,7 @@ async function runAttempt(request: Request, state: RequestState) {
     onPayload(payload) {
       const params = payload as JsonObject;
       decorateRequest(context, params, model, connection);
-      return stPayload(params, connection, options);
+      return stPayload(params, connection, options, request.toolChoice);
     },
     async fetch(_, init) {
       try {
@@ -288,6 +288,7 @@ export function createStAiTransport(
         void runRequest(
           {
             model: requestModel,
+            toolChoice: diagnostics?.toolChoice,
             context,
             options,
             connection,

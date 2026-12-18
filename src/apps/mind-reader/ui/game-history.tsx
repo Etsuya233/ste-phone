@@ -33,6 +33,7 @@ export function GameHistory({ state, navigation }: GamePageProps) {
 export function GameReview({
   state,
   navigation,
+  service,
   id,
   clues,
 }: GamePageProps & { id: string; clues: boolean }) {
@@ -53,7 +54,7 @@ export function GameReview({
       {game && (
         <div className="games-lobby">
           <GameInfo game={game} />
-          {!clues && state.activity.some((run) => run.gameId === id) && (
+          {!clues && service.activity.getSnapshot().some((run) => run.subjectId === id) && (
             <Button onClick={() => navigation.push({ page: "activity" })}>查看 Agent 记录</Button>
           )}
           {game.result && (

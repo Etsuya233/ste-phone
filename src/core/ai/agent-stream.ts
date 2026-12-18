@@ -1,16 +1,21 @@
 import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
-import type { StreamFn } from "../../core/ai/public.ts";
-import type { GameAgentOptions, ModelConnectionSnapshot } from "../settings/public.ts";
-import type { GameActivity } from "./agent-activity.ts";
-import { delay } from "./session.ts";
+import type { AiConnection, StreamFn } from "./public.ts";
+import type { AgentActivity } from "./agent-activity.ts";
+import { delay } from "./delay.ts";
 
-// 同一次决策使用固定的请求设置。每次重发仍对应同一条 Pi 消息，只有完整结果进入工具循环。
-export function gameStream(
+export interface AgentRequestOptions {
+  requestLimit: number | null;
+  maxTokens: number | null;
+  retries: number;
+  retrySeconds: number;
+}
+// 这里统一重发整次请求，关闭传输层的临时故障重试。只有完整结果才交给 Pi 执行工具。
+export function agentStream(
   send: StreamFn,
-  connection: ModelConnectionSnapshot,
-  options: GameAgentOptions,
-  activity: GameActivity,
+  connection: AiConnection & { name: string },
+  options: AgentRequestOptions,
   signal: AbortSignal,
+  activity?: AgentActivity,
 ): StreamFn {
   let requests = 0;
   const { requestLimit, maxTokens, retries, retrySeconds } = options;
@@ -22,18 +27,22 @@ export function gameStream(
     requests++;
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted();
-      activity.request(connection.name, model.id, context, maxTokens, attempt);
+      activity?.request(connection.name, model.id, context, maxTokens, attempt);
       let reply: AssistantMessage | undefined;
       const rawArguments: string[] = [];
       try {
-        const stream = await send(model, context, { signal, maxTokens: maxTokens ?? undefined });
+        const stream = await send(model, context, {
+          signal,
+          maxRetries: 0,
+          maxTokens: maxTokens ?? undefined,
+        });
         for await (const event of stream) {
           signal.throwIfAborted();
           if (event.type === "toolcall_delta") {
             const index = event.contentIndex;
             rawArguments[index] = (rawArguments[index] ?? "") + event.delta;
           } else if (event.type === "thinking_delta" || event.type === "text_delta") {
-            activity.partial(event.partial);
+            activity?.partial(event.partial);
           }
         }
         reply = await stream.result();
@@ -42,7 +51,7 @@ export function gameStream(
         if (reason !== "stop" && reason !== "toolUse") {
           throw new Error(reply.errorMessage || "finish_reason: " + reason);
         }
-        activity.response(reply);
+        activity?.response(reply);
         const accepted = createAssistantMessageEventStream();
         accepted.push({ type: "done", reason, message: reply });
         accepted.end();
@@ -55,7 +64,7 @@ export function gameStream(
             message = message.replaceAll(secret, "***");
           }
         }
-        activity.response(reply, message, rawArguments);
+        activity?.response(reply, message, rawArguments);
         if (attempt >= retries) {
           throw new Error(message, { cause: error });
         }

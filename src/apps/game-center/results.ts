@@ -1,4 +1,4 @@
-import type { Contestant, MatchSummary } from "../game-sdk/public.ts";
+import type { Contestant, MatchSummary } from "./public.ts";
 
 export function playerStats(matches: readonly MatchSummary[]) {
   const completed = matches.filter((m) => m.result);

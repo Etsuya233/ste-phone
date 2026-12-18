@@ -109,7 +109,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
               ? previewWebsiteReply(context.messages, mode)
               : undefined;
           const gameReply =
-            app === "games"
+            app === "games" && mode !== "length"
               ? previewGameReply(
                   context.messages,
                   mode,
@@ -140,7 +140,7 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             return;
           }
           const last = context.messages.at(-1);
-          let appReply = typeof gameReply === "string" ? gameReply : undefined;
+          let appReply = app === "games" && mode === "length" ? "模拟截断" : undefined;
           if (app === "campus-community" && last?.role === "user") {
             const prompt =
               typeof last.content === "string"

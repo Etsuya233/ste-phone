@@ -18,14 +18,17 @@ export const outcome = {
 };
 
 export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "service">) {
-  if (!state.error && !state.canRetry) {
+  if (!state.error && !state.retry) {
     return null;
   }
   return (
     <div className="games-notice" role="status">
       <span>{state.error || "已暂停"}</span>
-      {state.canRetry ? (
-        <Button disabled={!state.models.selected} onClick={() => service.retry()}>
+      {state.retry ? (
+        <Button
+          disabled={state.saving || (state.retry.kind === "model" && !state.models.selected)}
+          onClick={() => service.retry()}
+        >
           {state.error ? "重试" : "继续"}
         </Button>
       ) : (

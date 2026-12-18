@@ -1,3 +1,4 @@
+import type { AgentRequestOptions } from "../../core/ai/agent-stream.ts";
 import type { AppId, HomeLayout } from "../../core/launcher/catalog.ts";
 export interface HomeScreenSettings {
   getSnapshot(): HomeLayout;
@@ -36,12 +37,7 @@ export interface ModelPreference {
   subscribe(listener: () => void): () => void;
   select(id: string): void;
 }
-export interface GameAgentOptions {
-  requestLimit: number | null;
-  maxTokens: number | null;
-  retries: number;
-  retrySeconds: number;
-}
+export type GameAgentOptions = AgentRequestOptions;
 export interface GameModelPreference extends ModelPreference {
   getOverride(app: AppId): string | null;
   setOverride(app: AppId, id: string | null): void;

@@ -101,16 +101,7 @@ test("资料检索复用覆写与稳定引用，支持多人筛选、分页和�
   const items = await call("browse_records", { table: "items", characterIds: ["red", "blue"] });
   assert.ok(items.value.records.some((item: { id: string }) => item.id === "notebook"));
   await data.saveCharacter(scope, "st-chat-a", "blue", { name: "新名字" });
-  await assert.rejects(call("list_tables"), /变化/);
-  const tools = createStoryTools({
-    data,
-    scope,
-    actorId: "blue",
-    participantIds: ["blue", "red"],
-    signal: new AbortController().signal,
-  });
-  const records = tools.find((tool) => tool.name === "get_records")!;
-  const { details } = await records.execute("test", {
+  const details = await call("get_records", {
     table: "characters",
     ids: ["blue", "red", "missing"],
   });
@@ -118,9 +109,9 @@ test("资料检索复用覆写与稳定引用，支持多人筛选、分页和�
   assert.equal(details.value.records.length, 2);
   assert.match(JSON.stringify(details.value.records), /新名字/);
   assert.doesNotMatch(JSON.stringify(details.value.records), /"raw"|instance-/);
-  const links = await records.execute("refs", { table: "items", ids: ["notebook"] });
-  assert.match(JSON.stringify(links.details), /新名字/);
-  assert.doesNotMatch(JSON.stringify(links.details), /instance-/);
+  const links = await call("get_records", { table: "items", ids: ["notebook"] });
+  assert.match(JSON.stringify(links), /新名字/);
+  assert.doesNotMatch(JSON.stringify(links), /instance-/);
 });
 
 test("剧情工具跨页读取大批记录，详情超过原字符预算也完整返回", async (t) => {
@@ -142,6 +133,26 @@ test("剧情工具跨页读取大批记录，详情超过原字符预算也完�
   assert.equal(details.value.records.length, 210);
   assert.deepEqual(details.value.missingIds, []);
   assert.ok(JSON.stringify(details).length > 24000);
+});
+
+test("资料更新只打断正在读取的工具，同一工具重查时刷新信息差", async (t) => {
+  const { call, memory } = toolFixture(t);
+  const first = await call("get_participants");
+  assert.equal(first.value.informationGaps.records.length, 1);
+  const ready = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  memory.deferQuery(() => {
+    ready.resolve();
+    return release.promise;
+  });
+  const pending = call("get_participants");
+  await ready.promise;
+  memory.db.exec("DELETE FROM information_gap");
+  memory.change();
+  release.resolve();
+  await assert.rejects(pending, /变化/);
+  const next = await call("get_participants");
+  assert.deepEqual(next.value.informationGaps.records, []);
 });
 
 test("取消工具查询立即结束等待，迟到结果不能跨聊天使用", async (t) => {

@@ -1,5 +1,4 @@
 import type { Game, GameEvent, PartnerEvent, PlayerEvent } from "./game-records.ts";
-import type { ActionPlan } from "../game-sdk/public.ts";
 
 export const maxQuestions = 20;
 export const maxGuesses = 3;
@@ -96,6 +95,10 @@ export function respond(game: Game, event: PlayerEvent): Game {
 }
 
 export type Move = PartnerEvent | { type: "resign" };
+export interface ActionPlan {
+  actions: (Move | { type: "wait"; seconds: number })[];
+  wakeAfter?: number;
+}
 export const moveLabels: Record<Move["type"], string> = {
   say: "发言",
   expression: "表情",
@@ -106,13 +109,15 @@ export const moveLabels: Record<Move["type"], string> = {
 };
 
 /** 先模拟整批，再交给播放队列，避免先播出台词才发现模型连续提了两题。 */
-export function readPlan(game: Game, raw: string): ActionPlan<Move> {
-  const value = JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi, ""));
+export function readPlan(
+  game: Game,
+  value: { actions: { type: string; text?: string; seconds?: number }[]; wakeAfter?: number },
+): ActionPlan {
   if (!Array.isArray(value?.actions) || !value.actions.length) {
     throw new Error("actions 必须是非空数组");
   }
   const board = inspectGame(game);
-  const plan: ActionPlan<Move> = { actions: [] };
+  const plan: ActionPlan = { actions: [] };
   let finished = false;
   for (const item of value.actions) {
     if (finished) {
@@ -120,7 +125,12 @@ export function readPlan(game: Game, raw: string): ActionPlan<Move> {
     }
     const type = item?.type;
     if (type === "wait") {
-      if (!Number.isFinite(item.seconds) || item.seconds <= 0 || item.seconds > 600) {
+      if (
+        typeof item.seconds !== "number" ||
+        !Number.isFinite(item.seconds) ||
+        item.seconds <= 0 ||
+        item.seconds > 600
+      ) {
         throw new Error("wait.seconds 应大于 0 且不超过 600 秒");
       }
       plan.actions.push({ type, seconds: item.seconds });
@@ -128,13 +138,10 @@ export function readPlan(game: Game, raw: string): ActionPlan<Move> {
       finished = true;
       plan.actions.push({ type });
     } else {
-      if (
-        !["say", "expression", "question", "guess", "requestHint"].includes(type) ||
-        typeof item.text !== "string"
-      ) {
+      if (!Object.hasOwn(moveLabels, type) || typeof item.text !== "string") {
         throw new Error("未知动作或缺少 text：" + type);
       }
-      const action: PartnerEvent = { type, text: item.text.trim() };
+      const action: PartnerEvent = { type: type as PartnerEvent["type"], text: item.text.trim() };
       applyEvent(board, action);
       plan.actions.push(action);
     }

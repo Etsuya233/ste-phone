@@ -74,7 +74,7 @@ const GameCenterApp = deferredApp(
 );
 const MindReaderApp = deferredApp(
   "读心术",
-  async () => (await import("../apps/mind-reader/ui/games-app.tsx")).MindReaderApp,
+  async () => (await import("../apps/mind-reader/ui/mind-reader-app.tsx")).MindReaderApp,
 );
 const NotesApp = deferredApp(
   "备忘录",

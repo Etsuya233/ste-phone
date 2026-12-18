@@ -16,7 +16,7 @@ interface Timing {
   endedAt?: number;
   status: Status;
 }
-export type GameStep = Timing & { id: string; label: string } & (
+export type AgentStep = Timing & { id: string; label: string } & (
     | {
         kind: "request";
         connectionName: string;
@@ -29,34 +29,39 @@ export type GameStep = Timing & { id: string; label: string } & (
         content: TraceBlock[];
       }
     | { kind: "tool"; name: string; input: unknown; output?: string }
-    | { kind: "correction"; text: string }
-    | { kind: "action"; text?: string }
+    | { kind: "event"; text?: string }
   );
-export interface GameRun extends Timing {
+export interface AgentTrace extends Timing {
   id: number;
-  gameId: string;
+  subjectId: string;
   trigger: string;
   error?: string;
-  steps: readonly GameStep[];
+  steps: readonly AgentStep[];
 }
 
-/** 活动只在当前对局内存中展示。原始回复供调试查看，不能据此恢复对局。 */
-export class GameActivity {
-  readonly #publish: (runs: readonly GameRun[]) => void;
-  #runs: GameRun[] = [];
+/** 每个会话独立持有调试记录。流式更新只通知记录页。 */
+export class AgentActivity {
+  #runs: AgentTrace[] = [];
   #sequence = 0;
-
-  constructor(publish: (runs: readonly GameRun[]) => void) {
-    this.#publish = publish;
+  readonly #listeners = new Set<() => void>();
+  getSnapshot = (): readonly AgentTrace[] => this.#runs;
+  subscribe = (listener: () => void) => {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  };
+  #publish() {
+    for (const listener of this.#listeners) {
+      listener();
+    }
   }
   clear() {
     this.#runs = [];
-    this.#publish([]);
+    this.#publish();
   }
-  start(gameId: string, trigger: string, signal: AbortSignal) {
-    const run: GameRun = {
+  start(subjectId: string, trigger: string, signal: AbortSignal) {
+    const run: AgentTrace = {
       id: ++this.#sequence,
-      gameId,
+      subjectId,
       trigger,
       startedAt: Date.now(),
       status: "running",
@@ -72,7 +77,7 @@ export class GameActivity {
       },
       { once: true },
     );
-    this.#publish(this.#runs);
+    this.#publish();
   }
   finish(status: Exclude<Status, "running">, error?: string) {
     const endedAt = Date.now();
@@ -168,21 +173,10 @@ export class GameActivity {
       };
     });
   }
-  correction(text: string) {
+  event(label: string, text?: string) {
     const now = Date.now();
     this.#append({
-      kind: "correction",
-      label: "动作校验",
-      text,
-      status: "failed",
-      startedAt: now,
-      endedAt: now,
-    });
-  }
-  action(label: string, text?: string) {
-    const now = Date.now();
-    this.#append({
-      kind: "action",
+      kind: "event",
       label,
       text,
       status: "completed",
@@ -227,19 +221,19 @@ export class GameActivity {
       });
     }
   }
-  #append(step: NewStep<GameStep>) {
+  #append(step: NewStep<AgentStep>) {
     this.#update((run) => ({
       ...run,
       steps: [...run.steps, { ...step, id: run.id + "-" + run.steps.length }],
     }));
   }
-  #update(change: (run: GameRun) => GameRun) {
+  #update(change: (run: AgentTrace) => AgentTrace) {
     const current = this.#runs.at(-1);
     if (current?.status !== "running") {
       return;
     }
     this.#runs = [...this.#runs.slice(0, -1), change(current)];
-    this.#publish(this.#runs);
+    this.#publish();
   }
 }
-type NewStep<S> = S extends GameStep ? Omit<S, "id"> : never;
+type NewStep<S> = S extends AgentStep ? Omit<S, "id"> : never;

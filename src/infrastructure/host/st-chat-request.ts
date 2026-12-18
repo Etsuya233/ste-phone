@@ -41,6 +41,7 @@ export function stPayload(
   params: JsonObject,
   connection: AiConnection,
   options?: SimpleStreamOptions,
+  toolChoice: "auto" | "required" = "auto",
 ) {
   const messages = (params.messages as JsonObject[]).map((message) =>
     message.role === "assistant" && message.content === null
@@ -54,7 +55,7 @@ export function stPayload(
     chat_completion_source: "custom",
     custom_url: connection.baseUrl,
     include_reasoning: true,
-    ...(Array.isArray(params.tools) && params.tools.length ? { tool_choice: "auto" } : {}),
+    ...(Array.isArray(params.tools) && params.tools.length ? { tool_choice: toolChoice } : {}),
     ...(options?.reasoning
       ? {
           reasoning_effort: options.reasoning,
@@ -65,6 +66,7 @@ export function stPayload(
 }
 
 export interface StRequest {
+  toolChoice?: "auto" | "required";
   model: Model<Api>;
   context: Context;
   options?: SimpleStreamOptions;

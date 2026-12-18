@@ -1,5 +1,5 @@
 import { useId } from "react";
-import type { Contestant, MatchSummary } from "../../game-sdk/public.ts";
+import type { Contestant, MatchSummary } from "../public.ts";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import { playerStats, standings } from "../results.ts";
 

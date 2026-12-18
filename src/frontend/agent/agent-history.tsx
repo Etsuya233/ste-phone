@@ -1,9 +1,7 @@
-import { AgentSettings } from "./agent-settings.tsx";
-import type { GameModelPreference } from "../../apps/settings/public.ts";
-import { useEffect, useState } from "react";
-import { AgentRun, AgentToolCall, AgentThinking } from "../agent/agent-activity.tsx";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { AgentRun, AgentToolCall, AgentThinking } from "./agent-activity.tsx";
 import { Button, Icon, NavBar, Page } from "../foundation/foundation.tsx";
-import type { GameRun, GameStep } from "../../apps/game-sdk/public.ts";
+import type { AgentActivity, AgentTrace, AgentStep } from "../../core/ai/agent-activity.ts";
 const statuses = {
   running: "进行中",
   completed: "已完成",
@@ -11,7 +9,7 @@ const statuses = {
   failed: "失败",
 };
 
-function Elapsed({ step, active }: { step: GameStep | GameRun; active: boolean }) {
+function Elapsed({ step, active }: { step: AgentStep | AgentTrace; active: boolean }) {
   const [now, setNow] = useState(Date.now);
   const ticking = active && step.status === "running";
   useEffect(() => {
@@ -23,15 +21,15 @@ function Elapsed({ step, active }: { step: GameStep | GameRun; active: boolean }
   }, [ticking]);
   const ms = Math.max(0, (step.endedAt ?? now) - step.startedAt);
   return (
-    <span className="games-elapsed">{ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s"}</span>
+    <span className="trace-elapsed">{ms < 1000 ? ms + " ms" : (ms / 1000).toFixed(1) + " s"}</span>
   );
 }
 
-type RequestStep = Extract<GameStep, { kind: "request" }>;
+type RequestStep = Extract<AgentStep, { kind: "request" }>;
 function Payload({ label, value }: { label: string; value: unknown }) {
   const [open, setOpen] = useState(false);
   return (
-    <details className="game-payload" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="agent-payload" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{label}</summary>
       {open && <pre>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</pre>}
     </details>
@@ -77,12 +75,12 @@ function RequestDetails({ step }: { step: RequestStep }) {
       {stopReason && step.error !== "finish_reason: " + stopReason && (
         <span>结束原因 · {stopReason}</span>
       )}
-      {step.error && <p className="games-run-error">{step.error}</p>}
+      {step.error && <p className="trace-run-error">{step.error}</p>}
     </>
   );
 }
 
-function Steps({ run, active }: { run: GameRun; active: boolean }) {
+function Steps({ run, active }: { run: AgentTrace; active: boolean }) {
   const requests = run.steps.filter((step) => step.kind === "request");
   const tools = run.steps.filter((step) => step.kind === "tool");
   // 仅在每次请求均报告用量后显示总数，避免把部分计数误作整轮费用。
@@ -90,22 +88,22 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
     ? requests.reduce((sum, step) => sum + step.tokens!, 0)
     : undefined;
   return (
-    <div className="games-steps">
+    <div className="trace-steps">
       {requests.length > 0 && (
-        <p className="games-step-counts">
+        <p className="trace-step-counts">
           {requests.length} 次模型请求 · {tools.length} 次工具调用
           {tokens !== undefined && " · " + tokens.toLocaleString("zh-CN") + " tokens"}
         </p>
       )}
       {run.steps.map((step) => (
-        <div key={step.id} className="games-step" data-status={step.status}>
+        <div key={step.id} className="trace-step" data-status={step.status}>
           {step.kind === "tool" ? (
-            <div className="games-tool">
+            <div className="trace-tool">
               <AgentToolCall tool={step} />
-              <span className="games-tool-name">{step.name}</span>
+              <span className="trace-tool-name">{step.name}</span>
             </div>
           ) : (
-            <div className="games-step-message">
+            <div className="trace-step-message">
               <strong>{step.label}</strong>
               {step.kind === "request" ? (
                 <RequestDetails step={step} />
@@ -114,7 +112,7 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
               )}
             </div>
           )}
-          <div className="games-step-meta">
+          <div className="trace-step-meta">
             {step.kind !== "tool" && step.status !== "completed" && (
               <span>{statuses[step.status]}</span>
             )}
@@ -125,13 +123,13 @@ function Steps({ run, active }: { run: GameRun; active: boolean }) {
         </div>
       ))}
       {run.error && !requests.some((step) => step.error === run.error) && (
-        <p className="games-run-error">{run.error}</p>
+        <p className="trace-run-error">{run.error}</p>
       )}
     </div>
   );
 }
 
-export function GameActivityButton({ onClick }: { onClick: () => void }) {
+export function AgentActivityButton({ onClick }: { onClick: () => void }) {
   return (
     <Button aria-label="Agent 记录" title="Agent 记录" onClick={onClick}>
       <Icon>
@@ -143,30 +141,29 @@ export function GameActivityButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function GameActivityHistory({
-  runs,
+export function AgentHistoryPage({
+  activity,
   active,
   onBack,
-  preferences,
+  children,
 }: {
-  preferences: GameModelPreference;
-  runs: readonly GameRun[];
+  children?: ReactNode;
+  activity: Pick<AgentActivity, "getSnapshot" | "subscribe">;
   active: boolean;
   onBack: () => void;
 }) {
+  const runs = useSyncExternalStore(activity.subscribe, activity.getSnapshot);
   const steps = runs.flatMap((run) => run.steps);
   const requests = steps.filter((step) => step.kind === "request").length;
   const tools = steps.filter((step) => step.kind === "tool").length;
   return (
     <Page
-      className="game-debug"
+      className="agent-history"
       navBar={<NavBar title="Agent 记录" back={{ label: "返回", onClick: onBack }} />}
     >
-      <div className="game-debug-content">
-        <div className="game-settings">
-          <AgentSettings preferences={preferences} />
-        </div>
-        <div className="game-debug-summary" role="status">
+      <div className="agent-history-content">
+        {children}
+        <div className="agent-history-summary" role="status">
           <strong>
             {runs.length
               ? `本次共 ${requests} 次模型请求 · ${tools} 次工具调用`
@@ -175,12 +172,12 @@ export function GameActivityHistory({
         </div>
         {runs.toReversed().map((run, i) => (
           <article
-            className="games-activity"
+            className="trace-activity"
             data-status={run.status}
             key={run.id}
             aria-label={"第 " + (runs.length - i) + " 轮"}
           >
-            <div className="games-activity-heading">
+            <div className="trace-activity-heading">
               <strong>
                 第 {runs.length - i} 轮 · {run.trigger}
               </strong>
