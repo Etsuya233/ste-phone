@@ -1,6 +1,7 @@
 import type { ChatBackupStorage } from "../apps/settings/chat-backup.ts";
 import type { BrowserService } from "../apps/browser/browser-service.ts";
 import type { CampusService } from "../apps/campus-community/campus-service.ts";
+import type { GameService } from "../apps/games/game-service.ts";
 import type { DiaryService } from "../apps/diary/diary-service.ts";
 import { isDiaryImageTaskRunning, isDiaryRunning } from "../apps/diary/diary.ts";
 import type { MapService } from "../apps/map/map-service.ts";
@@ -15,6 +16,7 @@ export function guardChatDataRestore(
     diary: DiaryService;
     browser: BrowserService;
     campus: CampusService;
+    games: GameService;
   },
 ): (ChatBackupStorage & { assertAppsIdle(): void }) | undefined {
   if (!storage) {
@@ -24,12 +26,17 @@ export function guardChatDataRestore(
     const browser = apps.browser.getSnapshot();
     const diary = apps.diary.getSnapshot();
     const campus = apps.campus.getSnapshot();
+    const { phase: gamePhase, wakeScheduled } = apps.games.getSnapshot();
     const status: [string, boolean][] = [
       ["微信", wechatChatWriteBusy(apps.wechat.getSnapshot())],
       ["剧情地图", apps.map.getSnapshot().status !== "idle"],
       ["日记", isDiaryRunning(diary.generation) || isDiaryImageTaskRunning(diary.imageTask)],
       ["浏览器", browser.generation !== null || browser.saving !== null],
       ["Twitter", campus.phase === "generating" || campus.phase === "saving"],
+      [
+        "游戏室",
+        !apps.games.canQuit() || wakeScheduled || (gamePhase !== "idle" && gamePhase !== "loading"),
+      ],
     ];
     const busyApps = status.filter(([, busy]) => busy).map(([name]) => name);
     if (busyApps.length) {

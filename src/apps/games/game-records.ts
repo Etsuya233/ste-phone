@@ -1,0 +1,86 @@
+import { migrateData } from "../../core/storage/migrations.ts";
+import type { CharacterProfile } from "../data-source/public.ts";
+import { isGalleryImageReference } from "../gallery/public.ts";
+import { validateTranscript } from "./mind-reader.ts";
+import type { SessionTrigger } from "./session.ts";
+
+export const categories = ["不限范围", "现实人物", "虚构人物", "我们的世界"] as const;
+export type Category = (typeof categories)[number];
+export type GamePerson = Pick<CharacterProfile, "id" | "name" | "avatar">;
+export type PlayerEvent = { type: "chat" | "answer" | "verdict"; text: string };
+export type PartnerEvent = {
+  type: "say" | "expression" | "question" | "guess" | "requestHint";
+  text: string;
+};
+export type GameEvent = PlayerEvent | PartnerEvent;
+export type TurnTrigger = SessionTrigger<PlayerEvent["type"]>;
+export interface Game {
+  id: string;
+  player: GamePerson;
+  partner: GamePerson;
+  createdAt: number;
+  category: Category;
+  secret?: string;
+  events: GameEvent[];
+  /** 胜负按玩家视角记录。认输不占提问或猜测次数。 */
+  result?: "won" | "lost" | "resigned" | "partnerResigned";
+}
+export interface GameData {
+  version: 1;
+  games: Game[];
+}
+export interface GameStorage {
+  read(chatId: string, space: string): GameData | null;
+  write(chatId: string, space: string, data: GameData): Promise<void>;
+}
+export function emptyGameData(): GameData {
+  return { version: 1, games: [] };
+}
+
+function nonempty(value: unknown): value is string {
+  return typeof value === "string" && !!value.trim();
+}
+function validPerson(person: GamePerson) {
+  return (
+    nonempty(person?.id) &&
+    nonempty(person.name) &&
+    (person.avatar === undefined || isGalleryImageReference(person.avatar))
+  );
+}
+
+function validateRecords(value: unknown): asserts value is GameData {
+  const games = (value as GameData).games;
+  if (!Array.isArray(games)) {
+    throw new Error("游戏室存档缺少对局列表");
+  }
+  const ids = new Set<string>();
+  for (const [index, game] of games.entries()) {
+    if (
+      !nonempty(game?.id) ||
+      ids.has(game.id) ||
+      !Number.isSafeInteger(game.createdAt) ||
+      !categories.includes(game.category) ||
+      !validPerson(game.player) ||
+      !validPerson(game.partner) ||
+      game.player.id === game.partner.id ||
+      (game.secret !== undefined && (!nonempty(game.secret) || game.secret.length > 100)) ||
+      !Array.isArray(game.events) ||
+      (index > 0 && !game.result)
+    ) {
+      throw new Error("游戏室对局资料无效");
+    }
+    // 早期预览将提示单列。读取副本时并入聊天，不改原存档。
+    for (const event of game.events) {
+      if ((event as { type: string })?.type === "hint") {
+        event.type = "chat";
+      }
+    }
+    validateTranscript(game);
+    ids.add(game.id);
+  }
+}
+
+export function readGameData(value: unknown): GameData {
+  return migrateData<GameData>(value, { currentVersion: 1, steps: [], validate: validateRecords })
+    .data;
+}

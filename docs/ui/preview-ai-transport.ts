@@ -1,6 +1,7 @@
 import { previewWebsiteReply } from "./preview-browser.ts";
 import { previewWechatGroupOutput } from "./preview-wechat-group.ts";
 import { previewCampusOutput } from "./preview-campus.ts";
+import { previewGameOutput } from "./preview-games.ts";
 import { previewMapReply } from "./preview-map.ts";
 import {
   createAssistantMessageEventStream,
@@ -127,21 +128,21 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             stream.push({ type: "done", reason: "toolUse", message: output });
             return;
           }
-          const campusMessage = context.messages.at(-1);
-          const campusReply =
-            app === "campus-community" && campusMessage?.role === "user"
-              ? previewCampusOutput(
-                  typeof campusMessage.content === "string"
-                    ? campusMessage.content
-                    : campusMessage.content
-                        .flatMap((part) => (part.type === "text" ? [part.text] : []))
-                        .join(""),
-                  mode,
-                )
-              : undefined;
+          const last = context.messages.at(-1);
+          let appReply: string | undefined;
+          if ((app === "campus-community" || app === "games") && last?.role === "user") {
+            const prompt =
+              typeof last.content === "string"
+                ? last.content
+                : last.content
+                    .flatMap((part) => (part.type === "text" ? [part.text] : []))
+                    .join("");
+            appReply =
+              app === "games" ? previewGameOutput(prompt, mode) : previewCampusOutput(prompt, mode);
+          }
           const text =
             (typeof browserReply === "string" ? browserReply : undefined) ??
-            campusReply ??
+            appReply ??
             (context.systemPrompt?.includes("你为微信群聊")
               ? previewWechatGroupOutput(context.messages, mode)
               : undefined) ??

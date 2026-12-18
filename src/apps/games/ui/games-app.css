@@ -1,0 +1,287 @@
+@import "./games-board.css";
+
+:host .games {
+  container: game-screen / size;
+  --games-indigo: #272452;
+  --games-accent: #5b45c6;
+  --games-mint: #a1fbe4;
+  --games-muted: #696884;
+  --games-tint: #ece8ff;
+  --games-paper: #f6f6fc;
+  --games-rule: #e0dfed;
+  --ios-blue: var(--games-accent);
+  --ios-surface: var(--games-paper);
+  --ios-footer-surface: #f6f6fcee;
+  color: var(--games-indigo);
+  background: var(--games-paper);
+  overflow-wrap: anywhere;
+}
+:host .games h3 {
+  font-size: var(--ios-body-size);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+:host .games p {
+  margin: 0;
+}
+:host .games-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ios-space-medium);
+  padding: var(--ios-space-large);
+  max-width: 530px;
+  margin: auto;
+}
+:host .games-hero,
+:host .games-stage {
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background:
+    radial-gradient(circle at 85% 30%, #73eeff24, transparent 36%),
+    radial-gradient(ellipse at 75% 113%, #865cec 0%, transparent 65%),
+    linear-gradient(117deg, #211d4a, #353383);
+}
+:host .games-hero {
+  min-height: clamp(154px, 45cqi, 196px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px 0 16px 18px;
+  isolation: isolate;
+}
+:host .games-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.6;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 44% 65%, #cecfff 1px, transparent 1.5px),
+    radial-gradient(circle at 32% 70%, #cecfff 1px, transparent 1.5px),
+    radial-gradient(circle at 88% 95%, #d7fffd 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 10%, #fff8c5 1.5px, transparent 2px),
+    radial-gradient(circle at 94% 29%, white 1px, transparent 2px);
+}
+:host .games-hero h2 {
+  font-size: clamp(30px, 9.3cqi, 40px);
+  margin: 0;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+}
+:host .games-hero p {
+  margin: 6px 0 13px;
+  line-height: 1.5;
+  color: #e5e4ff;
+  font-size: 14px;
+}
+:host .games-hero b {
+  color: var(--games-mint);
+  font-size: var(--ios-caption-size);
+}
+:host .games-crystal {
+  position: absolute;
+  width: 55%;
+  max-height: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  right: 0;
+  z-index: -1;
+}
+:host .games-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:host .games-heading label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 60%;
+  font-size: 14px;
+  color: var(--games-muted);
+  white-space: nowrap;
+}
+:host .games-heading select {
+  font: inherit;
+  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--games-accent);
+  background: var(--games-tint);
+}
+:host .games-partners {
+  position: relative;
+  display: flex;
+  align-items: start;
+  overflow: auto;
+  margin: -10px -6px 0;
+  padding: 6px;
+  gap: 6px;
+}
+:host .games-partners button {
+  background: none;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 7px;
+  font-size: 13px;
+  flex: none;
+  width: 60px;
+}
+:host .games-partners button span:last-child {
+  white-space: nowrap;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+:host .games-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: #d6ccff;
+  color: #3e2e91;
+  font-weight: 650;
+  font-size: 19px;
+}
+:host .games-partners button:nth-child(3n + 2) .games-avatar {
+  background: #b9ebea;
+  color: #235c6e;
+}
+:host .games-partners button:nth-child(3n) .games-avatar {
+  background: #ffdcdf;
+  color: #8f324b;
+}
+:host .games-partners button[aria-pressed="true"] .games-avatar {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px var(--games-accent);
+}
+:host .games-partners button[aria-pressed="true"] {
+  color: var(--games-accent);
+  font-weight: 700;
+}
+:host .games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:host .games-grid button,
+:host .games-row {
+  min-height: var(--control-size);
+  color: var(--games-indigo);
+  background: white;
+  border: 1px solid var(--games-rule);
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 550;
+}
+:host .games-grid button[aria-pressed="true"],
+:host .games-grid button:active:not(:disabled) {
+  background: var(--games-tint);
+  border-color: var(--games-accent);
+  color: var(--games-accent);
+  font-weight: 700;
+}
+:host .games-grid button:disabled {
+  opacity: 0.55;
+}
+:host .games-secret {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--games-muted);
+  font-size: var(--ios-caption-size);
+}
+:host .games input {
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--games-rule);
+  color: var(--games-indigo);
+  border-radius: 14px;
+  padding: 9px 12px;
+  min-width: 0;
+  min-height: var(--control-size);
+  background: white;
+}
+:host .games input:focus-visible {
+  outline: 2px solid var(--games-accent);
+}
+:host .games .ios-action-bar .games-start:not(:disabled) {
+  color: var(--games-mint);
+  background: var(--games-indigo);
+  font-weight: 650;
+  border-radius: 16px;
+}
+:host .games-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff2d7;
+  color: #80471d;
+  font-size: 14px;
+  border-radius: 14px;
+  padding-inline: 12px;
+}
+:host .games-notice > span {
+  padding-block: 8px;
+  flex: 1;
+  max-height: 110px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+:host .games-row {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  gap: 12px;
+  padding: 12px;
+  color: var(--games-accent);
+}
+:host .games-row b {
+  font-size: 13px;
+}
+:host .games-info {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--games-indigo);
+}
+:host .games-info span {
+  font-size: var(--ios-caption-size);
+  color: var(--games-muted);
+}
+:host .games-row .games-info strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@container game-screen (max-height:640px) {
+  :host .games-lobby {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  :host .games-hero {
+    min-height: 116px;
+    padding-block: 8px;
+  }
+  :host .games-hero p {
+    margin: 4px 0;
+  }
+  :host .games-lobby .games-grid {
+    gap: 5px;
+  }
+}

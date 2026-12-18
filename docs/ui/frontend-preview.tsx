@@ -9,6 +9,7 @@ import { createPreviewChatContext } from "./preview-chat-context.ts";
 import { createPreviewChatData } from "./preview-chat-data.ts";
 import { createStBrowserStorage } from "../../src/infrastructure/host/browser-storage.ts";
 import { createStCampusStorage } from "../../src/infrastructure/host/campus-storage.ts";
+import { createStGameStorage } from "../../src/infrastructure/host/game-storage.ts";
 import { createStCharacterOverrideStorage } from "../../src/infrastructure/host/character-override-storage.ts";
 import { createStDiaryStorage } from "../../src/infrastructure/host/diary-storage.ts";
 import { createStMapStorage } from "../../src/infrastructure/host/map-storage.ts";
@@ -17,6 +18,7 @@ import { createStWechatIntentStorage } from "../../src/infrastructure/host/wecha
 import { createStWechatStorage } from "../../src/infrastructure/host/wechat-storage.ts";
 import { createPreviewCharacterOverrideStorage } from "./preview-character-overrides.ts";
 import { createPreviewCampusStorage } from "./preview-campus.ts";
+import { createPreviewGameStorage } from "./preview-games.ts";
 import { createPreviewBrowserStorage } from "./preview-browser.ts";
 import { createPreviewDiaryStorage } from "./preview-diary-storage.ts";
 import { createPreviewNotesStorage } from "./preview-notes-storage.ts";
@@ -80,13 +82,15 @@ if (options.get("voice-playground") === "1") {
     });
   }
 }
-// 地图入口提供模拟连接，全部请求仍由 preview-ai-transport 截获。
+// 需要生成能力的入口提供模拟连接，全部请求仍由 preview-ai-transport 截获。
+const gamesPreview = options.get("games") === "1";
 const campusPreview = options.get("twitter") === "1" || options.get("campus-community") === "1";
 const notesPreview = options.get("notes") === "1";
 const browserPreview = options.get("browser") === "1";
 const wechatPreview = ["group", "long", "stress"].includes(options.get("wechat-test") ?? "");
 if (
   options.get("map") === "1" ||
+  gamesPreview ||
   campusPreview ||
   notesPreview ||
   browserPreview ||
@@ -104,7 +108,7 @@ if (
     });
   }
   if (
-    (campusPreview || notesPreview || wechatPreview) &&
+    (campusPreview || notesPreview || wechatPreview || gamesPreview) &&
     !settings.modelConnections.getSnapshot().defaultModelConnectionId
   ) {
     settings.selectDefaultModelConnection(
@@ -121,6 +125,7 @@ const phone = createPhone({
   settingsStorage,
   aiTransport: createPreviewAiTransport(
     options.get("browser-test") ??
+      options.get("games-test") ??
       options.get("campus-test") ??
       options.get("notes-test") ??
       options.get("map-test") ??
@@ -147,6 +152,9 @@ const phone = createPhone({
   campusStorage: chatData
     ? createStCampusStorage(chatData)
     : createPreviewCampusStorage(options.get("campus-test")),
+  gameStorage: chatData
+    ? createStGameStorage(chatData)
+    : createPreviewGameStorage(options.get("games-test")),
   browserStorage: chatData
     ? createStBrowserStorage(chatData)
     : createPreviewBrowserStorage(options.get("browser-test")),
@@ -172,7 +180,9 @@ const shortcut = browserPreview
     ? "notes"
     : campusPreview
       ? "campus-community"
-      : null;
+      : gamesPreview
+        ? "games"
+        : null;
 if (shortcut) {
   // A stored desktop layout can predate the shortcut. Install before mounting so
   // Home and Expose can reopen the same app through the regular launcher.

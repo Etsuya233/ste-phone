@@ -18,6 +18,7 @@ const keywords: Partial<Record<AppId, string>> = {
   database: "数据库",
   stopwatch: "计次 跑表",
   notes: "笔记",
+  games: "猜人物 猜谜 你想我猜",
 };
 
 export function AppStore({

@@ -137,6 +137,7 @@ test("moving between home and dock, uninstalling and reinstalling survive a new 
       "data-source",
       "image-playground",
       "voice-playground",
+      "games",
       "app-store",
       "logs",
       "database",

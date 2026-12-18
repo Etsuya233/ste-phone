@@ -1,0 +1,206 @@
+:host .games-board {
+  min-height: 100%;
+  padding: var(--ios-space-medium) var(--ios-space-large);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ios-space-medium);
+  max-width: 530px;
+  margin: auto;
+}
+:host .games-stage {
+  padding: 14px 16px;
+}
+:host .games-progress,
+:host .games-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+:host .games-progress {
+  color: #dbdbf8;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+}
+:host .games-progress span:last-child {
+  display: flex;
+  gap: 2px;
+}
+:host .games-person {
+  margin-top: 12px;
+}
+:host .games-person div {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+:host .games-person strong {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 16px;
+}
+:host .games-person span:not(.games-avatar) {
+  color: var(--games-mint);
+  font-size: 13px;
+}
+:host .games-person .ios-button {
+  padding-inline: 0;
+  color: var(--games-mint);
+  font-size: 14px;
+}
+:host .games-prompt {
+  margin-top: 14px;
+  padding: 14px 16px;
+  line-height: 1.6;
+  font-size: 17px;
+  color: var(--games-indigo);
+  background: white;
+  border-radius: 4px 16px 16px 16px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+:host .games-guess {
+  border-radius: 16px;
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(118deg, #b5faf0, #f0eaff);
+}
+:host .games-guess strong {
+  font-size: 22px;
+}
+:host .games-guess span {
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host .games-guess {
+    animation: games-reveal 360ms ease;
+  }
+}
+@keyframes games-reveal {
+  from {
+    opacity: 0;
+    transform: perspective(300px) rotateX(-42deg);
+  }
+}
+:host .games-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 130px;
+}
+:host .games-chat .ios-button {
+  padding: 0;
+  font-size: 14px;
+}
+:host .games-chat-log {
+  height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:host .games-chat-log > span {
+  font-size: 14px;
+  color: var(--games-muted);
+}
+:host .games-transcript {
+  display: grid;
+  gap: 8px;
+}
+:host .games-transcript p {
+  background: white;
+  padding: 9px 12px;
+  white-space: pre-wrap;
+  border-radius: 4px 16px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  justify-self: start;
+  max-width: 92%;
+}
+:host .games-transcript b {
+  color: var(--games-accent);
+  font-size: var(--ios-caption-size);
+  margin-right: 8px;
+}
+:host .games-transcript .games-mine {
+  background: var(--games-tint);
+  justify-self: end;
+  border-radius: 16px 4px 16px 16px;
+}
+:host .games-composer {
+  display: grid;
+  padding: 4px 12px 8px;
+  gap: 5px;
+  max-width: 530px;
+  margin: auto;
+}
+:host .games-modes,
+:host .games-send {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:host .games-modes button {
+  color: var(--games-muted);
+  background: none;
+  border: none;
+  font-size: 14px;
+  border-radius: 12px;
+  min-height: 32px;
+  padding: 5px 11px;
+}
+:host .games-modes button[aria-pressed="true"] {
+  color: var(--games-accent);
+  background: var(--games-tint);
+  font-weight: 650;
+}
+:host .games-send input {
+  flex: 1;
+}
+:host .games-send .ios-button {
+  font-size: 16px;
+  font-weight: 600;
+  flex: none;
+}
+
+/* 小屏保留至少一条可见对话，较长的问题仍可在对局区域滚动阅读。 */
+@container game-screen (max-height: 640px) {
+  :host .games-board {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  :host .games-stage {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+  :host .games-person {
+    margin-top: 5px;
+  }
+  :host .games-prompt {
+    margin-top: 7px;
+    font-size: 16px;
+    line-height: 1.4;
+    padding: 10px;
+    max-height: 118px;
+  }
+  :host .games-board .games-grid {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: 1fr;
+    gap: 5px;
+  }
+  :host .games-board .games-grid button {
+    padding: 0 3px;
+    font-size: 14px;
+  }
+  :host .games-chat {
+    min-height: 96px;
+  }
+  :host .games-composer {
+    padding-block: 1px 4px;
+    gap: 3px;
+  }
+}

@@ -79,6 +79,21 @@ export function AppIcon({ app }: { app: AppId }) {
       </Icon>
     );
   }
+  if (app === "games") {
+    return (
+      <Icon appearance="app" className="games-app-icon">
+        <svg viewBox="0 0 60 60">
+          <path d="M21 16h18c6 0 9 5 11 13l2 9c1 7-6 10-10 5l-5-6H23l-5 6c-4 5-11 2-10-5l2-9c2-8 5-13 11-13Z" />
+          <g className="games-icon-controls">
+            <rect x="15" y="25" width="13" height="4" rx="1.5" />
+            <rect x="19.5" y="20.5" width="4" height="13" rx="1.5" />
+            <circle cx="36" cy="30" r="2.8" />
+            <circle cx="42" cy="24" r="2.8" />
+          </g>
+        </svg>
+      </Icon>
+    );
+  }
   if (app === "wechat") {
     return (
       <Icon appearance="app" className="wechat-app-icon">

@@ -21,6 +21,14 @@
   stroke: none;
 }
 
+:host .games-app-icon {
+  background: var(--games-icon-fill);
+  color: var(--games-icon-mark);
+}
+:host .games-app-icon .games-icon-controls {
+  fill: var(--games-icon-button);
+}
+
 :host .wechat-app-icon {
   background: var(--wechat-icon-fill);
 }

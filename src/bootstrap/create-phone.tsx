@@ -1,4 +1,6 @@
 import { BrowserConversations } from "../apps/browser/browser-conversations.ts";
+import { GameService } from "../apps/games/game-service.ts";
+import type { GameStorage } from "../apps/games/game-records.ts";
 import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
 import { CampusApp } from "../apps/campus-community/ui/campus-app.tsx";
@@ -65,6 +67,10 @@ import { WechatStickerLibrary } from "../apps/wechat/wechat-sticker-library.ts";
 import type { WechatStickerStorage } from "../apps/wechat/wechat-stickers.ts";
 
 const MapApp = deferredApp("地图", async () => (await import("../apps/map/ui/map-app.tsx")).MapApp);
+const GamesApp = deferredApp(
+  "游戏室",
+  async () => (await import("../apps/games/ui/games-app.tsx")).GamesApp,
+);
 const NotesApp = deferredApp(
   "备忘录",
   async () => (await import("../apps/notes/ui/notes-app.tsx")).NotesApp,
@@ -100,6 +106,7 @@ export function createPhone(dependencies: {
   diaryStorage: DiaryStorage;
   browserStorage: BrowserStorage;
   notesStorage: NotesStorage;
+  gameStorage: GameStorage;
   campusStorage: CampusStorage;
   mapStorage: MapStorage;
   mapConversations: MapConversationStorage;
@@ -163,6 +170,13 @@ export function createPhone(dependencies: {
     transport: dependencies.aiTransport,
   });
   const notesQuitGuard = { request: () => true };
+  const games = new GameService({
+    chat: dependencies.chat,
+    data,
+    connections: settings.modelConnections,
+    transport: dependencies.aiTransport,
+    storage: dependencies.gameStorage,
+  });
   const campus = new CampusService({
     imageHub: dependencies.imageHub,
     storage: dependencies.campusStorage,
@@ -198,8 +212,36 @@ export function createPhone(dependencies: {
     diary,
     browser,
     campus,
+    games,
   });
+  function gameInteractionRunning() {
+    const { phase, wakeScheduled } = games.getSnapshot();
+    return phase === "thinking" || phase === "playing" || wakeScheduled;
+  }
   const apps: Record<AppId, AppDefinition> = {
+    games: {
+      render: ({ active, onHome }) => (
+        <GalleryContext.Provider value={gallery}>
+          <GamesApp active={active} onHome={onHome} service={games} />
+        </GalleryContext.Provider>
+      ),
+      quitWarning: () => {
+        if (!games.canQuit()) {
+          return "正在保存对局";
+        }
+        return gameInteractionRunning() ? "对局互动将暂停" : undefined;
+      },
+      onQuitRequested: () => {
+        if (!games.canQuit()) {
+          return false;
+        }
+        if (gameInteractionRunning()) {
+          games.stop();
+        }
+        return true;
+      },
+      onQuit: () => games.quit(),
+    },
     map: {
       render: ({ active, onHome }) => (
         <MapApp
