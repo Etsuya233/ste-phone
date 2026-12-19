@@ -24,6 +24,8 @@
 @import "./games/game-settings.css";
 @import "../apps/game-center/ui/game-center.css";
 @import "../apps/mind-reader/ui/games-app.css";
+@import "../apps/poker/ui/poker.css";
+@import "../apps/poker/ui/poker-agent-page.css";
 @import "../apps/campus-community/ui/campus-community.css";
 @import "../apps/campus-community/ui/campus-feed.css";
 @import "../apps/campus-community/ui/campus-post.css";

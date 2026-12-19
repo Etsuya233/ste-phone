@@ -1,0 +1,73 @@
+import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
+import type { Card, Person, Play } from "../domain.ts";
+
+export function SeatAvatar({ person, seat }: { person: Person; seat: number }) {
+  return (
+    <ProfileAvatar className={`poker-avatar poker-avatar-${seat}`} path={person.avatar?.imagePath}>
+      {Array.from(person.name).at(-1)}
+    </ProfileAvatar>
+  );
+}
+
+const symbols: Record<string, string> = {
+  "♦": "M12 0Q16 7 22 12Q16 17 12 24Q8 17 2 12Q8 7 12 0",
+  "♥": "M12 23C10 19 0 13 0 7C0 0 9-2 12 5C15-2 24 0 24 7C24 13 14 19 12 23",
+  "♣": "M10.7 15.4C7 24 -3 18 1 11.8Q3 8.7 7.6 10C2 2 14-4 17 4Q18 7 16.4 10Q21 8.7 23 11.8C27 18 17 24 13.3 15.4Q13.3 20 17 23H7Q10.7 20 10.7 15.4",
+  "♠": "M12 0C8 5 0 9 0 14C0 20 7 22 11 16Q11 20 7 23H17Q13 20 13 16C17 22 24 20 24 14C24 9 16 5 12 0",
+};
+
+export function PlayingCard({ card, as }: { card: Card; as?: Card }) {
+  const face = as ?? card;
+  const suit = face[0]!;
+  const pip = symbols[suit];
+  const rank = face.slice(1);
+  return (
+    <span
+      className="poker-card"
+      data-red={["♦", "♥", "大"].includes(suit)}
+      aria-label={as ? `${card}作${as}` : card}
+      role="img"
+    >
+      <svg viewBox="0 0 80 112" aria-hidden="true" fill="currentColor">
+        {pip ? (
+          <>
+            <text
+              x="15"
+              y="29"
+              textAnchor="middle"
+              fontSize={rank === "10" ? 25 : 31}
+              letterSpacing={rank === "10" ? -2 : 0}
+            >
+              {rank}
+            </text>
+            <path d={pip} transform="translate(4 33) scale(.9)" />
+            <path d={pip} transform="translate(25 49) scale(1.54)" />
+            <path d={pip} transform="translate(76 108) rotate(180) scale(.65)" />
+          </>
+        ) : (
+          <>
+            <text x="15" y="25" textAnchor="middle" fontSize="23">
+              {suit}
+              <tspan x="15" dy="25">
+                王
+              </tspan>
+            </text>
+            <path d="M24 55l13 9 9-20 10 20 13-9-4 22H28zm5 25h35v4H29z" />
+            <circle cx="23" cy="52" r="3" />
+            <circle cx="46" cy="40" r="3" />
+            <circle cx="70" cy="52" r="3" />
+          </>
+        )}
+      </svg>
+      {as && (
+        <span className="poker-original">
+          {card}→{as}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function formatPlay({ cards, wildcards }: Pick<Play, "cards" | "wildcards">) {
+  return cards.map((card) => (wildcards?.[card] ? `${card}→${wildcards[card]}` : card)).join(" ");
+}

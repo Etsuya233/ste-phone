@@ -25,6 +25,7 @@ export const appCatalog = {
     description: "想好一个答案，让搭档在二十个问题内猜中它",
     removable: true,
   },
+  poker: { name: "扑克", description: "和角色打三人或四人粤西锄大地，也可以旁观", removable: true },
   diary: { name: "日记", description: "以人物的视角记录故事与回忆", removable: true },
   notes: { name: "备忘录", description: "为角色记录图文，用 AI 起草和补写", removable: true },
   database: {
@@ -59,6 +60,7 @@ export const defaultHomeLayout: HomeLayout = {
     "voice-playground",
     "games",
     "mind-reader",
+    "poker",
     "stopwatch",
     "app-store",
     "logs",

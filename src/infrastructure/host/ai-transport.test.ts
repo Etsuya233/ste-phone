@@ -17,6 +17,62 @@ const model: Model<"openai-completions"> = {
 const wire =
   'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":null}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 
+test("私有牌桌请求成功、失败或取消都只记录元数据，原始响应留在调用方", async () => {
+  for (const status of [200, 400, "abort"] as const) {
+    const controller = new AbortController();
+    const logs: Readonly<Record<string, unknown>>[] = [];
+    const requests: string[] = [];
+    const stream = createStAiTransport(() => ({}), {
+      log: (entry) => logs.push(entry),
+      fetchImpl: async () => {
+        if (status === "abort") {
+          controller.abort(new Error("private-cancellation"));
+          throw controller.signal.reason;
+        }
+        return new Response(
+          status === 200 ? wire.replace("Hi", "private-answer") : "private-error",
+          {
+            status,
+          },
+        );
+      },
+    }).createStream(
+      { id: "poker", baseUrl: "https://example.com", apiKey: "private-key", customHeaders: {} },
+      {
+        app: "poker",
+        operation: "锄大地",
+        metadataOnly: true,
+        seat: 2,
+        onRequest: (id) => requests.push(id),
+      },
+    );
+    const context = normalizeContext({
+      messages: [{ role: "user", content: "private-hand", timestamp: 0 }],
+    });
+    const reply = await (await stream(model, context, { signal: controller.signal })).result();
+    assert.equal(requests.length, 1);
+    assert.deepEqual(
+      logs.map((entry) => entry.event),
+      status === "abort"
+        ? ["request", "aborted"]
+        : ["request", "response", status === 200 ? "complete" : "error"],
+    );
+    assert.ok(logs.every((entry) => entry.requestId === requests[0] && entry.seat === 2));
+    assert.doesNotMatch(
+      JSON.stringify(logs),
+      /private-|input|responseBody|diagnostics|streamEvent|example\.com/,
+    );
+    if (status === "abort") {
+      assert.equal(reply.stopReason, "aborted");
+    } else if (status === 400) {
+      assert.match(reply.errorMessage!, /private-error/);
+      assert.doesNotMatch(reply.errorMessage!, /控制台/);
+    } else {
+      assert.match(JSON.stringify(reply.content), /private-answer/);
+    }
+  }
+});
+
 test("request logs retain the exact malformed response and its original cause", async () => {
   const logs: Readonly<Record<string, unknown>>[] = [];
   const connection = {

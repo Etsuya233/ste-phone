@@ -1,6 +1,13 @@
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
-import { useState, useSyncExternalStore } from "react";
-import { NavBar, NavigationStack, Page, TabBar } from "../../../frontend/foundation/foundation.tsx";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  NavBar,
+  NavigationStack,
+  Page,
+  TabBar,
+  GroupedList,
+  ListCell,
+} from "../../../frontend/foundation/foundation.tsx";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
 import { AppIcon } from "../../../frontend/system/app-icon.tsx";
 import type {
@@ -15,6 +22,13 @@ import {
   AgentPage,
 } from "../../../frontend/agent/agent-history.tsx";
 import { GameSettings } from "./settings.tsx";
+
+/** 多人游戏在自己的页面选择座位，游戏中心不读取各玩家的私有会话。 */
+export type LibraryEntry =
+  | GameEntry
+  | (Omit<GameEntry, "activity"> & {
+      renderAgents(active: boolean, onBack: () => void): ReactNode;
+    });
 
 const tabs = [
   {
@@ -42,10 +56,14 @@ const tabs = [
   },
 ] as const;
 type Tab = (typeof tabs)[number]["name"];
-type Route = "main" | "activity" | "history";
+type Route =
+  | "main"
+  | "agents"
+  | { page: "activity"; game: LibraryEntry }
+  | { page: "history"; game: GameEntry };
 
 interface Props {
-  entries: readonly GameEntry[];
+  entries: readonly LibraryEntry[];
   active: boolean;
   homeScreen: HomeScreenSettings;
   connections: ModelConnectionsReader;
@@ -56,15 +74,14 @@ interface Props {
 
 export function GameCenterApp(props: Props) {
   const { active, entries, preferences, homeScreen, onOpen, onHome } = props;
-  const [entry, setEntry] = useState(entries[0]!);
   const [tab, setTab] = useState<Tab>("游戏");
   const [error, setError] = useState("");
   const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
-  const installed = [...layout.grid, ...layout.dock].includes(entry.id);
+  const installed = new Set([...layout.grid, ...layout.dock]);
 
-  function launch() {
+  function launch(entry: LibraryEntry) {
     try {
-      if (!installed) {
+      if (!installed.has(entry.id)) {
         homeScreen.install(entry.id);
       }
       setError("");
@@ -78,21 +95,53 @@ export function GameCenterApp(props: Props) {
   return (
     <NavigationStack<Route> active={active} initialRoutes={["main"]}>
       {(route, nav) => {
-        if (route === "activity") {
+        if (route === "agents") {
+          return (
+            <Page
+              className="agent-overview"
+              navBar={<NavBar title="Agent" back={{ label: "返回", onClick: nav.pop }} />}
+            >
+              <div className="game-settings">
+                <GroupedList title="游戏记录">
+                  {entries.map((game) => (
+                    <ListCell
+                      key={game.id}
+                      title={appCatalog[game.id].name}
+                      onClick={() => {
+                        game.open();
+                        nav.push({ page: "activity", game });
+                      }}
+                    />
+                  ))}
+                </GroupedList>
+                <AgentSettings preferences={preferences} />
+              </div>
+            </Page>
+          );
+        }
+        if (route !== "main") {
+          if (route.page === "history") {
+            return (
+              <AgentHistoryPage
+                activity={route.game.activity}
+                active={nav.current}
+                onBack={nav.pop}
+              />
+            );
+          }
+          const { game } = route;
+          if ("renderAgents" in game) {
+            return game.renderAgents(nav.current, nav.pop);
+          }
           return (
             <AgentPage
-              activity={entry.activity}
+              activity={game.activity}
               active={nav.current}
               onBack={nav.pop}
-              onHistory={() => nav.push("history")}
+              onHistory={() => nav.push({ page: "history", game })}
             >
               <AgentSettings preferences={preferences} />
             </AgentPage>
-          );
-        }
-        if (route === "history") {
-          return (
-            <AgentHistoryPage activity={entry.activity} active={nav.current} onBack={nav.pop} />
           );
         }
         return (
@@ -102,46 +151,33 @@ export function GameCenterApp(props: Props) {
               <NavBar
                 title={tab === "游戏" ? "Game Center" : tab}
                 back={{ label: "主屏", onClick: onHome }}
-                right={
-                  <AgentActivityButton
-                    onClick={() => {
-                      entry.open();
-                      nav.push("activity");
-                    }}
-                  />
-                }
+                right={<AgentActivityButton onClick={() => nav.push("agents")} />}
               />
             }
             footer={<TabBar<Tab> label="游戏中心" items={tabs} value={tab} onSelect={setTab} />}
           >
             <div className="gc-content" key={tab}>
               {error && <p role="alert">{error}</p>}
-              {tab !== "设置" && entries.length > 1 && (
-                <select
-                  aria-label="选择游戏"
-                  value={entry.id}
-                  onChange={(e) => setEntry(entries.find((game) => game.id === e.target.value)!)}
-                >
-                  {entries.map((game) => (
-                    <option key={game.id} value={game.id}>
-                      {appCatalog[game.id].name}
-                    </option>
-                  ))}
-                </select>
-              )}
               {tab === "设置" ? (
                 <GameSettings {...props} />
               ) : (
                 <>
                   <h2>游戏库</h2>
-                  <button type="button" className="gc-launch" onClick={launch}>
-                    <AppIcon app={entry.id} />
-                    <span>
-                      <strong>{appCatalog[entry.id].name}</strong>
-                      <small>{appCatalog[entry.id].description}</small>
-                    </span>
-                    <b>{installed ? "打开" : "获取并打开"}</b>
-                  </button>
+                  {entries.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className="gc-launch"
+                      onClick={() => launch(entry)}
+                    >
+                      <AppIcon app={entry.id} />
+                      <span>
+                        <strong>{appCatalog[entry.id].name}</strong>
+                        <small>{appCatalog[entry.id].description}</small>
+                      </span>
+                      <b>{installed.has(entry.id) ? "打开" : "获取并打开"}</b>
+                    </button>
+                  ))}
                 </>
               )}
             </div>

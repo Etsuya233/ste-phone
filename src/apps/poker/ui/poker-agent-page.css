@@ -1,0 +1,46 @@
+:host
+  .phone-screen:has(.app-layer:not([hidden]) .navigation-entry--current > .poker-board)
+  > .status-bar {
+  color: white;
+}
+:host .poker-agent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-small);
+  padding-right: var(--ios-space-large);
+}
+:host .poker-agent-row:not(:first-child) {
+  border-top: var(--ios-hairline) solid var(--ios-line);
+}
+:host .poker-agent-row .ios-cell {
+  min-width: 0;
+  flex: 1;
+  text-align: start;
+  padding-block: var(--ios-space-small);
+}
+:host .poker-agent-row .ios-button {
+  flex: none;
+}
+/* 多任务预览沿用应用真实 DOM，两个查看记录的入口都要遮住。 */
+:host .app-layer--preview[data-app="poker"] .app-content,
+:host .app-layer--preview .poker-agents {
+  background: #104e40;
+}
+:host .app-layer--preview[data-app="poker"] .app-content > *,
+:host .app-layer--preview .poker-agents > * {
+  visibility: hidden;
+}
+:host .poker-agents,
+:host .app-layer--preview[data-app="poker"] .app-content::after,
+:host .app-layer--preview[data-app="games"] .poker-agents::after {
+  position: absolute;
+  inset: 0;
+}
+:host .app-layer--preview[data-app="poker"] .app-content::after,
+:host .app-layer--preview[data-app="games"] .poker-agents::after {
+  content: "♠";
+  display: grid;
+  place-items: center;
+  color: #ffefc9;
+  font-size: 80px;
+}

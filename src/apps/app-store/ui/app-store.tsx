@@ -20,6 +20,7 @@ const keywords: Partial<Record<AppId, string>> = {
   notes: "笔记",
   games: "游戏中心 游戏室",
   "mind-reader": "猜人物 猜谜 你想我猜 游戏 读心术",
+  poker: "游戏 扑克牌 粤西锄大地 锄大D 大老二",
 };
 
 export function AppStore({

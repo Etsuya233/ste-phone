@@ -1,0 +1,281 @@
+:host .poker-tray {
+  container: tray / size;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: clamp(308px, 29cqw, 444px);
+  background: var(--poker-night);
+  border-radius: 22px;
+  margin: 0 12px 10px 0;
+  overflow: hidden;
+  font-size: 14px;
+}
+:host .poker-tray header,
+:host .poker-options,
+:host .poker-compose {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff1;
+}
+:host .poker-tray header {
+  font-size: 16px;
+  color: var(--poker-gold);
+}
+:host .poker-tray header button {
+  font-size: 24px;
+  min-height: 34px;
+  min-width: 34px;
+}
+:host .poker-tray p {
+  margin: 0;
+}
+:host .poker-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+:host .poker-scroll .poker-guide p {
+  margin-bottom: 12px;
+}
+:host .poker-options :is(button, label),
+:host .poker-jump {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: var(--poker-gold);
+  font-weight: 550;
+  padding: 0 4px;
+  min-height: 36px;
+}
+:host .poker-options input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--poker-green);
+}
+:host .poker-picks {
+  padding: 6px 12px;
+}
+:host .poker-picks section {
+  padding: 6px 0;
+  border-bottom: 1px solid #fff2;
+}
+:host .poker-picks button,
+:host .poker-hands button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px;
+  min-height: 40px;
+}
+:host .poker-picks button:hover {
+  background: #fff1;
+}
+:host .poker-picks :is(strong, b) {
+  color: var(--poker-gold);
+  flex: none;
+}
+:host .poker-picks section > button:last-child {
+  border-radius: 10px;
+  background: #ffffff0f;
+}
+:host .poker-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --avatar-size: 34px;
+  padding: 16px;
+}
+:host .poker-entry {
+  display: flex;
+  gap: 10px;
+}
+:host .poker-entry small {
+  font-size: 12px;
+  color: #b6d6cb;
+}
+:host .poker-entry p {
+  white-space: pre-wrap;
+}
+:host .poker-entry[data-say="true"] p {
+  width: fit-content;
+  padding: 7px 12px;
+  color: var(--poker-night);
+  background: var(--poker-paper);
+  border-radius: 3px 14px 14px;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+:host .poker-entry[data-own="true"] {
+  flex-direction: row-reverse;
+}
+:host .poker-entry[data-own="true"] > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+:host .poker-entry[data-own="true"] p {
+  border-radius: 14px 3px 14px 14px;
+}
+:host .poker-entry[data-own="true"][data-say="true"] p {
+  background: var(--poker-gold);
+}
+:host .poker-compose input {
+  font: inherit;
+  font-size: 16px;
+  color: var(--poker-night);
+  background: var(--poker-paper);
+  min-width: 0;
+  flex: 1;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 16px;
+  min-height: 42px;
+}
+:host .poker-compose button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 16px;
+}
+:host .poker-hands {
+  --avatar-size: 30px;
+  padding: 4px 12px;
+}
+:host .poker-hands button {
+  padding: 6px 0;
+}
+:host .poker-hands button strong {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+:host .poker-hands button span:last-child {
+  color: var(--poker-gold);
+}
+:host .poker-hands .poker-hand {
+  --tab: min(31px, calc((100cqw - 68px) / max(1, var(--columns) - 1)));
+  --card-width: 40px;
+  margin-bottom: 10px;
+}
+:host .poker-hands .poker-hand[data-long="true"] {
+  --columns: var(--half);
+  row-gap: 8px;
+}
+@container poker-stage (width<800px) {
+  :host .poker-body:has(.poker-tray) .poker-field {
+    display: none;
+  }
+  :host .poker-tray {
+    flex: 1;
+    border-radius: 16px 16px 0 0;
+    margin: 0;
+  }
+}
+@container poker-stage (height<340px) {
+  :host .poker-tray header,
+  :host .poker-options,
+  :host .poker-compose {
+    padding-block: 3px;
+  }
+}
+/* 横屏键盘挤压可见高度时，聊天占满桌面，记录和输入并排，保留顶栏暂停和收起按钮。 */
+@container poker-stage (height<220px) {
+  :host .poker-body:has(.poker-compose) .poker-field,
+  :host .poker-tray:has(.poker-compose) header strong {
+    display: none;
+  }
+  :host .poker-tray:has(.poker-compose) {
+    flex: 1;
+    flex-direction: row;
+    border-radius: 0;
+    margin: 0;
+  }
+  :host .poker-tray:has(.poker-compose) header {
+    order: 1;
+    padding: 0 6px;
+  }
+  :host .poker-tray:has(.poker-compose) .poker-feed {
+    min-width: 0;
+    padding: 4px 10px;
+  }
+  :host .poker-compose {
+    flex: 0 0 clamp(220px, 46%, 520px);
+    padding: 0 8px;
+  }
+}
+/* 安全区之间只剩一行时，把暂停或继续放到聊天左侧。 */
+@container poker-stage (height<84px) {
+  :host .poker-stage:has(.poker-compose) .poker-header {
+    position: absolute;
+    inset-block: 0;
+    width: 88px;
+    justify-content: center;
+    padding: 0;
+  }
+  :host .poker-stage:has(.poker-compose) .poker-header > :not(.poker-pause, .poker-primary) {
+    display: none;
+  }
+  :host .poker-body:has(.poker-compose) {
+    margin-left: 88px;
+  }
+}
+@container tray (width>=470px) and (height<350px) {
+  :host .poker-hands section {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    padding-block: 4px;
+  }
+  :host .poker-hands button {
+    padding-right: 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  :host .poker-hands button[aria-pressed="true"] strong {
+    color: var(--poker-gold);
+  }
+  :host .poker-hands button span:last-child {
+    display: none;
+  }
+  :host .poker-hands .poker-hand[data-long="true"],
+  :host .poker-hands .poker-hand {
+    --columns: var(--cards);
+    --tab: min(29px, calc((100cqw - 180px) / max(1, var(--columns) - 1)));
+    --card-width: 33px;
+    margin-bottom: 0;
+  }
+}
+:host .poker-wild {
+  padding-block: 3px;
+  border-top: 1px solid #fff1;
+  justify-content: flex-start;
+}
+:host .poker-wild select {
+  font: inherit;
+  background: var(--poker-green);
+  color: var(--poker-paper);
+  border: 1px solid #fff3;
+  padding: 5px 9px;
+  border-radius: 10px;
+}
+@container tray (height<270px) {
+  :host .poker-options :is(button, label) {
+    min-height: 29px;
+  }
+  :host .poker-tray .poker-options {
+    padding-block: 1px;
+  }
+}

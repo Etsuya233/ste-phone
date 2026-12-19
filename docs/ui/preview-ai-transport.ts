@@ -2,6 +2,7 @@ import { previewWebsiteReply } from "./preview-browser.ts";
 import { previewWechatGroupOutput } from "./preview-wechat-group.ts";
 import { previewCampusOutput } from "./preview-campus.ts";
 import { previewGameReply } from "./preview-games.ts";
+import { previewPokerReply } from "./preview-poker.ts";
 import { previewMapReply } from "./preview-map.ts";
 import {
   getCurrentTools,
@@ -17,13 +18,17 @@ import { previewMomentOutput } from "./preview-wechat-moments-ai.ts";
 
 /** 预览复用设置的 Agent 流程，仅替换传输，始终不请求配置的模型服务。 */
 export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): AiTransport {
+  let sequence = 0;
   return {
     createStream: (_connection, diagnostics) => (model, context, options) => {
       const messages = withoutInitialSystemMessage(context.messages);
       const systemPrompt = getCurrentSystemPrompt(context.messages);
       const app = diagnostics?.app ?? "system";
       const operation = diagnostics?.operation ?? "模型请求";
+      const requestId = `preview-${++sequence}`;
+      diagnostics?.onRequest?.(requestId);
       logs.info(app, "STE Phone AI", `${operation} 模拟请求`, {
+        requestId,
         simulated: true,
         model: model.id,
         mode: mode ?? "normal",
@@ -114,15 +119,17 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
               ? previewWebsiteReply(messages, mode)
               : undefined;
           const gameReply =
-            app === "games" && mode !== "length"
-              ? previewGameReply(
-                  messages,
-                  mode,
-                  getCurrentTools(context.messages).some(
-                    (tool) => tool.name === "get_participants",
-                  ),
-                )
-              : undefined;
+            app === "poker" && mode !== "length"
+              ? previewPokerReply(messages)
+              : app === "games" && mode !== "length"
+                ? previewGameReply(
+                    messages,
+                    mode,
+                    getCurrentTools(context.messages).some(
+                      (tool) => tool.name === "get_participants",
+                    ),
+                  )
+                : undefined;
           const toolReply =
             typeof browserReply === "object" ? browserReply : (gameReply ?? mapReply);
           if (typeof toolReply === "object") {
@@ -147,7 +154,8 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
             return;
           }
           const last = messages.at(-1);
-          let appReply = app === "games" && mode === "length" ? "模拟截断" : undefined;
+          let appReply =
+            (app === "games" || app === "poker") && mode === "length" ? "模拟截断" : undefined;
           if (app === "campus-community" && last?.role === "user") {
             const prompt =
               typeof last.content === "string"
@@ -223,7 +231,13 @@ export function createPreviewAiTransport(mode: string | null, logs: PhoneLog): A
           });
           stream.push({ type: "done", reason: output.stopReason, message: output });
         },
-        messages.at(-1)?.role === "toolResult" ? 0 : mode === "slow" ? 15_000 : 600,
+        messages.at(-1)?.role === "toolResult"
+          ? 0
+          : mode === "slow"
+            ? 15_000
+            : app === "poker" && mode === "fast"
+              ? 60
+              : 600,
       );
       options?.signal?.addEventListener("abort", abort, { once: true });
       if (options?.signal?.aborted) {

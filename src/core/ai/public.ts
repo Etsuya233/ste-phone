@@ -12,6 +12,10 @@ export interface AiOperation {
   readonly operation: string;
   readonly app: AppId;
   readonly toolChoice?: "required" | "auto";
+  /** 私有会话只记录请求的运行信息，不向日志发送消息或原始诊断。 */
+  readonly metadataOnly?: boolean;
+  readonly seat?: number;
+  readonly onRequest?: (requestId: string) => void;
 }
 
 export interface AiTransport {

@@ -139,6 +139,7 @@ test("moving between home and dock, uninstalling and reinstalling survive a new 
       "voice-playground",
       "games",
       "mind-reader",
+      "poker",
       "app-store",
       "logs",
       "database",
