@@ -106,6 +106,18 @@ export function previewStory(mode: string | null): MemorySnapshot {
     },
   };
   const records = [
+    ...(mode === "poker"
+      ? [
+          record("poker-xia", "characters", {
+            name: "乔夏",
+            background: "偏爱快节奏，喜欢和朋友打牌。",
+          }),
+          record("poker-ming", "characters", {
+            name: "阿明",
+            background: "打牌时沉得住气，喜欢观察牌局。",
+          }),
+        ]
+      : []),
     ...base.records.map((row) => ({
       ...row,
       payload: { ...row.payload, ...extras[row.stableId] },
