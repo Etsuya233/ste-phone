@@ -569,6 +569,27 @@ test("failed map model selection preserves the previously persisted choice", () 
   assert.equal(notifications, 0);
 });
 
+test("读心术首次默认立即打断，重新打开后沿用上次选择的聊天模式", () => {
+  let stored = defaultSettings;
+  const storage: SettingsStorage = {
+    ...library,
+    read: () => stored,
+    save: (settings) => {
+      stored = settings;
+    },
+  };
+  const first = new PhoneSettingsService(storage).gameModelPreference;
+  assert.equal(first.mindReaderChatMode(), "interrupt");
+  first.setMindReaderChatMode("steer");
+  const restored = new PhoneSettingsService(storage).gameModelPreference;
+  assert.equal(restored.mindReaderChatMode(), "steer");
+  restored.setMindReaderChatMode("interrupt");
+  assert.equal(
+    new PhoneSettingsService(storage).gameModelPreference.mindReaderChatMode(),
+    "interrupt",
+  );
+});
+
 test("browser and games remember their own connections independently of the default and map", () => {
   let stored: PhoneSettings = {
     ...defaultSettings,

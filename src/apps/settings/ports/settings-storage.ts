@@ -1,5 +1,6 @@
 import type {
   GameAgentOptions,
+  MindReaderChatMode,
   AppearanceSnapshot,
   DisplayMode,
   PerformanceSnapshot,
@@ -32,6 +33,7 @@ export interface PhoneSettings {
   gameRequestLimit?: number | null;
   gameModelOverrides?: Partial<Record<AppId, string>>;
   mindReaderStoryTools?: boolean;
+  mindReaderChatMode?: MindReaderChatMode;
   gameStoryTools?: boolean;
   homeLayout: HomeLayout;
   speechConnection?: OpenAiSpeechConnection;

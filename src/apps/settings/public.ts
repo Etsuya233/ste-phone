@@ -38,11 +38,14 @@ export interface ModelPreference {
   select(id: string): void;
 }
 export type GameAgentOptions = AgentRequestOptions;
+export type MindReaderChatMode = "interrupt" | "steer";
 export interface GameModelPreference extends ModelPreference {
   getOverride(app: AppId): string | null;
   setOverride(app: AppId, id: string | null): void;
   mindReaderStoryTools(): boolean;
   setMindReaderStoryTools(enabled: boolean): void;
+  mindReaderChatMode(): MindReaderChatMode;
+  setMindReaderChatMode(mode: MindReaderChatMode): void;
   getAgentOptions(): GameAgentOptions;
   setAgentOptions(change: Partial<GameAgentOptions>): void;
 }

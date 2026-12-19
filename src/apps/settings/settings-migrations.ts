@@ -159,6 +159,13 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
     validateGameAgent(settings.gameAgent);
   }
   if (
+    settings.mindReaderChatMode !== undefined &&
+    settings.mindReaderChatMode !== "interrupt" &&
+    settings.mindReaderChatMode !== "steer"
+  ) {
+    throw new Error("读心术聊天模式无效");
+  }
+  if (
     settings.mindReaderStoryTools !== undefined &&
     typeof settings.mindReaderStoryTools !== "boolean"
   ) {

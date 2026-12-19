@@ -1,4 +1,4 @@
-import type { GameAgentOptions } from "../settings/public.ts";
+import type { GameAgentOptions, MindReaderChatMode } from "../settings/public.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
@@ -59,6 +59,7 @@ function fixture(preference: string | null = model.id, profileText = "查询才�
   let modelReply = async () => textReply();
   let override: string | null = null;
   let storyTools = true;
+  let chatMode: MindReaderChatMode = "interrupt";
   let revision = 0;
   let refresh = () => {};
   const source = appData({});
@@ -84,6 +85,11 @@ function fixture(preference: string | null = model.id, profileText = "查询才�
       getOverride: () => override,
       setOverride(_, id) {
         override = id;
+        preferenceChanged();
+      },
+      mindReaderChatMode: () => chatMode,
+      setMindReaderChatMode(mode) {
+        chatMode = mode;
         preferenceChanged();
       },
       mindReaderStoryTools: () => storyTools,
@@ -651,10 +657,10 @@ for (const mode of ["steer", "interrupt"] as const) {
       }
       return textReply("收到线索");
     });
-    service.setChatMode(mode);
     service.start(setup);
     await started.promise;
     const agent = service.activity.getSnapshot()!;
+    service.preferences.setMindReaderChatMode(mode);
     service.send({ type: "chat", text: "线索一" });
     service.send({ type: "chat", text: "线索二" });
     first.resolve(textReply("开场白"));
@@ -683,7 +689,7 @@ for (const mode of ["steer", "interrupt"] as const) {
 test("Steer 模式下正式回答立即取消同批剩余动作，猜测不消耗次数", async () => {
   const { service, prompts, respond } = fixture();
   await idle(service);
-  service.setChatMode("steer");
+  service.preferences.setMindReaderChatMode("steer");
   respond(tools(["question", "是动物吗？"], ["guess", "猫"]), textReply("让我想想"));
   const unsubscribe = service.subscribe(() => {
     if (service.getSnapshot().game?.events.at(-1)?.type === "question") {
@@ -739,12 +745,12 @@ test("重试等待接受 Steer，立即打断可取消等待并带上所有输�
   respond(new Response("busy", { status: 503 }), textReply("一起考虑"));
   service.start(setup);
   await setImmediate();
-  service.setChatMode("steer");
+  service.preferences.setMindReaderChatMode("steer");
   service.send({ type: "chat", text: "第一条" });
   t.mock.timers.tick(1999);
   await setImmediate();
   assert.equal(prompts.length, 1);
-  service.setChatMode("interrupt");
+  service.preferences.setMindReaderChatMode("interrupt");
   service.send({ type: "chat", text: "第二条" });
   await idle(service);
   t.mock.timers.tick(2000);
@@ -827,7 +833,7 @@ test("Steer 插话保留重试等待和已用次数，恢复时包含新线索",
   service.preferences.setAgentOptions({ retries: 1, retrySeconds: 2 });
   t.mock.timers.enable({ apis: ["setTimeout"] });
   respond(new Response("busy", { status: 503 }), new Response("busy", { status: 503 }));
-  service.setChatMode("steer");
+  service.preferences.setMindReaderChatMode("steer");
   service.start(setup);
   await setImmediate();
   t.mock.timers.tick(1000);

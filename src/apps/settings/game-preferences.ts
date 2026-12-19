@@ -34,6 +34,10 @@ export function gamePreferences(
       }
       save({ ...settings, gameModelOverrides: overrides });
     },
+    mindReaderChatMode: () => read().mindReaderChatMode ?? "interrupt",
+    setMindReaderChatMode(mode) {
+      save({ ...read(), mindReaderChatMode: mode });
+    },
     mindReaderStoryTools: () => read().mindReaderStoryTools ?? read().gameStoryTools ?? true,
     setMindReaderStoryTools(enabled) {
       const settings = { ...read(), mindReaderStoryTools: enabled };

@@ -5,7 +5,6 @@ import { gameModels, type GameEntry, type ModelSource } from "../game-center/pub
 import { watchReaderModels } from "./game-data.ts";
 import {
   newGame,
-  type ChatMode,
   type Game,
   type GamePerson,
   type Setup,
@@ -24,7 +23,6 @@ interface Snapshot {
   people: GamePerson[];
   scope?: DataScope;
   game?: Game;
-  chatMode: ChatMode;
   phase: "loading" | "idle" | "thinking" | "paused" | "failed";
   error?: string;
   rosterError?: string;
@@ -50,7 +48,6 @@ export class MindReaderService implements GameEntry {
     this.preferences = deps.modelPreference;
     this.#snapshot = {
       people: [],
-      chatMode: "interrupt",
       models: gameModels(deps),
       phase: "loading",
       launchKey: 0,
@@ -187,10 +184,6 @@ export class MindReaderService implements GameEntry {
     void this.#respond(next);
   }
 
-  setChatMode(chatMode: ChatMode) {
-    this.#publish({ chatMode });
-  }
-
   send(input: PlayerEvent) {
     const game = play(this.#snapshot.game!, input);
     if (input.type === "playerResign" && !this.#snapshot.models.selected) {
@@ -199,7 +192,7 @@ export class MindReaderService implements GameEntry {
     }
     // 新对话会从更新后的公开记录开始。已有对话只需这一条新输入。
     this.#conversation?.agent.steer(playerMessage(game.events.at(-1)!));
-    if (input.type !== "chat" || this.#snapshot.chatMode === "interrupt") {
+    if (input.type !== "chat" || this.preferences.mindReaderChatMode() === "interrupt") {
       this.#run?.abort();
     }
     void this.#respond(game);

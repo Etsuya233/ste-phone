@@ -15,8 +15,6 @@ export function isPlayerEvent({ type }: GameEvent) {
   return type === "chat" || type === "answer" || type === "verdict" || type === "playerResign";
 }
 
-export type ChatMode = "interrupt" | "steer";
-
 export interface Game {
   player: GamePerson;
   partner: GamePerson;

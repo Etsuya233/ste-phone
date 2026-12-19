@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button, Toolbar } from "../../../frontend/foundation/foundation.tsx";
-import type { ChatMode } from "../game-records.ts";
 import type { GamePageProps } from "./game-page.tsx";
 
 const modes = { chat: "聊天", answer: "自由回答" };
@@ -9,8 +8,10 @@ const placeholders = { chat: "聊天，或给点线索…", answer: "回答当�
 export function GameComposer({
   service,
   question,
-  chatMode,
-}: Pick<GamePageProps, "service"> & { question?: number; chatMode: ChatMode }) {
+}: Pick<GamePageProps, "service"> & { question?: number }) {
+  const { preferences } = service;
+  const chatMode = useSyncExternalStore(preferences.subscribe, preferences.mindReaderChatMode);
+  const [error, setError] = useState("");
   const [mode, setMode] = useState<keyof typeof modes>("chat");
   const [drafts, setDrafts] = useState({ chat: "", answer: "" });
   const [target, setTarget] = useState(question);
@@ -37,6 +38,11 @@ export function GameComposer({
         setMode("chat");
       }}
     >
+      {error && (
+        <div role="alert" className="games-notice">
+          {error}
+        </div>
+      )}
       <div role="group" aria-label="输入方式" className="games-modes">
         {(["interrupt", "steer"] as const).map((choice) => (
           <button
@@ -44,8 +50,15 @@ export function GameComposer({
             type="button"
             aria-pressed={mode === "chat" && chatMode === choice}
             onClick={() => {
-              service.setChatMode(choice);
-              setMode("chat");
+              try {
+                if (choice !== chatMode) {
+                  preferences.setMindReaderChatMode(choice);
+                }
+                setError("");
+                setMode("chat");
+              } catch (cause) {
+                setError((cause as Error).message);
+              }
             }}
           >
             {choice === "steer" ? "等对方说完" : "立即打断"}
