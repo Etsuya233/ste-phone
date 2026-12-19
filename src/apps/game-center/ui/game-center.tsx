@@ -102,7 +102,14 @@ export function GameCenterApp(props: Props) {
               <NavBar
                 title={tab === "游戏" ? "Game Center" : tab}
                 back={{ label: "主屏", onClick: onHome }}
-                right={<AgentActivityButton onClick={() => nav.push("activity")} />}
+                right={
+                  <AgentActivityButton
+                    onClick={() => {
+                      entry.open();
+                      nav.push("activity");
+                    }}
+                  />
+                }
               />
             }
             footer={<TabBar<Tab> label="游戏中心" items={tabs} value={tab} onSelect={setTab} />}

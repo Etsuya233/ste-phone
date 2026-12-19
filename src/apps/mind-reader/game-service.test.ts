@@ -1,4 +1,7 @@
 import type { GameAgentOptions, MindReaderChatMode } from "../settings/public.ts";
+import { IDBFactory } from "fake-indexeddb";
+import { createMindReaderStorage } from "../../infrastructure/browser/mind-reader-storage.ts";
+import type { GameStorage } from "./game-save.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
@@ -41,7 +44,11 @@ function tools(...calls: [string, string?][]) {
   );
 }
 
-function fixture(preference: string | null = model.id, profileText = "查询才能拿到的资料") {
+function fixture(
+  preference: string | null = model.id,
+  profileText = "查询才能拿到的资料",
+  storage: GameStorage = createMindReaderStorage(new IDBFactory()),
+) {
   const other = { ...model, id: "default", name: "按次计费", model: "other-model" };
   let connections = [other, model];
   let connectionsChanged = () => {};
@@ -60,11 +67,13 @@ function fixture(preference: string | null = model.id, profileText = "查询才�
   let override: string | null = null;
   let storyTools = true;
   let chatMode: MindReaderChatMode = "interrupt";
+  let space = "space-1";
   let revision = 0;
   let refresh = () => {};
   const source = appData({});
   const service = new MindReaderService({
     appId: "mind-reader",
+    storage,
     chat: {
       getSnapshot: () => current,
       subscribe: (fn) => {
@@ -120,6 +129,15 @@ function fixture(preference: string | null = model.id, profileText = "查询才�
     }),
     data: appData({
       getSnapshot: () => ({ ...source.getSnapshot(), characterRevision: revision }),
+      identity: async () => ({
+        sourceId: "memory",
+        scopeId: "instance",
+        stableScopeId: space,
+        name: "剧情",
+        schemaVersion: 1,
+        schemaKey: "schema",
+        databaseKey: "db",
+      }),
       subscribe(fn) {
         refresh = fn;
         return () => {};
@@ -151,6 +169,11 @@ function fixture(preference: string | null = model.id, profileText = "查询才�
     removeGameModel() {
       connections = [other];
       connectionsChanged();
+    },
+    changeSpace(next: string) {
+      space = next;
+      revision++;
+      refresh();
     },
     changeChat(chat: string) {
       current = { id: chat, name: chat };
@@ -423,6 +446,279 @@ test("旧请求上限不再截断工具循环", async () => {
   );
 });
 
+test("新手机实例还原完整 Pi 历史和封存答案，继续提问沿用剧情资料和工具结果", async () => {
+  const db = new IDBFactory();
+  const first = fixture(undefined, undefined, createMindReaderStorage(db));
+  await idle(first.service);
+  first.updateConnection({
+    apiKey: "密钥不入库",
+    customHeaders: { Authorization: "请求头不入库" },
+  });
+  first.respond(
+    tools(["get_participants"], ["question", "能在陆地上生活吗？"]),
+    textReply("你说呢"),
+  );
+  first.service.start(setup);
+  await idle(first.service);
+  const messages = first.service.activity.getSnapshot()!.state.messages;
+  const game = first.service.getSnapshot().game;
+  first.service.quit();
+
+  const storage = createMindReaderStorage(db);
+  const saved = await storage.load(JSON.stringify(["A", "memory", "space-1"]));
+  assert.doesNotMatch(JSON.stringify(saved), /密钥不入库|请求头不入库/);
+  const second = fixture(undefined, "最新资料", storage);
+  const { service, prompts } = second;
+  await idle(service);
+  assert.equal(service.getSnapshot().phase, "idle");
+  assert.deepEqual(service.getSnapshot().game, game);
+  assert.deepEqual(service.activity.getSnapshot()!.state.messages, structuredClone(messages));
+  assert.equal(prompts.length, 0);
+  service.send({ type: "answer", text: "部分符合" });
+  await idle(service);
+  assert.match(prompts[0]!, /查询才能拿到的资料/);
+  assert.match(prompts[0]!, /能在陆地上生活吗/);
+  assert.doesNotMatch(prompts[0]!, /保密内容|最新资料/);
+  assert.equal(prompts[0]!.match(/部分符合/g)?.length, 1);
+  assert.equal(inspectGame(service.getSnapshot().game!).questions, 1);
+});
+
+test("生成时退出后两条待送达插话仍在队列，点继续才按原顺序提交一次", async () => {
+  const f = fixture();
+  const { service, prompts } = f;
+  await idle(service);
+  const started = Promise.withResolvers<void>();
+  const late = Promise.withResolvers<Response>();
+  f.onRequest(async () => {
+    if (prompts.length === 1) {
+      started.resolve();
+      return late.promise;
+    }
+    return textReply("收到");
+  });
+  service.preferences.setMindReaderChatMode("steer");
+  service.start(setup);
+  await started.promise;
+  service.send({ type: "chat", text: "第一条提示" });
+  service.send({ type: "chat", text: "第二条提示" });
+  service.quit();
+  service.open();
+  await idle(service);
+  assert.equal(prompts.length, 1);
+  assert.equal(service.getSnapshot().phase, "paused");
+  assert.equal(service.activity.getSnapshot()?.peekQueuedMessages().length, 2);
+  service.retry();
+  late.resolve(textReply("迟到的旧消息"));
+  await idle(service);
+  assert.equal(prompts.length, 2);
+  assert.deepEqual(prompts[1]!.match(/第.条提示/g), ["第一条提示", "第二条提示"]);
+  assert.deepEqual(
+    service.getSnapshot().game?.events.map((e) => e.text),
+    ["第一条提示", "第二条提示", "收到"],
+  );
+  f.changeChat("A");
+  await idle(service);
+  assert.equal(service.activity.getSnapshot()?.peekQueuedMessages().length, 0);
+  assert.equal(service.getSnapshot().phase, "idle");
+});
+
+test("从一批工具中途的存档恢复，保留已生效的提问，剩余工具收到取消结果", async () => {
+  const storage = createMindReaderStorage(new IDBFactory());
+  let cut = false;
+  const f = fixture(undefined, undefined, {
+    load: storage.load,
+    async save(key, saved) {
+      if (!cut) {
+        cut = saved?.conversation?.messages.at(-1)?.role === "toolResult";
+        await storage.save(key, saved);
+      }
+    },
+  });
+  await idle(f.service);
+  f.respond(
+    tools(["question", "第一问"], ["say", "还没说的话"], ["get_participants"]),
+    textReply(),
+  );
+  f.service.start(setup);
+  await idle(f.service);
+  assert.ok(cut);
+  const { service, prompts } = fixture(undefined, undefined, storage);
+  await idle(service);
+  assert.equal(service.getSnapshot().phase, "paused");
+  assert.deepEqual(service.getSnapshot().game!.events, [{ type: "question", text: "第一问" }]);
+  const results = service.activity
+    .getSnapshot()!
+    .state.messages.filter((m) => m.role === "toolResult");
+  assert.deepEqual(
+    results.map((m) => [m.toolCallId, m.isError]),
+    [
+      ["question-0", false],
+      ["say-1", true],
+      ["get_participants-2", true],
+    ],
+  );
+  service.retry();
+  await idle(service);
+  assert.equal(prompts.length, 1);
+  assert.equal(prompts[0]!.match(/Operation aborted/g)?.length, 2);
+  assert.equal(inspectGame(service.getSnapshot().game!).questions, 1);
+  assert.deepEqual(
+    service.getSnapshot().game!.events.map((e) => e.text),
+    ["第一问", "好的"],
+  );
+});
+
+test("同一聊天的不同资料空间互不覆盖，结局和后续聊天一直保留到清除或开新局", async () => {
+  const f = fixture();
+  const { service } = f;
+  await idle(service);
+  service.start(setup);
+  await idle(service);
+  service.send({ type: "playerResign" });
+  await idle(service);
+  service.send({ type: "chat", text: "聊聊刚才的游戏" });
+  await idle(service);
+  const ended = service.getSnapshot().game;
+  f.changeSpace("space-2");
+  await service.reload();
+  assert.equal(service.getSnapshot().game, undefined);
+  service.start({ ...setup, secret: "另一个空间" });
+  await idle(service);
+  f.changeSpace("space-1");
+  await service.reload();
+  assert.deepEqual(service.getSnapshot().game, ended);
+  service.start({ ...setup, secret: "新一局" });
+  await idle(service);
+  f.changeChat("A");
+  await idle(service);
+  assert.equal(service.getSnapshot().game?.secret, "新一局");
+  assert.equal(service.getSnapshot().game?.events.length, 1);
+  service.clearGame();
+  f.changeChat("A");
+  await idle(service);
+  assert.equal(service.getSnapshot().game, undefined);
+  assert.equal(service.activity.getSnapshot(), undefined);
+  f.changeSpace("space-2");
+  await service.reload();
+  assert.equal(service.getSnapshot().game?.secret, "另一个空间");
+});
+
+test("退出后更改连接地址或禁用剧情工具时只还原对局，下一条输入从公开记录重建", async () => {
+  for (const change of ["address", "tools"]) {
+    const f = fixture();
+    const { service, prompts } = f;
+    await idle(service);
+    f.respond(tools(["get_participants"], ["question", "还在吗？"]), textReply(), textReply());
+    service.start(setup);
+    await idle(service);
+    service.quit();
+    if (change === "address") {
+      f.updateConnection({ baseUrl: "http://changed/v1" });
+    } else {
+      f.storyTools(false);
+    }
+    service.open();
+    await idle(service);
+    assert.equal(service.activity.getSnapshot(), undefined);
+    assert.equal(prompts.length, 2);
+    service.send({ type: "answer", text: "是" });
+    await idle(service);
+    assert.match(prompts[2]!, /还在吗/);
+    assert.doesNotMatch(prompts[2]!, /查询才能拿到的资料|保密内容/);
+  }
+});
+
+test("已送达的插话随 Pi 消息恢复，不与等待队列重复，刷新后不带未完成输出", async () => {
+  const f = fixture();
+  const { service, prompts } = f;
+  await idle(service);
+  service.start(setup);
+  await idle(service);
+  const started = Promise.withResolvers<void>();
+  const late = Promise.withResolvers<Response>();
+  f.onRequest(async () => {
+    if (prompts.length === 2) {
+      started.resolve();
+      return late.promise;
+    }
+    return textReply("已接续");
+  });
+  service.send({ type: "chat", text: "三条腿" });
+  await started.promise;
+  service.quit();
+  service.open();
+  await idle(service);
+  const restored = service.activity.getSnapshot()!;
+  assert.equal(restored.state.messages.at(-1)?.role, "user");
+  assert.equal(restored.peekQueuedMessages().length, 0);
+  assert.equal(service.getSnapshot().phase, "paused");
+  assert.equal(prompts.length, 2);
+  service.retry();
+  late.resolve(textReply("旧回复"));
+  await idle(service);
+  assert.equal(prompts[2], prompts[1]);
+  assert.equal(prompts[2]?.match(/三条腿/g)?.length, 1);
+  assert.equal(service.getSnapshot().game?.events.at(-1)?.text, "已接续");
+});
+
+test("存档写入失败不打断对局，手动重试后可以重新打开完整记录", async () => {
+  const storage = createMindReaderStorage(new IDBFactory());
+  let failed = true;
+  const { service, prompts } = fixture(undefined, undefined, {
+    load: storage.load,
+    async save(key, value) {
+      if (failed) {
+        throw new Error("空间不足");
+      }
+      return storage.save(key, value);
+    },
+  });
+  await idle(service);
+  service.start(setup);
+  await idle(service);
+  assert.match(service.getSnapshot().storageError!, /空间不足/);
+  assert.equal(service.getSnapshot().phase, "idle");
+  failed = false;
+  await service.save();
+  assert.equal(service.getSnapshot().storageError, undefined);
+  service.quit();
+  service.open();
+  await idle(service);
+  assert.equal(prompts.length, 1);
+  assert.equal(service.getSnapshot().game?.events[0]?.text, "好的");
+});
+
+test("延迟返回的旧聊天存档不能覆盖当前聊天的新游戏", async () => {
+  const storage = createMindReaderStorage(new IDBFactory());
+  const first = fixture(undefined, undefined, storage);
+  await idle(first.service);
+  first.service.start(setup);
+  await idle(first.service);
+  first.service.quit();
+  const loaded = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const second = fixture(undefined, undefined, {
+    save: storage.save,
+    async load(key) {
+      const saved = await storage.load(key);
+      if (saved) {
+        loaded.resolve();
+        await release.promise;
+      }
+      return saved;
+    },
+  });
+  await loaded.promise;
+  second.changeChat("B");
+  await idle(second.service);
+  second.service.start({ ...setup, secret: "新聊天" });
+  await idle(second.service);
+  release.resolve();
+  await setImmediate();
+  assert.equal(second.service.getSnapshot().game?.secret, "新聊天");
+  assert.equal(second.prompts.length, 1);
+});
+
 test("重试关闭时直接报告上游原因，重试设置变化不清空会话", async () => {
   const { service, respond, prompts } = fixture();
   await idle(service);
@@ -552,7 +848,7 @@ test("同一资料实例刷新名单和查询，不清空已有消息或打断�
   assert.equal(service.activity.getSnapshot(), original);
 });
 
-test("返回游戏中心再打开不请求模型，切换聊天、退出均释放对话，迟到回复不能进入新局", async () => {
+test("切换聊天后只恢复本局，退出时暂停，迟到回复不能进入新局", async () => {
   const f = fixture();
   const { service, prompts } = f;
   await idle(service);
@@ -573,10 +869,14 @@ test("返回游戏中心再打开不请求模型，切换聊天、退出均释�
   assert.equal(service.getSnapshot().phase, "thinking");
   f.changeChat("B");
   await idle(service);
-  f.changeChat("A");
-  await idle(service);
   assert.equal(service.getSnapshot().game, undefined);
   assert.equal(service.activity.getSnapshot(), undefined);
+  f.changeChat("A");
+  await idle(service);
+  assert.equal(service.getSnapshot().phase, "paused");
+  assert.equal(service.getSnapshot().game?.secret, setup.secret);
+  assert.equal(prompts.length, 1);
+  service.clearGame();
   service.start(setup);
   late.resolve(tools(["guess", "旧猜测"]));
   await idle(service);
@@ -585,10 +885,12 @@ test("返回游戏中心再打开不请求模型，切换聊天、退出均释�
     ["新局"],
   );
   service.quit();
+  assert.equal(service.activity.getSnapshot(), undefined);
   service.open();
   await idle(service);
-  assert.equal(service.getSnapshot().game, undefined);
-  assert.equal(service.activity.getSnapshot(), undefined);
+  assert.equal(service.getSnapshot().game?.events[0]?.text, "新局");
+  assert.equal(service.activity.getSnapshot()?.state.messages.at(-1)?.role, "assistant");
+  assert.equal(prompts.length, 2);
 });
 
 test("角色认输后仍可发言，玩家认输也能收到角色回应", async () => {
@@ -633,15 +935,20 @@ test("前次请求失败后玩家认输，停止再继续也会把新胜负交�
   assert.equal(service.getSnapshot().game?.events.at(-1)?.text, "下次再来吧");
 });
 
-test("ST 重新打开同名聊天也结束原会话", async () => {
-  const { service, changeChat } = fixture();
+test("ST 重新打开同名聊天时从 IndexedDB 还原消息，不发送请求", async () => {
+  const { service, changeChat, prompts } = fixture();
   await idle(service);
   service.start(setup);
   await idle(service);
+  const original = service.activity.getSnapshot()!;
+  const game = service.getSnapshot().game;
   changeChat("A");
   await idle(service);
-  assert.equal(service.getSnapshot().game, undefined);
-  assert.equal(service.activity.getSnapshot(), undefined);
+  const restored = service.activity.getSnapshot()!;
+  assert.notEqual(restored, original);
+  assert.deepEqual(service.getSnapshot().game, game);
+  assert.deepEqual(restored.state.messages, structuredClone(original.state.messages));
+  assert.equal(prompts.length, 1);
 });
 
 for (const mode of ["steer", "interrupt"] as const) {

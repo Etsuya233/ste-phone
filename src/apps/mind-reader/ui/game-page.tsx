@@ -17,6 +17,14 @@ export const outcome = {
 };
 
 export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "service">) {
+  if (state.storageError) {
+    return (
+      <div className="games-notice" role="alert">
+        <span>{state.storageError}</span>
+        <Button onClick={service.save}>重试保存</Button>
+      </div>
+    );
+  }
   const retry = state.phase === "failed" || state.phase === "paused";
   if (!retry && !state.rosterError) {
     return null;

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  Alert,
   Button,
   NavBar,
   Page,
@@ -118,8 +119,33 @@ export function GamesLobby({
         ) : (
           !state.rosterError && <p>请先在资料中准备至少两位人物。</p>
         )}
+        {game && <ClearGame service={service} active={navigation.current} />}
       </div>
     </Page>
+  );
+}
+
+function ClearGame({ service, active }: Pick<GamePageProps, "service"> & { active: boolean }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      <Button variant="danger" onClick={() => setConfirm(true)}>
+        清除本局
+      </Button>
+      {confirm && (
+        <Alert
+          active={active}
+          title="清除本局？"
+          onDismiss={() => setConfirm(false)}
+          actions={[
+            { label: "取消", onClick: () => setConfirm(false) },
+            { label: "清除", destructive: true, onClick: () => service.clearGame() },
+          ]}
+        >
+          将删除本局的封存答案、对话和 Agent 记录，无法恢复。
+        </Alert>
+      )}
+    </>
   );
 }
 

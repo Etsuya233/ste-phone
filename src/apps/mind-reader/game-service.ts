@@ -1,8 +1,13 @@
-import type { AiTransport } from "../../core/ai/public.ts";
-import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
-import type { DataAppPublic, DataScope } from "../data-source/public.ts";
+import type { DataScope } from "../data-source/public.ts";
 import { gameModels, type GameEntry, type ModelSource } from "../game-center/public.ts";
-import { watchReaderModels } from "./game-data.ts";
+import type { SavedGame } from "./game-save.ts";
+import {
+  conversationBinding,
+  readGameData,
+  readerSource,
+  watchReaderModels,
+  type GameDependencies,
+} from "./game-data.ts";
 import {
   newGame,
   type Game,
@@ -13,11 +18,6 @@ import {
 import { play, type Move } from "./mind-reader.ts";
 import { ReaderConversation, playerMessage, readerInputText } from "./mind-reader-agent.ts";
 
-interface GameDependencies extends ModelSource {
-  transport: AiTransport;
-  data: DataAppPublic;
-  chat: ChatContext;
-}
 interface Snapshot {
   models: ReturnType<typeof gameModels>;
   people: GamePerson[];
@@ -26,10 +26,11 @@ interface Snapshot {
   phase: "loading" | "idle" | "thinking" | "paused" | "failed";
   error?: string;
   rosterError?: string;
+  storageError?: string;
   launchKey: number;
 }
 
-/** 一个 Phone 只保留一局。离开页面不影响会话，退出应用或更换资料实例时释放。 */
+/** 一个聊天的每个资料空间只保留一局。退出或更换资料实例时释放运行中的 Agent，保留本地存档。 */
 export class MindReaderService implements GameEntry {
   readonly id: ModelSource["appId"];
   readonly preferences: GameDependencies["modelPreference"];
@@ -37,8 +38,8 @@ export class MindReaderService implements GameEntry {
   readonly #listeners = new Set<() => void>();
   #snapshot: Snapshot;
   #opened = false;
-  #source?: { chat: PhoneChat | null; key: string };
-  #version = "";
+  #source?: ReturnType<typeof readerSource>;
+  #storageKey?: string;
   #conversation?: ReaderConversation;
   #run?: AbortController;
 
@@ -58,6 +59,9 @@ export class MindReaderService implements GameEntry {
       if (changed) {
         this.stop();
         this.#discardConversation();
+        if (this.#snapshot.game) {
+          void this.save();
+        }
       }
       this.#publish({ models });
     });
@@ -95,6 +99,7 @@ export class MindReaderService implements GameEntry {
   #reset() {
     this.#discardConversation();
     this.#source = undefined;
+    this.#storageKey = undefined;
     this.#publish({
       launchKey: this.#snapshot.launchKey + 1,
       people: [],
@@ -103,6 +108,7 @@ export class MindReaderService implements GameEntry {
       phase: "loading",
       error: undefined,
       rosterError: undefined,
+      storageError: undefined,
     });
   }
   #discardConversation() {
@@ -116,28 +122,16 @@ export class MindReaderService implements GameEntry {
     if (!this.#opened) {
       return;
     }
-    const { chat, data } = this.#deps;
-    const current = chat.getSnapshot();
-    const { context, revision, characterRevision, sourceId } = data.getSnapshot();
-    const { chatIdentity, scopeId, available } = context;
-    const key = JSON.stringify([chatIdentity, scopeId, available, sourceId]);
-    const version = JSON.stringify([revision, characterRevision]);
-    // ST 同名重载也会提供新的聊天快照，旧会话和未完成输入随旧快照释放。
-    if (current !== this.#source?.chat || key !== this.#source.key) {
+    const source = readerSource(this.#deps);
+    if (source.chat !== this.#source?.chat || source.binding !== this.#source.binding) {
       this.#reset();
-      this.#source = { chat: current, key };
-      if (!current || !chatIdentity || !scopeId || !available) {
-        this.#publish({
-          phase: "idle",
-          rosterError: context.message || "请打开有 Memory 人物资料的聊天",
-        });
-        return;
-      }
-      this.#publish({ scope: { chatIdentity, scopeId } });
-    } else if (this.#version === version) {
+      this.#publish(
+        source.scope ? { scope: source.scope } : { phase: "idle", rosterError: source.error },
+      );
+    } else if (source.version === this.#source.version) {
       return;
     }
-    this.#version = version;
+    this.#source = source;
     void this.reload();
   }
 
@@ -146,24 +140,93 @@ export class MindReaderService implements GameEntry {
     if (!scope) {
       return;
     }
-    const version = this.#version;
-    let people = this.#snapshot.people;
-    let rosterError: string | undefined;
+    const source = this.#source;
     try {
-      const profiles = await this.#deps.data.readCharacters(scope);
-      people = profiles.map(({ id, name, avatar }) => ({ id, name, avatar }));
+      const { people, key, saved } = await readGameData(this.#deps, scope, this.#storageKey);
+      // 资料变化或切换聊天后，迟到的名单和存档都不能覆盖新局。
+      if (source !== this.#source) {
+        return;
+      }
+      if (key === this.#storageKey) {
+        this.#publish({ people, rosterError: undefined });
+        return;
+      }
+      this.#restore(key, people, saved);
     } catch (error) {
-      rosterError = error instanceof Error ? error.message : String(error);
+      if (source === this.#source) {
+        this.#publish({
+          rosterError: error instanceof Error ? error.message : String(error),
+          phase: this.#snapshot.game ? this.#snapshot.phase : "idle",
+        });
+      }
     }
-    // 同一实例只更新名单，旧版本和旧聊天的异步结果都不能覆盖当前名单。
-    if (this.#snapshot.scope !== scope || version !== this.#version) {
-      return;
-    }
+  }
+
+  #restore(key: string, people: GamePerson[], saved?: SavedGame) {
+    const { selected } = this.#snapshot.models;
+    const history = saved?.conversation;
+    const conversation =
+      saved && selected && history?.binding === conversationBinding(this.#deps, selected)
+        ? new ReaderConversation(
+            this.#deps,
+            selected,
+            saved.game,
+            this.#snapshot.scope!,
+            this.#move,
+            this.save,
+            history,
+          )
+        : undefined;
+    this.#discardConversation();
+    const switched = this.#storageKey !== undefined;
+    this.#storageKey = key;
+    this.#conversation = conversation;
     this.#publish({
       people,
-      rosterError,
-      phase: this.#snapshot.game ? this.#snapshot.phase : "idle",
+      launchKey: this.#snapshot.launchKey + (switched ? 1 : 0),
+      rosterError: undefined,
+      error: undefined,
+      storageError: undefined,
+      game: saved?.game,
+      phase: (conversation?.needsReply ?? saved?.paused) ? "paused" : "idle",
     });
+    if (history && !conversation) {
+      void this.save();
+    }
+  }
+
+  save = async () => {
+    const key = this.#storageKey;
+    if (!key) {
+      return;
+    }
+    const { game, phase, scope } = this.#snapshot;
+    let storageError: string | undefined;
+    try {
+      const conversation = this.#conversation?.snapshot();
+      const paused = this.#conversation?.needsReply ?? phase !== "idle";
+      await this.#deps.storage.save(key, game ? { game, paused, conversation } : undefined);
+    } catch (error) {
+      storageError = (game ? "保存本局失败：" : "清除存档失败：") + (error as Error).message;
+    }
+    if (
+      scope === this.#snapshot.scope &&
+      key === this.#storageKey &&
+      storageError !== this.#snapshot.storageError
+    ) {
+      this.#publish({ storageError });
+    }
+  };
+
+  clearGame() {
+    this.#discardConversation();
+    this.#publish({
+      game: undefined,
+      phase: "idle",
+      error: undefined,
+      launchKey: this.#snapshot.launchKey + 1,
+    });
+    void this.save();
   }
 
   selectModel(id: string | null) {
@@ -188,6 +251,7 @@ export class MindReaderService implements GameEntry {
     const game = play(this.#snapshot.game!, input);
     if (input.type === "playerResign" && !this.#snapshot.models.selected) {
       this.#publish({ game, phase: "idle", error: undefined });
+      void this.save();
       return;
     }
     // 新对话会从更新后的公开记录开始。已有对话只需这一条新输入。
@@ -218,6 +282,7 @@ export class MindReaderService implements GameEntry {
     // 插话、暂停后立即继续都由正在运行的调用收尾，不能并发启动同一个 Agent。
     if (this.#run) {
       this.#publish(thinking);
+      void this.save();
       return;
     }
     const { models, scope, people } = this.#snapshot;
@@ -226,6 +291,7 @@ export class MindReaderService implements GameEntry {
     if (!models.selected || !player || !partner) {
       const error = models.selected ? "参与人物已不在当前资料中" : "请先在读心术选择 API";
       this.#publish({ game, phase: "failed", error });
+      void this.save();
       return;
     }
 
@@ -238,8 +304,10 @@ export class MindReaderService implements GameEntry {
         { ...game, player, partner },
         scope!,
         this.#move,
+        this.save,
       );
       this.#publish(thinking);
+      void this.save();
       await this.#conversation.reply(run.signal);
     } catch (error) {
       if (!run.signal.aborted) {
@@ -250,6 +318,7 @@ export class MindReaderService implements GameEntry {
           phase: "failed",
           error: error instanceof Error ? error.message : String(error),
         });
+        void this.save();
         return;
       }
     }

@@ -3,6 +3,7 @@ import {
   contentText,
   isRetryableAssistantError,
   type AssistantMessage,
+  type Message,
   type UserMessage,
 } from "@earendil-works/pi-ai";
 import { requestError } from "../../core/ai/agent-activity.ts";
@@ -13,6 +14,8 @@ import { createStoryTools, type DataAppPublic, type DataScope } from "../data-so
 import type { ModelSource } from "../game-center/public.ts";
 import type { Game, GameEvent, PlayerEvent } from "./game-records.ts";
 import { inspectGame, maxGuesses, maxQuestions, type Move } from "./mind-reader.ts";
+import { conversationBinding } from "./game-data.ts";
+import { restoredMessages, type SavedConversation } from "./game-save.ts";
 import { createGameTools } from "./mind-reader-tools.ts";
 
 const instructions = `你扮演 role，正在和 player 玩「读心术」。玩家心中有一个目标，你来猜。
@@ -72,6 +75,7 @@ interface Dependencies extends ModelSource {
 /** 一个对局可在切换模型后重建对话。Pi 持有消息、插话队列和工具执行状态。 */
 export class ReaderConversation {
   readonly agent: Agent;
+  readonly #binding: string;
   readonly #lifetime = new AbortController();
   readonly #preferences: ModelSource["modelPreference"];
   readonly #move: (action: Move) => Game;
@@ -84,7 +88,10 @@ export class ReaderConversation {
     game: Game,
     scope: DataScope,
     move: (action: Move) => Game,
+    save: () => void,
+    saved?: SavedConversation,
   ) {
+    this.#binding = conversationBinding(deps, selected);
     this.#preferences = deps.modelPreference;
     this.#move = move;
     const tools = createGameTools(move);
@@ -103,11 +110,17 @@ export class ReaderConversation {
       initialState: {
         model: createCompletionModel(selected.model),
         systemPrompt: instructions,
-        messages: [openingMessage(game)],
+        messages: saved ? restoredMessages(saved.messages) : [openingMessage(game)],
         tools,
       },
       toolExecution: "sequential",
       steeringMode: "all",
+      // 一批插话全部出队后再保存，避免逐条 message_end 时遗漏仍在交接中的输入。
+      prepareRequest: ({ context }) => {
+        if (context.messages.at(-1)?.role === "user" && !this.#lifetime.signal.aborted) {
+          save();
+        }
+      },
       streamFn: (model, context, options) => {
         // 同一段对话固定连接 ID。换密钥或修改输出设置从下一次实际请求生效。
         this.#connection = deps.connections.getConnection(selected.id);
@@ -124,6 +137,36 @@ export class ReaderConversation {
       },
       finishTurn: this.#finishTurn,
     });
+    for (const input of saved?.queued ?? []) {
+      this.agent.steer(input);
+    }
+    // Pi 在每个工具执行后才写入对应结果；纯文本则等 finishTurn 已将发言写入对局。
+    this.agent.subscribe((event) => {
+      if (this.#lifetime.signal.aborted) {
+        return;
+      }
+      if (event.type === "message_end") {
+        const m = event.message;
+        if (
+          m.role === "toolResult" ||
+          (m.role === "assistant" && m.content.some((p) => p.type === "toolCall"))
+        ) {
+          save();
+        }
+      } else if (event.type === "turn_end" && !event.toolResults.length) {
+        save();
+      }
+    });
+  }
+
+  snapshot(): SavedConversation {
+    const { messages } = this.agent.state;
+    const failure = incompleteReplyIndex(messages);
+    return {
+      binding: this.#binding,
+      messages: messages.slice(0, failure < 0 ? messages.length : failure),
+      queued: this.agent.peekQueuedMessages(),
+    };
   }
 
   #finishTurn: FinishTurn = ({ message }, signal) => {
@@ -192,8 +235,7 @@ export class ReaderConversation {
   }
 }
 
-function removeIncompleteReply(agent: Agent) {
-  const messages = agent.state.messages;
+function incompleteReplyIndex(messages: Message[]) {
   const index = messages.findLastIndex((m) => m.role === "assistant");
   const reply = messages[index];
   if (
@@ -202,9 +244,18 @@ function removeIncompleteReply(agent: Agent) {
       reply.stopReason === "length" ||
       reply.stopReason === "aborted")
   ) {
+    return index;
+  }
+  return -1;
+}
+
+function removeIncompleteReply(agent: Agent) {
+  const messages = agent.state.messages;
+  const index = incompleteReplyIndex(messages);
+  if (index >= 0) {
     // 截断的工具调用后面可能还有 Pi 补的未执行结果。之前已生效的工具及其结果必须保留。
     agent.state.messages = messages.slice(0, index);
-    return reply;
+    return messages[index] as AssistantMessage;
   }
 }
 

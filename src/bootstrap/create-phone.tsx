@@ -1,4 +1,5 @@
 import { BrowserConversations } from "../apps/browser/browser-conversations.ts";
+import { createMindReaderStorage } from "../infrastructure/browser/mind-reader-storage.ts";
 import { MindReaderService } from "../apps/mind-reader/game-service.ts";
 import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
@@ -174,6 +175,7 @@ export function createPhone(dependencies: {
   const notesQuitGuard = { request: () => true };
   const reader = new MindReaderService({
     appId: "mind-reader",
+    storage: createMindReaderStorage(),
     modelPreference: settings.gameModelPreference,
     chat: dependencies.chat,
     data,
@@ -239,7 +241,6 @@ export function createPhone(dependencies: {
           <MindReaderApp active={active} onHome={onHome} service={reader} />
         </GalleryContext.Provider>
       ),
-      quitWarning: () => (reader.getSnapshot().game ? "退出将结束当前对局和对话" : undefined),
       onQuit: () => reader.quit(),
     },
     map: {
