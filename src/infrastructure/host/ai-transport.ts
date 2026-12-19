@@ -8,7 +8,7 @@ import {
   type AssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
 import { stream as streamChatCompletions } from "@earendil-works/pi-ai/api/openai-completions";
-import type { AiConnection, AiTransport } from "../../core/ai/public.ts";
+import type { AiConnection, AiOperation, AiTransport } from "../../core/ai/public.ts";
 import {
   ChatCompletionsExchange,
   prepareContext,
@@ -27,6 +27,7 @@ let requestSequence = 0;
 type JsonObject = Record<string, unknown>;
 interface Request extends StRequest {
   stream: AssistantMessageEventStream;
+  metadataOnly?: boolean;
 }
 
 async function runAttempt(request: Request, state: RequestState) {
@@ -171,7 +172,7 @@ async function runRequest(request: Request, requestId: string) {
       throw state.failure;
     }
   } catch (error) {
-    failure = recordFailure(output, requestId, state, signal, error);
+    failure = recordFailure(output, requestId, state, signal, error, request.metadataOnly);
   }
   finishRequest(request, state, output, failure);
 }
@@ -188,6 +189,7 @@ function recordFailure(
   state: RequestState,
   signal: AbortSignal,
   error: unknown,
+  metadataOnly = false,
 ) {
   if (state.cleanupFailure && state.cleanupFailure !== error) {
     (output.diagnostics ??= []).push(
@@ -217,7 +219,9 @@ function recordFailure(
     message: output.errorMessage,
     diagnostics: output.diagnostics,
   };
-  output.errorMessage += `（请求 ${requestId}，详情见控制台 STE Phone AI 日志）`;
+  output.errorMessage += metadataOnly
+    ? `（请求 ${requestId}）`
+    : `（请求 ${requestId}，详情见控制台 STE Phone AI 日志）`;
   return failure;
 }
 
@@ -238,11 +242,15 @@ function finishRequest(
     textCharacters,
     streamEvent: state.lastEvent,
     input: state.input,
-    output: {
-      ...output,
-      content: structuredClone(output.content),
-      usage: structuredClone(output.usage),
-    },
+    ...(request.metadataOnly
+      ? { usage: output.usage.totalTokens }
+      : {
+          output: {
+            ...output,
+            content: structuredClone(output.content),
+            usage: structuredClone(output.usage),
+          },
+        }),
   });
   if (output.stopReason === "error" || output.stopReason === "aborted") {
     stream.push({ type: "error", reason: output.stopReason, error: output });
@@ -254,6 +262,38 @@ function finishRequest(
     });
   }
   stream.end();
+}
+
+function requestRecorder(
+  requestId: string,
+  diagnostics: AiOperation | undefined,
+  log: (entry: Readonly<JsonObject>) => void,
+): StRequest["record"] {
+  const startedAt = performance.now();
+  return (event, details) => {
+    if (event === "request") {
+      diagnostics?.onRequest?.(requestId);
+    }
+    // 在汇入控制台和日志存储前选择字段，错误对象和流片段也可能包含原始手牌。
+    const fields = diagnostics?.metadataOnly
+      ? {
+          seat: diagnostics.seat,
+          stage: details.stage,
+          status: details.status,
+          stopReason: details.stopReason,
+          usage: details.usage,
+          attempt: details.attempt,
+        }
+      : details;
+    log({
+      app: diagnostics?.app,
+      requestId,
+      operation: diagnostics?.operation ?? "模型请求",
+      event,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      ...fields,
+    });
+  };
 }
 
 export function createStAiTransport(
@@ -280,16 +320,6 @@ export function createStAiTransport(
       };
       return (requestModel, context, options) => {
         const requestId = `phone-ai-${++requestSequence}`;
-        const startedAt = performance.now();
-        const record = (event: string, details: Readonly<Record<string, unknown>>) =>
-          log({
-            app: diagnostics?.app,
-            requestId,
-            operation: diagnostics?.operation ?? "模型请求",
-            event,
-            elapsedMs: Math.round(performance.now() - startedAt),
-            ...details,
-          });
         const signals = [
           options?.signal,
           options?.timeoutMs === undefined ? undefined : AbortSignal.timeout(options.timeoutMs),
@@ -300,12 +330,13 @@ export function createStAiTransport(
         void runRequest(
           {
             model: requestModel,
+            metadataOnly: diagnostics?.metadataOnly,
             toolChoice: diagnostics?.toolChoice,
             context,
             options,
             connection,
             signal,
-            record,
+            record: requestRecorder(requestId, diagnostics, log),
             stream,
             send: fetchImpl,
             headers: getRequestHeaders,

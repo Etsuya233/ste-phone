@@ -22,3 +22,6 @@ export interface AppDefinition {
 }
 
 export const AppLimitPreview = createContext<((limit: number | null) => string[]) | null>(null);
+
+/** 前台页面临时使用完整可见区域，离开时释放，不改动全局外观偏好。 */
+export const AppFullscreen = createContext<((enabled: boolean) => void) | null>(null);

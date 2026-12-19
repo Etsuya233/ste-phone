@@ -5,6 +5,7 @@ import type {
   PerformanceSettings,
 } from "../apps/settings/public.ts";
 import type { AppDefinition } from "./device/app-lifecycle.ts";
+import { AppFullscreen } from "./device/app-lifecycle.ts";
 import type { AppId } from "./device/app-session.ts";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent } from "react";
@@ -48,6 +49,7 @@ export function PhoneApp({
     top: number;
   } | null>(null);
   const [open, setOpen] = useState(false);
+  const [appFullscreen, setAppFullscreen] = useState(false);
   const [started, setStarted] = useState(false);
   const { layout, visible: viewport, measureOnOpen } = usePhoneViewport(panel, open);
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -60,7 +62,9 @@ export function PhoneApp({
   const device = deviceModels[selectedAppearance.deviceModel];
   const { displayMode } = selectedAppearance;
   const fullscreen =
-    displayMode === "fullscreen" || (displayMode === "auto" && responsive && layout.width <= 480);
+    appFullscreen ||
+    displayMode === "fullscreen" ||
+    (displayMode === "auto" && responsive && layout.width <= 480);
   const canDrag = !fullscreen && (displayMode === "device" || draggable);
   const scale = fullscreen
     ? 1
@@ -175,26 +179,28 @@ export function PhoneApp({
                 <path d="m5 5 10 10M15 5 5 15" />
               </svg>
             </button>
-            <PhoneDevice
-              visible={open}
-              wallpaper={wallpaper}
-              homeScreen={homeScreen}
-              deviceModel={selectedAppearance.deviceModel}
-              systemStyle={selectedAppearance.systemStyle}
-              apps={apps}
-              appLimit={appLimit}
-              initialApp={initialApp}
-              scale={scale}
-              draggable={canDrag}
-              onPointerDown={startDrag}
-              onPointerMove={moveDrag}
-              onPointerUp={() => {
-                drag.current = null;
-              }}
-              onLostPointerCapture={() => {
-                drag.current = null;
-              }}
-            />
+            <AppFullscreen.Provider value={setAppFullscreen}>
+              <PhoneDevice
+                visible={open}
+                wallpaper={wallpaper}
+                homeScreen={homeScreen}
+                deviceModel={selectedAppearance.deviceModel}
+                systemStyle={selectedAppearance.systemStyle}
+                apps={apps}
+                appLimit={appLimit}
+                initialApp={initialApp}
+                scale={scale}
+                draggable={canDrag}
+                onPointerDown={startDrag}
+                onPointerMove={moveDrag}
+                onPointerUp={() => {
+                  drag.current = null;
+                }}
+                onLostPointerCapture={() => {
+                  drag.current = null;
+                }}
+              />
+            </AppFullscreen.Provider>
           </div>
         ) : null}
       </dialog>

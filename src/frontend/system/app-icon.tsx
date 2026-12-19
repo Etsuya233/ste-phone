@@ -95,6 +95,34 @@ export function AppIcon({ app }: { app: AppId }) {
       </Icon>
     );
   }
+  if (app === "poker") {
+    return (
+      <Icon appearance="app" className="poker-app-icon">
+        <svg viewBox="0 0 60 60">
+          <g transform="rotate(-17 23 30)">
+            <rect x="11" y="12" width="25" height="35" rx="4" fill="#eed8a2" />
+            <path d="m17 16 3.6 5-3.6 5-3.6-5Z" fill="#c34340" />
+          </g>
+          <g transform="rotate(13 36 30)">
+            <rect
+              x="23"
+              y="11"
+              width="26"
+              height="37"
+              rx="4"
+              fill="#fffbef"
+              stroke="#135642"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M36 19c-2 4-9 7-9 12a5 5 0 0 0 8.2 3.8c-.2 2-1.2 3.8-3.2 5.2h8c-2-1.4-3-3.2-3.2-5.2A5 5 0 0 0 45 31c0-5-7-8-9-12Z"
+              fill="#124b3b"
+            />
+          </g>
+        </svg>
+      </Icon>
+    );
+  }
   if (app === "games") {
     return (
       <Icon appearance="app" className="games-app-icon">

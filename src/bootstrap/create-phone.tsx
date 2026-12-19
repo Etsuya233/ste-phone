@@ -1,6 +1,7 @@
 import { BrowserConversations } from "../apps/browser/browser-conversations.ts";
 import { createMindReaderStorage } from "../infrastructure/browser/mind-reader-storage.ts";
 import { MindReaderService } from "../apps/mind-reader/game-service.ts";
+import { registerPoker } from "./poker.tsx";
 import { CampusService } from "../apps/campus-community/campus-service.ts";
 import type { CampusStorage } from "../apps/campus-community/campus-domain.ts";
 import { CampusApp } from "../apps/campus-community/ui/campus-app.tsx";
@@ -182,7 +183,18 @@ export function createPhone(dependencies: {
     connections: settings.modelConnections,
     transport: dependencies.aiTransport,
   });
-  const gameLibrary = [reader];
+  const poker = registerPoker(
+    {
+      appId: "poker",
+      modelPreference: settings.gameModelPreference,
+      chat: dependencies.chat,
+      data,
+      connections: settings.modelConnections,
+      transport: dependencies.aiTransport,
+    },
+    gallery,
+  );
+  const gameLibrary = [reader, poker.entry];
   const campus = new CampusService({
     imageHub: dependencies.imageHub,
     storage: dependencies.campusStorage,
@@ -220,6 +232,7 @@ export function createPhone(dependencies: {
     campus,
   });
   const apps: Record<AppId, AppDefinition> = {
+    poker: poker.app,
     games: {
       render: ({ active, onHome, onOpen }) => (
         <GalleryContext.Provider value={gallery}>

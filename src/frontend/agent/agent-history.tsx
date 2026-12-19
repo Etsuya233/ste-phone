@@ -203,7 +203,14 @@ function useTranscriptScroll(active: boolean, revision: number) {
   return { list, following, setFollowing };
 }
 
-export function AgentHistoryPage({ activity, active, onBack }: PageProps) {
+export function AgentHistoryPage({
+  activity,
+  active,
+  onBack,
+  title = "当前对话",
+  failure,
+  queuedLabel = "等待送达",
+}: PageProps & { title?: string; failure?: string; queuedLabel?: string }) {
   const { agent, revision } = useAgent(activity, active);
   const state = agent?.state;
   const messages = state?.messages.slice() ?? [];
@@ -217,7 +224,7 @@ export function AgentHistoryPage({ activity, active, onBack }: PageProps) {
 
   const navBar = (
     <NavBar
-      title="当前对话"
+      title={title}
       back={{ label: "Agent", onClick: onBack }}
       right={
         <Button aria-label="对话信息" aria-expanded={info} onClick={() => setInfo(!info)}>
@@ -253,9 +260,9 @@ export function AgentHistoryPage({ activity, active, onBack }: PageProps) {
           {state?.isStreaming && blocks.at(-1)?.role !== "assistant" && (
             <span className="agent-waiting">正在生成…</span>
           )}
-          {state?.errorMessage && !state.isStreaming && (
+          {(failure || state?.errorMessage) && !state?.isStreaming && (
             <p className="agent-error" role="alert">
-              {state.errorMessage}
+              {failure || state?.errorMessage}
             </p>
           )}
           {queued.map(
@@ -263,7 +270,7 @@ export function AgentHistoryPage({ activity, active, onBack }: PageProps) {
               m.role === "user" && (
                 <p key={i} className="agent-user agent-queued">
                   {activity.inputText(m)}
-                  <small>等待送达</small>
+                  <small>{queuedLabel}</small>
                 </p>
               ),
           )}

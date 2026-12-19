@@ -1,0 +1,75 @@
+@import "./lobby.css";
+@import "./table.css";
+
+:host :is(.poker-lobby, .poker-board) {
+  --poker-green: #0d473f;
+  --poker-night: #071f20;
+  --poker-gold: #f8dfac;
+  --poker-paper: #fffff8;
+  --poker-ink: #182331;
+  --poker-red: #bf283e;
+  --poker-serif: Georgia, "Songti SC", "STSong", "SimSun", serif;
+  overflow-wrap: anywhere;
+}
+
+:host .poker-avatar {
+  display: grid;
+  place-items: center;
+  background: #e4bf94;
+  color: #6d3716;
+  width: var(--avatar-size, 42px);
+  height: var(--avatar-size, 42px);
+  border-radius: 50%;
+  font-weight: 650;
+  font-size: calc(var(--avatar-size, 42px) * 0.44);
+  flex: none;
+}
+:host .poker-avatar-1 {
+  color: #184e4c;
+  background: #a9dbce;
+}
+:host .poker-avatar-2 {
+  color: #763141;
+  background: #efb7bc;
+}
+:host .poker-avatar-3 {
+  color: #313d65;
+  background: #c5cff0;
+}
+
+:host .poker-card {
+  display: block;
+  width: var(--card-width);
+  aspect-ratio: 5/7;
+  position: relative;
+  border-radius: 8% / 6%;
+  background: linear-gradient(147deg, #fff 12%, var(--poker-paper) 63%, #eee7da);
+  color: var(--poker-ink);
+  flex: none;
+  box-shadow:
+    inset 0 0 0 1px #0002,
+    -1px 1px 3px #071f2033,
+    0 3px 0 #d9d3c5,
+    0 6px 12px #030d0d40;
+}
+:host .poker-card svg {
+  display: block;
+  width: 100%;
+  font-family: "Times New Roman", "Songti SC", serif;
+  font-weight: 700;
+}
+:host .poker-card[data-red="true"] {
+  color: var(--poker-red);
+}
+:host .poker-original {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--poker-gold);
+  color: var(--poker-night);
+  font-size: clamp(10px, calc(var(--card-width) * 0.21), 16px);
+  font-weight: 650;
+  text-align: center;
+  line-height: 1.6;
+}

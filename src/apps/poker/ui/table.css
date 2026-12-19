@@ -1,0 +1,159 @@
+@import "./arena.css";
+@import "./hand.css";
+@import "./tray.css";
+
+:host .poker-board {
+  --ios-blue: var(--poker-gold);
+  color: var(--poker-paper);
+  background: radial-gradient(
+    ellipse 78% 83% at 50% 45%,
+    #1a7059,
+    var(--poker-green) 58%,
+    var(--poker-night)
+  );
+}
+:host .poker-stage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  container: poker-stage / size;
+  font-size: 15px;
+}
+:host .poker-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+:host .poker-field {
+  flex: 1;
+  container: poker-field / size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:host .poker-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px clamp(10px, 2.3cqw, 42px);
+  background: linear-gradient(#071f2055, transparent);
+}
+:host .poker-header button,
+:host .poker-tray header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 10px;
+  gap: 5px;
+  border: none;
+  border-radius: 24px;
+  min-height: 40px;
+  min-width: 40px;
+  background: #041c1c66;
+  color: var(--poker-paper);
+  line-height: 1;
+  position: relative;
+  font-size: 15px;
+}
+:host .poker-header svg {
+  fill: none;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.9;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:host .poker-header .poker-pause {
+  color: var(--poker-gold);
+}
+:host .poker-header button[data-unread="true"]::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  background: #ff8e7b;
+}
+:host .poker-caption {
+  font: 700 19px var(--poker-serif);
+  letter-spacing: 0.06em;
+  color: var(--poker-gold);
+  margin-left: 6px;
+}
+:host .poker-header .poker-caption {
+  flex: 1;
+}
+:host .poker-header [aria-pressed="true"] {
+  background: #ffffff36;
+}
+:host .poker-board button:disabled {
+  opacity: 0.45;
+}
+:host .poker-board button:active:not(:disabled) {
+  filter: brightness(0.8);
+}
+:host .poker-board button.poker-primary {
+  background: linear-gradient(#ffe8ba, #eec283);
+  border-color: #fff4ce99;
+  color: #432f11;
+  font-weight: 650;
+  box-shadow: 0 2px 3px #071f2033;
+}
+:host .poker-failure {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  border: none;
+  background: #fff0d9;
+  color: #80311a;
+  font-size: 14px;
+  padding: 6px;
+  max-height: 25cqh;
+  overflow: auto;
+}
+@container poker-stage (width<600px) {
+  :host .poker-header {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+  :host .poker-header .poker-caption,
+  :host .poker-header button[aria-pressed] span {
+    display: none;
+  }
+  :host .poker-header button:first-child {
+    margin-right: auto;
+  }
+  :host .poker-header button {
+    min-height: 38px;
+    min-width: 36px;
+    padding: 0 8px;
+    gap: 2px;
+    font-size: 14px;
+  }
+}
+@container poker-stage (width<355px) {
+  :host .poker-header {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  :host .poker-header button {
+    padding: 0 6px;
+    min-width: 34px;
+  }
+}
+@container poker-stage (height<405px) {
+  :host .poker-header {
+    padding-block: 3px;
+  }
+  :host .poker-header button {
+    min-height: 32px;
+  }
+}
