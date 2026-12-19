@@ -12,7 +12,7 @@ import {
   type PlayerEvent,
 } from "./game-records.ts";
 import { play, type Move } from "./mind-reader.ts";
-import { ReaderConversation, playerMessage } from "./mind-reader-agent.ts";
+import { ReaderConversation, playerMessage, readerInputText } from "./mind-reader-agent.ts";
 
 interface GameDependencies extends ModelSource {
   transport: AiTransport;
@@ -72,6 +72,7 @@ export class MindReaderService implements GameEntry {
     return () => this.#listeners.delete(listener);
   };
   readonly activity = {
+    inputText: readerInputText,
     getSnapshot: () => this.#conversation?.agent,
     subscribe: this.subscribe,
   };

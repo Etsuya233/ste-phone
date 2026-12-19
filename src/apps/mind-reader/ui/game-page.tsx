@@ -3,7 +3,7 @@ import { Button } from "../../../frontend/foundation/foundation.tsx";
 import type { MindReaderService } from "../game-service.ts";
 import type { Game } from "../game-records.ts";
 
-export type GameRoute = { page: "home" | "activity" | "clues" | "play" };
+export type GameRoute = { page: "home" | "activity" | "history" | "clues" | "play" };
 export interface GamePageProps {
   service: MindReaderService;
   state: ReturnType<MindReaderService["getSnapshot"]>;

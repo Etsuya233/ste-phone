@@ -6,7 +6,7 @@ import type { GameRoute } from "./game-page.tsx";
 import { GamesLobby } from "./lobby.tsx";
 import { GameClues } from "./game-chat.tsx";
 import { MindReader } from "./game-board.tsx";
-import { AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
+import { AgentPage, AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 
 export function MindReaderApp({
   service,
@@ -38,15 +38,22 @@ export function MindReaderApp({
             return <MindReader {...props} />;
           case "activity":
             return (
+              <AgentPage
+                activity={service.activity}
+                active={navigation.current}
+                onBack={navigation.pop}
+                onHistory={() => navigation.push({ page: "history" })}
+              >
+                <AgentSettings preferences={service.preferences} />
+              </AgentPage>
+            );
+          case "history":
+            return (
               <AgentHistoryPage
                 activity={service.activity}
                 active={navigation.current}
                 onBack={navigation.pop}
-              >
-                <div className="game-settings">
-                  <AgentSettings preferences={service.preferences} />
-                </div>
-              </AgentHistoryPage>
+              />
             );
         }
       }}

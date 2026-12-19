@@ -1,81 +1,15 @@
-import { useEffect, useReducer, useState, type ReactNode } from "react";
-import { contentText, getSystemMessageText, type Message } from "@earendil-works/pi-ai";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { getSystemMessageText, type SystemMessage } from "@earendil-works/pi-ai";
 import type { AgentActivity } from "../../core/ai/agent-activity.ts";
-import { Button, Icon, NavBar, Page } from "../foundation/foundation.tsx";
-import { AgentThinking } from "./agent-activity.tsx";
-
-function Payload({ label, value }: { label: string; value: unknown }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <details className="agent-payload" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{label}</summary>
-      {open && <pre>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</pre>}
-    </details>
-  );
-}
-
-const roles = { system: "系统", user: "玩家输入", assistant: "模型回复", toolResult: "工具结果" };
-
-function MessageBody({ message, streaming }: { message: Message; streaming: boolean }) {
-  switch (message.role) {
-    case "system":
-      return (
-        <>
-          <Payload label="系统提示词" value={getSystemMessageText(message)} />
-          {message.toolsAdded?.length && (
-            <Payload label={`工具声明 · ${message.toolsAdded.length}`} value={message.toolsAdded} />
-          )}
-        </>
-      );
-    case "user":
-      return <p>{contentText(message.content)}</p>;
-    case "toolResult": {
-      // 剧情查询可以正常执行并返回业务错误，Pi 只标记执行失败。
-      const { details } = message;
-      const failed =
-        message.isError ||
-        (typeof details === "object" &&
-          details !== null &&
-          "ok" in details &&
-          details.ok === false);
-      return (
-        <Payload
-          label={message.toolName + (failed ? " · 失败" : " · 完成")}
-          value={contentText(message.content)}
-        />
-      );
-    }
-    case "assistant": {
-      const { usage } = message;
-      return (
-        <>
-          <span>
-            {message.model} · {streaming ? "生成中" : message.stopReason}
-          </span>
-          {!!usage.totalTokens && (
-            <span>
-              输入 {usage.input} · 输出 {usage.output}
-              {!!usage.reasoning && " · 其中推理 " + usage.reasoning}
-              {!!usage.cacheRead && " · 缓存读取 " + usage.cacheRead}
-              {!!usage.cacheWrite && " · 缓存写入 " + usage.cacheWrite}
-              {" · 共 " + usage.totalTokens + " tokens"}
-            </span>
-          )}
-          {message.content.map((part, i) => {
-            switch (part.type) {
-              case "thinking":
-                return <AgentThinking key={i} running={streaming} text={part.thinking} />;
-              case "text":
-                return <p key={i}>{part.text}</p>;
-              case "toolCall":
-                return <Payload key={i} label={"工具调用 · " + part.name} value={part.arguments} />;
-            }
-          })}
-        </>
-      );
-    }
-  }
-}
+import { Button, GroupedList, Icon, ListCell, NavBar, Page } from "../foundation/foundation.tsx";
+import {
+  AgentPayload,
+  AgentRun,
+  AgentStepText,
+  AgentThinking,
+  AgentToolCall,
+} from "./agent-activity.tsx";
+import { agentTranscript, type AssistantBlock } from "./agent-transcript.ts";
 
 export function AgentActivityButton({ onClick }: { onClick: () => void }) {
   return (
@@ -89,20 +23,16 @@ export function AgentActivityButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function AgentHistoryPage({
-  activity,
-  active,
-  onBack,
-  children,
-}: {
-  children?: ReactNode;
+interface PageProps {
   activity: AgentActivity;
   active: boolean;
   onBack: () => void;
-}) {
+}
+
+// Pi 原地更新消息。仅让当前可见页刷新，不另存步骤或消息副本。
+function useAgent(activity: AgentActivity, active: boolean) {
   const agent = activity.getSnapshot();
-  const [, refresh] = useReducer((n) => n + 1, 0);
-  // Pi 在原地更新消息。仅在记录页可见时订阅，不另存一份事件历史。
+  const [revision, refresh] = useReducer((n) => n + 1, 0);
   useEffect(() => {
     if (!active) {
       return;
@@ -115,46 +45,240 @@ export function AgentHistoryPage({
       unsubscribe();
     };
   }, [activity, active, agent]);
-  const state = agent?.state;
-  const messages = state?.messages.slice() ?? [];
-  const partial = state?.streamingMessage;
-  if (partial) {
-    messages.push(partial);
-  }
-  const queued = agent?.peekQueuedMessages() ?? [];
+  return { agent, revision };
+}
+
+export function AgentPage({
+  activity,
+  active,
+  onBack,
+  onHistory,
+  children,
+}: PageProps & { onHistory: () => void; children: ReactNode }) {
+  const { agent } = useAgent(activity, active);
+  const count = agent?.state.messages.length ?? 0;
   return (
     <Page
-      className="agent-history"
-      navBar={<NavBar title="Agent 记录" back={{ label: "返回", onClick: onBack }} />}
+      className="agent-overview"
+      navBar={<NavBar title="Agent" back={{ label: "返回", onClick: onBack }} />}
     >
-      <div className="agent-history-content">
+      <div className="game-settings">
+        <GroupedList>
+          <ListCell
+            title="当前对话"
+            value={count ? count + " 条消息" : "暂无消息"}
+            onClick={onHistory}
+            disabled={!count}
+          />
+        </GroupedList>
         {children}
-        <div className="agent-history-summary" role="status">
+      </div>
+    </Page>
+  );
+}
+
+function Usage({ block }: { block: AssistantBlock }) {
+  const { replies } = block;
+  const total = replies.every((r) => r.usage.totalTokens > 0)
+    ? replies.reduce((sum, r) => sum + r.usage.totalTokens, 0)
+    : undefined;
+  return (
+    <details className="agent-usage">
+      <summary>
+        <span>{replies[0]!.model}</span>
+        {total !== undefined && <span>{total.toLocaleString("zh-CN")} tokens</span>}
+        <svg aria-hidden="true" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="8" />
+          <path d="M10 9v5M10 6v.5" />
+        </svg>
+      </summary>
+      {replies.map(({ usage, stopReason }, i) => (
+        <div key={i}>
           <strong>
-            {messages.length ? `当前对话 · ${messages.length} 条消息` : "暂无 Agent 记录"}
+            #{i + 1} · {stopReason}
           </strong>
-          {!!state?.pendingToolCalls.size && (
-            <span>正在执行 {state.pendingToolCalls.size} 个工具</span>
+          {!!usage.totalTokens && (
+            <p>
+              输入 {usage.input} · 输出 {usage.output}
+              {!!usage.reasoning && " · 其中推理 " + usage.reasoning}
+              {!!usage.cacheRead && " · 缓存读取 " + usage.cacheRead}
+              {!!usage.cacheWrite && " · 缓存写入 " + usage.cacheWrite}
+              {" · 共 " + usage.totalTokens + " tokens"}
+            </p>
+          )}
+        </div>
+      ))}
+    </details>
+  );
+}
+
+function AssistantReply({ block, running }: { block: AssistantBlock; running: boolean }) {
+  const { steps, text } = block;
+  const count = steps.filter((step) => step.type !== "text").length;
+  const failed =
+    !text && steps.some((step) => step.type === "tool" && step.tool.status === "failed");
+  return (
+    <article className="agent-answer">
+      {count > 0 && (
+        <AgentRun running={running} failed={failed} stepCount={count} label="执行中">
+          {steps.map((step, i) => {
+            switch (step.type) {
+              case "thinking":
+                return (
+                  <AgentThinking
+                    key={i}
+                    text={step.thinking}
+                    running={running && i === steps.length - 1 && !text}
+                  />
+                );
+              case "text":
+                return <AgentStepText key={i} text={step.text} />;
+              case "tool":
+                return <AgentToolCall key={i} tool={step.tool} />;
+            }
+          })}
+        </AgentRun>
+      )}
+      {text && <p>{text}</p>}
+      {running ? (
+        <span className="agent-waiting" role="status">
+          正在生成…
+        </span>
+      ) : (
+        <Usage block={block} />
+      )}
+    </article>
+  );
+}
+
+function SystemInfo({ messages }: { messages: SystemMessage[] }) {
+  return (
+    <div className="agent-system-info">
+      {messages.map((message, i) => (
+        <details key={i}>
+          <summary>系统提示词</summary>
+          <AgentPayload label="系统提示词" value={getSystemMessageText(message)} />
+        </details>
+      ))}
+      {messages.map((message, i) =>
+        message.toolsAdded?.length ? (
+          <details key={i}>
+            <summary>工具声明 · {message.toolsAdded.length}</summary>
+            <AgentPayload label="工具声明" value={message.toolsAdded} />
+          </details>
+        ) : null,
+      )}
+    </div>
+  );
+}
+
+function useTranscriptScroll(active: boolean, revision: number) {
+  const list = useRef<HTMLDivElement>(null);
+  const [following, setFollowing] = useState(true);
+
+  useLayoutEffect(() => {
+    if (!active) {
+      return;
+    }
+    const viewport = list.current!;
+    const update = () =>
+      setFollowing(viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 16);
+    // 展开旧步骤可能使整页首次溢出，滚动位置没变时不会触发 scroll。
+    const resize = new ResizeObserver(update);
+    resize.observe(viewport);
+    resize.observe(viewport.firstElementChild!);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      resize.disconnect();
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [active]);
+
+  useLayoutEffect(() => {
+    const viewport = list.current!;
+    if (active && following) {
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+  }, [active, revision, following]);
+  return { list, following, setFollowing };
+}
+
+export function AgentHistoryPage({ activity, active, onBack }: PageProps) {
+  const { agent, revision } = useAgent(activity, active);
+  const state = agent?.state;
+  const messages = state?.messages.slice() ?? [];
+  if (state?.streamingMessage) {
+    messages.push(state.streamingMessage);
+  }
+  const blocks = agentTranscript(messages, state?.tools ?? []);
+  const queued = agent?.peekQueuedMessages() ?? [];
+  const { list, following, setFollowing } = useTranscriptScroll(active, revision);
+  const [info, setInfo] = useState(false);
+
+  const navBar = (
+    <NavBar
+      title="当前对话"
+      back={{ label: "Agent", onClick: onBack }}
+      right={
+        <Button aria-label="对话信息" aria-expanded={info} onClick={() => setInfo(!info)}>
+          <Icon>
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 11v5m0-9v.5" />
+            </svg>
+          </Icon>
+        </Button>
+      }
+    />
+  );
+  return (
+    <Page className="agent-history" layout="viewport" navBar={navBar}>
+      {info && <SystemInfo messages={messages.filter((m) => m.role === "system")} />}
+      <div className="agent-transcript" ref={list} role="log" aria-label="Agent 对话">
+        <div className="agent-transcript-content">
+          <div className="agent-start">{agent ? "对话开始" : "暂无消息"}</div>
+          {blocks.map((block, i) =>
+            block.role === "user" ? (
+              <p key={i} className="agent-user">
+                {activity.inputText(block)}
+              </p>
+            ) : (
+              <AssistantReply
+                key={i}
+                block={block}
+                running={!!state?.isStreaming && i === blocks.length - 1}
+              />
+            ),
+          )}
+          {state?.isStreaming && blocks.at(-1)?.role !== "assistant" && (
+            <span className="agent-waiting">正在生成…</span>
           )}
           {state?.errorMessage && !state.isStreaming && (
-            <p className="trace-run-error">{state.errorMessage}</p>
+            <p className="agent-error" role="alert">
+              {state.errorMessage}
+            </p>
           )}
-          {!!queued.length && <Payload label={`等待送达 · ${queued.length}`} value={queued} />}
+          {queued.map(
+            (m, i) =>
+              m.role === "user" && (
+                <p key={i} className="agent-user agent-queued">
+                  {activity.inputText(m)}
+                  <small>等待送达</small>
+                </p>
+              ),
+          )}
         </div>
-        {messages
-          .map((message, i) => (
-            <article className="trace-activity" key={i}>
-              <div className="trace-activity-heading">
-                <strong>{roles[message.role]}</strong>
-                <span>#{i + 1}</span>
-              </div>
-              <div className="trace-step-message">
-                <MessageBody message={message} streaming={message === partial} />
-              </div>
-            </article>
-          ))
-          .reverse()}
       </div>
+      {!following && (
+        <Button className="agent-latest" onClick={() => setFollowing(true)}>
+          <Icon>
+            <svg viewBox="0 0 24 24">
+              <path d="M12 4v15m-6-6 6 6 6-6" />
+            </svg>
+          </Icon>
+          最新消息
+        </Button>
+      )}
     </Page>
   );
 }

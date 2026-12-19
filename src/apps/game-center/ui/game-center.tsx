@@ -9,7 +9,11 @@ import type {
   ModelConnectionsReader,
 } from "../../settings/public.ts";
 import type { GameEntry } from "../public.ts";
-import { AgentActivityButton, AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
+import {
+  AgentActivityButton,
+  AgentHistoryPage,
+  AgentPage,
+} from "../../../frontend/agent/agent-history.tsx";
 import { GameSettings } from "./settings.tsx";
 
 const tabs = [
@@ -38,7 +42,7 @@ const tabs = [
   },
 ] as const;
 type Tab = (typeof tabs)[number]["name"];
-type Route = "main" | "activity";
+type Route = "main" | "activity" | "history";
 
 interface Props {
   entries: readonly GameEntry[];
@@ -73,14 +77,25 @@ export function GameCenterApp(props: Props) {
 
   return (
     <NavigationStack<Route> active={active} initialRoutes={["main"]}>
-      {(route, nav) =>
-        route === "activity" ? (
-          <AgentHistoryPage activity={entry.activity} active={nav.current} onBack={nav.pop}>
-            <div className="game-settings">
+      {(route, nav) => {
+        if (route === "activity") {
+          return (
+            <AgentPage
+              activity={entry.activity}
+              active={nav.current}
+              onBack={nav.pop}
+              onHistory={() => nav.push("history")}
+            >
               <AgentSettings preferences={preferences} />
-            </div>
-          </AgentHistoryPage>
-        ) : (
+            </AgentPage>
+          );
+        }
+        if (route === "history") {
+          return (
+            <AgentHistoryPage activity={entry.activity} active={nav.current} onBack={nav.pop} />
+          );
+        }
+        return (
           <Page
             className="gc"
             navBar={
@@ -124,8 +139,8 @@ export function GameCenterApp(props: Props) {
               )}
             </div>
           </Page>
-        )
-      }
+        );
+      }}
     </NavigationStack>
   );
 }

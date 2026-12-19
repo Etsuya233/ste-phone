@@ -11,7 +11,7 @@ import { delay } from "../../core/ai/delay.ts";
 import type { AiConnection, AiTransport } from "../../core/ai/public.ts";
 import { createStoryTools, type DataAppPublic, type DataScope } from "../data-source/public.ts";
 import type { ModelSource } from "../game-center/public.ts";
-import type { Game, GameEvent } from "./game-records.ts";
+import type { Game, GameEvent, PlayerEvent } from "./game-records.ts";
 import { inspectGame, maxGuesses, maxQuestions, type Move } from "./mind-reader.ts";
 import { createGameTools } from "./mind-reader-tools.ts";
 
@@ -25,6 +25,26 @@ result 按玩家视角记录，won 是玩家赢，lost 是你猜中了，resigne
 
 export function playerMessage(event: GameEvent): UserMessage {
   return { role: "user", content: JSON.stringify(event), timestamp: Date.now() };
+}
+
+// 两个入口共用记录页，只有读心术需要解读自己的输入协议。
+export function readerInputText(message: UserMessage) {
+  const input:
+    PlayerEvent | { player: { name: string }; role: { name: string }; category: Game["category"] } =
+    JSON.parse(contentText(message.content));
+  if (!("type" in input)) {
+    return `${input.player.name} 与 ${input.role.name} · ${input.category}`;
+  }
+  switch (input.type) {
+    case "chat":
+      return input.text;
+    case "answer":
+      return "回答 · " + input.text;
+    case "verdict":
+      return "判定 · " + input.text;
+    case "playerResign":
+      return "认输";
+  }
 }
 
 function openingMessage(game: Game): UserMessage {

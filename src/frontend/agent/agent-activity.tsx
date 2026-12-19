@@ -11,10 +11,11 @@ const toolStatusLabels: Record<AgentToolStatus, string> = {
 
 export interface AgentToolActivity {
   id: string;
+  name?: string;
   label: string;
   status: AgentToolStatus;
   input?: unknown;
-  output?: string | null;
+  output?: unknown;
 }
 
 const iconProps = {
@@ -71,27 +72,22 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-/**
- * 一次运行的过程组：思考、工具与旁白按发生顺序收在同一条时间线里。
- * 默认仅展开运行中的过程。调试页可指定默认展开的轮次，用户手动切换后保持自己的选择。
- */
+/** 运行时展开，结束后收起。用户手动切换过就保留其选择。 */
 export function AgentRun({
   running,
   failed = false,
-  expandedByDefault = running,
   stepCount,
   label,
   children,
 }: {
   running: boolean;
   failed?: boolean;
-  expandedByDefault?: boolean;
   stepCount: number;
   label?: string;
   children: ReactNode;
 }) {
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const open = userOpen ?? expandedByDefault;
+  const open = userOpen ?? running;
   const description = running
     ? label
     : stepCount
@@ -173,18 +169,14 @@ export function AgentToolCall({ tool }: { tool: AgentToolActivity }) {
       </summary>
       {open ? (
         <div className="agent-tool-body">
-          {tool.input === undefined ? null : (
-            <>
-              <span className="agent-tool-label">参数</span>
-              <pre>{formatPayload(tool.input)}</pre>
-            </>
+          {tool.name && <code className="agent-tool-name">{tool.name}</code>}
+          {tool.input !== undefined && <AgentPayload label="参数" value={tool.input} />}
+          {tool.output != null && (
+            <AgentPayload
+              label={tool.status === "failed" ? "错误详情" : "结果"}
+              value={tool.output}
+            />
           )}
-          {tool.output ? (
-            <>
-              <span className="agent-tool-label">结果</span>
-              <pre>{tool.output}</pre>
-            </>
-          ) : null}
         </div>
       ) : null}
     </details>
@@ -195,9 +187,36 @@ export function AgentStepText({ text }: { text: string }) {
   return <p className="agent-step-text">{text}</p>;
 }
 
-function formatPayload(value: unknown): string {
-  if (typeof value === "string") {
-    return value;
+/** 复制与展示使用同一份内容，长结果可以在块内滚动。 */
+export function AgentPayload({ label, value }: { label: string; value: unknown }) {
+  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  const [feedback, setFeedback] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setFeedback("已复制");
+    } catch {
+      setFeedback("复制失败，请长按选择");
+    }
   }
-  return JSON.stringify(value, null, 2) ?? String(value);
+  return (
+    <div className="agent-code">
+      <div className="agent-code-heading">
+        <span>{label}</span>
+        <span role="status">{feedback}</span>
+        <button
+          type="button"
+          aria-label={"复制" + label}
+          title={"复制" + label}
+          onClick={() => void copy()}
+        >
+          <svg {...iconProps} width="15" height="15">
+            <rect x="8" y="8" width="12" height="13" rx="2" />
+            <path d="M15 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1" />
+          </svg>
+        </button>
+      </div>
+      <pre>{text}</pre>
+    </div>
+  );
 }

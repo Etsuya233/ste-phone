@@ -1,81 +1,212 @@
-:host .agent-history {
-  --trace-indigo: #262447;
-  --trace-muted: #63657e;
-  --trace-accent: #504dd3;
-  --trace-rule: #e0dfed;
-  --ios-blue: var(--trace-accent);
-  color: var(--trace-indigo);
-  background: #f4f5fb;
+:host .agent-overview {
+  background: #f3f3f9;
 }
-:host .agent-history-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ios-space-medium);
-  padding: var(--ios-space-large);
+:host .agent-overview .game-settings {
+  padding: var(--ios-group-gap) var(--ios-space-large);
   max-width: 530px;
-  margin: auto;
+  margin-inline: auto;
 }
-:host .agent-history-content p {
-  margin: 0;
+:host .agent-history {
+  --agent-ink: #25243b;
+  --agent-note: #67687b;
+  --agent-tint: #5953bb;
+  --agent-fill: #eeedfb;
+  --ios-blue: var(--agent-tint);
+  --ios-secondary-ink: var(--agent-note);
+  --ios-line: #dcdce7;
+  --ios-muted-fill: #f1f2f7;
+  background: var(--ios-row-surface);
+  color: var(--agent-ink);
 }
-:host .agent-history-summary {
-  display: grid;
-  gap: 5px;
+:host .agent-history .ios-nav-side--right .ios-icon {
+  width: 22px;
+  height: 22px;
 }
-:host .agent-history-summary span {
-  font-size: var(--ios-caption-size);
-  color: var(--trace-muted);
+:host .agent-system-info {
+  flex: none;
+  max-height: 46%;
+  overflow: auto;
+  background: var(--ios-surface);
+  padding: var(--ios-space-small) var(--ios-space-large);
+  border-bottom: 1px solid var(--ios-line);
+  font-size: 14px;
 }
-:host .trace-activity {
-  background: white;
-  border-radius: 14px;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--trace-indigo);
+:host .agent-system-info summary {
+  padding-block: var(--ios-space-medium);
+  cursor: pointer;
+}
+:host .agent-transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ios-line) transparent;
+}
+:host .agent-transcript-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: var(--ios-space-large) 19px var(--ios-group-gap);
+  font-size: 16px;
+  line-height: 1.62;
   overflow-wrap: anywhere;
 }
-:host .trace-activity-heading {
+:host .agent-transcript p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+:host .agent-start {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--ios-space-medium);
-  border-bottom: 1px solid var(--trace-rule);
-}
-:host .trace-activity-heading span,
-:host .trace-step-message > span {
+  justify-content: center;
+  gap: var(--ios-space-medium);
+  color: var(--agent-note);
   font-size: var(--ios-caption-size);
-  color: var(--trace-muted);
 }
-:host .trace-run-error {
-  color: var(--ios-red);
-  overflow-wrap: anywhere;
+:host .agent-start::before,
+:host .agent-start::after {
+  content: "";
+  width: 36px;
+  border-top: 1px solid var(--ios-line);
 }
-:host .trace-step-message {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--ios-space-small);
-  padding: var(--ios-space-medium);
+:host .agent-user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 14px;
   line-height: 1.5;
+  background: var(--agent-fill);
+  border-radius: 19px 19px 5px 19px;
 }
-:host .trace-step-message p {
-  white-space: pre-wrap;
+:host .agent-queued {
+  color: var(--agent-note);
+  background: var(--ios-muted-fill);
 }
-:host .agent-payload,
-:host .trace-step-message .agent-thinking {
+:host .agent-queued small {
+  display: block;
+  text-align: right;
+  font-size: var(--ios-caption-size);
+}
+:host .agent-answer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--ios-space-small);
+}
+:host .agent-answer .agent-run > .agent-run-trigger,
+:host .agent-answer .agent-disclosure {
+  min-height: 34px;
+  font-size: 14px;
+}
+:host .agent-answer .agent-run > .agent-run-trigger {
+  padding-inline: 0;
+}
+:host .agent-answer .agent-run-steps {
+  align-self: stretch;
+  padding-left: var(--ios-space-medium);
+  gap: 2px;
+}
+:host .agent-answer .agent-icon {
+  width: 16px;
+  height: 16px;
+}
+:host .agent-answer .agent-run-description,
+:host .agent-answer .agent-step-status {
+  font-size: var(--ios-caption-size);
+}
+:host .agent-answer .agent-disclosure {
   width: 100%;
 }
-:host .agent-payload summary {
-  cursor: pointer;
-  color: var(--trace-accent);
-  padding-block: var(--ios-space-small);
+:host .agent-answer .agent-step-status {
+  margin-left: auto;
 }
-:host .agent-payload pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 40vh;
-  overflow: auto;
+:host .agent-answer .agent-tool:not([data-status="failed"]) .agent-disclosure-title,
+:host .agent-answer .agent-thinking .agent-disclosure-title {
+  color: var(--agent-ink);
+}
+:host .agent-answer .agent-tool-body {
+  gap: 10px;
+}
+:host .agent-answer .agent-tool-name {
   margin: 0;
-  padding: var(--ios-space-small);
+}
+:host .agent-answer .agent-thinking-body {
+  max-height: 10.5em;
+  font-size: 13px;
+}
+:host .agent-usage,
+:host .agent-waiting {
+  color: var(--agent-note);
   font-size: var(--ios-caption-size);
-  background: var(--ios-surface);
+}
+:host .agent-usage summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ios-space-small);
+  cursor: pointer;
+  list-style: none;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 28px;
+}
+:host .agent-usage summary::-webkit-details-marker {
+  display: none;
+}
+:host .agent-usage summary span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:host .agent-usage summary span + span {
+  flex: none;
+}
+:host .agent-usage summary span + span::before {
+  content: "· ";
+}
+:host .agent-usage summary svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  fill: none;
+}
+:host .agent-usage[open] summary {
+  color: var(--agent-tint);
+}
+:host .agent-usage > div {
+  margin-block: var(--ios-space-small);
+  padding-left: var(--ios-space-medium);
+  border-left: 1px solid var(--ios-line);
+}
+:host .agent-error {
+  padding: var(--ios-space-medium);
+  font-size: 14px;
+  background: var(--ios-stop-fill);
+  color: #aa342f;
+  border-radius: 12px;
+}
+:host .agent-history .agent-latest {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--page-bottom) + var(--ios-space-medium));
+  background: var(--ios-row-surface);
+  border: 1px solid var(--ios-line);
+  color: var(--agent-ink);
+  padding-inline: 10px 15px;
+  min-height: 36px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 3px 14px #1b174418;
+}
+:host .agent-history .agent-latest .ios-icon {
+  width: 19px;
+  height: 19px;
 }

@@ -17,7 +17,7 @@ const settings: Setting[] = [
 export function AgentSettings({ preferences }: { preferences: GameModelPreference }) {
   const [editing, setEditing] = useState<keyof GameAgentOptions>();
   return (
-    <GroupedList>
+    <GroupedList title="请求设置">
       {settings.map((setting) => (
         <SettingRow
           key={setting.field}
