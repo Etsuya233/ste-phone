@@ -34,102 +34,31 @@
   color: var(--trace-indigo);
   overflow-wrap: anywhere;
 }
-:host .trace-activity-heading,
-:host .trace-activity .agent-run-trigger {
+:host .trace-activity-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  min-height: 38px;
+  justify-content: space-between;
+  padding: var(--ios-space-medium);
+  border-bottom: 1px solid var(--trace-rule);
 }
-:host .trace-activity .agent-run-trigger {
-  width: 100%;
-  background: transparent;
-  border: 0;
-  font-size: inherit;
-  color: var(--trace-accent);
-  border-radius: inherit;
-  text-align: left;
-}
-:host .trace-elapsed,
 :host .trace-activity-heading span,
-:host .trace-tool-name,
-:host .trace-step-counts,
-:host .trace-step-message span,
-:host .trace-step-meta {
-  font-size: 12px;
+:host .trace-step-message > span {
+  font-size: var(--ios-caption-size);
   color: var(--trace-muted);
 }
-:host .trace-elapsed {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+:host .trace-run-error {
+  color: var(--ios-red);
+  overflow-wrap: anywhere;
 }
-:host .trace-step-counts {
-  line-height: 1.6;
-  padding-bottom: 6px;
-}
-:host .trace-activity-heading strong {
-  flex: 1;
-}
-:host .trace-step {
+:host .trace-step-message {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  border-top: 1px solid var(--trace-rule);
-  padding: 7px 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ios-space-small);
+  padding: var(--ios-space-medium);
   line-height: 1.5;
 }
-:host .trace-step-message,
-:host .trace-step-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-}
-:host .trace-step-meta {
-  align-items: end;
-}
-:host .trace-tool .agent-disclosure {
-  width: 100%;
-  color: inherit;
-  font-size: 13px;
-  min-height: 30px;
-}
-:host .trace-tool .agent-disclosure-title {
-  white-space: normal;
-  font-weight: 600;
-}
-:host .trace-tool .agent-tool-body {
-  grid-template-columns: minmax(0, 1fr);
-}
-:host .trace-tool-name {
-  font-family: monospace;
-}
-:host .trace-run-error,
 :host .trace-step-message p {
   white-space: pre-wrap;
-}
-:host .trace-run-error,
-:host .trace-activity[data-status="failed"] .agent-run-trigger,
-:host .trace-step[data-status="failed"] .trace-step-meta {
-  color: var(--ios-red);
-}
-:host .trace-activity[data-status="cancelled"] .agent-run-trigger .agent-icon {
-  display: none;
-}
-:host .trace-activity .agent-run-steps {
-  padding: 0 12px 8px;
-  margin: 0;
-  border: none;
-}
-:host .trace-activity .agent-run-trigger {
-  border-radius: 0 0 14px 14px;
-}
-:host .trace-activity .agent-chevron {
-  margin-left: auto;
-}
-
-:host .trace-step-message > * {
-  max-width: 100%;
 }
 :host .agent-payload,
 :host .trace-step-message .agent-thinking {

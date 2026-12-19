@@ -29,7 +29,7 @@ App 模块覆盖业务与页面。模块的公开能力不依赖页面先打开�
 
 Core 对外以 Pi 的 `StreamFn` 契约为中心，统一请求、流协议转换、取消传递与错误表达。生产实现通过 ST 同源代理发送请求；文本、工具调用和思考内容按声明支持的能力转换成 Pi 事件。工具调用的流解析由传输实现完成，工具执行由应用的 Agent 负责。
 
-Phone 直接使用 Pi 的消息、工具和流事件类型。系统提示词与工具声明随 `TranscriptContext.messages` 传递，调试页用 Pi 的 `getCurrentSystemPrompt` 和 `getCurrentTools` 读取。
+Phone 直接使用 Pi 的消息、工具和流事件类型。系统提示词与工具声明随 `TranscriptContext.messages` 传递，记录页用 `getSystemMessageText` 读取系统消息正文，并展示该消息的 `toolsAdded`。
 
 ```ts
 interface AiConnection {
@@ -52,9 +52,9 @@ interface AiTransport {
 
 `createStream` 固定该次传输使用的连接副本。模型由应用通过 Pi 调用参数传入，设置中保存的模型 ID 可作为应用的选择来源。Core 可以提供协议要求的模型对象构造能力，不能擅自选择默认连接或覆盖应用模型。
 
-应用直接创建 Pi 的 `Agent`。`src/core/ai/agent-run.ts` 的 `runAgent` 负责订阅、取消、等待异步事件处理和应用指定的超时。读心术通过 `requests` 启用请求级重试，关闭传输层重试。Pi 直接消费原始流。模型失败或截断时，`finishTurn` 结束本次循环，Phone 在运行退出后移除该次失败回复和附带的未执行结果，再用 `continue()` 从上一条输入继续。已完成的工具结果保留。其他应用沿用各自的传输策略。
+应用直接创建 Pi 的 `Agent`。`src/core/ai/agent-run.ts` 的 `runAgent` 已标记为弃用，仍为旧调用方提供事件转发、取消和应用指定的超时。读心术直接使用 Pi，在 `ReaderConversation` 中关闭传输重试，只对尚未生成内容且 Pi 判断可重试的临时错误执行会话层重试。部分输出断流或达到输出上限时由玩家决定是否继续。Pi 退出后移除失败回复和关联的未执行结果，保留已完成的工具和玩家输入。
 
-Game Center 在 `src/apps/game-center/public.ts` 提供游戏入口和模型选择。读心术在 `game-service.ts` 持有一局内存状态，复用同一个 Pi Agent。Pi 串行调用独立的动作工具与可选的剧情查询工具。规则错误交给模型纠正。完整的纯文本回复作为发言，插话或停止只取消未完成的工作。胜负确定后保留聊天。切换模型来源或查询权限后只用公开局面重新建立对话。退出、换聊天或资料实例时释放会话。调试页 `AgentHistoryPage` 单独订阅 `AgentActivity`，逐次记录请求，按工具调用 ID 配对结果。
+Game Center 在 `src/apps/game-center/public.ts` 提供游戏入口和模型选择。读心术在 `game-service.ts` 持有一局内存状态，同一段对话复用一个 Pi Agent。开局和重建时提供公开局面，后续输入通过 `steer()` 依次入队。聊天可选立即打断或等当前发言与同批工具完成，正式回答、判定和认输始终立即打断。Pi 串行调用动作工具和可选的剧情工具，完整的纯文本回复作为发言。切换模型来源或查询权限后重建对话。退出、换聊天或资料实例时释放会话。`AgentHistoryPage` 仅在可见时观察当前 Pi 消息和队列，实际请求与诊断见 Phone 日志。
 
 应用决定 Agent 数量、复用范围、提示词、历史、工具、超时参数、重试和取消时机。传输执行调用方提供的信号和参数，不读取当前 App、当前默认连接或 ST 主连接作为隐含输入。每次调用的流状态独立，失败依照 Pi 契约结束流；仅在应用指定 `maxRetries` 且尚未收到内容时重试临时故障，重试不执行工具。不支持的内容明确报错。
 

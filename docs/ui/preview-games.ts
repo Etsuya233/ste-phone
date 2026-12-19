@@ -1,6 +1,6 @@
-import type { Message, ToolCall } from "@earendil-works/pi-ai";
-import type { Category, Game } from "../../src/apps/mind-reader/game-records.ts";
-import type { Board } from "../../src/apps/mind-reader/mind-reader.ts";
+import { contentText, type Message, type ToolCall } from "@earendil-works/pi-ai";
+import type { Category, Game, GameEvent } from "../../src/apps/mind-reader/game-records.ts";
+import { inspectGame, moveLabels, play } from "../../src/apps/mind-reader/mind-reader.ts";
 
 const guesses: Record<Category, string[]> = {
   不限范围: ["月亮", "猫", "一本书"],
@@ -17,16 +17,42 @@ const questions = [
   "它有别的名字吗？",
 ];
 
-function readTurn(messages: Message[]) {
-  const user = messages.findLast((m) => m.role === "user");
-  if (!user) {
-    throw new Error("游戏缺少本轮输入");
+// 和真实模型一样，从开局记录、后续玩家输入和成功的动作工具还原公开局面。
+function readGame(messages: Message[]) {
+  let game: Game | undefined;
+  const actions = new Map<string, GameEvent>();
+  for (const message of messages) {
+    if (message.role === "user") {
+      const input = JSON.parse(contentText(message.content));
+      game = game
+        ? play(game, input)
+        : {
+            player: input.player,
+            partner: input.role,
+            category: input.category,
+            createdAt: message.timestamp,
+            events: input.events,
+            result: input.result,
+          };
+    }
+    if (message.role === "assistant") {
+      for (const call of message.content) {
+        if (call.type === "toolCall" && Object.hasOwn(moveLabels, call.name)) {
+          actions.set(call.id, { type: call.name, ...call.arguments } as GameEvent);
+        }
+      }
+    }
+    if (message.role === "toolResult" && !message.isError) {
+      const action = actions.get(message.toolCallId);
+      if (action) {
+        game = play(game!, action);
+      }
+    }
   }
-  const prompt =
-    typeof user.content === "string"
-      ? user.content
-      : user.content.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("");
-  return JSON.parse(prompt) as Board & Pick<Game, "category" | "result">;
+  if (!game) {
+    throw new Error("游戏缺少开局记录");
+  }
+  return { ...inspectGame(game), category: game.category, result: game.result };
 }
 
 /** 模拟模型发出原生工具请求，实际执行正式工具读取预览资料。 */
@@ -43,11 +69,11 @@ export function previewGameReply(
     name,
     arguments: args,
   });
-  const turn = readTurn(messages);
+  const game = readGame(messages);
   if (storyTools && !read("get_participants")) {
     return call("get_participants");
   }
-  if (storyTools && turn.category === "我们的世界") {
+  if (storyTools && game.category === "我们的世界") {
     if (!read("list_tables")) {
       return call("list_tables");
     }
@@ -57,11 +83,8 @@ export function previewGameReply(
   }
 
   const last = messages.at(-1);
-  if (turn.result) {
+  if (game.result) {
     return "这局真有意思！你刚才是怎么想到的？";
-  }
-  if (turn.pending) {
-    return "好啦，差点被你绕进去。";
   }
   if (last?.role === "toolResult" && !last.isError) {
     if (last.toolName === "question") {
@@ -71,16 +94,19 @@ export function previewGameReply(
       return "这次我有点把握。";
     }
   }
+  if (game.pending) {
+    return "好啦，差点被你绕进去。";
+  }
   // 第一次故意提交无效问题，收到工具错误后改正。
   if (mode === "invalid" && !read("question")) {
     return call("question", { text: "" });
   }
-  const guess = turn.questions >= 3 + turn.guesses;
+  const guess = game.questions >= 3 + game.guesses;
   if (last?.role !== "toolResult" || last.toolName !== "say") {
-    const opening = turn.questions ? "让我再想想。" : "心里想好了吗？我来试试。";
+    const opening = game.questions ? "让我再想想。" : "心里想好了吗？我来试试。";
     return call("say", { text: guess ? "等下，我有个大胆的猜想。" : opening });
   }
   return guess
-    ? call("guess", { text: guesses[turn.category][turn.guesses]! })
-    : call("question", { text: questions[turn.questions]! });
+    ? call("guess", { text: guesses[game.category][game.guesses]! })
+    : call("question", { text: questions[game.questions]! });
 }

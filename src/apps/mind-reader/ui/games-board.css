@@ -151,7 +151,7 @@
   font-size: 14px;
   border-radius: 12px;
   min-height: 32px;
-  padding: 5px 11px;
+  padding: 5px 8px;
 }
 :host .games-modes button[aria-pressed="true"] {
   color: var(--games-accent);

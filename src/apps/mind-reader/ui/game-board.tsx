@@ -52,7 +52,12 @@ export function MindReader(props: GamePageProps) {
   );
   const question = board.pending?.type === "question" ? board.questions : undefined;
   const footer = state.models.selected ? (
-    <GameComposer key={game.createdAt} service={service} question={question} />
+    <GameComposer
+      key={game.createdAt}
+      service={service}
+      question={question}
+      chatMode={state.chatMode}
+    />
   ) : (
     <Toolbar variant="action">
       <Button variant="filled" className="games-start" onClick={navigation.pop}>
@@ -85,7 +90,7 @@ export function MindReader(props: GamePageProps) {
               destructive: true,
               onClick: () => {
                 setConfirm(false);
-                service.resign();
+                service.send({ type: "playerResign" });
               },
             },
           ]}

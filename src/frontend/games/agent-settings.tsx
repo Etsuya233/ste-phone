@@ -9,7 +9,6 @@ interface Setting {
   automatic?: string;
 }
 const settings: Setting[] = [
-  { field: "requestLimit", title: "每轮模型请求上限", unit: " 次", automatic: "不限" },
   { field: "maxTokens", title: "单次最大输出 Token", unit: "", automatic: "跟随 API" },
   { field: "retries", title: "请求失败重试次数", unit: " 次" },
   { field: "retrySeconds", title: "重试间隔", unit: " 秒" },
