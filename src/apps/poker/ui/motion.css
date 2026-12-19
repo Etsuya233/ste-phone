@@ -1,0 +1,97 @@
+:host .poker-thinking {
+  display: inline-block;
+  margin: 0 10px 0 5px;
+  width: 3px;
+  height: 3px;
+  vertical-align: middle;
+  border-radius: 100%;
+  background: currentColor;
+  box-shadow:
+    5px 0,
+    10px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :host [data-foreground="true"] .poker-arena .poker-trail {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #fff9cd;
+    box-shadow: 0 0 12px 4px #ffd46c;
+    offset-path: ellipse(49% 47% at 50% 50%);
+    pointer-events: none;
+    animation: poker-travel 220ms ease-out both;
+  }
+  :host [data-foreground="true"] [data-current="true"] .poker-avatar {
+    animation: poker-glow 1.35s ease-in-out infinite alternate;
+  }
+  :host [data-foreground="true"] .poker-thinking {
+    animation: poker-think 0.7s ease-in-out infinite alternate;
+  }
+  :host [data-foreground="true"] .poker-bubble,
+  :host [data-foreground="true"] .poker-pass[data-enter="true"] {
+    animation: poker-pop 180ms ease-out both;
+  }
+  :host [data-foreground="true"] .poker-pile[data-enter="true"] {
+    animation: poker-throw 210ms ease-out both;
+  }
+  :host [data-foreground="true"] .poker-pile[data-special="true"][data-enter="true"] .poker-played {
+    animation: poker-flare 220ms ease-out;
+  }
+  :host [data-foreground="true"] .poker-arena[data-gather="true"] .poker-pile {
+    animation: poker-gather 230ms 180ms ease-in both;
+  }
+}
+@keyframes poker-glow {
+  to {
+    box-shadow:
+      0 0 0 2px var(--poker-green),
+      0 0 0 5px #fff3ce,
+      0 0 0 10px #f9ca6633,
+      0 0 28px #ffce5f;
+  }
+}
+@keyframes poker-think {
+  from {
+    opacity: 0.25;
+  }
+}
+@keyframes poker-travel {
+  from {
+    offset-distance: var(--from);
+  }
+  to {
+    offset-distance: var(--to);
+    opacity: 0.2;
+  }
+}
+@keyframes poker-throw {
+  from {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(0.7) rotate(-6deg);
+    opacity: 0.2;
+  }
+  75% {
+    transform: scale(1.06);
+  }
+}
+@keyframes poker-gather {
+  to {
+    transform: translate(var(--gather-x), var(--gather-y)) scale(0.45);
+    opacity: 0;
+  }
+}
+@keyframes poker-flare {
+  65% {
+    filter: drop-shadow(0 0 16px #ffb322);
+    transform: scale(1.1);
+  }
+}
+@keyframes poker-pop {
+  from {
+    transform: scale(0.78);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}

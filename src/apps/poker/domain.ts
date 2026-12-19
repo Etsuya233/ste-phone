@@ -20,6 +20,7 @@ export const handTypes = [
 export type HandType = (typeof handTypes)[number]["name"];
 
 export interface Rules {
+  clockwise: boolean;
   jokers: boolean;
   wild: boolean;
   rocketBeatsStraightFlush: boolean;

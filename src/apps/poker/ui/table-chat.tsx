@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { PokerGame, TableEvent } from "../domain.ts";
-import { formatPlay, SeatAvatar } from "./playing-card.tsx";
+import { formatPlay, PlayedHand, SeatAvatar } from "./playing-card.tsx";
+import { rounds } from "./rounds.ts";
 
 function eventText(event: TableEvent) {
   switch (event.type) {
@@ -14,12 +15,14 @@ function eventText(event: TableEvent) {
 }
 
 export function TableChat({
+  focusSeq,
   game,
   active,
   draft,
   write,
   submit,
 }: {
+  focusSeq?: number;
   game: PokerGame;
   active: boolean;
   draft: string;
@@ -28,8 +31,17 @@ export function TableChat({
 }) {
   const { players, table, human, mode } = game;
   const log = useRef<HTMLDivElement>(null);
-  const [following, follow] = useState(true);
+  const [following, follow] = useState(!focusSeq);
   const latest = table.events.at(-1);
+  useLayoutEffect(() => {
+    if (!focusSeq) {
+      return;
+    }
+    const feed = log.current!;
+    const entry = feed.querySelector(`[data-seq="${focusSeq}"]`)!;
+    feed.scrollTop += entry.getBoundingClientRect().top - feed.getBoundingClientRect().top - 12;
+    follow(feed.scrollHeight - feed.scrollTop - feed.clientHeight < 16);
+  }, [focusSeq]);
   useLayoutEffect(() => {
     if (active && following) {
       log.current!.scrollTop = log.current!.scrollHeight;
@@ -53,6 +65,8 @@ export function TableChat({
             <div
               key={event.seq}
               className="poker-entry"
+              data-seq={event.seq}
+              data-focus={event.seq === focusSeq}
               data-say={event.type === "say"}
               data-own={human === event.seat}
             >
@@ -103,5 +117,37 @@ export function TableChat({
         </form>
       )}
     </>
+  );
+}
+
+export function RoundHistory({ game }: { game: PokerGame }) {
+  const history = rounds(game.table.events);
+  return (
+    <div className="poker-scroll poker-history">
+      {!history.length && <p>等待首手出牌。</p>}
+      {history.toReversed().map((round, index) => (
+        <section key={round[0]!.seq}>
+          <h3>第 {history.length - index} 轮</h3>
+          {round.map((move) => (
+            <div key={move.seq}>
+              <span>
+                {move.seat + 1} · {game.players[move.seat]!.name}
+              </span>
+              {move.type === "play_cards" ? (
+                <>
+                  <PlayedHand play={move} />
+                  <strong>
+                    {move.handType}
+                    {move.remaining === 0 && " · 获胜"}
+                  </strong>
+                </>
+              ) : (
+                <small>{move.cleared ? "过牌 · 清台" : "过牌"}</small>
+              )}
+            </div>
+          ))}
+        </section>
+      ))}
+    </div>
   );
 }

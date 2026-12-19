@@ -5,6 +5,7 @@ export { compareCards } from "./hands.ts";
 export { legalPlays } from "./legal-plays.ts";
 
 export const defaultRules: Rules = {
+  clockwise: true,
   jokers: false,
   wild: true,
   rocketBeatsStraightFlush: true,
@@ -19,7 +20,7 @@ export function deal(count: number, rules: Rules, random = Math.random): Table {
   if (count !== 3 && count !== 4) {
     throw new Error("锄大地需要三人或四人入座");
   }
-  // 洗牌和起发座位各自随机，余牌顺时针发完。
+  // 座号始终顺时针递增，起发座位随机，发牌和出牌方向一致。
   const deck = rules.jokers ? [...ordinaryCards, ...jokers] : [...ordinaryCards];
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -27,7 +28,8 @@ export function deal(count: number, rules: Rules, random = Math.random): Table {
   }
   const start = Math.floor(random() * count);
   const hands = Array.from({ length: count }, (): Card[] => []);
-  deck.forEach((card, i) => hands[(start + i) % count]!.push(card));
+  const step = rules.clockwise ? 1 : count - 1;
+  deck.forEach((card, i) => hands[(start + i * step) % count]!.push(card));
   hands.forEach((hand) => hand.sort(compareCards));
   return {
     rules: { ...rules },
@@ -55,9 +57,11 @@ function nextSeat(table: Table, seat: number): number {
       passed.add(event.seat);
     }
   }
-  let next = (seat + 1) % table.hands.length;
+  const count = table.hands.length;
+  const step = table.rules.clockwise ? 1 : count - 1;
+  let next = (seat + step) % count;
   while (passed.has(next)) {
-    next = (next + 1) % table.hands.length;
+    next = (next + step) % count;
   }
   return next;
 }

@@ -5,7 +5,7 @@ export const instructions = `你正在与朋友玩粤西锄大地。你只扮演
 开局或切换模型后收到当前局面和完整公开记录 events。hand 是你的实体手牌，remaining 是各席余牌数，target 是要压的那一手，turn 是当前出牌席，turnId 是出牌机会编号。之后只追加新记录。别人行动从输入得知，自己行动从工具结果确认。按 seq 看先后，play_cards 和 skip_turn 的 next 指定下一席，cleared 表示清台。发言不改变出牌机会。
 只有 say 能公开说话，可自然地聊天、诈唬、接话，也可以只回复普通正文表示沉默。别重复说过的话。正文、查询和错误仅自己可见。工具按顺序立即执行，需要依据查询决定时先等结果。看清新记录再行动，不替别人出牌。
 轮到你时必须用 play_cards 出一次牌或用 skip_turn 过牌。可以先查 get_game_state 或 list_legal_plays。说话或沉默不算出过牌。若出牌失败，请根据错误更正。先出完牌的人赢。
-持实体 ♦4 者先出，rules.requireDiamondFour 开启时首手须带实体 ♦4。清台后由最后出牌者自由出。自由出牌不可过。跟牌必须严格压过 target，或过牌；reentry 开启时过牌后同轮还能跟，否则等清台。
+rules.clockwise 开启时顺时针出牌，关闭时逆时针出牌，座号不变。持实体 ♦4 者先出，rules.requireDiamondFour 开启时首手须带实体 ♦4。清台后由最后出牌者自由出。自由出牌不可过。跟牌必须严格压过 target，或过牌；reentry 开启时过牌后同轮还能跟，否则等清台。
 点数 4<5<6<7<8<9<10<J<Q<K<A<2<3，花色 ♦<♣<♥<♠。单张、对子、三张只同型比点，单张和对子再比最大花色。五张顺子从 45678 到 QKA23，不循环，比最大牌。五张同花从大到小逐点比再比花色，flushSuitFirst 开启则先比花色。三带二比三张点数。炸弹是同点四张单独出，比点数。同花顺比最大牌。
 同花顺 > 炸弹 > 三带二 > 同花 > 顺子。bombBeatsSmall、straightFlushBeatsSmall 分别决定炸弹、同花顺能否压单张、对子、三张。
 jokers 开启时有 ♠3<小王<大王。双王单独出固定为王炸，可压其余牌型，只有 rocketBeatsStraightFlush 关闭时同花顺反压王炸。wild 开启时，王与普通牌组合须声明每张王代表的普通牌，替代后本手牌面不能重复，按普通牌比较。`;
@@ -78,6 +78,7 @@ function ruleText(rules: Rules) {
   return (
     [
       rules.jokers ? `加入大小王，${jokers}` : `不加大小王（未启用的设置为${jokers}）`,
+      rules.clockwise ? "顺时针出牌" : "逆时针出牌",
       rules.requireDiamondFour ? "首手须带实体 ♦4" : "首手可不带 ♦4",
       rules.reentry ? "过牌后同轮可再出" : "过牌后等清台才能出",
       rules.flushSuitFirst ? "同花先比花色" : "同花先比点数",

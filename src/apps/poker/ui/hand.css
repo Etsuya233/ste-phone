@@ -44,6 +44,7 @@
 }
 :host .poker-actions button,
 :host .poker-actions label {
+  --avatar-size: 23px;
   display: inline-flex;
   flex: none;
   white-space: nowrap;
@@ -151,9 +152,7 @@
   }
   :host .poker-actions label {
     padding: 0 5px;
-  }
-  :host .poker-actions label span {
-    display: none;
+    --avatar-size: 19px;
   }
 }
 @container poker-field (width<540px) and (height>350px) {

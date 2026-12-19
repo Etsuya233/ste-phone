@@ -29,6 +29,40 @@
   min-height: 34px;
   min-width: 34px;
 }
+:host .poker-tray header .poker-switch {
+  margin-left: auto;
+  color: var(--poker-gold);
+  font-size: 14px;
+}
+:host .poker-history {
+  padding: 8px 14px;
+  --card-width: 34px;
+}
+:host .poker-history h3 {
+  font-size: 14px;
+  color: var(--poker-gold);
+  margin: 10px 0 4px;
+}
+:host .poker-history section > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff18;
+}
+:host .poker-history section > div > span:first-child {
+  flex: 1;
+}
+:host .poker-history small {
+  color: #b6d6cb;
+}
+:host .poker-history strong {
+  max-width: 65px;
+  font-size: 13px;
+}
+:host .poker-entry[data-focus="true"] p {
+  outline: 2px solid #efb14d;
+}
 :host .poker-tray p {
   margin: 0;
 }
@@ -194,7 +228,7 @@
 /* 横屏键盘挤压可见高度时，聊天占满桌面，记录和输入并排，保留顶栏暂停和收起按钮。 */
 @container poker-stage (height<220px) {
   :host .poker-body:has(.poker-compose) .poker-field,
-  :host .poker-tray:has(.poker-compose) header strong {
+  :host .poker-tray:has(.poker-compose) header :is(strong, .poker-switch) {
     display: none;
   }
   :host .poker-tray:has(.poker-compose) {

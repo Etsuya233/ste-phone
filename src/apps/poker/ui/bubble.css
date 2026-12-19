@@ -1,0 +1,178 @@
+:host .poker-bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  padding: 8px 11px;
+  border: none;
+  color: var(--poker-night);
+  background: var(--poker-paper);
+  border-radius: 13px 13px 13px 3px;
+  width: max-content;
+  max-width: min(28cqw, 292px);
+  font-size: clamp(12px, 1.55cqw, 15px);
+  line-height: 1.45;
+  box-shadow: 0 4px 14px #071f2033;
+  text-align: left;
+}
+/* 截行盒内不能有 padding，否则会露出下一行的上半截。聊天记录保留原文。 */
+:host .poker-bubble span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+:host .poker-left .poker-bubble {
+  left: 2cqw;
+}
+:host .poker-right .poker-bubble {
+  right: 2cqw;
+  border-radius: 13px 13px 3px;
+}
+:host .poker-top .poker-bubble {
+  left: calc(100% + 10px);
+  top: 0;
+  bottom: auto;
+  border-radius: 3px 13px 13px;
+}
+:host .poker-bottom .poker-bubble {
+  left: 0;
+  bottom: 0;
+}
+/* 上方气泡从玩家姓名右缘开始，右座同时发言时各自留出独立空间。 */
+@container arena (width>=500px) and (height>=215px) {
+  :host .poker-right .poker-bubble {
+    max-width: min(21cqw, 292px);
+  }
+  :host .poker-top .poker-bubble {
+    max-width: min(292px, calc(46cqw - 50% - 10px));
+  }
+  :host .poker-arena:has(.poker-right .poker-bubble) .poker-top .poker-bubble {
+    max-width: min(292px, calc(26cqw - 50% - 10px));
+  }
+}
+@container arena (height<460px) {
+  :host .poker-bubble {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  :host .poker-bubble span {
+    -webkit-line-clamp: 3;
+  }
+}
+@container arena (height<335px) {
+  :host .poker-bubble {
+    bottom: calc(100% + 4px);
+    font-size: 12px;
+  }
+  :host .poker-bubble span {
+    -webkit-line-clamp: 2;
+  }
+}
+@container arena (width>=500px) and (height>=315px) and (height<460px) {
+  :host .poker-bubble span {
+    -webkit-line-clamp: 4;
+  }
+  :host .poker-top .poker-bubble span {
+    -webkit-line-clamp: 3;
+  }
+}
+@container arena (width<500px) {
+  :host .poker-bubble {
+    max-width: 30cqw;
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  :host .poker-top .poker-bubble {
+    max-width: 23cqw;
+    left: calc(100% + 2px);
+  }
+  :host .poker-bubble span {
+    -webkit-line-clamp: 3;
+  }
+  :host .poker-right .poker-bubble {
+    right: 1cqw;
+  }
+  :host .poker-bottom .poker-bubble {
+    right: 1cqw;
+    left: auto;
+  }
+}
+@container arena (height<315px) {
+  :host .poker-bubble {
+    padding: 3px 7px;
+  }
+  :host .poker-bubble span {
+    -webkit-line-clamp: 1;
+  }
+}
+@container arena (width<500px) and (height<315px) {
+  :host .poker-bubble {
+    padding: 2px 5px;
+    font-size: 11px;
+    max-width: 26cqw;
+  }
+  :host .poker-left .poker-bubble {
+    left: 0;
+  }
+  :host .poker-right .poker-bubble {
+    right: 0;
+  }
+  :host .poker-top .poker-bubble {
+    top: 0;
+  }
+}
+@container arena (height<215px) and (width>=500px) {
+  :host .poker-bubble {
+    max-width: 20cqw;
+    line-height: 1.25;
+    font-size: 11px;
+  }
+  :host .poker-left .poker-bubble {
+    left: 1cqw;
+  }
+  :host .poker-right .poker-bubble {
+    right: 1cqw;
+  }
+  :host .poker-top .poker-bubble {
+    left: calc(100% + 19cqw);
+    max-width: 14cqw;
+  }
+}
+@container arena (height<145px) {
+  :host :is(.poker-left, .poker-right) .poker-bubble {
+    bottom: auto;
+    top: calc(-50cqh + 50%);
+  }
+}
+@container arena (height>=165px) and (height<215px) and (width>=500px) {
+  :host .poker-bubble span {
+    -webkit-line-clamp: 2;
+  }
+}
+@container arena (height>=315px) and (height<405px) and (width<500px) {
+  :host .poker-bubble span {
+    -webkit-line-clamp: 2;
+  }
+}
+@container arena (width<500px) and (height<470px) {
+  :host .poker-top .poker-bubble span {
+    -webkit-line-clamp: 1;
+  }
+}
+@container arena (width<500px) and (height<210px) {
+  :host .poker-top .poker-bubble {
+    top: -3px;
+  }
+  :host .poker-right .poker-bubble {
+    bottom: calc(100% + 1px);
+  }
+}
+@container arena (height<104px) and (width>=500px) {
+  :host :is(.poker-left, .poker-right) .poker-bubble {
+    top: calc(-63cqh + 50%);
+  }
+}
+:host .poker-body:has(.poker-tray) .poker-bubble {
+  display: none;
+}

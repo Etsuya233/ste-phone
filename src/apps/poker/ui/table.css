@@ -12,6 +12,25 @@
     var(--poker-night)
   );
 }
+:host .poker-person .poker-avatar {
+  box-shadow:
+    0 0 0 2px var(--poker-green),
+    0 0 0 3px #ffffff73,
+    0 6px 15px #071f205c;
+}
+:host .poker-board [data-current="true"] .poker-avatar {
+  box-shadow:
+    0 0 0 2px var(--poker-green),
+    0 0 0 5px var(--poker-gold),
+    0 0 26px #ffcf6b99;
+}
+:host .poker-board [data-single="true"] {
+  display: inline-flex;
+  color: white;
+  background: var(--poker-red);
+  padding: 2px 7px;
+  border-radius: 16px;
+}
 :host .poker-stage {
   position: relative;
   display: flex;
@@ -146,8 +165,8 @@
     gap: 3px;
   }
   :host .poker-header button {
-    padding: 0 6px;
-    min-width: 34px;
+    padding: 0 4px;
+    min-width: 31px;
   }
 }
 @container poker-stage (height<405px) {
@@ -156,5 +175,13 @@
   }
   :host .poker-header button {
     min-height: 32px;
+  }
+}
+@container poker-stage (height<245px) {
+  :host .poker-caption {
+    visibility: hidden;
+  }
+  :host .poker-header button[aria-pressed] span {
+    display: none;
   }
 }

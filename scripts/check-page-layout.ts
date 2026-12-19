@@ -66,7 +66,11 @@ export async function checkPokerChat(page: Page, open: OpenPreview) {
   await page.setViewportSize({ width: 844, height: 390 });
   await open(page, "games=poker&games-test=fast");
   await page.getByLabel("扑克 API").selectOption("game-preview");
+  await page.locator(".poker-lobby .ios-cell").filter({ hasText: "房规" }).tap();
+  await page.getByRole("radio", { name: "逆时针出牌" }).check();
+  await page.locator(".ios-nav-back:visible").tap();
   await button("开始游戏").tap();
+  await page.locator('.poker-turn [data-clockwise="false"]').waitFor();
   await button("聊天与记录").tap();
   const input = page.getByRole("textbox", { name: "发言" });
   await input.fill("这手准备怎么出？");
@@ -75,11 +79,28 @@ export async function checkPokerChat(page: Page, open: OpenPreview) {
   await page.setViewportSize({ width: 844, height: 190 });
   await input.tap();
   await button("发送").tap();
-  await page.getByText("这手准备怎么出？", { exact: true }).waitFor();
+  await page.getByRole("log").getByText("这手准备怎么出？", { exact: true }).waitFor();
   assert.equal(await input.inputValue(), "");
   await page.setViewportSize({ width: 844, height: 390 });
   await button("收起侧栏").tap();
   await page.locator(".poker-hand").waitFor();
+  await page.locator(".poker-bottom .poker-bubble").tap();
+  assert.equal(
+    await page.locator('.poker-entry[data-focus="true"] p').innerText(),
+    "这手准备怎么出？",
+  );
+  await button("出牌记录").tap();
+  await page.locator(".poker-history").waitFor();
+  await button("收起侧栏").tap();
+
+  // 隐藏手机和返回大厅都要保留运行状态，只有显式暂停后才需要点继续。
+  await page.locator(".phone-close").tap();
+  await page.locator('.phone-launcher[aria-expanded="false"]').tap();
+  await button("暂停整桌").waitFor();
+  await button("大厅").tap();
+  await button("暂停").tap();
+  await page.locator(".poker-return").tap();
+  await button("继续").waitFor();
 }
 
 async function checkComposer(page: Page, open: OpenPreview) {

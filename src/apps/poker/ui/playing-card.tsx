@@ -58,16 +58,32 @@ export function PlayingCard({ card, as }: { card: Card; as?: Card }) {
             <circle cx="70" cy="52" r="3" />
           </>
         )}
+        {as && (
+          <g className="poker-original">
+            <rect x="2" y="58" width="28" height="52" rx="5" fill="var(--poker-gold)" />
+            <text x="16" y="80" fontSize="23" textAnchor="middle" fill="var(--poker-night)">
+              {card[0]}
+              <tspan x="16" dy="24">
+                王
+              </tspan>
+            </text>
+          </g>
+        )}
       </svg>
-      {as && (
-        <span className="poker-original">
-          {card}→{as}
-        </span>
-      )}
     </span>
   );
 }
 
 export function formatPlay({ cards, wildcards }: Pick<Play, "cards" | "wildcards">) {
   return cards.map((card) => (wildcards?.[card] ? `${card}→${wildcards[card]}` : card)).join(" ");
+}
+
+export function PlayedHand({ play }: { play: Play }) {
+  return (
+    <span className="poker-played" title={formatPlay(play)}>
+      {play.cards.map((card) => (
+        <PlayingCard key={card} card={card} as={play.wildcards?.[card]} />
+      ))}
+    </span>
+  );
 }

@@ -3,6 +3,7 @@ import {
   GroupedList,
   NavBar,
   Page,
+  SegmentedControl,
   Switch,
 } from "../../../frontend/foundation/foundation.tsx";
 import type { Rules } from "../domain.ts";
@@ -39,6 +40,15 @@ export function RulesPage({
       }
     >
       <div className="poker-room-rules">
+        <SegmentedControl
+          label="出牌方向"
+          value={rules.clockwise ? "cw" : "ccw"}
+          options={[
+            { value: "cw", label: "顺时针出牌" },
+            { value: "ccw", label: "逆时针出牌" },
+          ]}
+          onValueChange={(value) => onChange({ ...rules, clockwise: value === "cw" })}
+        />
         <GroupedList
           title="发牌与过牌"
           description="持有 ♦4 的人先出。首手和清台后不能过牌。关闭同轮再出后，过牌者要等到清台才能再出。"
@@ -84,7 +94,7 @@ export function RulesHelp({ rules }: { rules: Rules }) {
     <div className="poker-guide">
       <h3>粤西锄大地</h3>
       <p>
-        顺时针依次出牌，谁先出完谁赢。持有 ♦4 的人先出
+        {rules.clockwise ? "顺时针" : "逆时针"}依次出牌，谁先出完谁赢。持有 ♦4 的人先出
         {rules.requireDiamondFour ? "，首手须带实体 ♦4" : ""}
         。其余人都过牌后清台，由最后出牌的人自由出牌。
         {rules.reentry ? "有人压牌后，过牌者也能再跟。" : "过牌后只能等清台再出。"}

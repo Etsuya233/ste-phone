@@ -59,17 +59,14 @@ function PokerSession({
           case "table":
             return (
               state.game && (
-                <TableRoute service={service} active={active} onTableChange={onTableChange}>
+                <TableRoute active={active} onTableChange={onTableChange}>
                   <PokerTable
                     key={state.game.id}
                     service={service}
                     game={state.game}
                     state={state}
                     active={navigation.current}
-                    onBack={() => {
-                      service.pause();
-                      navigation.pop();
-                    }}
+                    onBack={navigation.pop}
                     onAgent={openAgent}
                   />
                 </TableRoute>
@@ -92,10 +89,9 @@ function PokerSession({
 // 调试页保留下面的牌桌。仅跟随 App 的交互状态切换全屏，调试时不中断这一桌。
 function TableRoute({
   active,
-  service,
   onTableChange,
   children,
-}: Omit<PokerProps, "onHome"> & { children: React.ReactNode }) {
+}: Pick<PokerProps, "active" | "onTableChange"> & { children: React.ReactNode }) {
   useLayoutEffect(() => {
     if (active) {
       onTableChange(true);
@@ -103,7 +99,6 @@ function TableRoute({
         onTableChange(false);
       };
     }
-    service.pause();
-  }, [active, service, onTableChange]);
+  }, [active, onTableChange]);
   return children;
 }

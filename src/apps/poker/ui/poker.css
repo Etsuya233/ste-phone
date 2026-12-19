@@ -61,15 +61,3 @@
 :host .poker-card[data-red="true"] {
   color: var(--poker-red);
 }
-:host .poker-original {
-  position: absolute;
-  bottom: 0;
-  inset-inline: 0;
-  border-radius: 0 0 4px 4px;
-  background: var(--poker-gold);
-  color: var(--poker-night);
-  font-size: clamp(10px, calc(var(--card-width) * 0.21), 16px);
-  font-weight: 650;
-  text-align: center;
-  line-height: 1.6;
-}

@@ -159,10 +159,8 @@ export class PokerService {
   }
 
   start(setup: Setup) {
-    const { models, game: current, loading, error } = this.#snapshot;
-    if (active(current)) {
-      throw new Error("请先暂停当前牌桌");
-    }
+    // 大厅已确认换桌。新桌就绪前保留旧局，避免配置错误中断正在进行的牌局。
+    const { models, loading, error } = this.#snapshot;
     if (!models.selected) {
       throw new Error("请先为扑克选择 API");
     }

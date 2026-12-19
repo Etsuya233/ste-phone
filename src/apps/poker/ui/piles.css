@@ -1,0 +1,158 @@
+:host .poker-pile {
+  --card-width: clamp(30px, min(6.5cqw, 14cqh), 86px);
+  --fly-x: 0px;
+  --fly-y: 0px;
+  --gather-x: 0px;
+  --gather-y: 0px;
+  position: absolute;
+  translate: -50% -50%;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: none;
+}
+:host .poker-left .poker-pile {
+  left: 26%;
+  --fly-x: -15cqw;
+  --gather-x: 24cqw;
+}
+:host .poker-right .poker-pile {
+  left: 74%;
+  --fly-x: 15cqw;
+  --gather-x: -24cqw;
+}
+:host .poker-top .poker-pile {
+  top: 30%;
+  --fly-y: -16cqh;
+  --gather-y: 20cqh;
+}
+:host .poker-bottom .poker-pile {
+  top: 80%;
+  --fly-y: 25cqh;
+  --gather-y: -30cqh;
+}
+:host .poker-played {
+  display: flex;
+  position: relative;
+  align-items: center;
+}
+:host .poker-played .poker-card + .poker-card {
+  margin-left: calc(var(--card-width) * -0.48);
+}
+:host .poker-pile[data-lead="true"] .poker-played::before {
+  position: absolute;
+  content: "";
+  inset: -4px -4px -6px;
+  border-radius: 10px;
+  border: 2px solid #ffdb89;
+  box-shadow: 0 0 22px #f2bd5159;
+}
+:host .poker-pile[data-lead="false"] .poker-played {
+  transform: scale(0.87);
+  opacity: 0.75;
+}
+:host .poker-pass {
+  display: grid;
+  place-items: center;
+  width: clamp(28px, min(5cqw, 12cqh), 58px);
+  aspect-ratio: 1;
+  font: 700 clamp(16px, min(2.5cqw, 6cqh), 32px) var(--poker-serif);
+  color: #e4eddb;
+  border: 1px solid #e4eddb99;
+  border-radius: 50%;
+  background: #123e37;
+  rotate: -9deg;
+  box-shadow: 0 2px 6px #082f3080;
+}
+:host .poker-played + .poker-pass {
+  position: absolute;
+  top: 56%;
+  right: -5px;
+}
+:host .poker-bottom .poker-played + .poker-pass {
+  top: auto;
+  bottom: 0;
+}
+@container arena (height<215px) and (width>=500px) {
+  :host .poker-pile {
+    --card-width: clamp(25px, min(6cqw, 21cqh), 42px);
+  }
+  :host .poker-top .poker-pile {
+    top: 17%;
+    left: 54%;
+  }
+  :host .poker-bottom .poker-pile {
+    top: 82%;
+  }
+  :host .poker-pile[data-lead="true"] .poker-played::before {
+    border-width: 1.5px;
+    inset: -2px -2px -4px;
+    border-radius: 5px;
+  }
+  :host .poker-played + .poker-pass {
+    top: auto;
+    bottom: 0;
+    width: 22px;
+    font-size: 13px;
+  }
+}
+@container arena (width<500px) {
+  :host .poker-pile {
+    --card-width: min(9.5cqw, 13cqh);
+  }
+  :host .poker-left .poker-pile {
+    left: 15.5%;
+    top: 64%;
+  }
+  :host .poker-right .poker-pile {
+    left: 84.5%;
+    top: 64%;
+  }
+}
+@container arena (width<500px) and (height<310px) {
+  :host :is(.poker-left, .poker-right) .poker-pile {
+    top: 68%;
+  }
+  :host .poker-top .poker-pile {
+    top: 28%;
+  }
+  :host .poker-bottom .poker-pile {
+    top: 83%;
+  }
+  :host .poker-played + .poker-pass {
+    width: 23px;
+    font-size: 14px;
+  }
+}
+@container arena (height<155px) {
+  :host .poker-pile {
+    --card-width: min(5cqw, 20cqh);
+  }
+  :host .poker-top .poker-pile {
+    left: 55%;
+    top: 16%;
+  }
+  :host .poker-bottom .poker-pile {
+    top: 83%;
+  }
+}
+@container arena (height<104px) and (width>=500px) {
+  :host .poker-pile {
+    --card-width: min(4.6cqw, 27cqh);
+  }
+  :host .poker-top .poker-pile {
+    top: 23%;
+  }
+  :host .poker-bottom .poker-pile {
+    top: 76%;
+  }
+  :host .poker-left .poker-pile {
+    left: 29%;
+  }
+  :host .poker-right .poker-pile {
+    left: 71%;
+  }
+}

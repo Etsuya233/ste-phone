@@ -50,6 +50,30 @@ test("按随机起点顺时针发完整副牌，起手永远交给实体 ♦4 �
   }
 });
 
+for (const count of [3, 4]) {
+  test(`${count} 人逆时针发牌、压牌、跳过已弃权者，清台后再从赢家的右手边开始跟牌`, () => {
+    const rules = { ...defaultRules, clockwise: false, reentry: false };
+    const dealt = deal(count, rules, () => 0.9999);
+    assert.equal(dealt.turn, count - 1);
+    assert.ok(dealt.hands[count - 2]!.includes("♣4"));
+    const hands = [["♦4", "♥5"], ["♦5", "♥7", "♣8"], ["♣4"], ["♠4"]].slice(0, count);
+    let table = play(board(hands, rules), ["♦4"]);
+    for (let seat = count - 1; seat > 1; seat--) {
+      assert.equal(table.turn, seat);
+      table = pass(table);
+    }
+    assert.equal(table.turn, 1);
+    table = play(table, ["♦5"]);
+    assert.equal(table.turn, 0);
+    table = pass(table);
+    assert.equal(table.target, null);
+    assert.equal(table.turn, 1);
+    table = play(table, ["♥7"]);
+    assert.equal(table.turn, 0);
+    assert.equal(pass(table).turn, count - 1);
+  });
+}
+
 test("开局聊天保留原文与出牌机会，先手不能过牌，替代的 ♦4 不能代替实体", () => {
   const table = board([["♦4", "♣4", "大王"], ["♦5"], ["♦6"]], { requireDiamondFour: true });
   const saved = structuredClone(table);
@@ -415,13 +439,14 @@ test("固定随机种子模拟三人和四人整局，逐步核对出牌权、�
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
     return seed / 2 ** 32;
   };
-  for (let round = 0; round < 16; round++) {
+  for (let round = 0; round < 32; round++) {
     const count = 3 + (round % 2);
     const rules = {
       ...defaultRules,
       jokers: Boolean(round & 2),
       reentry: Boolean(round & 4),
       requireDiamondFour: Boolean(round & 8),
+      clockwise: Boolean(round & 16),
     };
     let table = deal(count, rules, random);
     assert.ok(table.hands[table.turn!]!.includes("♦4"));

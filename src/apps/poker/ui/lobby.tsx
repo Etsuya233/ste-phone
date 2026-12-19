@@ -115,8 +115,8 @@ export function Lobby({
             </>
           )}
           <p className="poker-cost">
-            每次发言、出牌或过牌都可能触发多位 Agent
-            请求模型。即使无人接话也可能计费，可随时暂停整桌。
+            离开牌桌后对局仍会继续。发言、出牌和过牌都可能触发多位 Agent
+            请求模型并计费，可随时手动暂停。
           </p>
           {failure && <p role="alert">{failure}</p>}
         </div>
@@ -158,10 +158,17 @@ function RoomOptions({
         </div>
       </div>
       {game && (
-        <button className="poker-return" type="button" onClick={onTable}>
-          <strong>{game.mode === "finished" ? "回看对局" : "返回牌桌"}</strong>
-          <span>{game.players.map((p) => p.name).join("、")}</span>›
-        </button>
+        <div className="poker-resume">
+          <button className="poker-return" type="button" onClick={onTable}>
+            <strong>{game.mode === "finished" ? "回看对局" : "返回牌桌"}</strong>
+            <span>{game.players.map((p) => p.name).join("、")}</span>›
+          </button>
+          {game.mode === "paused" ? (
+            <span>已暂停</span>
+          ) : (
+            game.mode !== "finished" && <Button onClick={() => service.pause()}>暂停</Button>
+          )}
+        </div>
       )}
       <div className="game-settings">
         <GroupedList>
@@ -174,7 +181,7 @@ function RoomOptions({
           />
           <ListCell
             title="房规"
-            value={rules.jokers ? "54 张 · 含大小王" : "52 张"}
+            value={`${rules.clockwise ? "顺时针" : "逆时针"} · ${rules.jokers ? "54 张 · 含大小王" : "52 张"}`}
             onClick={onRules}
           />
         </GroupedList>

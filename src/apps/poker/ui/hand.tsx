@@ -4,9 +4,12 @@ import { compareCards } from "../rules/index.ts";
 import { jokers } from "../rules/hands.ts";
 import { PlayingCard, SeatAvatar } from "./playing-card.tsx";
 import type { Selection } from "./poker-table.tsx";
+import type { Playback } from "./use-table-playback.ts";
 
 interface HandProps {
   game: PokerGame;
+  playback: Playback;
+  thinking: boolean;
   viewer: number;
   selection: Selection;
   select: (pick: Selection) => void;
@@ -22,12 +25,22 @@ function bySuit(a: Card, b: Card) {
   );
 }
 
-export function HandDock({ game, viewer, selection, select, send, watch, show }: HandProps) {
+export function HandDock({
+  game,
+  playback,
+  thinking,
+  viewer,
+  selection,
+  select,
+  send,
+  watch,
+  show,
+}: HandProps) {
   const [suit, setSuit] = useState(false);
   const { human, players, table, mode } = game;
   const { cards, wildcards } = selection;
-  const hand = table.hands[viewer]!;
-  const isTurn = table.turn === human && mode === "running";
+  const hand = playback.hands[viewer]!;
+  const isTurn = playback.caughtUp && table.turn === human && mode === "running";
   const needsWild =
     table.rules.jokers &&
     table.rules.wild &&
@@ -36,10 +49,11 @@ export function HandDock({ game, viewer, selection, select, send, watch, show }:
   const declare = needsWild && !wildcards;
   return (
     <div className="poker-dock">
-      <div className="poker-actions">
+      <div className="poker-actions" data-current={playback.current === viewer}>
         {human === null ? (
           <label>
-            <span>视角</span>
+            <SeatAvatar person={players[viewer]!} seat={viewer} />
+            {thinking && <i className="poker-thinking" aria-label="思考中" />}
             <select
               value={viewer}
               aria-label="观战视角"
@@ -60,7 +74,9 @@ export function HandDock({ game, viewer, selection, select, send, watch, show }:
             </span>
           </span>
         )}
-        <span className="poker-count">{hand.length} 张</span>
+        <span className="poker-count" data-single={hand.length === 1}>
+          {hand.length === 1 ? "报单" : hand.length + " 张"}
+        </span>
         {human === null && (
           <button type="button" onClick={() => show("hands")}>
             全部手牌

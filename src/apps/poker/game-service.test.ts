@@ -596,10 +596,11 @@ test("旧局迟到响应与旧操作不影响新局，重载同名聊天、切�
   const { service, game, agent, last, reloadChat, revise } = await fixture(t, setup, false);
   const oldGame = game();
   const old = last(0);
-  service.pause();
-  assert.equal(old.signal.aborted, true);
   assert.throws(() => service.start({ ...setup, ids: ["0", "0", "1"] }), /不同人物/);
+  assert.equal(old.signal.aborted, false);
+  assert.equal(game(), oldGame);
   service.start(setup);
+  assert.equal(old.signal.aborted, true);
   assert.notEqual(game().id, oldGame.id);
   assert.throws(() => service.send({ type: "play_cards", cards: ["♦4"] }, 0, oldGame.id));
   old.reply(["say", { text: "迟到" }]);
@@ -731,6 +732,7 @@ test("调试输入按大厅座次完整展示重建记录、房规、实体牌�
   for (const fact of [
     "1 座 甲",
     "人物资料甲-1",
+    "顺时针出牌",
     "首手须带实体 ♦4",
     opening.hand.join(" "),
     "小王（代 ♦3）",

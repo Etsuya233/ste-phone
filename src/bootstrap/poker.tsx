@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
 import type { LibraryEntry } from "../apps/game-center/ui/game-center.tsx";
 import type { GalleryPublic } from "../apps/gallery/public.ts";
 import { PokerService } from "../apps/poker/game-service.ts";
@@ -33,18 +33,6 @@ function PokerWindow({
   onHome: () => void;
 }) {
   const fullscreen = useContext(AppFullscreen)!;
-  useEffect(() => {
-    const pauseWhenHidden = () => {
-      if (document.hidden) {
-        service.pause();
-      }
-    };
-    document.addEventListener("visibilitychange", pauseWhenHidden);
-    return () => {
-      document.removeEventListener("visibilitychange", pauseWhenHidden);
-      fullscreen(false);
-    };
-  }, [service, fullscreen]);
   return <Poker service={service} active={active} onHome={onHome} onTableChange={fullscreen} />;
 }
 

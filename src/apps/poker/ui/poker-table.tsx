@@ -4,7 +4,8 @@ import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import type { PokerGame, PokerSnapshot, Card, Action, Play } from "../domain.ts";
 import type { PokerService } from "../game-service.ts";
 import { RulesHelp } from "./rules-page.tsx";
-import { TableChat } from "./table-chat.tsx";
+import { RoundHistory, TableChat } from "./table-chat.tsx";
+import { useTablePlayback, useTableSounds, type Playback } from "./use-table-playback.ts";
 import { SpectatorHands, Arena } from "./arena.tsx";
 import { HandDock } from "./hand.tsx";
 import { Suggestions } from "./suggestions.tsx";
@@ -19,6 +20,7 @@ interface TableProps {
 }
 const titles = {
   chat: "牌桌记录",
+  history: "出牌记录",
   rules: "本局房规",
   hands: "全部手牌",
   hints: "出牌提示",
@@ -30,38 +32,8 @@ export interface Selection {
   wildcards?: Play["wildcards"];
 }
 
-function useTablePanel({ table, human }: PokerGame, report: (error: string) => void) {
-  const [panel, setPanel] = useState<Panel>();
-  const [read, markRead] = useState(0);
-  const speech = table.events.findLast((e) => e.type === "say" && e.seat !== human);
-  const unread = panel !== "chat" && !!speech && speech.seq > read;
-
-  function show(next?: Panel) {
-    if (panel === "chat") {
-      markRead(table.events.length);
-    }
-    setPanel(next);
-    report("");
-  }
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (panel && e.key === "Escape") {
-      e.stopPropagation();
-      e.preventDefault();
-      show();
-    }
-  }
-  return { panel, show, unread, onKeyDown };
-}
-
-export function PokerTable(props: TableProps) {
-  const { game, service, state, active, onAgent } = props;
-  const { human, table } = game;
-  const [perspective, watch] = useState(0);
-  const viewer = human ?? perspective;
-  const [draft, write] = useState("");
+function useTableControls({ table, human }: PokerGame) {
   const [failure, report] = useState("");
-  const [selection, select] = useState<Selection>({ cards: [] });
-  const { panel, show, unread, onKeyDown } = useTablePanel(game, report);
   function run(task: () => void) {
     try {
       task();
@@ -72,6 +44,38 @@ export function PokerTable(props: TableProps) {
       return false;
     }
   }
+
+  const [{ panel, focusSeq }, setPanel] = useState<{ panel?: Panel; focusSeq?: number }>({});
+  const [read, markRead] = useState(0);
+  const speech = table.events.findLast((e) => e.type === "say" && e.seat !== human);
+  const unread = panel !== "chat" && !!speech && speech.seq > read;
+
+  function show(next?: Panel, seq?: number) {
+    if (panel === "chat") {
+      markRead(table.events.length);
+    }
+    setPanel({ panel: next, focusSeq: seq });
+    report("");
+  }
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (panel && e.key === "Escape") {
+      e.stopPropagation();
+      e.preventDefault();
+      show();
+    }
+  }
+  return { panel, focusSeq, show, unread, onKeyDown, run, failure, report };
+}
+
+export function PokerTable(props: TableProps) {
+  const { game, service, state, active, onAgent } = props;
+  const { human, table } = game;
+  const [perspective, watch] = useState(0);
+  const viewer = human ?? perspective;
+  const [draft, write] = useState("");
+  const [selection, select] = useState<Selection>({ cards: [] });
+  const { panel, focusSeq, show, unread, onKeyDown, run, failure, report } = useTableControls(game);
+  const playback = useTablePlayback(game, viewer, active);
   function send(action: Action) {
     if (!run(() => service.send(action, table.turnId, game.id))) {
       return;
@@ -96,8 +100,15 @@ export function PokerTable(props: TableProps) {
 
   return (
     <Page className="poker-board" layout="viewport">
-      <div className="poker-stage" onKeyDown={onKeyDown}>
-        <TableHeader {...props} run={run} panel={panel} show={show} unread={unread} />
+      <div className="poker-stage" data-foreground={playback.foreground} onKeyDown={onKeyDown}>
+        <TableHeader
+          {...props}
+          playback={playback}
+          run={run}
+          panel={panel}
+          show={show}
+          unread={unread}
+        />
         {failure && (
           <button type="button" className="poker-failure" onClick={() => report("")}>
             <span role="alert">{failure}</span> ×
@@ -110,11 +121,15 @@ export function PokerTable(props: TableProps) {
               viewer={viewer}
               state={state}
               onAgent={onAgent}
-              onChat={() => show("chat")}
+              playback={playback}
+              onChat={(seq) => show("chat", seq)}
+              onHistory={() => show("history")}
               restart={restart}
             />
             <HandDock
               game={game}
+              playback={playback}
+              thinking={state.seats[viewer]?.phase === "thinking"}
               viewer={viewer}
               selection={selection}
               select={choose}
@@ -124,7 +139,7 @@ export function PokerTable(props: TableProps) {
             />
           </div>
           {panel && (
-            <Tray active={active} panel={panel} dismiss={() => show()}>
+            <Tray active={active} panel={panel} show={show}>
               {panel === "rules" && (
                 <div className="poker-scroll">
                   <RulesHelp rules={table.rules} />
@@ -140,8 +155,10 @@ export function PokerTable(props: TableProps) {
                   }}
                 />
               )}
+              {panel === "history" && <RoundHistory game={game} />}
               {panel === "chat" && (
                 <TableChat
+                  focusSeq={focusSeq}
                   active={active}
                   game={game}
                   draft={draft}
@@ -169,6 +186,7 @@ export function PokerTable(props: TableProps) {
 }
 
 interface HeaderProps extends TableProps {
+  playback: Playback;
   run: (task: () => void) => boolean;
   panel?: Panel;
   show: (panel?: Panel) => void;
@@ -176,6 +194,7 @@ interface HeaderProps extends TableProps {
 }
 function TableHeader(props: HeaderProps) {
   const { onBack, onAgent, panel, show, unread } = props;
+  const sound = useTableSounds(props.game.human, props.playback);
   return (
     <div className="poker-header">
       <button type="button" onClick={onBack}>
@@ -186,6 +205,18 @@ function TableHeader(props: HeaderProps) {
       </button>
       <span className="poker-caption">粤西锄大地</span>
       <TableControls {...props} />
+      <button
+        type="button"
+        aria-label="牌桌音效"
+        title="牌桌音效"
+        aria-pressed={sound.enabled}
+        onClick={sound.toggle}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-5v16l-5-5H3Z" />
+          <path d={sound.enabled ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 9l6 6m0-6-6 6"} />
+        </svg>
+      </button>
       <button
         type="button"
         aria-label="房规"
@@ -217,12 +248,12 @@ function TableHeader(props: HeaderProps) {
 function Tray({
   active,
   panel,
-  dismiss,
+  show,
   children,
 }: {
   active: boolean;
   panel: Panel;
-  dismiss: () => void;
+  show: (panel?: Panel) => void;
   children: React.ReactNode;
 }) {
   const close = useRef<HTMLButtonElement>(null);
@@ -245,7 +276,16 @@ function Tray({
     <aside className="poker-tray" aria-label={titles[panel]}>
       <header>
         <strong>{titles[panel]}</strong>
-        <button type="button" ref={close} aria-label="收起侧栏" onClick={dismiss}>
+        {(panel === "chat" || panel === "history") && (
+          <button
+            type="button"
+            className="poker-switch"
+            onClick={() => show(panel === "chat" ? "history" : "chat")}
+          >
+            {panel === "chat" ? "出牌记录" : "返回聊天"}
+          </button>
+        )}
+        <button type="button" ref={close} aria-label="收起侧栏" onClick={() => show()}>
           ×
         </button>
       </header>
