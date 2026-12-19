@@ -72,6 +72,7 @@ export interface PokerGame {
 }
 export interface SeatStatus {
   requests: number;
+  queued: number;
   phase: "idle" | "thinking" | "paused" | "failed";
   error?: string;
 }

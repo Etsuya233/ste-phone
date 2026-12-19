@@ -250,12 +250,20 @@ test("三人或四人开局建齐私有会话，每人只获得自己的手牌�
   assert.equal(game().table.events.length, 1);
   assert.equal(requests.length, 6);
   assert.equal(agent(0).peekQueuedMessages().length, 0);
+  assert.deepEqual(
+    service.getSnapshot().seats.map((s) => s?.queued),
+    [0, 1, 1, 1],
+  );
   for (const seat of [1, 2, 3]) {
     assert.equal(agent(seat).peekQueuedMessages().length, 1);
     requests[seat + 2]!.reply();
   }
   await setImmediate();
   assert.equal(requests.length, 9);
+  assert.deepEqual(
+    service.getSnapshot().seats.map((s) => s?.queued),
+    [0, 0, 0, 0],
+  );
   assert.equal(requests.filter((r) => r.seat === 0).length, 2);
   for (const request of requests.slice(6)) {
     assert.deepEqual(inputs(request).slice(1), game().table.events);
@@ -440,6 +448,7 @@ test("逐手只计一次合法行动，冻结时下一席只接收消息，失�
     ["say", "play_cards"],
   );
   assert.equal(agent(0).peekQueuedMessages().length, 2);
+  assert.equal(service.getSnapshot().seats[0]?.queued, 2);
   assert.equal(requests.length, 7);
   assert.equal(agent(2).state.messages.at(-1)?.role, "toolResult");
   service.step();
@@ -478,6 +487,7 @@ test("单席失败时照常投递，整桌暂停可解除单席阻塞，继续�
   service.send({ type: "play_cards", cards: ["♦4"] }, 0, game().id);
   say("现在轮到甲");
   assert.equal(agent(0).peekQueuedMessages().length, 3);
+  assert.equal(service.getSnapshot().seats[0]?.queued, 3);
   assert.equal(service.getSnapshot().seats[0]?.phase, "failed");
   service.pause();
   assert.throws(() => say("暂停期间"), /暂停/);
@@ -488,6 +498,7 @@ test("单席失败时照常投递，整桌暂停可解除单席阻塞，继续�
   await setImmediate();
   assert.equal(at(0).length, 2);
   assert.deepEqual(inputs(last(0)).slice(1), game().table.events);
+  assert.equal(service.getSnapshot().seats[0]?.queued, 0);
   last(0).reply(["skip_turn"]);
   await setImmediate();
   assert.equal(game().table.turn, 1);

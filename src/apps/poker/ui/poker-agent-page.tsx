@@ -11,7 +11,7 @@ import {
   Page,
 } from "../../../frontend/foundation/foundation.tsx";
 import type { PokerService } from "../game-service.ts";
-import type { PokerSnapshot, SeatStatus } from "../domain.ts";
+import type { PokerGame, PokerSnapshot, SeatStatus } from "../domain.ts";
 
 interface Props {
   service: PokerService;
@@ -59,23 +59,17 @@ const phases = { idle: "空闲", thinking: "生成中", paused: "已停止", fai
 
 function SeatRow({
   service,
+  game,
   seat,
   status,
   inspect,
 }: {
   service: PokerService;
+  game: PokerGame;
   seat: number;
   status: SeatStatus;
   inspect: () => void;
 }) {
-  const game = service.getSnapshot().game!;
-  const activity = service.activityFor(seat);
-  const agent = activity.getSnapshot();
-  // 当前页只看数量，无需把其他席的消息复制到公开状态中。
-  const queued = useSyncExternalStore(
-    (notify) => agent?.subscribe(() => notify()) ?? (() => {}),
-    () => agent?.peekQueuedMessages().length ?? 0,
-  );
   const stopped = status.phase === "paused" || status.phase === "failed";
   const mine = game.table.turn === seat;
   const finished = game.mode === "finished";
@@ -84,7 +78,7 @@ function SeatRow({
     <div className="poker-agent-row">
       <ListCell
         title={`${seat + 1} · ${game.players[seat]!.name}`}
-        subtitle={`${mine ? "轮到出牌 · " : ""}${phase} · ${status.requests} 次请求 · ${queued} 条${finished ? "未送达" : "待送达"}`}
+        subtitle={`${mine ? "轮到出牌 · " : ""}${phase} · ${status.requests} 次请求 · ${status.queued} 条${finished ? "未送达" : "待送达"}`}
         onClick={inspect}
       />
       {!finished && (
@@ -134,6 +128,7 @@ function Seats({
                 status ? (
                   <SeatRow
                     key={seat}
+                    game={game}
                     status={status}
                     seat={seat}
                     service={service}

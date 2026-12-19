@@ -61,6 +61,8 @@ export class SeatSession {
     const thinking = active && (!!this.#run || this.#needsResponse());
     return {
       requests: this.#requests.size,
+      // 投递、发起请求和运行收尾都会刷新座位状态，列表只需数量，无需监听每席的流式输出。
+      queued: this.#agent.peekQueuedMessages().length,
       ...(this.#blocked ?? { phase: thinking ? "thinking" : "idle" }),
     };
   }
