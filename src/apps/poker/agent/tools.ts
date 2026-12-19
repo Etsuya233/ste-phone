@@ -1,6 +1,13 @@
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "typebox";
-import type { Action, HandType, Play, Table, TableEvent } from "../domain.ts";
+import {
+  handTypes,
+  type Action,
+  type HandType,
+  type Play,
+  type Table,
+  type TableEvent,
+} from "../domain.ts";
 import { legalPlays } from "../rules/index.ts";
 import { privateState } from "./protocol.ts";
 
@@ -9,20 +16,9 @@ const cards = Type.Array(Type.String());
 const wildcards = Type.Optional(
   Type.Object({ 小王: Type.Optional(Type.String()), 大王: Type.Optional(Type.String()) }, strict),
 );
-const handTypes: HandType[] = [
-  "单张",
-  "对子",
-  "三张",
-  "顺子",
-  "同花",
-  "三带二",
-  "炸弹",
-  "同花顺",
-  "王炸",
-];
 const filter = Type.Object(
   {
-    handType: Type.Optional(Type.Union(handTypes.map((t) => Type.Literal(t)))),
+    handType: Type.Optional(Type.Union(handTypes.map(({ name }) => Type.Literal(name)))),
     cards: Type.Optional(cards),
     wildcards,
   },

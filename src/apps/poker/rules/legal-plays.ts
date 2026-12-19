@@ -1,4 +1,11 @@
-import type { Card, HandType, Play, Table, Wildcards } from "../domain.ts";
+import {
+  handTypes,
+  type Card,
+  type HandType,
+  type Play,
+  type Table,
+  type Wildcards,
+} from "../domain.ts";
 import {
   beats,
   canChallenge,
@@ -17,18 +24,6 @@ interface Filter {
   wildcards?: Wildcards;
 }
 
-const types: [HandType, number][] = [
-  ["单张", 1],
-  ["对子", 2],
-  ["三张", 3],
-  ["顺子", 5],
-  ["同花", 5],
-  ["三带二", 5],
-  ["炸弹", 4],
-  ["同花顺", 5],
-  ["王炸", 2],
-];
-
 function* choose(cards: Card[], count: number, start = 0, picked: Card[] = []): Iterable<Card[]> {
   if (!count) {
     yield picked.slice();
@@ -43,11 +38,11 @@ function* choose(cards: Card[], count: number, start = 0, picked: Card[] = []): 
 
 function* selections(table: Table, hand: Card[], filter: Filter): Iterable<Card[]> {
   const sizes = new Set<number>();
-  for (const [type, size] of types) {
-    if (filter.handType && filter.handType !== type) {
+  for (const { name, size } of handTypes) {
+    if (filter.handType && filter.handType !== name) {
       continue;
     }
-    if (!table.target || canChallenge(type, table.target.handType, table.rules)) {
+    if (!table.target || canChallenge(name, table.target.handType, table.rules)) {
       sizes.add(size);
     }
   }

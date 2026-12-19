@@ -4,8 +4,21 @@ import type { gameModels } from "../game-center/public.ts";
 /** 牌面即唯一实体 ID，普通牌如 ♦4、♠10，王用 小王、大王。座位从 0 起。 */
 export type Card = string;
 export type Wildcards = Record<string, Card>;
-export type HandType =
-  "单张" | "对子" | "三张" | "顺子" | "同花" | "三带二" | "炸弹" | "同花顺" | "王炸";
+
+/** 合法出牌枚举与 Agent 查询共用的牌型和张数。比较顺序由房规决定。 */
+export const handTypes = [
+  { name: "单张", size: 1 },
+  { name: "对子", size: 2 },
+  { name: "三张", size: 3 },
+  { name: "顺子", size: 5 },
+  { name: "同花", size: 5 },
+  { name: "三带二", size: 5 },
+  { name: "炸弹", size: 4 },
+  { name: "同花顺", size: 5 },
+  { name: "王炸", size: 2 },
+] as const;
+export type HandType = (typeof handTypes)[number]["name"];
+
 export interface Rules {
   jokers: boolean;
   wild: boolean;
