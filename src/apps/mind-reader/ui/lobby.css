@@ -1,0 +1,200 @@
+/* 大厅：把搭档、命题牌和封存答案做成开场仪式，连接与资料设置退到幕后。 */
+:host .games-lobby {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  max-width: 530px;
+  margin: auto;
+  padding: 6px 16px 4px;
+}
+:host .games-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--games-indigo);
+}
+:host .games-section-title::before {
+  content: "✦" / "";
+  font-size: 11px;
+  color: var(--games-accent);
+}
+:host .games-setup-block {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+:host .games-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+:host .games-heading h3 {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--games-indigo);
+}
+:host .games-heading-note {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--games-muted);
+}
+:host .games-me {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 55%;
+  font-size: 12.5px;
+  color: var(--games-muted);
+  white-space: nowrap;
+}
+:host .games-me-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+:host .games-me-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 24px 4px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--games-tint);
+  color: var(--games-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+:host .games-me-caret {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--games-accent);
+}
+
+/* 正在进行与上一局：大厅里的夜色牌桌入口。 */
+:host .games-ongoing,
+:host .games-return {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  border-radius: 20px;
+  color: #f8f0ff;
+  background:
+    radial-gradient(90% 120% at 90% 0%, #8e5dd9 0%, transparent 55%),
+    linear-gradient(140deg, #2a1757, #462780 58%, #261350);
+  box-shadow:
+    0 8px 22px #2a145a44,
+    inset 0 1px 0 #ffffff2e;
+  text-align: left;
+}
+:host .games-ongoing::before,
+:host .games-return::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.7;
+  background:
+    radial-gradient(circle at 18% 22%, #ffe7a6 1px, transparent 1.5px),
+    radial-gradient(circle at 72% 30%, #fff 0.7px, transparent 1.3px),
+    radial-gradient(circle at 88% 76%, #e0ccff 0.8px, transparent 1.4px);
+}
+:host .games-ongoing .games-avatar {
+  width: 50px;
+  height: 50px;
+  font-size: 21px;
+  background: linear-gradient(145deg, #fff2d6, #e4ccff);
+  color: #4d2d83;
+  box-shadow:
+    0 0 0 2px #fff2d0,
+    0 0 0 4px #ffd88755;
+}
+:host .games-ongoing .games-info strong {
+  font-family: var(--games-serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff5e0;
+}
+:host .games-return {
+  padding: 11px 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+:host .games-return:active {
+  transform: translateY(1px);
+}
+:host .games-return-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffdd9833;
+  color: #ffe4a6;
+  font-size: 14px;
+  box-shadow: inset 0 0 0 1px #ffdf9a55;
+}
+:host .games-return-copy {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+:host .games-return-copy small {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #ffdda0;
+}
+:host .games-return-copy strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 650;
+  color: #fff6e4;
+}
+:host .games-return-arrow {
+  position: relative;
+  flex: none;
+  font-size: 20px;
+  color: #ffe1a6;
+}
+:host .games-clear-wrap {
+  display: grid;
+  justify-items: center;
+  padding-top: 2px;
+}
+:host .games.reader .games-clear {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: #b3496b;
+}
+:host .games-ongoing .games-ongoing-star {
+  position: relative;
+  font-size: 11px;
+  color: #ffe2a0;
+}

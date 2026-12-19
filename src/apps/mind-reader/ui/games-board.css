@@ -1,212 +1,129 @@
+/* 对局页的版式、对话、输入栏与推理手记。 */
 :host .games-board {
   height: 100%;
-  padding: var(--ios-space-medium) var(--ios-space-large);
+  max-width: 530px;
+  margin: 0 auto;
+  padding: 10px 14px 8px;
   display: flex;
   flex-direction: column;
-  gap: var(--ios-space-medium);
-  max-width: 530px;
-  margin: auto;
+  gap: 8px;
+}
+:host .games-play-page .games-notice {
+  border-color: #ffe0a6;
+  border-radius: 15px;
+  background: #fff3db;
+  color: #5e3813;
+  box-shadow: 0 8px 20px #08021f4d;
+}
+:host .games-play-page .games-notice .ios-button {
+  color: #7d4410;
 }
 
-:host .games-stage {
-  flex: none;
-}
-:host .games-progress,
-:host .games-person {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-:host .games-progress {
-  color: #dbdbf8;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  justify-content: space-between;
-}
-:host .games-progress span:last-child {
-  display: flex;
-  gap: 2px;
-}
-:host .games-person {
-  margin-top: 12px;
-}
-:host .games-person div {
-  min-width: 0;
-  flex: 1;
-  display: grid;
-  gap: 2px;
-}
-:host .games-person strong {
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: 16px;
-}
-:host .games-person span:not(.games-avatar) {
-  color: var(--games-mint);
-  font-size: 13px;
-}
-:host .games-person .ios-button {
-  padding-inline: 0;
-  color: var(--games-mint);
-  font-size: 14px;
-}
-:host .games-prompt {
-  margin-top: 14px;
-  padding: 14px 16px;
-  line-height: 1.6;
-  font-size: 17px;
-  color: var(--games-indigo);
-  background: white;
-  border-radius: 4px 16px 16px 16px;
-  max-height: 180px;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-:host .games-guess {
-  border-radius: 16px;
-  text-align: center;
-  display: grid;
-  gap: 4px;
-  background: linear-gradient(118deg, #b5faf0, #f0eaff);
-}
-:host .games-guess strong {
-  font-size: 22px;
-}
-:host .games-guess span {
-  font-size: 14px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :host .games-guess {
-    animation: games-reveal 360ms ease;
-  }
-}
-@keyframes games-reveal {
-  from {
-    opacity: 0;
-    transform: perspective(300px) rotateX(-42deg);
-  }
-}
+/* 对话：搭档的话是浅色纸条，玩家的低语带一圈金边。 */
 :host .games-chat {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 130px;
+  min-height: 92px;
 }
-:host .games-chat .ios-button {
-  padding: 0;
-  font-size: 14px;
+:host .games-play-page .games-chat .games-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--games-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--games-gold-soft);
+}
+:host .games-play-page .games-chat .games-heading h3::before {
+  content: "✦" / "";
+  font-size: 9px;
+  letter-spacing: 0;
+  color: #ffd887aa;
+}
+:host .games-clue-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #cfb9f2;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+:host .games-clue-link::after {
+  content: "›";
+  font-size: 16px;
+  line-height: 1;
+  color: #ffe0a0;
+}
+:host .games-clue-link:active {
+  opacity: 0.65;
+}
+:host .games-clue-link:focus-visible {
+  outline: 2px solid var(--games-gold);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 :host .games-chat-log {
   height: 0;
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
+  padding: 4px 2px 6px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff33 transparent;
 }
 :host .games-chat-log > span {
-  font-size: 14px;
-  color: var(--games-muted);
+  display: block;
+  padding: 8px 2px;
+  font-size: 13.5px;
+  color: #c5b0e8;
 }
-:host .games-transcript {
-  display: grid;
-  gap: 8px;
+:host .games-chat-log > span::before {
+  content: "✦" / "";
+  margin-right: 6px;
+  font-size: 9px;
+  color: #ffd887aa;
 }
-:host .games-transcript p {
-  background: white;
-  padding: 9px 12px;
-  white-space: pre-wrap;
-  border-radius: 4px 16px 16px;
-  font-size: 15px;
-  line-height: 1.5;
-  justify-self: start;
-  max-width: 92%;
-}
-:host .games-transcript b {
-  color: var(--games-accent);
-  font-size: var(--ios-caption-size);
-  margin-right: 8px;
-}
-:host .games-transcript .games-mine {
-  background: var(--games-tint);
-  justify-self: end;
-  border-radius: 16px 4px 16px 16px;
-}
-:host .games-composer {
-  display: grid;
-  padding: 4px 12px 8px;
-  gap: 5px;
-  max-width: 530px;
-  margin: auto;
-}
-:host .games-modes,
-:host .games-send {
+:host .games-chat-messages {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
 }
-:host .games-modes button {
-  color: var(--games-muted);
-  background: none;
-  border: none;
-  font-size: 14px;
-  border-radius: 12px;
-  min-height: 32px;
-  padding: 5px 8px;
-}
-:host .games-modes button[aria-pressed="true"] {
-  color: var(--games-accent);
-  background: var(--games-tint);
-  font-weight: 650;
-}
-:host .games-send input {
-  flex: 1;
-}
-:host .games-send .ios-button {
-  font-size: 16px;
-  font-weight: 600;
-  flex: none;
-}
-
-/* 小屏保留至少一条可见对话，较长的问题仍可在对局区域滚动阅读。 */
-@container game-screen (max-height: 640px) {
-  :host .games-board {
-    padding: 8px 12px;
-    gap: 6px;
-  }
-  :host .games-stage {
-    padding: 10px 12px;
-  }
-  :host .games-person {
-    margin-top: 5px;
-  }
-  :host .games-prompt {
-    margin-top: 7px;
-    font-size: 16px;
-    line-height: 1.4;
-    padding: 10px;
-    max-height: 118px;
-  }
-  :host .games-board .games-grid {
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    grid-auto-columns: 1fr;
-    gap: 5px;
-  }
-  :host .games-board .games-grid button {
-    padding: 0 3px;
-    font-size: 14px;
-  }
-  :host .games-chat {
-    min-height: 96px;
-  }
-  :host .games-composer {
-    padding-block: 1px 4px;
-    gap: 3px;
-  }
-}
-
-:host .games-person span,
-:host .games-prompt,
-:host .games-notice {
+:host .games-chat-messages p {
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 4px 16px 16px 16px;
+  background: #f7f0ff;
+  color: #2c1d4f;
+  font-size: 14.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
+  box-shadow: 0 3px 10px #09031f33;
+}
+:host .games-chat-messages p b {
+  margin-right: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #7c4fc7;
+}
+:host .games-chat-messages .games-mine {
+  align-self: flex-end;
+  border: 1px solid #ffdc9840;
+  border-radius: 16px 4px 16px 16px;
+  background: linear-gradient(135deg, #573387, #462a78);
+  color: #fdf2de;
+  box-shadow: 0 3px 10px #09031f4d;
+}
+:host .games-chat-messages .games-mine b {
+  color: var(--games-gold-soft);
 }

@@ -143,11 +143,105 @@ export function Oracle({ thinking = false }: { thinking?: boolean }) {
 
 export function Life({ used }: { used: boolean }) {
   return (
-    <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true">
-      <path
-        fill={used ? "#ffffff38" : "#ff9aaa"}
-        d="M10 18 Q1 11 1 6 A5 5 0 0 1 10 4 A5 5 0 0 1 19 6 Q19 11 10 18"
-      />
+    <svg
+      className="reader-life"
+      data-used={used}
+      width="19"
+      height="19"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+    >
+      <path d="M10 18 Q1 11 1 6 A5 5 0 0 1 10 4 A5 5 0 0 1 19 6 Q19 11 10 18" />
+    </svg>
+  );
+}
+
+/** 封存答案的信封。闭合并压着蜡封，结局时翻开封口露出里面的纸条。 */
+export function SealedLetter({
+  opened = false,
+  className,
+}: {
+  opened?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg className={className} viewBox="0 0 64 54" aria-hidden="true">
+      {opened ? (
+        <>
+          <rect
+            x="12"
+            y="3"
+            width="40"
+            height="36"
+            rx="4"
+            fill="#fffaf1"
+            stroke="#d4ac6e"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M18 12h28M18 18h24M18 24h26"
+            fill="none"
+            stroke="#c7a06d"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M5 20 32 38l27-18v24a6 6 0 0 1-6 6H11a6 6 0 0 1-6-6Z"
+            fill="#f6dfb5"
+            stroke="#c49651"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M5 20 32 38l27-18"
+            fill="none"
+            stroke="#c49651"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </>
+      ) : (
+        <>
+          <rect
+            x="5"
+            y="13"
+            width="54"
+            height="36"
+            rx="6"
+            fill="#f8e9c9"
+            stroke="#c49651"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M7 18Q32 38 57 18"
+            fill="none"
+            stroke="#c49651"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M7 45 23 31M57 45 41 31"
+            fill="none"
+            stroke="#d9b681"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+          <circle cx="32" cy="31" r="9.5" fill="#c7476b" stroke="#9c2f4f" strokeWidth="1.6" />
+          <circle
+            cx="32"
+            cy="31"
+            r="6.4"
+            fill="none"
+            stroke="#ffd7c0"
+            strokeOpacity=".6"
+            strokeWidth="1"
+          />
+          <path
+            d="m32 25.8 1.5 3.7 3.7 1.5-3.7 1.5-1.5 3.7-1.5-3.7-3.7-1.5 3.7-1.5Z"
+            fill="#ffe9b8"
+          />
+        </>
+      )}
     </svg>
   );
 }

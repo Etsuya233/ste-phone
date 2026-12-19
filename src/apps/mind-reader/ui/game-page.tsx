@@ -15,6 +15,13 @@ export const outcome = {
   resigned: "你认输了",
   partnerResigned: "对方认输了",
 };
+export type Outcome = keyof typeof outcome;
+export const resultLines: Record<Outcome, string> = {
+  won: "猜测全部用尽，你的秘密守住了。",
+  lost: "搭档看穿了你的心，秘密被猜中了。",
+  resigned: "你收起了秘密，这一局到此为止。",
+  partnerResigned: "搭档不再猜了，秘密留在你心里。",
+};
 
 export function GameNotice({ state, service }: Pick<GamePageProps, "state" | "service">) {
   if (state.storageError) {

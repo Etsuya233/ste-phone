@@ -1,0 +1,54 @@
+@media (prefers-reduced-motion: no-preference) {
+  :host .games-chat-messages p {
+    animation: reader-bubble-in 220ms ease-out backwards;
+  }
+}
+@keyframes reader-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@container game-screen (max-height: 640px) {
+  :host .games-board {
+    gap: 6px;
+    padding: 6px 12px 4px;
+  }
+  :host .games-play-page .games-chat {
+    min-height: 66px;
+  }
+  :host .games-play-page .games-chat .games-heading {
+    min-height: 24px;
+  }
+  :host .games-chat-log {
+    padding-top: 1px;
+  }
+  :host .games-chat-messages {
+    gap: 5px;
+  }
+  :host .games-chat-messages p {
+    padding: 6px 10px;
+    font-size: 13.5px;
+  }
+  :host .games.reader.games-play-page .games-composer {
+    gap: 4px;
+    padding: 1px 12px 5px;
+  }
+  :host .games.reader.games-play-page .games-modes {
+    min-height: 26px;
+  }
+  :host .games.reader.games-play-page .games-mode-trigger,
+  :host .games.reader.games-play-page .games-free-answer {
+    min-height: 26px;
+  }
+  :host .games.reader.games-play-page .games-send input,
+  :host .games.reader.games-play-page .games-send .ios-button {
+    height: 40px;
+    min-height: 40px;
+  }
+  :host .games-clues {
+    gap: 10px;
+    padding: 10px 12px 16px;
+  }
+}

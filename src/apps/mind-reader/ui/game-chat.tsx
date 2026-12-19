@@ -1,54 +1,83 @@
 import { useLayoutEffect, useRef } from "react";
-import { Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
+import { NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
+import { inspectGame } from "../mind-reader.ts";
 import { GameInfo, outcome, type GamePageProps } from "./game-page.tsx";
 import { isPlayerEvent, type GameEvent, type Game } from "../game-records.ts";
 
+const noteLabels: Partial<Record<GameEvent["type"], string>> = {
+  chat: "闲聊",
+  answer: "回答",
+  verdict: "判定",
+};
+
 export function GameClues({ state, navigation }: GamePageProps) {
   const game = state.game!;
+  const board = inspectGame(game);
   const events = game.events.filter((e) =>
     ["chat", "answer", "verdict", "guess", "question"].includes(e.type),
   );
   return (
     <Page
-      className="games"
-      navBar={<NavBar title="本局线索" back={{ label: "读心术", onClick: navigation.pop }} />}
+      className="games reader games-clues-page"
+      navBar={<NavBar title="推理手记" back={{ label: "读心术", onClick: navigation.pop }} />}
     >
-      <div className="games-lobby">
-        <GameInfo game={game} />
-        {game.result && (
-          <h3>
-            {outcome[game.result]}
-            {game.secret && " · 答案是" + game.secret}
-          </h3>
+      <div className="games-clues">
+        <header className="games-clues-head">
+          <span className="games-clues-kicker">本局线索</span>
+          <GameInfo game={game} />
+          <div className="games-clues-tally">
+            <span>
+              提问 <b>{board.questions}</b>
+            </span>
+            <i aria-hidden="true">·</i>
+            <span>
+              猜测 <b>{board.guesses}</b>
+            </span>
+          </div>
+          {game.result && (
+            <div className="games-clues-verdict" data-outcome={game.result}>
+              <strong>{outcome[game.result]}</strong>
+              {game.secret && (
+                <span>
+                  答案是 <b>{game.secret}</b>
+                </span>
+              )}
+            </div>
+          )}
+        </header>
+        {events.length ? (
+          <ClueNotes events={events} />
+        ) : (
+          <p className="games-clues-empty">还没有线索。</p>
         )}
-        {events.length ? <Transcript events={events} /> : <p>还没有线索。</p>}
       </div>
     </Page>
   );
 }
 
-const labels: Partial<Record<GameEvent["type"], string>> = {
-  question: "提问",
-  guess: "猜测",
-  verdict: "判定",
-  answer: "回答",
-  requestHint: "求提示",
-  expression: "表情",
-};
-
-function Transcript({ events }: { events: readonly GameEvent[] }) {
+function ClueNotes({ events }: { events: readonly GameEvent[] }) {
+  const counts = { question: 0, guess: 0 };
   return (
-    <div className="games-transcript">
+    <ol className="games-notes">
       {events.map((event, i) => {
-        const { type, text } = event;
+        let label = noteLabels[event.type] ?? event.type;
+        if (event.type === "question") {
+          counts.question++;
+          label = `第 ${counts.question} 问`;
+        } else if (event.type === "guess") {
+          counts.guess++;
+          label = `第 ${counts.guess} 猜`;
+        }
+        const tone =
+          event.type === "verdict" ? (event.text === "猜对了" ? "caught" : "missed") : event.type;
         return (
-          <p key={i} className={isPlayerEvent(event) ? "games-mine" : undefined}>
-            {labels[type] && <b>{labels[type]}</b>}
-            {text}
-          </p>
+          <li key={i} className={isPlayerEvent(event) ? "games-mine" : undefined} data-tone={tone}>
+            <span className="games-notes-tag">{label}</span>
+            <p>{event.text}</p>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
@@ -73,11 +102,30 @@ export function GameChat({
     <section className="games-chat">
       <div className="games-heading">
         <h3>对话</h3>
-        <Button onClick={onReview}>查看线索</Button>
+        <button type="button" className="games-clue-link" onClick={onReview}>
+          查看线索
+        </button>
       </div>
       <div className="games-chat-log" ref={list} role="log" aria-label="对话">
-        {messages.length ? <Transcript events={messages} /> : <span>可以随时和搭档聊天。</span>}
+        {messages.length ? <ChatBubbles events={messages} /> : <span>可以随时和搭档聊天。</span>}
       </div>
     </section>
+  );
+}
+
+function ChatBubbles({ events }: { events: readonly GameEvent[] }) {
+  return (
+    <div className="games-chat-messages">
+      {events.map((event, i) => (
+        <p
+          key={i}
+          className={isPlayerEvent(event) ? "games-mine" : undefined}
+          data-type={event.type}
+        >
+          {event.type === "requestHint" && <b>求提示</b>}
+          {event.text}
+        </p>
+      ))}
+    </div>
   );
 }

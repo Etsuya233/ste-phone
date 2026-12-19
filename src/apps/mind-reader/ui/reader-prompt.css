@@ -1,0 +1,215 @@
+/* 题卡、猜测卡、读心中的雾面牌与结算卷轴。 */
+:host .reader-table .games-prompt {
+  position: relative;
+  margin: 0;
+  max-height: 150px;
+  overflow: auto;
+  white-space: pre-wrap;
+  padding: 11px 16px 12px;
+  border: 1px solid #ffe7ba;
+  border-radius: 18px;
+  color: var(--games-card-ink);
+  background: linear-gradient(180deg, #fffaf0, #fff1e4);
+  box-shadow:
+    0 5px 0 #0d052c59,
+    0 12px 24px #09031f66,
+    inset 0 1px 0 #fff;
+}
+:host .reader-table .games-prompt::after {
+  content: "✦" / "";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 9px;
+  color: #cf9a4a;
+  opacity: 0.8;
+}
+:host .reader-table .games-prompt strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+:host .reader-card-eyebrow {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #94602f;
+}
+:host .reader-table .games-guess {
+  text-align: center;
+  border-color: #ffd584;
+  background:
+    radial-gradient(120% 150% at 12% 0%, #fff6d3 0%, transparent 55%),
+    linear-gradient(118deg, #ffe4a0 0%, #fff8e4 46%, #ffd6eb 100%);
+  box-shadow:
+    0 0 0 1px #ffe9b3cc,
+    0 6px 0 #5f309066,
+    0 14px 30px #ffbf6040,
+    inset 0 1px 0 #fff;
+}
+:host .reader-table .games-guess .reader-card-eyebrow {
+  color: #8f4b21;
+}
+:host .reader-table .games-guess strong {
+  font-family: var(--games-serif);
+  font-size: clamp(22px, 7.4cqi, 29px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  color: #35175c;
+  text-shadow: 0 1px 0 #fff;
+}
+:host .reader-table .games-ponder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 78px;
+  border-color: #ffffff26;
+  color: #f3e8ff;
+  background: linear-gradient(135deg, #ffffff17, #ffffff09);
+  box-shadow:
+    0 10px 24px #08021d4d,
+    inset 0 1px 0 #ffffff26;
+}
+:host .reader-table .games-ponder::after,
+:host .reader-table .reader-idle::after {
+  display: none;
+}
+:host .reader-ponder-label {
+  font-family: var(--games-serif);
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  color: #e8d8ff;
+}
+:host .reader-ponder-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+:host .reader-ponder-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--games-aqua);
+  box-shadow: 0 0 8px #9ff5e3cc;
+}
+:host .reader-table .reader-idle {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  min-height: 78px;
+  border-color: #e9dcff;
+  background: linear-gradient(180deg, #ffffffec, #f8efff);
+}
+:host .reader-idle-text {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #3a275f;
+}
+
+/* 回答与裁决：四张回答牌各有印记，猜测裁决加重成两张厚牌。 */
+:host .reader-choices {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+:host .reader-choices[data-kind="verdict"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+:host .reader-choice {
+  --tone: #b9a3e8;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 6px;
+  border: 1px solid #ffffff2e;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #fffdf6, #fff3e4);
+  color: #32205a;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow:
+    0 3px 0 #0b042a66,
+    0 8px 16px #08021f40;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+:host .reader-choice[data-tone="yes"] {
+  --tone: #1fc4a0;
+}
+:host .reader-choice[data-tone="no"] {
+  --tone: #ff6b86;
+}
+:host .reader-choice[data-tone="unsure"] {
+  --tone: #a58ce8;
+}
+:host .reader-choice[data-tone="partly"] {
+  --tone: #e3a93a;
+}
+:host .reader-choice[data-tone="caught"] {
+  --tone: #ff7d9b;
+}
+:host .reader-choice[data-tone="missed"] {
+  --tone: #f4b63e;
+}
+:host .reader-choice-mark {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 6px var(--tone);
+}
+:host .reader-choices[data-kind="verdict"] .reader-choice {
+  min-height: 52px;
+  padding: 0 12px;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+}
+:host .reader-choices[data-kind="verdict"] .reader-choice-mark {
+  width: 8px;
+  height: 8px;
+}
+:host .reader-choices[data-kind="verdict"] .reader-choice[data-tone="caught"] {
+  border-color: #ffd0da;
+  color: #5a1830;
+  background: linear-gradient(135deg, #ffd7e0, #ff9eb5);
+  box-shadow:
+    0 4px 0 #8e3b5a,
+    0 10px 20px #5e143d4d;
+}
+:host .reader-choices[data-kind="verdict"] .reader-choice[data-tone="missed"] {
+  border-color: #ffe6b0;
+  color: #43205c;
+  background: linear-gradient(135deg, #fff1c4, #ffd47f);
+  box-shadow:
+    0 4px 0 #8b5d2c,
+    0 10px 20px #6f4f1a4d;
+}
+:host .reader-choice:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0b042a66;
+}
+:host .reader-choice:disabled {
+  opacity: 0.5;
+}
+:host .reader-choice:focus-visible {
+  outline: 3px solid var(--games-gold);
+  outline-offset: 2px;
+}

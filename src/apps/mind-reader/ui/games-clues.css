@@ -1,0 +1,154 @@
+/* 推理手记：夜色里摊开的线索纸，逐条写着问答与裁决。 */
+:host .games-clues {
+  display: grid;
+  gap: 12px;
+  max-width: 530px;
+  margin: 0 auto;
+  padding: 14px 16px 22px;
+}
+:host .games-clues-head {
+  display: grid;
+  gap: 4px;
+  padding: 2px 4px 0;
+  color: var(--games-ink);
+}
+:host .games-clues-kicker {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.18em;
+  color: var(--games-gold-soft);
+}
+:host .games-clues-head .games-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+:host .games-clues-head .games-info strong {
+  overflow: visible;
+  white-space: normal;
+  font-family: var(--games-serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff8e8;
+}
+:host .games-clues-head .games-info span {
+  font-size: 12px;
+  color: #cbb8ec;
+}
+:host .games-clues-tally {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: #d5c4f2;
+}
+:host .games-clues-tally b {
+  font-size: 14px;
+  font-weight: 750;
+  color: var(--games-gold-soft);
+}
+:host .games-clues-tally i {
+  font-style: normal;
+  opacity: 0.5;
+}
+:host .games-clues-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 4px;
+  padding: 9px 12px;
+  border: 1px solid #ffd98a3b;
+  border-radius: 14px;
+  background: #ffffff12;
+}
+:host .games-clues-verdict strong {
+  font-family: var(--games-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--games-gold-soft);
+}
+:host .games-clues-verdict[data-outcome="lost"] strong {
+  color: #ffb4c6;
+}
+:host .games-clues-verdict span {
+  font-size: 12px;
+  color: #e3d3fb;
+}
+:host .games-clues-verdict b {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff5e2;
+}
+:host .games-notes {
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px 14px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid #ffe2b5;
+  border-radius: 20px;
+  color: var(--games-card-ink);
+  background: linear-gradient(180deg, #fffaf0, #fff3e2);
+  box-shadow:
+    0 6px 0 #0b042733,
+    0 18px 40px #08021f66,
+    inset 0 1px 0 #fff;
+}
+:host .games-notes li {
+  --note-color: #8d6fc0;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: start;
+  padding: 7px 9px;
+  border-left: 3px solid var(--note-color);
+  border-radius: 12px;
+  background: #ffffffb8;
+}
+:host .games-notes li[data-tone="question"] {
+  --note-color: #c58a2f;
+}
+:host .games-notes li[data-tone="guess"] {
+  --note-color: #d95f8e;
+}
+:host .games-notes li[data-tone="caught"] {
+  --note-color: #d95f7f;
+}
+:host .games-notes li[data-tone="missed"] {
+  --note-color: #18a78a;
+}
+:host .games-notes li[data-tone="answer"] {
+  --note-color: #6b46b9;
+}
+:host .games-notes li[data-tone="chat"] {
+  --note-color: #a99bc4;
+}
+:host .games-notes li.games-mine {
+  background: #f4ecff;
+}
+:host .games-notes-tag {
+  padding-top: 1px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--note-color);
+}
+:host .games-notes p {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #33205a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:host .games-clues-empty {
+  padding: 18px 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: #c9b6ea;
+}

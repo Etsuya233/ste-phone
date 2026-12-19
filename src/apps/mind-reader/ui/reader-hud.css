@@ -1,0 +1,292 @@
+/* 对局舞台：星夜下只有读心者、读心仪和亮起的题卡。 */
+:host .reader-table {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+:host .reader-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 2px;
+}
+:host .reader-hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+:host .reader-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 65%;
+  padding: 4px 10px 4px 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border: 1px solid #ffd98a3b;
+  border-radius: 999px;
+  background: #ffffff12;
+  color: var(--games-gold-soft);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+:host .reader-category::before {
+  content: "✦";
+  flex: none;
+  font-size: 9px;
+  color: var(--games-gold);
+}
+:host .reader-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+:host .reader-life {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  overflow: visible;
+}
+:host .reader-life path {
+  fill: #ff8ea8;
+  stroke: #ffd4de;
+  stroke-width: 0.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 0.3s ease,
+    stroke 0.3s ease,
+    transform 0.3s ease;
+}
+:host .reader-life:not([data-used="true"]) {
+  filter: drop-shadow(0 0 6px #ff7a9fb3);
+}
+:host .reader-life[data-used="true"] path {
+  fill: #ffffff12;
+  stroke: #ffffff3d;
+  transform: scale(0.86) rotate(-12deg);
+}
+:host .reader-track-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #d9c8f6;
+  font-size: 11px;
+}
+:host .reader-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+:host .reader-track i {
+  width: 4.5px;
+  height: 4.5px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffe09a;
+  box-shadow: 0 0 5px #ffd070cc;
+  transition:
+    background 0.35s ease,
+    box-shadow 0.35s ease,
+    opacity 0.35s ease;
+}
+:host .reader-track i[data-spent="true"] {
+  background: #b8a4e6;
+  box-shadow: none;
+  opacity: 0.28;
+}
+:host .reader-track-count {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: #d3c1f1;
+}
+
+/* 读心者与读心仪：头像在星环里，封存的信封靠在旁边。 */
+:host .reader-seat {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 108px;
+  padding: 4px 4px 2px 2px;
+}
+:host .reader-seat::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 4%;
+  right: 2%;
+  bottom: 0;
+  height: 22px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #c9a8ff4d, transparent 70%);
+  filter: blur(6px);
+}
+:host .reader-partner {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:host .reader-portrait {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  flex: none;
+  margin: 4px 2px;
+}
+:host .reader-halo {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px dashed #ffdd9a99;
+  opacity: 0.85;
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+:host .reader-portrait .games-avatar {
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 66px;
+  font-size: 27px;
+  color: #482680;
+  background: linear-gradient(145deg, #fff6e0, #ffd5d8 52%, #d8bffc);
+  box-shadow:
+    0 0 0 2px #fff6e8,
+    0 0 0 4px #ffd88742,
+    0 0 24px #ffb0e055,
+    0 8px 18px #09031f66;
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+}
+:host .reader-portrait-star {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 2px;
+  font-size: 11px;
+  color: #ffe2a0;
+  text-shadow: 0 0 8px #ffd887cc;
+}
+:host .reader-partner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+:host .reader-role {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.2em;
+  color: #ffd889;
+  white-space: nowrap;
+}
+:host .reader-partner-text strong {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--games-serif);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff8e8;
+  text-shadow: 0 2px 10px #ffcf7a33;
+}
+:host .reader-mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-top: 1px;
+}
+:host .reader-mood {
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.45;
+  color: var(--games-aqua);
+  text-shadow: 0 0 12px #7af5df33;
+  overflow-wrap: anywhere;
+}
+:host .reader-stop {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid #ffffff2b;
+  border-radius: 999px;
+  background: #ffffff10;
+  color: #eadfff;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+:host .reader-stop:active {
+  background: #ffffff22;
+}
+:host .reader-instrument {
+  isolation: isolate;
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 124px;
+  height: 100px;
+  margin-right: 2px;
+}
+:host .reader-instrument::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 6px -8px 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 52% 56%, #b79cff52, transparent 68%);
+}
+:host .reader-instrument .reader-oracle {
+  position: static;
+  z-index: 0;
+  display: block;
+  height: 100px;
+  width: auto;
+  max-width: 100%;
+  transform: none;
+  filter: drop-shadow(0 8px 12px #0b042e88) drop-shadow(0 0 16px #9b7dff55);
+}
+:host .reader-seal {
+  position: absolute;
+  z-index: 2;
+  left: -2px;
+  bottom: 4px;
+  display: grid;
+  width: 34px;
+  transform: rotate(-9deg);
+  filter: drop-shadow(0 5px 6px #0b042e88);
+}
+:host .reader-seal svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

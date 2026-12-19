@@ -1,3 +1,4 @@
+/* 读心术的日间紫大厅、夜色对局主题与大厅主视觉。 */
 :host .games.reader {
   --games-indigo: #33245a;
   --games-accent: #6b46b9;
@@ -5,264 +6,192 @@
   --games-rule: #e0d6f0;
   --games-tint: #ece2ff;
   --games-paper: #f6f1ff;
-  --ios-bar: #f6f1fff5;
+  --ios-blue: var(--games-accent);
+  --ios-bar: #f6f1fff2;
   --ios-footer-surface: #f6f1fff0;
   --ios-line: #e1d5f5;
-  background: linear-gradient(#e6d7ff, var(--games-paper) 58%);
+  background: linear-gradient(#e6d7ff, var(--games-paper) 46%);
 }
-:host .games.reader .games-lobby {
-  gap: 12px;
-  padding-top: 12px;
+:host .games.reader.games-lobby-page .ios-nav {
+  background: #f6f1fff2;
+  border-bottom-color: #e7dcf7;
 }
-:host .games.reader .games-grid button {
-  border-radius: 18px;
-  box-shadow: 0 2px 0 #54359015;
+:host .games.reader.games-lobby-page .ios-nav h1 {
+  color: #7f5ec0;
+  letter-spacing: 0.12em;
 }
-:host .games.reader .games-grid button[aria-pressed="true"] {
-  background: linear-gradient(120deg, #7352be, #8056d4);
-  color: white;
-  border-color: #6447ae;
-  box-shadow: 0 2px 0 #462981;
+:host .games.reader.games-lobby-page .ios-nav .ios-button {
+  color: var(--games-accent);
 }
+
+/* 夜色场景：整页铺成深夜占卜桌，让顶栏、底栏和页面共用一片星空。 */
+:host .games.reader:is(.games-play-page, .games-clues-page) {
+  --games-ink: #f7efff;
+  --games-night: #150b2e;
+  --games-card-ink: #2c1c51;
+  --games-gold: #ffd887;
+  --games-gold-soft: #ffe3a8;
+  --games-aqua: #9ff5e3;
+  --games-rose: #ff93ad;
+  --ios-blue: #ffe0a0;
+  --ios-ink: #f7efff;
+  --ios-surface: #180e34;
+  --ios-bar: #150b2ef2;
+  --ios-footer-surface: #140a2cf2;
+  --ios-line: #ffffff1a;
+  --ios-red: #ff9ab0;
+  --toolbar-fade: #150b2e;
+  color: var(--games-ink);
+  background:
+    radial-gradient(105% 60% at 82% -4%, #7d4dd0 0%, transparent 58%),
+    radial-gradient(80% 45% at 0% 30%, #4a3194 0%, transparent 58%),
+    radial-gradient(70% 42% at 50% 108%, #5c2f92 0%, transparent 62%),
+    linear-gradient(178deg, #1a1039 0%, #22134b 46%, #170d32 100%);
+}
+:host .games.reader:is(.games-play-page, .games-clues-page)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    radial-gradient(circle at 12% 16%, #ffecb3 1px, transparent 1.6px) 0 0 / 92px 78px,
+    radial-gradient(circle at 63% 28%, #ffffff 0.8px, transparent 1.4px) 0 0 / 71px 96px,
+    radial-gradient(circle at 86% 12%, #d7c3ff 1px, transparent 1.5px) 0 0 / 118px 84px,
+    radial-gradient(circle at 38% 64%, #ffffff 0.7px, transparent 1.3px) 0 0 / 84px 112px;
+}
+
+/* 深色对局覆盖状态栏时改用浅色字；返回主屏、后台或别的应用后这条规则自然失效。 */
+:host
+  .phone-screen:has(
+    .app-layer[data-app="mind-reader"]:not([hidden])
+      .games.reader:is(.games-play-page, .games-clues-page)
+  )
+  > .status-bar {
+  color: #fff;
+}
+
+/* 顶栏与底栏收进夜色，画面里的标题换成烫金星夜字样。 */
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav {
+  background: linear-gradient(#1b103bef, #1b103bcc 72%, #1b103bb0);
+  backdrop-filter: blur(16px);
+  border-bottom-color: #ffffff14;
+  color: var(--games-ink);
+}
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-family: var(--games-serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #ffe5aa;
+  text-shadow: 0 1px 10px #ffd88755;
+}
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav h1::before,
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav h1::after {
+  content: "✦" / "";
+  font-size: 9px;
+  color: #ffd887aa;
+  text-shadow: none;
+}
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav .ios-button {
+  color: #f0e4ff;
+}
+:host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav .games-resign {
+  color: #ffb4c6;
+}
+:host .games.reader.games-play-page .ios-footer {
+  background: linear-gradient(transparent 0%, #140a2c80 24%, #140a2cf2 56%);
+  backdrop-filter: none;
+  border-top: 0;
+}
+/* iOS 26 的顶栏与操作组沿用深色玻璃，避免浅色系统胶囊落在夜空上。 */
+:host [data-system-style="ios26"] .games.reader:is(.games-play-page, .games-clues-page) .ios-nav {
+  background: transparent;
+  backdrop-filter: none;
+  border-bottom: 0;
+}
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav::before {
+  background: #1a0f39b8;
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(#000 calc(100% - 26px), #0008 calc(100% - 12px), transparent);
+}
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav::after {
+  background: #1a0f39d9;
+  backdrop-filter: blur(8px);
+  mask-image: linear-gradient(#000 var(--status-height), transparent);
+}
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav
+  .ios-button,
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav-actions {
+  background: #ffffff17;
+  box-shadow:
+    inset 0 0 0 1px #ffffff26,
+    0 4px 12px #07031833;
+  backdrop-filter: blur(10px);
+  color: #f2e7ff;
+}
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav-actions
+  > .ios-button {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:host
+  [data-system-style="ios26"]
+  .games.reader:is(.games-play-page, .games-clues-page)
+  .ios-nav
+  .games-resign {
+  color: #ffb4c6;
+}
+
+/* 大厅的主操作：紫金渐变与星芒，按下时有落子般的厚度。 */
 :host .games.reader .ios-action-bar .games-start:not(:disabled) {
   border: 1px solid #614398;
+  border-radius: 999px;
   color: #fff5cb;
   background: linear-gradient(117deg, #4c308b, #7444b7 58%, #533288);
-  border-radius: 999px;
   letter-spacing: 0.12em;
   box-shadow:
     0 3px 0 #321958,
     inset 0 2px 1px #a983ea;
 }
-:host .games.reader .games-start:not(:disabled)::before,
-:host .games.reader .games-start:not(:disabled)::after {
+:host .games.reader .ios-action-bar .games-start:not(:disabled)::before,
+:host .games.reader .ios-action-bar .games-start:not(:disabled)::after {
   content: "✦" / "";
   margin: 0 1em;
   font-size: 13px;
   color: #ffdf96;
 }
-:host .games.reader .games-start:not(:disabled):active {
+:host .games.reader .ios-action-bar .games-start:not(:disabled):active {
   transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #321958,
+    inset 0 1px 1px #a983ea;
 }
-:host .reader .games-stage,
-:host .reader .games-hero {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  color: #fffafa;
-  background:
-    radial-gradient(ellipse at 68% 85%, #9475e6, transparent 50%),
-    radial-gradient(ellipse at 10% 80%, #6945a1, transparent 48%),
-    linear-gradient(136deg, #251548, #3d2e7e 72%, #8a56ad);
-}
-:host .reader .games-stage::before,
-:host .reader .games-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background:
-    radial-gradient(circle at 8% 28%, #fff0af 1px, transparent 1.6px) 0 0/98px 91px,
-    radial-gradient(circle at 38% 74%, #efd8ff 1px, transparent 1.5px) 0 0/120px 89px,
-    radial-gradient(circle at 65% 33%, white 0.6px, transparent 1.4px) 0 0/78px 52px;
-  opacity: 0.7;
-}
-:host .reader .games-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: linear-gradient(to bottom, #554197, #2c1b56);
-  clip-path: polygon(
-    0 66%,
-    9% 81%,
-    18% 75%,
-    37% 93%,
-    54% 81%,
-    73% 93%,
-    89% 73%,
-    94% 77%,
-    100% 64%,
-    100% 100%,
-    0 100%
-  );
-}
-:host .reader .games-hero {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  justify-content: center;
-  min-height: clamp(162px, 49cqi, 240px);
-  padding: 16px 0 18px 7%;
-  border-radius: 0 0 44% 9%/0 0 12% 7%;
-}
-:host .reader .games-hero h2 {
-  font-family: "STKaiti", "KaiTi", "Noto Serif SC", serif;
-  margin: 0;
-  color: #ffe8aa;
-  font-size: clamp(32px, 10.6cqi, 54px);
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-shadow: 0 3px 2px #301552;
-}
-:host .reader .games-hero p {
-  font-size: 14px;
-  color: #f7e5ff;
-  line-height: 1.5;
-  margin: 6px 0 10px;
-}
-:host .reader .games-hero b {
-  font-size: var(--ios-caption-size);
-  color: #fcd987;
-}
-:host .reader-oracle {
-  position: absolute;
-  z-index: -1;
-  right: 1%;
-  top: 49%;
-  transform: translateY(-50%);
-  height: 99%;
-  max-width: 55%;
-  filter: drop-shadow(0 5px 7px #1c0e4a45);
-}
-:host .reader .games-stage {
-  border-radius: 24px;
-  padding: 13px 15px;
-}
-:host .reader .games-stage .reader-oracle {
-  height: clamp(114px, 37cqi, 165px);
-  max-width: 46%;
-  right: 0;
-  top: 23px;
-  transform: none;
-}
-:host .reader .games-person {
-  margin-top: 0;
-  min-height: clamp(84px, 27cqi, 128px);
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
-  gap: 0 10px;
-  width: 58%;
-  padding-top: 8px;
-}
-:host .reader .games-person .ios-button {
-  grid-column: 1/-1;
-  justify-self: start;
-  min-height: 30px;
-  font-size: 13px;
-}
-:host .reader .games-progress {
-  color: #efdef9;
-}
-:host .reader .games-prompt {
-  position: relative;
-  margin-top: 0;
-  background: linear-gradient(135deg, #fffaf0, #ffeffd);
-  border: 1px solid #fff0b5;
-  border-radius: 14px;
-  box-shadow: 0 3px 0 #28135160;
-}
-:host .reader .games-guess {
-  background: linear-gradient(115deg, #ffedb4, #fff7df, #fcd7f4);
-}
-:host .games-ponder {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  min-height: 48px;
-}
-:host .games-ponder i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7452b4;
-}
-:host .reader .games-chat .games-heading h3 {
-  font-size: 15px;
-}
-:host .reader .games-chat .games-heading .ios-button {
-  min-height: 32px;
-}
-:host .reader .games-chat-log {
-  min-height: 56px;
-}
-:host .reader .games-transcript .games-mine {
-  background: #e4d8fc;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :host .reader-sphere {
-    animation: reader-float 3s ease-in-out infinite alternate;
-  }
-  :host .reader-eyes {
-    animation: reader-blink 5.3s infinite;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  :host .reader-oracle[data-thinking="true"] .reader-oracle-head {
-    animation: reader-tilt 1.2s ease-in-out infinite alternate;
-    transform-origin: 52% 62%;
-  }
-  :host .games-ponder i {
-    animation: reader-float 0.45s ease-in-out infinite alternate;
-  }
-  :host .games-ponder i:nth-child(2) {
-    animation-delay: 0.12s;
-  }
-  :host .games-ponder i:nth-child(3) {
-    animation-delay: 0.24s;
-  }
-}
-@keyframes reader-float {
-  to {
-    transform: translateY(-5px);
-  }
-}
-@keyframes reader-blink {
-  0%,
-  50%,
-  54%,
-  100% {
-    transform: scaleY(1);
-  }
-  52% {
-    transform: scaleY(0.07);
-  }
-}
-@keyframes reader-tilt {
-  from {
-    transform: rotate(-5deg);
-  }
-  to {
-    transform: rotate(6deg);
-  }
-}
-@container game-screen (max-height:640px) {
-  :host .reader .games-hero {
-    min-height: 126px;
-    padding-block: 10px;
-  }
-  :host .reader .games-hero p {
-    margin: 3px 0 4px;
-    font-size: 13px;
-  }
-  :host .games.reader .games-lobby {
-    gap: 9px;
-  }
-  :host .reader .games-stage {
-    padding: 9px 12px;
-    border-radius: 17px;
-  }
-  :host .reader .games-stage .reader-oracle {
-    height: 105px;
-    right: 4%;
-  }
-  :host .reader .games-person {
-    min-height: 77px;
-  }
-  :host .reader .games-prompt {
-    font-size: 15px;
-  }
+:host .games.reader .ios-action-bar .games-start:disabled {
+  border: 1px solid #d8cbea;
+  border-radius: 999px;
+  background: linear-gradient(117deg, #d3c7e6, #ded4ee);
+  color: #fbf8ff;
+  opacity: 1;
+  box-shadow: none;
 }

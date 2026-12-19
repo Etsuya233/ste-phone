@@ -1,0 +1,96 @@
+/* 读心术共用的排版、头像和提示条。 */
+:host .games {
+  container: game-screen / size;
+  --games-serif: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "Kaiti SC", serif;
+  --games-indigo: #2c2050;
+  --games-accent: #5b45c6;
+  --games-mint: #a1fbe4;
+  --games-muted: #6f6a88;
+  --games-tint: #ece8ff;
+  --games-paper: #f6f1ff;
+  --games-rule: #e0dfed;
+  --games-gold: #ffd887;
+  --ios-blue: var(--games-accent);
+  --ios-surface: var(--games-paper);
+  --ios-footer-surface: #f6f1fff0;
+  color: var(--games-indigo);
+  background: var(--games-paper);
+  overflow-wrap: anywhere;
+}
+:host .games h3 {
+  font-size: var(--ios-body-size);
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+:host .games p {
+  margin: 0;
+}
+:host .games-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fff3d6, #dcc8ff);
+  color: #3e2e91;
+  font-weight: 650;
+  font-size: 19px;
+  overflow: hidden;
+}
+:host .games-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:host .games-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  background: #fff2d7;
+  color: #6b3f17;
+  font-size: 13.5px;
+  border-radius: 14px;
+  padding-inline: 12px;
+  border: 1px solid #ffe0a6;
+}
+:host .games-notice > span {
+  padding-block: 8px;
+  flex: 1;
+  max-height: 110px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+:host .games-notice .ios-button {
+  flex: none;
+  min-height: 36px;
+  padding-inline: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: #8a4b12;
+}
+:host .games-info {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: inherit;
+}
+:host .games-info strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:host .games-info span {
+  font-size: var(--ios-caption-size);
+  color: #d7c2f5;
+}
+:host .games-loading,
+:host .games-empty {
+  padding: 14px 4px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--games-muted);
+}

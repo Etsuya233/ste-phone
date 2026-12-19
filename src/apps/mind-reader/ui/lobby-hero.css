@@ -1,0 +1,175 @@
+/* 大厅主视觉：星夜、山影、占卜猫与烫金标题。 */
+:host .games.reader .games-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: #fffafa;
+  display: flex;
+  align-items: center;
+  min-height: clamp(150px, 40cqi, 208px);
+  padding: 11px 0 13px 7%;
+  border-radius: 0 0 44% 9% / 0 0 12% 7%;
+  background:
+    radial-gradient(ellipse at 68% 85%, #9475e6, transparent 50%),
+    radial-gradient(ellipse at 10% 80%, #6945a1, transparent 48%),
+    linear-gradient(136deg, #251548, #3d2e7e 72%, #8a56ad);
+}
+:host .games.reader .games-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 8% 28%, #fff0af 1px, transparent 1.6px) 0 0 / 98px 91px,
+    radial-gradient(circle at 38% 74%, #efd8ff 1px, transparent 1.5px) 0 0 / 120px 89px,
+    radial-gradient(circle at 65% 33%, white 0.6px, transparent 1.4px) 0 0 / 78px 52px;
+  opacity: 0.7;
+}
+:host .games.reader .games-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(to bottom, #554197, #2c1b56);
+  clip-path: polygon(
+    0 66%,
+    9% 81%,
+    18% 75%,
+    37% 93%,
+    54% 81%,
+    73% 93%,
+    89% 73%,
+    94% 77%,
+    100% 64%,
+    100% 100%,
+    0 100%
+  );
+}
+:host .games.reader .games-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 63%;
+}
+:host .games.reader .games-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: #ffe0a0;
+}
+:host .games.reader .games-hero-kicker::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: #ffe0a099;
+}
+:host .games.reader .games-hero h2 {
+  font-family: var(--games-serif);
+  margin: 0;
+  color: #ffe8aa;
+  font-size: clamp(32px, 10.6cqi, 54px);
+  letter-spacing: 0.06em;
+  line-height: 1.18;
+  text-shadow: 0 3px 2px #301552;
+}
+:host .games.reader .games-hero p {
+  margin: 5px 0 9px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #f7e5ff;
+}
+:host .games.reader .games-hero b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #ffda9447;
+  background: #ffffff14;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: #ffe2a0;
+  white-space: nowrap;
+}
+:host .games.reader .games-hero .reader-oracle {
+  position: absolute;
+  z-index: -1;
+  right: 1%;
+  top: 49%;
+  height: 99%;
+  max-width: 55%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 5px 7px #1c0e4a45);
+}
+
+/* 占卜猫的装饰性呼吸与思绪。 */
+@media (prefers-reduced-motion: no-preference) {
+  :host .reader-sphere {
+    animation: reader-float 3s ease-in-out infinite alternate;
+  }
+  :host .reader-eyes {
+    animation: reader-blink 5.3s infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  :host .reader-oracle[data-thinking="true"] .reader-oracle-head {
+    animation: reader-tilt 1.2s ease-in-out infinite alternate;
+    transform-origin: 52% 62%;
+  }
+  :host .reader-oracle[data-thinking="true"] .reader-sphere {
+    animation: reader-pulse 0.85s ease-in-out infinite alternate;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+@keyframes reader-float {
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes reader-pulse {
+  from {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+  to {
+    transform: translateY(-2px) scale(1.07);
+    filter: brightness(1.22) drop-shadow(0 0 6px #7ef7ffcc);
+  }
+}
+@keyframes reader-blink {
+  0%,
+  50%,
+  54%,
+  100% {
+    transform: scaleY(1);
+  }
+  52% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes reader-tilt {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+@container game-screen (max-height: 640px) {
+  :host .games.reader .games-hero {
+    min-height: 132px;
+    padding-block: 10px;
+  }
+  :host .games.reader .games-hero p {
+    margin: 3px 0 5px;
+    font-size: 13px;
+  }
+}
