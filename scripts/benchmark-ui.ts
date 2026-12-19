@@ -8,7 +8,7 @@ import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
-import { checkOverlayBars, checkScrollBounds } from "./check-page-layout.ts";
+import { checkOverlayBars, checkPokerChat, checkScrollBounds } from "./check-page-layout.ts";
 import { checkUtilityApps } from "./check-utility-apps.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
@@ -325,6 +325,7 @@ try {
   await checkProtectedActions(page, open);
   await checkUtilityApps(page, open);
   await checkDisplayModes(page);
+  await checkPokerChat(page, open);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

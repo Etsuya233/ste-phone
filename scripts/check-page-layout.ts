@@ -61,6 +61,27 @@ async function checkFloatingTools(toolbar: Locator) {
 
 type OpenPreview = (page: Page, query: string) => Promise<void>;
 
+export async function checkPokerChat(page: Page, open: OpenPreview) {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await open(page, "games=poker&games-test=fast");
+  await page.getByLabel("扑克 API").selectOption("game-preview");
+  await button("开始游戏").tap();
+  await button("聊天与记录").tap();
+  const input = page.getByRole("textbox", { name: "发言" });
+  await input.fill("这手准备怎么出？");
+
+  // 模拟横屏软键盘压缩可见视口。控件被 Home 栏遮住时仍有布局尺寸，需要实际点按。
+  await page.setViewportSize({ width: 844, height: 190 });
+  await input.tap();
+  await button("发送").tap();
+  await page.getByText("这手准备怎么出？", { exact: true }).waitFor();
+  assert.equal(await input.inputValue(), "");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await button("收起侧栏").tap();
+  await page.locator(".poker-hand").waitFor();
+}
+
 async function checkComposer(page: Page, open: OpenPreview) {
   await open(page, "wechat=1&wechat-test=long");
   await page.getByText("小蓝", { exact: true }).first().click();

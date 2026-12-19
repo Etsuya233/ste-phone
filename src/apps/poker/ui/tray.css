@@ -191,6 +191,47 @@
     padding-block: 3px;
   }
 }
+/* 横屏键盘挤压可见高度时，聊天占满桌面，记录和输入并排，保留顶栏暂停和收起按钮。 */
+@container poker-stage (height<220px) {
+  :host .poker-body:has(.poker-compose) .poker-field,
+  :host .poker-tray:has(.poker-compose) header strong {
+    display: none;
+  }
+  :host .poker-tray:has(.poker-compose) {
+    flex: 1;
+    flex-direction: row;
+    border-radius: 0;
+    margin: 0;
+  }
+  :host .poker-tray:has(.poker-compose) header {
+    order: 1;
+    padding: 0 6px;
+  }
+  :host .poker-tray:has(.poker-compose) .poker-feed {
+    min-width: 0;
+    padding: 4px 10px;
+  }
+  :host .poker-compose {
+    flex: 0 0 clamp(220px, 46%, 520px);
+    padding: 0 8px;
+  }
+}
+/* 安全区之间只剩一行时，把暂停或继续放到聊天左侧。 */
+@container poker-stage (height<84px) {
+  :host .poker-stage:has(.poker-compose) .poker-header {
+    position: absolute;
+    inset-block: 0;
+    width: 88px;
+    justify-content: center;
+    padding: 0;
+  }
+  :host .poker-stage:has(.poker-compose) .poker-header > :not(.poker-pause, .poker-primary) {
+    display: none;
+  }
+  :host .poker-body:has(.poker-compose) {
+    margin-left: 88px;
+  }
+}
 @container tray (width>=470px) and (height<350px) {
   :host .poker-hands section {
     display: grid;
