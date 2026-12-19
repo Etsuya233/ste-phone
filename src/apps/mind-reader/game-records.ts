@@ -8,7 +8,16 @@ export type PartnerEvent = {
   type: "say" | "expression" | "question" | "guess" | "requestHint";
   text: string;
 };
-export type GameEvent = PlayerEvent | PartnerEvent;
+export type GameEvent =
+  | PlayerEvent
+  | PartnerEvent
+  | { type: "playerResign"; text?: never }
+  | { type: "resign"; text?: never };
+
+export function isPlayerEvent({ type }: GameEvent) {
+  return type === "chat" || type === "answer" || type === "verdict" || type === "playerResign";
+}
+
 export type TurnTrigger = "start" | "resign" | "resume" | PlayerEvent["type"];
 export const triggerLabels: Record<TurnTrigger, string> = {
   start: "游戏开始",

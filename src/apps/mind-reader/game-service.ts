@@ -1,20 +1,19 @@
 import type { Agent } from "@earendil-works/pi-agent-core";
 import { AgentActivity, requestError } from "../../core/ai/agent-activity.ts";
 import { runAgent } from "../../core/ai/agent-run.ts";
-import { delay } from "../../core/ai/delay.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext, PhoneChat } from "../../core/chat/public.ts";
 import type { DataAppPublic, DataScope } from "../data-source/public.ts";
 import { gameModels, type GameEntry, type ModelSource } from "../game-center/public.ts";
 import { watchReaderModels } from "./game-data.ts";
 import {
+  isPlayerEvent,
   newGame,
   triggerLabels,
   type Game,
   type GamePerson,
   type Setup,
   type PlayerEvent,
-  type GameEvent,
   type TurnTrigger,
 } from "./game-records.ts";
 import { moveLabels, play, type Move } from "./mind-reader.ts";
@@ -47,9 +46,7 @@ export class MindReaderService implements GameEntry {
   #opened = false;
   #source?: { chat: PhoneChat | null; key: string };
   #version = "";
-  #conversation?: { agent: Agent; lifetime: AbortController };
-  // 仅合并尚未交给 Pi 的输入。认输会改变胜负，即使没有新聊天也要发送当前局面。
-  #unsent?: GameEvent[];
+  #conversation?: { agent: Agent; lifetime: AbortController; sentThrough: number };
   #run?: AbortController;
   #task = Promise.resolve();
 
@@ -110,7 +107,6 @@ export class MindReaderService implements GameEntry {
   #discardConversation() {
     this.#conversation?.lifetime.abort();
     this.#conversation = undefined;
-    this.#unsent = undefined;
   }
 
   #checkSource() {
@@ -188,15 +184,12 @@ export class MindReaderService implements GameEntry {
 
   send(input: PlayerEvent) {
     const game = play(this.#snapshot.game!, input);
-    this.#unsent ??= [];
-    this.#unsent.push(game.events.at(-1)!);
     this.#dispatch(game, input.type);
   }
 
   resign() {
     const game = play(this.#snapshot.game!, { type: "playerResign" });
     if (this.#snapshot.models.selected) {
-      this.#unsent ??= [];
       this.#dispatch(game, "resign");
     } else {
       this.#publish({ game, phase: "idle", error: undefined });
@@ -228,20 +221,33 @@ export class MindReaderService implements GameEntry {
 
   async #reply(game: Game, trigger: TurnTrigger, signal: AbortSignal) {
     try {
-      if (trigger === "chat") {
-        await delay(0.35, signal);
-      }
       signal.throwIfAborted();
       this.activity.start(triggerLabels[trigger], signal);
-      const { agent, connection, player, partner } = this.#connect(game);
+      const { conversation, connection, player, partner } = this.#connect(game);
+      const { agent, sentThrough } = conversation;
       const requests = { ...this.preferences.getAgentOptions(), connection };
-      const prompt = gamePrompt(agent, { ...game, player, partner }, trigger, this.#unsent);
-      this.#unsent = undefined;
+      const last = agent.state.messages.at(-1);
+      // 新 Agent 需要本局公开记录。已有对话中，角色的动作和发言都已在 Pi 消息里。
+      const events =
+        last?.role === "system"
+          ? game.events
+          : game.events.slice(sentThrough).filter(isPlayerEvent);
+      const resume =
+        trigger === "resume" &&
+        events.length === 0 &&
+        (last?.role === "user" || last?.role === "toolResult");
+      const prompt = resume ? undefined : gamePrompt({ ...game, player, partner }, trigger, events);
+      // 取消后 runAgent 不再转发事件，但 Pi 仍可能完成这条输入的写入。
+      const unsubscribe = agent.subscribe((event) => {
+        if (event.type === "message_end" && event.message.role === "user") {
+          conversation.sentThrough = game.events.length;
+        }
+      });
       const { reply } = await runAgent(agent, prompt, {
         signal,
         activity: this.activity,
         requests,
-      });
+      }).finally(unsubscribe);
       signal.throwIfAborted();
       if (reply && reply.stopReason !== "stop" && reply.stopReason !== "toolUse") {
         throw new Error(requestError(reply, connection), { cause: reply.diagnostics });
@@ -293,9 +299,9 @@ export class MindReaderService implements GameEntry {
           }
         : undefined;
       const agent = createGameAgent(connection.model, send, this.#move, story);
-      this.#conversation = { agent, lifetime };
+      this.#conversation = { agent, lifetime, sentThrough: 0 };
     }
-    return { agent: this.#conversation.agent, connection, player, partner };
+    return { conversation: this.#conversation, connection, player, partner };
   }
 
   #move = (move: Move) => {

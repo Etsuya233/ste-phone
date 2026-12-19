@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
 import { GameInfo, outcome, type GamePageProps } from "./game-page.tsx";
-import type { GameEvent, Game } from "../game-records.ts";
+import { isPlayerEvent, type GameEvent, type Game } from "../game-records.ts";
 
 export function GameClues({ state, navigation }: GamePageProps) {
   const game = state.game!;
@@ -27,24 +27,22 @@ export function GameClues({ state, navigation }: GamePageProps) {
   );
 }
 
-const labels = {
+const labels: Partial<Record<GameEvent["type"], string>> = {
   question: "提问",
   guess: "猜测",
   verdict: "判定",
   answer: "回答",
   requestHint: "求提示",
-  say: "",
-  chat: "",
   expression: "表情",
 };
 
 function Transcript({ events }: { events: readonly GameEvent[] }) {
   return (
     <div className="games-transcript">
-      {events.map(({ type, text }, i) => {
-        const mine = ["chat", "verdict", "answer"].includes(type);
+      {events.map((event, i) => {
+        const { type, text } = event;
         return (
-          <p key={i} className={mine ? "games-mine" : undefined}>
+          <p key={i} className={isPlayerEvent(event) ? "games-mine" : undefined}>
             {labels[type] && <b>{labels[type]}</b>}
             {text}
           </p>

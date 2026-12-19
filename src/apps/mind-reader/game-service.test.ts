@@ -253,7 +253,41 @@ test("先成功的提问保留，后续无效动作和参数错误交给模型�
   assert.equal(inspectGame(game).questions, 1);
 });
 
-test("聊天合并期间停止再继续，已发送的输入不重复，待答题仍可回答", async () => {
+test("聊天无需等待定时器，模型失败后继续复用已送达的输入", async (t) => {
+  const { service, prompts, respond } = fixture();
+  await idle(service);
+  service.preferences.setAgentOptions({ retries: 0 });
+  respond(textReply("开始吧"), new Response("busy", { status: 503 }), textReply("明白了"));
+  service.start(setup);
+  await idle(service);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  service.send({ type: "chat", text: "它喜欢鱼" });
+  await setImmediate();
+  assert.equal(prompts.length, 2);
+  await idle(service);
+  assert.equal(service.getSnapshot().phase, "failed");
+  service.retry();
+  await idle(service);
+  assert.equal(prompts[2], prompts[1]);
+  assert.equal(service.getSnapshot().phase, "idle");
+});
+
+test("Pi 接收输入时停止，继续后同一条玩家消息只出现一次", async () => {
+  const { service, prompts, respond } = fixture();
+  await idle(service);
+  respond(textReply("开始吧"), textReply("知道了"));
+  service.start(setup);
+  await idle(service);
+  service.send({ type: "chat", text: "它住在森林里" });
+  // 让排队的回复进入 Pi，在模型请求发出前停止。
+  await Promise.resolve();
+  service.stop();
+  service.retry();
+  await idle(service);
+  assert.equal(prompts.at(-1)!.match(/它住在森林里/g)?.length, 1);
+});
+
+test("连续输入在送达 Pi 前被停止，继续时按顺序补发，保留待答题", async () => {
   const { service, prompts, respond } = fixture();
   await idle(service);
   respond(
@@ -305,6 +339,7 @@ test("工具执行中插话，已说的话保留，未执行的猜测在 Pi 中�
   const messages = JSON.parse(prompts[1]!).messages;
   assert.equal(messages.at(-2).tool_call_id, "guess-1");
   assert.match(messages.at(-2).content, /aborted/i);
+  assert.deepEqual(JSON.parse(messages.at(-1).content).events, [{ type: "chat", text: "等等！" }]);
   assert.equal(service.activity.getSnapshot()[0]!.status, "cancelled");
 });
 
@@ -550,10 +585,11 @@ test("角色认输后仍可发言，玩家认输也能收到角色回应", async
   service.start(setup);
   await idle(service);
   assert.equal(service.getSnapshot().game?.result, "partnerResigned");
-  assert.deepEqual(
-    service.getSnapshot().game?.events.map((e) => e.text),
-    ["我认输了", "答案是什么？"],
-  );
+  assert.deepEqual(service.getSnapshot().game?.events, [
+    { type: "resign" },
+    { type: "say", text: "我认输了" },
+    { type: "say", text: "答案是什么？" },
+  ]);
   service.start(setup);
   await idle(service);
   service.resign();
@@ -573,8 +609,9 @@ test("前次请求失败后玩家认输，停止再继续也会把新胜负交�
   service.stop();
   service.retry();
   await idle(service);
-  const last = JSON.parse(prompts[1]!).messages.at(-1);
-  assert.equal(JSON.parse(last.content).result, "resigned");
+  const last = JSON.parse(JSON.parse(prompts[1]!).messages.at(-1).content);
+  assert.equal(last.result, "resigned");
+  assert.deepEqual(last.events, [{ type: "playerResign" }]);
   assert.equal(service.getSnapshot().game?.events.at(-1)?.text, "下次再来吧");
 });
 

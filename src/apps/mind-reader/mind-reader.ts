@@ -48,16 +48,17 @@ export function inspectGame(game: Game): Board {
 }
 
 /** 玩家输入和角色工具共用同一套规则。校验只针对当前一步，前面的成功动作始终有效。 */
-export function play(
-  game: Game,
-  action: GameEvent | { type: "resign" } | { type: "playerResign" },
-): Game {
+export function play(game: Game, action: GameEvent): Game {
   const { type } = action;
   if (game.result && type !== "chat" && type !== "say" && type !== "expression") {
     throw new Error("对局已经结束");
   }
   if (type === "resign" || type === "playerResign") {
-    return { ...game, result: type === "resign" ? "partnerResigned" : "resigned" };
+    return {
+      ...game,
+      events: [...game.events, action],
+      result: type === "resign" ? "partnerResigned" : "resigned",
+    };
   }
   const text = action.text.trim();
   if (!text) {

@@ -15,19 +15,14 @@ chat 是玩家闲聊或提供的线索。question 和 guess 分别用于正式�
 最多提问 ${maxQuestions} 次、猜测 ${maxGuesses} 次。questions 和 guesses 是已用次数。优先缩小范围，不重复已问的问题或被否定的猜测。提问用完仍可猜测。
 result 按玩家视角记录，won 是玩家赢，lost 是你猜中了，resigned 是玩家认输，partnerResigned 是你认输。胜负已定后继续和玩家聊天。`;
 
-export function gamePrompt(agent: Agent, game: Game, trigger: TurnTrigger, unsent?: GameEvent[]) {
-  const last = agent.state.messages.at(-1);
-  // 请求回退后，Pi 末尾已有玩家输入或工具结果。没有新输入时直接 continue。
-  if (trigger === "resume" && !unsent && (last?.role === "user" || last?.role === "toolResult")) {
-    return undefined;
-  }
+export function gamePrompt(game: Game, trigger: TurnTrigger, events: GameEvent[]) {
   const { questions, guesses, pending } = inspectGame(game);
   // 只挑选公开字段。封存答案和人物头像不进入模型或调试记录。
   return JSON.stringify({
     role: { id: game.partner.id, name: game.partner.name },
     player: { id: game.player.id, name: game.player.name },
     category: game.category,
-    events: last?.role === "system" ? game.events : (unsent ?? []),
+    events,
     questions,
     guesses,
     pending,
