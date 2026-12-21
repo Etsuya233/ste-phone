@@ -27,11 +27,15 @@ export function createGameTools(play: (action: Move) => Game): AgentTool[] {
   }
 
   return [
-    action("say", "立即对玩家说一句话，之后还可以继续行动。"),
-    action("expression", "展示简短表情，例如「得意」「困惑」。"),
-    action("question", "正式提出一个是非问题，等待玩家回答。"),
-    action("guess", "正式猜测一次，text 只填一个具体答案，等待玩家判定。"),
-    action("requestHint", "向玩家要一条提示。"),
+    action("say", "向玩家发送聊天消息的唯一方式。每次调用发送一条独立消息，可以连续调用。"),
+    action("thought", "以角色的口吻写一段没说出口的内心独白。玩家会在对话里看到它。"),
+    action("expression", "更新名字下方的简短表情或状态，例如「得意」「挑眉」。再次更新前会保留。"),
+    action(
+      "question",
+      "正式提出一个是非问题，消耗一次提问机会。问题直接展示给玩家，无需再用 say 复述。",
+    ),
+    action("guess", "正式猜测一次，消耗一次猜测机会。text 只填一个具体答案，直接展示给玩家判定。"),
+    action("requestHint", "向玩家要一条提示，text 会直接展示给玩家。"),
     {
       name: "resign",
       label: moveLabels.resign,

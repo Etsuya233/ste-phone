@@ -109,6 +109,20 @@
   overflow-wrap: anywhere;
   box-shadow: 0 3px 10px #09031f33;
 }
+:host .games-chat-messages p[data-type="thought"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #cfc0ee;
+  font-size: 13px;
+}
+:host .games-chat-messages p[data-type="thought"] svg {
+  flex: none;
+  margin-top: 1px;
+}
 :host .games-chat-messages p b {
   margin-right: 7px;
   font-size: 11px;

@@ -91,7 +91,9 @@ export function GameChat({
   onReview: () => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  const messages = game.events.filter((e) => ["say", "requestHint", "chat"].includes(e.type));
+  const messages = game.events.filter((e) =>
+    ["say", "thought", "requestHint", "chat"].includes(e.type),
+  );
   useLayoutEffect(() => {
     const container = list.current!;
     if (active) {
@@ -122,6 +124,21 @@ function ChatBubbles({ events }: { events: readonly GameEvent[] }) {
           className={isPlayerEvent(event) ? "games-mine" : undefined}
           data-type={event.type}
         >
+          {event.type === "thought" && (
+            <svg
+              role="img"
+              aria-label="内心独白"
+              width="17"
+              height="17"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            >
+              <path d="M7 16a5 5 0 0 1-1-9.9 6 6 0 0 1 11.3.2A5 5 0 0 1 17 16Z" />
+              <circle cx="6" cy="20" r="1.4" />
+            </svg>
+          )}
           {event.type === "requestHint" && <b>求提示</b>}
           {event.text}
         </p>

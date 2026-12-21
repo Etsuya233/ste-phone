@@ -211,7 +211,8 @@ test("同批查询、发言和猜测逐个生效，判定后用原对话继续�
     tools(["say", "让我想想"], ["get_participants"], ["guess", "猫"]),
     textReply("有点把握"),
     textReply("猜中了！"),
-    textReply("下次再玩"),
+    tools(["say", "下次再玩"]),
+    textReply(),
     textReply("新一局"),
   );
   service.start(setup);
@@ -229,7 +230,7 @@ test("同批查询、发言和猜测逐个生效，判定后用原对话继续�
   assert.match(next.messages.at(-2).content, /查询才能拿到的资料/);
   assert.deepEqual(
     service.getSnapshot().game?.events.map((e) => e.text),
-    ["让我想想", "猫", "有点把握"],
+    ["让我想想", "猫"],
   );
   const agent = service.activity.getSnapshot()!;
   assert.deepEqual(
@@ -248,8 +249,30 @@ test("同批查询、发言和猜测逐个生效，判定后用原对话继续�
   assert.doesNotMatch(prompts.join("") + JSON.stringify(agent.state.messages), /保密内容/);
   service.start(setup);
   await idle(service);
-  assert.doesNotMatch(prompts[4]!, /恭喜你|查询才能拿到的资料|让我想想/);
+  assert.doesNotMatch(prompts[5]!, /恭喜你|查询才能拿到的资料|让我想想/);
   assert.notEqual(service.activity.getSnapshot(), agent);
+});
+
+test("独白与发言按调用顺序展示，括号台词原样保留，普通正文只留在 Pi 历史", async () => {
+  const { service, respond, prompts } = fixture();
+  await idle(service);
+  respond(
+    tools(["thought", "这……是我吧……"], ["say", "（挑眉）"], ["say", "你猜呢？"]),
+    textReply("等待玩家回应。"),
+  );
+  service.start(setup);
+  await idle(service);
+  assert.equal(service.getSnapshot().phase, "idle");
+  assert.equal(prompts.length, 2);
+  assert.deepEqual(service.getSnapshot().game!.events, [
+    { type: "thought", text: "这……是我吧……" },
+    { type: "say", text: "（挑眉）" },
+    { type: "say", text: "你猜呢？" },
+  ]);
+  assert.match(
+    JSON.stringify(service.activity.getSnapshot()!.state.messages.at(-1)),
+    /等待玩家回应/,
+  );
 });
 
 test("先成功的提问保留，后续无效动作和参数错误交给模型纠正", async () => {
@@ -274,7 +297,7 @@ test("先成功的提问保留，后续无效动作和参数错误交给模型�
   const game = f.service.getSnapshot().game!;
   assert.deepEqual(
     game.events.map((e) => e.text),
-    ["是动物吗？", "先回答这一题吧", "我等你。"],
+    ["是动物吗？", "先回答这一题吧"],
   );
   assert.equal(inspectGame(game).questions, 1);
 });
@@ -313,7 +336,7 @@ test("Pi 接收输入时停止，继续后同一条玩家消息只出现一次",
   assert.equal(prompts.at(-1)!.match(/它住在森林里/g)?.length, 1);
 });
 
-test("Pi 已收到完整正文时停止，发言保留且继续不会重复生成", async () => {
+test("Pi 已收到完整正文时停止，只保留 Agent 记录且继续不会重复生成", async () => {
   const { service, prompts } = fixture();
   await idle(service);
   service.start(setup);
@@ -328,7 +351,8 @@ test("Pi 已收到完整正文时停止，发言保留且继续不会重复生�
   assert.equal(service.getSnapshot().phase, "paused");
   service.retry();
   await idle(service);
-  assert.deepEqual(service.getSnapshot().game!.events, [{ type: "say", text: "好的" }]);
+  assert.deepEqual(service.getSnapshot().game!.events, []);
+  assert.match(JSON.stringify(agent.state.messages.at(-1)), /好的/);
   assert.equal(prompts.length, 1);
 });
 
@@ -366,7 +390,7 @@ test("连续输入在送达 Pi 前被停止，继续时按顺序补发，保留�
 test("工具执行中插话，已说的话保留，未执行的猜测在 Pi 中有取消结果", async () => {
   const { service, prompts, respond } = fixture();
   await idle(service);
-  respond(tools(["say", "我想好了"], ["guess", "猫"]), textReply("再想想"));
+  respond(tools(["say", "我想好了"], ["guess", "猫"]), tools(["thought", "再想想"]), textReply());
   const unsubscribe = service.subscribe(() => {
     if (service.getSnapshot().game?.events.at(-1)?.type === "say") {
       unsubscribe();
@@ -397,7 +421,13 @@ test("生成工具参数时停止，手动继续复用请求，不发送半截�
       active = controller;
     },
   });
-  onRequest(async () => (prompts.length === 1 ? new Response(stream) : textReply("重新考虑")));
+  onRequest(async () =>
+    prompts.length === 1
+      ? new Response(stream)
+      : prompts.length === 2
+        ? tools(["say", "重新考虑"])
+        : textReply(),
+  );
   service.start(setup);
   service.activity.getSnapshot()!.subscribe((event) => {
     if (event.type === "message_update") {
@@ -426,7 +456,7 @@ test("生成工具参数时停止，手动继续复用请求，不发送半截�
   assert.equal(service.getSnapshot().game?.events.length, 0);
   service.retry();
   await idle(service);
-  assert.equal(prompts.length, 2);
+  assert.equal(prompts.length, 3);
   assert.equal(prompts[0], prompts[1]);
   assert.deepEqual(service.getSnapshot().game?.events, [{ type: "say", text: "重新考虑" }]);
 });
@@ -442,7 +472,7 @@ test("旧请求上限不再截断工具循环", async () => {
   assert.equal(prompts.length, 2);
   assert.deepEqual(
     service.getSnapshot().game!.events.map((e) => e.text),
-    ["开场", "好了"],
+    ["开场"],
   );
 });
 
@@ -455,7 +485,7 @@ test("新手机实例还原完整 Pi 历史和封存答案，继续提问沿用�
     customHeaders: { Authorization: "请求头不入库" },
   });
   first.respond(
-    tools(["get_participants"], ["question", "能在陆地上生活吗？"]),
+    tools(["thought", "这……是我吧……"], ["get_participants"], ["question", "能在陆地上生活吗？"]),
     textReply("你说呢"),
   );
   first.service.start(setup);
@@ -494,7 +524,7 @@ test("生成时退出后两条待送达插话仍在队列，点继续才按原�
       started.resolve();
       return late.promise;
     }
-    return textReply("收到");
+    return prompts.length === 2 ? tools(["say", "收到"]) : textReply();
   });
   service.preferences.setMindReaderChatMode("steer");
   service.start(setup);
@@ -510,7 +540,7 @@ test("生成时退出后两条待送达插话仍在队列，点继续才按原�
   service.retry();
   late.resolve(textReply("迟到的旧消息"));
   await idle(service);
-  assert.equal(prompts.length, 2);
+  assert.equal(prompts.length, 3);
   assert.deepEqual(prompts[1]!.match(/第.条提示/g), ["第一条提示", "第二条提示"]);
   assert.deepEqual(
     service.getSnapshot().game?.events.map((e) => e.text),
@@ -564,7 +594,7 @@ test("从一批工具中途的存档恢复，保留已生效的提问，剩余�
   assert.equal(inspectGame(service.getSnapshot().game!).questions, 1);
   assert.deepEqual(
     service.getSnapshot().game!.events.map((e) => e.text),
-    ["第一问", "好的"],
+    ["第一问"],
   );
 });
 
@@ -592,7 +622,7 @@ test("同一聊天的不同资料空间互不覆盖，结局和后续聊天一�
   f.changeChat("A");
   await idle(service);
   assert.equal(service.getSnapshot().game?.secret, "新一局");
-  assert.equal(service.getSnapshot().game?.events.length, 1);
+  assert.equal(service.getSnapshot().game?.events.length, 0);
   service.clearGame();
   f.changeChat("A");
   await idle(service);
@@ -641,7 +671,7 @@ test("已送达的插话随 Pi 消息恢复，不与等待队列重复，刷新�
       started.resolve();
       return late.promise;
     }
-    return textReply("已接续");
+    return prompts.length === 3 ? tools(["say", "已接续"]) : textReply();
   });
   service.send({ type: "chat", text: "三条腿" });
   await started.promise;
@@ -664,7 +694,7 @@ test("已送达的插话随 Pi 消息恢复，不与等待队列重复，刷新�
 test("存档写入失败不打断对局，手动重试后可以重新打开完整记录", async () => {
   const storage = createMindReaderStorage(new IDBFactory());
   let failed = true;
-  const { service, prompts } = fixture(undefined, undefined, {
+  const { service, prompts, respond } = fixture(undefined, undefined, {
     load: storage.load,
     async save(key, value) {
       if (failed) {
@@ -673,6 +703,7 @@ test("存档写入失败不打断对局，手动重试后可以重新打开完�
       return storage.save(key, value);
     },
   });
+  respond(tools(["thought", "这……是我吧……"]), textReply());
   await idle(service);
   service.start(setup);
   await idle(service);
@@ -684,8 +715,8 @@ test("存档写入失败不打断对局，手动重试后可以重新打开完�
   service.quit();
   service.open();
   await idle(service);
-  assert.equal(prompts.length, 1);
-  assert.equal(service.getSnapshot().game?.events[0]?.text, "好的");
+  assert.equal(prompts.length, 2);
+  assert.deepEqual(service.getSnapshot().game?.events, [{ type: "thought", text: "这……是我吧……" }]);
 });
 
 test("延迟返回的旧聊天存档不能覆盖当前聊天的新游戏", async () => {
@@ -778,7 +809,7 @@ test("修改地址中止旧请求，继续时只传公开局面，关闭查询�
   const waiting = Promise.withResolvers<void>();
   f.onRequest(async () => {
     if (prompts.length === 1) {
-      return tools(["get_participants"], ["question", "喜欢阳光吗？"]);
+      return tools(["thought", "有点眉目了"], ["get_participants"], ["question", "喜欢阳光吗？"]);
     }
     if (prompts.length === 2) {
       waiting.resolve();
@@ -803,11 +834,11 @@ test("修改地址中止旧请求，继续时只传公开局面，关闭查询�
   const request = JSON.parse(prompts[3]!);
   assert.deepEqual(
     request.tools.map((t: { function: { name: string } }) => t.function.name).sort(),
-    ["expression", "guess", "question", "requestHint", "resign", "say"],
+    ["expression", "guess", "question", "requestHint", "resign", "say", "thought"],
   );
   assert.deepEqual(
     JSON.parse(request.messages.at(-1).content).events.map((e: { text: string }) => e.text),
-    ["喜欢阳光吗？", "明白了", "是"],
+    ["有点眉目了", "喜欢阳光吗？", "是"],
   );
 });
 
@@ -859,7 +890,7 @@ test("切换聊天后只恢复本局，退出时暂停，迟到回复不能进�
       waiting.resolve();
       return late.promise;
     }
-    return textReply("新局");
+    return prompts.length === 2 ? tools(["say", "新局"]) : textReply();
   });
   service.start(setup);
   await waiting.promise;
@@ -890,17 +921,18 @@ test("切换聊天后只恢复本局，退出时暂停，迟到回复不能进�
   await idle(service);
   assert.equal(service.getSnapshot().game?.events[0]?.text, "新局");
   assert.equal(service.activity.getSnapshot()?.state.messages.at(-1)?.role, "assistant");
-  assert.equal(prompts.length, 2);
+  assert.equal(prompts.length, 3);
 });
 
 test("角色认输后仍可发言，玩家认输也能收到角色回应", async () => {
   const { service, respond } = fixture();
   await idle(service);
   respond(
-    tools(["resign"], ["say", "我认输了"]),
-    textReply("答案是什么？"),
+    tools(["resign"], ["say", "我认输了"], ["thought", "完全没头绪。"], ["say", "答案是什么？"]),
+    textReply(),
     textReply("开始吧"),
-    textReply("下次加油"),
+    tools(["say", "下次加油"]),
+    textReply(),
   );
   service.start(setup);
   await idle(service);
@@ -908,6 +940,7 @@ test("角色认输后仍可发言，玩家认输也能收到角色回应", async
   assert.deepEqual(service.getSnapshot().game?.events, [
     { type: "resign" },
     { type: "say", text: "我认输了" },
+    { type: "thought", text: "完全没头绪。" },
     { type: "say", text: "答案是什么？" },
   ]);
   service.start(setup);
@@ -922,7 +955,7 @@ test("前次请求失败后玩家认输，停止再继续也会把新胜负交�
   const { service, respond, prompts } = fixture();
   await idle(service);
   service.preferences.setAgentOptions({ retries: 0 });
-  respond(new Response("busy", { status: 503 }), textReply("下次再来吧"));
+  respond(new Response("busy", { status: 503 }), tools(["say", "下次再来吧"]), textReply());
   service.start(setup);
   await idle(service);
   service.send({ type: "playerResign" });
@@ -962,7 +995,7 @@ for (const mode of ["steer", "interrupt"] as const) {
         started.resolve();
         return first.promise;
       }
-      return textReply("收到线索");
+      return prompts.length === 2 ? tools(["say", "收到线索"]) : textReply();
     });
     service.start(setup);
     await started.promise;
@@ -970,9 +1003,9 @@ for (const mode of ["steer", "interrupt"] as const) {
     service.preferences.setMindReaderChatMode(mode);
     service.send({ type: "chat", text: "线索一" });
     service.send({ type: "chat", text: "线索二" });
-    first.resolve(textReply("开场白"));
+    first.resolve(tools(["say", "开场白"]));
     await idle(service);
-    assert.equal(prompts.length, 2);
+    assert.equal(prompts.length, 3);
     assert.equal(service.activity.getSnapshot(), agent);
     assert.deepEqual(
       service.getSnapshot().game!.events.map((e) => e.text),
@@ -988,7 +1021,7 @@ for (const mode of ["steer", "interrupt"] as const) {
         { type: "chat", text: "线索二" },
       ],
     );
-    assert.equal(messages.at(-3).role, mode === "steer" ? "assistant" : "user");
+    assert.equal(messages.at(-3).role, mode === "steer" ? "tool" : "user");
     assert.equal(agent.hasQueuedMessages(), false);
   });
 }
@@ -1020,11 +1053,12 @@ test("临时错误只在会话内重试，成功的工具不重复执行，下�
     new Response("busy", { status: 503 }),
     tools(["say", "稍等"]),
     new Response("busy", { status: 503 }),
-    textReply("想好了"),
+    tools(["say", "想好了"]),
+    textReply(),
   );
   service.start(setup);
   await idle(service);
-  assert.equal(prompts.length, 4);
+  assert.equal(prompts.length, 5);
   assert.equal(prompts[0], prompts[1]);
   assert.equal(prompts[2], prompts[3]);
   assert.deepEqual(
@@ -1037,10 +1071,10 @@ test("请求头脱敏遮住 HTTP 503 时，仍按原始错误重试", async () =
   const f = fixture();
   await idle(f.service);
   f.updateConnection({ customHeaders: { "X-Flag": "0" } });
-  f.respond(new Response("busy", { status: 503 }), textReply("恢复了"));
+  f.respond(new Response("busy", { status: 503 }), tools(["say", "恢复了"]), textReply());
   f.service.start(setup);
   await idle(f.service);
-  assert.equal(f.prompts.length, 2);
+  assert.equal(f.prompts.length, 3);
   assert.equal(f.service.getSnapshot().game!.events.at(-1)?.text, "恢复了");
 });
 
@@ -1074,7 +1108,12 @@ test("重试等待接受 Steer，立即打断可取消等待并带上所有输�
 test("达到输出上限时不自动重试，手动继续只移除截断内容", async () => {
   const { service, prompts, respond } = fixture();
   await idle(service);
-  respond(tools(["say", "已生效"]), textReply("半截", "length"), textReply("完整回复"));
+  respond(
+    tools(["say", "已生效"]),
+    textReply("半截", "length"),
+    tools(["say", "完整回复"]),
+    textReply(),
+  );
   service.start(setup);
   await idle(service);
   assert.equal(service.getSnapshot().phase, "failed");
@@ -1122,7 +1161,7 @@ test("部分输出后断流，即使上游报告可重试的错误也等玩家�
   await idle(service);
   const partial = 'data: {"choices":[{"delta":{"content":"半句话"},"finish_reason":null}]}\n\n';
   const error = 'data: {"error":{"message":"Server error 503"}}\n\n';
-  respond(new Response(partial + error), textReply("完整回复"));
+  respond(new Response(partial + error), tools(["say", "完整回复"]), textReply());
   service.start(setup);
   await idle(service);
   assert.equal(prompts.length, 1);
@@ -1191,6 +1230,6 @@ test("Pi 为截断的工具补齐未执行结果，继续时连同半截调用�
   assert.doesNotMatch(prompts[1]!, /unfinished-|半句话/);
   assert.deepEqual(
     service.getSnapshot().game!.events.map((e) => e.text),
-    ["好的", "有四条腿", "好的"],
+    ["有四条腿"],
   );
 });

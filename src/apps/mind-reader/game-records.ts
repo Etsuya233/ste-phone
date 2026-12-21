@@ -6,7 +6,7 @@ export type GamePerson = Pick<CharacterProfile, "id" | "name" | "avatar">;
 export type PlayerEvent =
   { type: "chat" | "answer" | "verdict"; text: string } | { type: "playerResign"; text?: never };
 export type PartnerEvent = {
-  type: "say" | "expression" | "question" | "guess" | "requestHint";
+  type: "say" | "thought" | "expression" | "question" | "guess" | "requestHint";
   text: string;
 };
 export type GameEvent = PlayerEvent | PartnerEvent | { type: "resign"; text?: never };

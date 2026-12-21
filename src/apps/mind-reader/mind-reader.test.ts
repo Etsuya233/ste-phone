@@ -12,10 +12,11 @@ const initial: Game = {
   events: [],
 };
 
-test("聊天、表情和求提示不消耗次数，只有正式回答能解除待答题", () => {
+test("聊天、独白、表情和求提示不消耗次数，只有正式回答能解除待答题", () => {
   let game = play(initial, { type: "question", text: "会飞吗？" });
   game = play(game, { type: "chat", text: "猜猜看" });
   game = play(game, { type: "expression", text: "思考" });
+  game = play(game, { type: "thought", text: "难道是天使？" });
   game = play(game, { type: "requestHint", text: "给点提示吧" });
   assert.deepEqual(inspectGame(game), {
     questions: 1,

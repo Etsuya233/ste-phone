@@ -83,26 +83,27 @@ export function previewGameReply(
   }
 
   const last = messages.at(-1);
-  if (game.result) {
-    return "这局真有意思！你刚才是怎么想到的？";
+  const previous = last?.role === "toolResult" && !last.isError ? last.toolName : undefined;
+  if (previous === "question" || previous === "guess") {
+    return "等待玩家回答。";
   }
-  if (last?.role === "toolResult" && !last.isError) {
-    if (last.toolName === "question") {
-      return "我先从这里猜起。";
+  if (game.result || game.pending) {
+    if (previous === "say") {
+      return "等对方回应。";
     }
-    if (last.toolName === "guess") {
-      return "这次我有点把握。";
-    }
+    return call("say", {
+      text: game.result ? "这局真有意思！你刚才是怎么想到的？" : "好啦，差点被你绕进去。",
+    });
   }
-  if (game.pending) {
-    return "好啦，差点被你绕进去。";
+  if (!read("thought")) {
+    return call("thought", { text: "这……不会是我吧？" });
   }
   // 第一次故意提交无效问题，收到工具错误后改正。
   if (mode === "invalid" && !read("question")) {
     return call("question", { text: "" });
   }
   const guess = game.questions >= 3 + game.guesses;
-  if (last?.role !== "toolResult" || last.toolName !== "say") {
+  if (previous !== "say") {
     const opening = game.questions ? "让我再想想。" : "心里想好了吗？我来试试。";
     return call("say", { text: guess ? "等下，我有个大胆的猜想。" : opening });
   }

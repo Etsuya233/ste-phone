@@ -5,6 +5,7 @@ export const maxGuesses = 3;
 export type Move = PartnerEvent | { type: "resign" };
 export const moveLabels: Record<Move["type"], string> = {
   say: "发言",
+  thought: "内心独白",
   expression: "表情",
   question: "正式提问",
   guess: "正式猜测",
@@ -50,7 +51,13 @@ export function inspectGame(game: Game): Board {
 /** 玩家输入和角色工具共用同一套规则。校验只针对当前一步，前面的成功动作始终有效。 */
 export function play(game: Game, action: GameEvent): Game {
   const { type } = action;
-  if (game.result && type !== "chat" && type !== "say" && type !== "expression") {
+  if (
+    game.result &&
+    type !== "chat" &&
+    type !== "say" &&
+    type !== "thought" &&
+    type !== "expression"
+  ) {
     throw new Error("对局已经结束");
   }
   if (type === "resign" || type === "playerResign") {
