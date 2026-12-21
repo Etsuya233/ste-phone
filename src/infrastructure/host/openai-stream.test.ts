@@ -8,7 +8,6 @@ async function readOpenAiTextStream(
   response: Response,
   signal: AbortSignal,
   onText: (text: string) => void,
-  onEvent?: (summary: unknown) => void,
   started?: () => void,
 ) {
   const transport = createStAiTransport(() => ({}), {
@@ -16,11 +15,7 @@ async function readOpenAiTextStream(
       started?.();
       return response;
     },
-    log: (entry) => {
-      if (entry.streamEvent) {
-        onEvent?.(entry.streamEvent);
-      }
-    },
+    log() {},
   });
   const stream = await transport.createStream({
     id: "test-connection",
@@ -68,27 +63,23 @@ function streamedResponse(bytes: Uint8Array[], close = true, onCancel = () => {}
   );
 }
 
-test("OpenAI SSE handles UTF-8 and CRLF boundaries, multiline data and an open body", async () => {
+test("OpenAI SSE handles UTF-8 and CRLF boundaries, and multiline data", async () => {
   const wire = (
     ": heartbeat\n\n" +
     textEvent("你好") +
     'data: {"choices":\ndata: [{"delta":{"content":"！"},"finish_reason":null}]}\n\n' +
     finish()
   ).replaceAll("\n", "\r\n");
-  let canceled = false;
   const bytes = encoder.encode(wire);
   const chunks = [...bytes].map((byte) => Uint8Array.of(byte));
   const updates: string[] = [];
   const result = await readOpenAiTextStream(
-    streamedResponse(chunks, false, () => {
-      canceled = true;
-    }),
+    streamedResponse(chunks),
     new AbortController().signal,
     (text) => updates.push(text),
   );
   assert.deepEqual(result, { text: "你好！", truncated: false });
   assert.deepEqual(updates, ["你好", "你好！"]);
-  assert.equal(canceled, true);
 });
 
 test("OpenAI text SSE marks output length and accepts a trailing usage-only event", async () => {
@@ -107,23 +98,20 @@ test("OpenAI text SSE marks output length and accepts a trailing usage-only even
   );
 });
 
-test("OpenAI text SSE consumes final text while keeping reasoning out of text updates and logs", async () => {
+test("OpenAI text SSE consumes final text while keeping reasoning out of text updates", async () => {
   const wire =
     'data: {"choices":[{"delta":{"reasoning_content":"private-thought"}}]}\n\n' +
     'data: {"choices":[{"delta":{"thinking":"another-private-thought","content":"最终"}}]}\n\n' +
     'data: {"choices":[{"delta":{"reasoning_content":"","content":"正文"}}]}\n\n' +
     finish();
   const updates: string[] = [];
-  const summaries: unknown[] = [];
   const result = await readOpenAiTextStream(
     streamedResponse([...encoder.encode(wire)].map((byte) => Uint8Array.of(byte))),
     new AbortController().signal,
     (text) => updates.push(text),
-    (summary) => summaries.push(summary),
   );
   assert.deepEqual(result, { text: "最终正文", truncated: false });
   assert.deepEqual(updates, ["最终", "最终正文"]);
-  assert.ok(!JSON.stringify(summaries).includes("private-thought"));
 });
 
 test("transport preserves a thinking-only reply for the application to assess", async () => {
@@ -143,12 +131,12 @@ test("transport preserves a thinking-only reply for the application to assess", 
 
 test("OpenAI text SSE rejects errors, missing termination and unsupported protocol content", async () => {
   const failures = [
-    [textEvent("partial"), /缺少 \[DONE\]/],
+    [textEvent("partial"), /finish_reason/],
     [textEvent("partial") + finish("content_filter"), /content_filter/],
     ['data: {"error":{"message":"rate limit"}}\n\n', /rate limit/],
-    ["data: {broken}\n\n", /无效 JSON/],
-    ['data: {"choices":[{"delta":{"tool_calls":{}}}]}\n\n', /必须为数组/],
-    ['data: {"choices":[{"delta":{"content":[]}}]}\n\n', /非文本/],
+    ["data: {broken}\n\n", /JSON|broken/],
+    ['data: {"choices":[{"delta":{"tool_calls":{}}}]}\n\n', /tool_calls/],
+    ['data: {"choices":[{"delta":{"content":[]}}]}\n\n', /finish_reason/],
   ] as const;
   for (const [wire, pattern] of failures) {
     await assert.rejects(
@@ -172,7 +160,6 @@ test("OpenAI text SSE abort cancels a pending read", async () => {
     }),
     controller.signal,
     () => {},
-    undefined,
     started.resolve,
   );
   await started.promise;

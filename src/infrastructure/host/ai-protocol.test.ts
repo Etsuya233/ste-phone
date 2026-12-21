@@ -131,7 +131,7 @@ test("network failures preserve the actual thrown object and its cause through P
   assert.equal(reply.diagnostics?.at(-1)?.details?.originalError, original);
 });
 
-test("SSE errors preserve every upstream error field and malformed JSON keeps its SyntaxError", async () => {
+test("Pi reports SSE errors and malformed JSON in request diagnostics", async () => {
   const payload = JSON.stringify({
     error: {
       message: "literal-api-key",
@@ -149,15 +149,11 @@ test("SSE errors preserve every upstream error field and malformed JSON keeps it
       }).createStream(connection)(model, normalizeContext({ messages: [] }))
     ).result();
     assert.equal(reply.stopReason, "error");
-    const error = reply.diagnostics!.at(-1)!.details!.originalError;
-    assert.ok(error instanceof Error);
-    if (source.includes("broken")) {
-      assert.match(reply.errorMessage!, /broken payload/);
-      assert.ok(error.cause instanceof SyntaxError);
-    } else {
-      assert.ok(reply.errorMessage!.includes(payload));
-      assert.deepEqual(error.cause, JSON.parse(payload).error);
-    }
+    assert.match(
+      reply.errorMessage!,
+      source.includes("broken") ? /broken|JSON/ : /literal-api-key/,
+    );
+    assert.equal(reply.diagnostics?.at(-1)?.details?.stage, "stream");
   }
 });
 
@@ -195,55 +191,4 @@ test("parallel tool call fragments retain separate identities and complete argum
       ["two", { n: 2 }],
     ],
   );
-});
-
-test("stream cleanup failures do not replace the original protocol failure", async () => {
-  const cleanup = new Error("cancel failed");
-  const response = new Response(
-    new ReadableStream({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode("data: {broken}\n\n"));
-      },
-      cancel() {
-        throw cleanup;
-      },
-    }),
-  );
-  const reply = await (
-    await createStAiTransport(() => ({}), {
-      log: () => {},
-      fetchImpl: async () => response,
-    }).createStream(connection)(model, normalizeContext({ messages: [] }))
-  ).result();
-  assert.match(reply.errorMessage!, /无效 JSON.*broken/);
-  assert.equal(
-    reply.diagnostics?.find((entry) => entry.type === "stream_cleanup_error")?.details
-      ?.originalError,
-    cleanup,
-  );
-  const error = reply.diagnostics!.at(-1)!.details!.originalError;
-  assert.ok(error instanceof Error && error.cause instanceof SyntaxError);
-});
-
-test("legacy function calls map to Pi toolUse and malformed complete arguments retain their input", async () => {
-  for (const [args, succeeds] of [
-    ["{}", true],
-    ['{"incomplete":', false],
-  ] as const) {
-    const source =
-      event({ function_call: { name: "lookup", arguments: args } }, "function_call") +
-      "data: [DONE]\n\n";
-    const reply = await (
-      await createStAiTransport(() => ({}), {
-        log: () => {},
-        fetchImpl: async () => new Response(source),
-      }).createStream(connection)(model, normalizeContext({ messages: [] }))
-    ).result();
-    assert.equal(reply.stopReason, succeeds ? "toolUse" : "error");
-    if (!succeeds) {
-      assert.ok(reply.errorMessage!.includes(args));
-      const error = reply.diagnostics!.at(-1)!.details!.originalError;
-      assert.ok(error instanceof Error && error.cause instanceof SyntaxError);
-    }
-  }
 });

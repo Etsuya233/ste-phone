@@ -735,7 +735,7 @@ test("legacy persisted conversations become an ordered step timeline", () => {
   assert.equal(turn.status, "cancelled");
 });
 
-test("地图刷新后切换连接只延续正文和工具结果，不回传旧思考", async () => {
+test("地图刷新后切换到不同模型只延续正文和工具结果，不回传旧思考", async () => {
   const f = fixture();
   await f.service.request({ instruction: "第一轮" });
   assert.ok(f.requests.at(-1)!.messages.some((m) => "reasoning_content" in m));

@@ -73,7 +73,7 @@ test("私有牌桌请求成功、失败或取消都只记录元数据，原始�
   }
 });
 
-test("request logs retain the exact malformed response and its original cause", async () => {
+test("request logs retain partial Pi output on protocol failure", async () => {
   const logs: Readonly<Record<string, unknown>>[] = [];
   const connection = {
     id: "test-connection",
@@ -106,8 +106,7 @@ test("request logs retain the exact malformed response and its original cause", 
   assert.equal(logs[0]!.maxTokens, 10240);
   assert.equal(logs[1]!.status, 200);
   assert.equal(logs[0]!.requestId, logs[2]!.requestId);
-  const details = logs[2]!.streamEvent as { delta: Record<string, unknown> };
-  assert.deepEqual(details.delta.tool_calls, { type: "object" });
+  assert.deepEqual(logs[2]!.output, result);
   const serialized = JSON.stringify(logs);
   for (const secret of ["private-key", "private-header"]) {
     assert.ok(!serialized.includes(secret));

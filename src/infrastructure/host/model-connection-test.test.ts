@@ -115,6 +115,7 @@ test("default selection is consumed and an active test owns its independent conn
   settings.selectDefaultModelConnection(first.id);
   settings.deleteModelConnection(second.id);
   bodyStream!.enqueue(encoder.encode(event("Hello!") + end()));
+  bodyStream!.close();
   assert.deepEqual(await promise, { text: "Hello!", truncated: false });
   assert.deepEqual(seen, ["model-b"]);
   assert.equal(settings.defaultModelConnection().model, "model-a");
@@ -135,16 +136,17 @@ test("empty authentication is explicit and length completion is reported", async
   });
 });
 
-test("test errors retain original response details and credentials without retrying", async () => {
+test("connection test reports HTTP errors and Pi stream failures without retrying", async () => {
   const secretError = `failure ${connection().apiKey} custom-auth-secret custom-provider`;
+  const body = JSON.stringify({ error: { message: secretError } });
   const responses = [
-    new Response("private raw response", { status: 401 }),
-    Response.json({ error: { message: secretError } }),
-    new Response(encoder.encode(JSON.stringify({ error: { message: secretError } }))),
-    sse(`data: ${JSON.stringify({ error: { message: secretError } })}\n\n`),
-    sse(event("partial")),
-  ];
-  for (const response of responses) {
+    [new Response("private raw response", { status: 401 }), /private raw response/],
+    [Response.json({ error: { message: secretError } }), /finish_reason/],
+    [new Response(encoder.encode(body)), /finish_reason/],
+    [sse("data: " + body + "\n\n"), /test-api-secret/],
+    [sse(event("partial")), /finish_reason/],
+  ] as const;
+  for (const [response, expected] of responses) {
     let requests = 0;
     const run = createStModelConnectionTest(() => ({}), {
       fetchImpl: async () => {
@@ -152,13 +154,7 @@ test("test errors retain original response details and credentials without retry
         return response;
       },
     });
-    await assert.rejects(run(connection(), new AbortController().signal), (error: Error) => {
-      assert.match(
-        error.message,
-        /test-api-secret|custom-auth-secret|custom-provider|private raw|模型响应流意外中断/,
-      );
-      return true;
-    });
+    await assert.rejects(run(connection(), new AbortController().signal), expected);
     assert.equal(requests, 1);
   }
 });

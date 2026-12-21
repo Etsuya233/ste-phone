@@ -2,7 +2,6 @@ import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AppId } from "../launcher/catalog.ts";
 export type { StreamFn } from "@earendil-works/pi-agent-core";
 export interface AiConnection {
-  /** 与模型和上游地址一起限定思考及签名的回传范围。 */
   readonly id: string;
   readonly baseUrl: string;
   readonly apiKey: string;

@@ -2,19 +2,12 @@ import {
   createAssistantMessageEventStream,
   createAssistantMessageDiagnostic,
   formatThrownValue,
-  retryAssistantCall,
   type AssistantMessage,
   type JsonObject as DiagnosticDetails,
   type AssistantMessageEventStream,
 } from "@earendil-works/pi-ai";
 import { stream as streamChatCompletions } from "@earendil-works/pi-ai/api/openai-completions";
 import type { AiConnection, AiOperation, AiTransport } from "../../core/ai/public.ts";
-import {
-  ChatCompletionsExchange,
-  prepareContext,
-  decorateRequest,
-} from "./chat-completions-exchange.ts";
-import { observeResponse } from "./openai-stream.ts";
 import {
   upstreamModel,
   stPayload,
@@ -30,146 +23,45 @@ interface Request extends StRequest {
   metadataOnly?: boolean;
 }
 
-async function runAttempt(request: Request, state: RequestState) {
-  const { connection, options, signal, stream } = request;
-  signal.throwIfAborted();
-  if (options?.apiKey !== undefined || options?.headers !== undefined) {
-    throw new Error("请通过连接快照提供模型鉴权和请求头");
-  }
-  const model = upstreamModel(request.model, connection);
-  const context = prepareContext(request.context);
-  const exchange = new ChatCompletionsExchange(connection);
-  const events = streamChatCompletions(model, context, {
-    // SDK 要求非空密钥。所有请求由下方的 fetch 转到 ST，不转发 SDK 的请求头。
+async function runRequest(request: Request, requestId: string) {
+  const { signal, connection, options, stream } = request;
+  const state: RequestState = { stage: "prepare" };
+  const events = streamChatCompletions(request.model, request.context, {
+    // Pi 的 SDK 要求非空密钥。ST 鉴权只在 sendRequest 中加入。
     apiKey: "sillytavern",
     cacheRetention: "none",
-    maxRetries: 0,
+    maxRetries: options?.maxRetries,
     maxTokens: options?.maxTokens,
     temperature: options?.temperature,
     signal,
-    onPayload(payload) {
-      const params = payload as JsonObject;
-      decorateRequest(context, params, model, connection);
-      return stPayload(params, connection, options, request.toolChoice);
-    },
-    async fetch(_, init) {
-      try {
-        const response = await sendRequest(request, state, init?.body);
-        // 请求返回到读取首个 SSE 分片之间也可能发生取消。
-        if (signal.aborted) {
-          await response.body?.cancel(signal.reason);
-          signal.throwIfAborted();
-        }
-        return observeResponse(response, signal, exchange, state);
-      } catch (error) {
-        state.failure = error;
-        throw error;
-      }
-    },
+    onPayload: (params) => stPayload(params as JsonObject, connection, options, request.toolChoice),
+    fetch: (_, init) => sendRequest(request, state, init?.body),
   });
   for await (const event of events) {
-    if (event.type === "error") {
-      return event.error;
+    if (event.type === "done" || event.type === "error") {
+      break;
     }
-    if (event.type === "done") {
-      try {
-        return exchange.finish(event.message);
-      } catch (error) {
-        state.failure = error;
-        return event.message;
-      }
-    }
-    if (event.type !== "start") {
-      stream.push(event);
-    }
+    stream.push(event);
   }
-  throw new Error("模型响应流意外中断");
-}
-
-// 应用显式启用重试时，只允许重发尚未产生内容的请求。避免将部分输出拼入下一次响应或再次执行工具。
-function retryReason(state: RequestState): string | undefined {
-  const message = formatThrownValue(state.failure);
-  if (/insufficient_quota|额度不足|余额不足|"quota_error"\s*:\s*true/i.test(message)) {
-    return;
-  }
-  if (
-    (state.stage === "request" || state.stage === "stream") &&
-    state.failure instanceof TypeError
-  ) {
-    return "Network error: " + message;
-  }
-  if (state.status === 408) {
-    return "Request timeout";
-  }
-  if (state.status === 429 || (state.status !== undefined && state.status >= 500)) {
-    return "Server error " + message;
-  }
-  if (state.stage === "stream" && message.includes("模型响应流意外中断")) {
-    return "Stream ended without finish_reason";
-  }
-  return;
-}
-
-function emptyMessage(model: Request["model"]): AssistantMessage {
-  return {
-    role: "assistant",
-    content: [],
-    api: model.api,
-    provider: model.provider,
-    model: model.id,
-    timestamp: Date.now(),
-    stopReason: "pending",
-    usage: {
-      input: 0,
-      output: 0,
-      cacheRead: 0,
-      cacheWrite: 0,
-      totalTokens: 0,
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-    },
-  };
-}
-
-async function runRequest(request: Request, requestId: string) {
-  const { signal, record, stream } = request;
-  let state: RequestState = { stage: "prepare" };
-  let output = emptyMessage(request.model);
-  stream.push({ type: "start", partial: output });
+  // 在 Agent 收到结束事件前完成校验，保留 Pi 生成的消息和已接收的部分内容。
+  const output = await events.result();
   let failure: JsonObject | undefined;
   try {
-    const maxRetries = request.options?.maxRetries ?? 0;
-    const policy = { enabled: maxRetries > 0, maxRetries, baseDelayMs: 500 };
-    output = await retryAssistantCall(
-      async () => {
-        state = { stage: "prepare" };
-        output = await runAttempt(request, state);
-        signal.throwIfAborted();
-        if (state.failure !== undefined) {
-          const reason = policy.enabled && !output.content.length && retryReason(state);
-          if (!reason) {
-            throw state.failure;
-          }
-          return { ...output, stopReason: "error", errorMessage: reason };
-        }
-        if (state.cleanupFailure) {
-          throw state.cleanupFailure;
-        }
-        if (output.stopReason === "error" || output.stopReason === "aborted") {
-          throw new Error(output.errorMessage);
-        }
-        return output;
-      },
-      policy,
-      signal,
-      {
-        onRetryScheduled(attempt, _, delayMs, errorMessage) {
-          record("retry", { attempt, delayMs, errorMessage, status: state.status });
-        },
-      },
-    );
     signal.throwIfAborted();
-    if (state.failure !== undefined) {
-      throw state.failure;
+    if (output.stopReason === "error" || output.stopReason === "aborted") {
+      throw state.failure ?? new Error(output.errorMessage);
+    }
+    // Phone 在工具被截断或 Pi 无法解析参数时结束本次生成，避免自动追加模型请求。
+    for (const block of output.content) {
+      if (block.type !== "toolCall") {
+        continue;
+      }
+      if (output.stopReason === "length") {
+        throw new Error("模型输出达到上限，工具调用未完成");
+      }
+      if (block.argumentsError) {
+        throw new Error("工具 " + block.name + " 参数错误：" + block.argumentsError);
+      }
     }
   } catch (error) {
     failure = recordFailure(output, requestId, state, signal, error, request.metadataOnly);
@@ -191,11 +83,6 @@ function recordFailure(
   error: unknown,
   metadataOnly = false,
 ) {
-  if (state.cleanupFailure && state.cleanupFailure !== error) {
-    (output.diagnostics ??= []).push(
-      requestDiagnostic("stream_cleanup_error", state.cleanupFailure),
-    );
-  }
   output.stopReason = signal.aborted ? "aborted" : "error";
   const reason = signal.aborted ? signal.reason : error;
   const prefix = signal.aborted
@@ -209,7 +96,6 @@ function recordFailure(
     stage: state.stage,
     ...(state.status !== undefined && { status: state.status }),
     ...(state.responseBody !== undefined && { responseBody: state.responseBody }),
-    ...(state.lastEvent && { streamEvent: state.lastEvent }),
   };
   (output.diagnostics ??= []).push(requestDiagnostic("st_request_error", reason, details));
   const failure = {
@@ -240,7 +126,6 @@ function finishRequest(
     ...failure,
     stopReason: output.stopReason,
     textCharacters,
-    streamEvent: state.lastEvent,
     input: state.input,
     ...(request.metadataOnly
       ? { usage: output.usage.totalTokens }
@@ -319,6 +204,9 @@ export function createStAiTransport(
         ),
       };
       return (requestModel, context, options) => {
+        if (options?.apiKey !== undefined || options?.headers !== undefined) {
+          throw new Error("请通过连接快照提供模型鉴权和请求头");
+        }
         const requestId = `phone-ai-${++requestSequence}`;
         const signals = [
           options?.signal,
@@ -329,7 +217,7 @@ export function createStAiTransport(
 
         void runRequest(
           {
-            model: requestModel,
+            model: upstreamModel(requestModel, connection),
             metadataOnly: diagnostics?.metadataOnly,
             toolChoice: diagnostics?.toolChoice,
             context,

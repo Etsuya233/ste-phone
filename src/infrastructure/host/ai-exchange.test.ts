@@ -20,7 +20,8 @@ function frame(delta: unknown, finish_reason: string | null = null) {
 const call = { index: 0, id: "lookup-1", function: { name: "lookup", arguments: "{}" } };
 const finish = frame({ content: "完成" }, "stop") + done;
 
-function roundtrip(first: string, retry = false) {
+function roundtrip(first: string, ...following: (string | Response)[]) {
+  const replies = [first, ...following, finish];
   const requests: { messages: Record<string, unknown>[] }[] = [];
   let executions = 0;
   const thinking: string[] = [];
@@ -28,10 +29,9 @@ function roundtrip(first: string, retry = false) {
     log() {},
     fetchImpl: async (_, init) => {
       requests.push(JSON.parse(init!.body as string));
-      if (retry && requests.length === 2) {
-        return new Response("busy", { status: 503 });
-      }
-      return new Response(requests.length === 1 ? first : finish);
+      const reply = replies.shift();
+      assert.ok(reply);
+      return typeof reply === "string" ? new Response(reply) : reply;
     },
   });
   const stream = transport.createStream(connection);
@@ -67,7 +67,7 @@ function roundtrip(first: string, retry = false) {
   }));
 }
 
-for (const field of ["reasoning_content", "reasoning", "reasoning_text", "thinking"]) {
+for (const field of ["reasoning_content", "reasoning", "reasoning_text"]) {
   test("工具轮次按原字段回传 " + field, async () => {
     const wire =
       frame({ [field]: "先" }) +
@@ -84,46 +84,37 @@ for (const field of ["reasoning_content", "reasoning", "reasoning_text", "thinki
   });
 }
 
-test("合并带签名思考，按工具 ID 回传 Google 签名，503 重试不再执行工具", async () => {
-  const block = { type: "reasoning.text", index: 0, id: "a" };
-  const encrypted = { type: "reasoning.encrypted", data: "opaque", id: call.id };
-  const extra_content = { google: { thought_signature: "gemini" } };
-  const wire =
-    frame({
-      reasoning_content: "先查",
-      reasoning: "先查",
-      reasoning_details: [{ ...block, text: "先" }],
-    }) +
-    frame({
-      reasoning_details: [
-        { ...block, text: "查" },
-        { type: "reasoning.summary", summary: "摘要" },
-      ],
-      tool_calls: [call],
-    }) +
+test("连续两轮工具调用按 Pi 消息回传思考与加密签名，HTTP 重试不重复执行工具", async () => {
+  const encrypted = { type: "reasoning.encrypted", id: call.id, data: "opaque" };
+  const result = await roundtrip(
     frame(
-      {
-        reasoning_details: [{ ...block, signature: "signed" }, encrypted],
-        tool_calls: [{ index: 0, extra_content }],
-      },
+      { reasoning_content: "第一次", reasoning_details: [encrypted], tool_calls: [call] },
       "tool_calls",
-    ) +
-    done;
-  const result = await roundtrip(wire, true);
-  assert.equal(result.thinking, "先查");
-  assert.equal(result.executions, 1);
+    ) + done,
+    new Response("busy", { status: 503 }),
+    frame(
+      { reasoning_content: "第二次", tool_calls: [{ id: "lookup-2", function: call.function }] },
+      "tool_calls",
+    ) + done,
+  );
+  assert.equal(result.executions, 2);
   assert.equal(result.reply.stopReason, "stop");
-  assert.equal(result.requests.length, 3);
+  assert.equal(result.requests.length, 4);
   assert.deepEqual(result.requests[1], result.requests[2]);
-  assert.deepEqual(result.assistant?.reasoning_details, [
-    { ...block, text: "先查", signature: "signed" },
-    { type: "reasoning.summary", summary: "摘要" },
-    encrypted,
-  ]);
-  assert.equal(result.assistant?.reasoning_content, undefined);
-  assert.deepEqual(result.assistant?.tool_calls, [
-    { id: call.id, type: "function", function: call.function, extra_content },
-  ]);
+  assert.equal(result.thinking, "第一次第二次");
+  // Pi 1.10 优先回放结构化思考，不额外重复发送同一轮的明文。
+  const history = result.requests[3]!.messages;
+  const assistants = history.filter((m) => m.role === "assistant");
+  assert.deepEqual(
+    assistants.map((m) => m.reasoning_content),
+    [undefined, "第二次"],
+  );
+  assert.deepEqual(assistants[0]!.reasoning_details, [encrypted]);
+  assert.equal(assistants[1]!.reasoning_details, undefined);
+  assert.deepEqual(
+    history.filter((m) => m.role === "tool").map((m) => m.tool_call_id),
+    [call.id, "lookup-2"],
+  );
 });
 
 test("无参工具允许上游显式返回空参数字符串", async () => {
@@ -142,7 +133,6 @@ for (const [label, calls, reason] of [
   ["截断的参数", [{ ...call, function: { name: "lookup", arguments: '{"x":' } }], "length"],
   ["达到上限但参数恰好完整", [call], "length"],
   ["不完整 JSON", [{ ...call, function: { name: "lookup", arguments: '{"x":' } }], "tool_calls"],
-  ["缺少参数", [{ ...call, function: { name: "lookup" } }], "tool_calls"],
 ] as const) {
   test(label + " 时停止，不执行工具或发起下一轮", async () => {
     const result = await roundtrip(frame({ tool_calls: calls }, reason) + done);
@@ -152,17 +142,14 @@ for (const [label, calls, reason] of [
   });
 }
 
-test("仅有 DONE 或仅有结束原因均可完成，缺少两者仍按断流处理", async () => {
-  for (const wire of [
-    frame({ content: "完成" }) + done,
-    frame({ content: "完成" }, "stop").trimEnd(),
-  ]) {
-    assert.equal((await roundtrip(wire)).reply.stopReason, "stop");
+test("Pi 需要 finish_reason，单独的 DONE 不代表成功", async () => {
+  assert.equal((await roundtrip(frame({ content: "完成" }, "stop"))).reply.stopReason, "stop");
+  for (const ending of ["", done]) {
+    assert.equal((await roundtrip(frame({ content: "中断" }) + ending)).reply.stopReason, "error");
   }
-  assert.equal((await roundtrip(frame({ content: "中断" }))).reply.stopReason, "error");
 });
 
-test("同模型同地址的不同连接、修改地址、切换模型和旧历史都不回传思考", async () => {
+test("Pi 按模型转换历史，切换连接或地址不改变同模型回传", async () => {
   const history: Record<string, unknown>[][] = [];
   const transport = createStAiTransport(() => ({}), {
     log() {},
@@ -173,58 +160,23 @@ test("同模型同地址的不同连接、修改地址、切换模型和旧历�
   });
   const stream = transport.createStream(connection);
   const reply = await (await stream(model, normalizeContext({ messages: [] }))).result();
-  const old = structuredClone(reply) as AssistantMessage & { stChatCompletions?: unknown };
-  delete old.stChatCompletions;
-  for (const [nextModel, nextConnection, message] of [
-    [model, { ...connection, id: "other" }, reply],
-    [model, { ...connection, baseUrl: "https://other.example.com" }, reply],
-    [createCompletionModel("other"), connection, reply],
-    [model, connection, old],
-    [model, connection, { ...reply, stopReason: "length" }],
-  ] as const) {
-    const result = await (
-      await transport.createStream(nextConnection)(
-        nextModel,
-        normalizeContext({ messages: [message] }),
-      )
+  for (const next of [
+    { ...connection, id: "other" },
+    { ...connection, baseUrl: "https://other.example.com" },
+  ]) {
+    await (
+      await transport.createStream(next)(model, normalizeContext({ messages: [reply] }))
     ).result();
-    assert.equal(result.stopReason, "stop");
-    assert.deepEqual(history.at(-1), [{ role: "assistant", content: "正文" }]);
+    assert.deepEqual(history.at(-1), [
+      { role: "assistant", content: "正文", reasoning: "私有思考" },
+    ]);
   }
-  await (await stream(model, normalizeContext({ messages: [reply] }))).result();
-  assert.deepEqual(history.at(-1), [{ role: "assistant", content: "正文", reasoning: "私有思考" }]);
-});
-
-test("并行工具按索引接收乱序签名，独立的签名思考块不合并", async () => {
-  const details = ["A", "B"].map((signature) => ({
-    type: "reasoning.text",
-    id: null,
-    text: "内容",
-    signature,
-  }));
-  const signature = (index: number) => ({
-    index,
-    extra_content: { google: { thought_signature: "sig" + index } },
-  });
-  const wire =
-    frame({
-      tool_calls: [call, { ...call, id: "lookup-2", index: 1 }],
-      reasoning_details: details,
-    }) +
-    frame({ tool_calls: [signature(1), signature(0)] }, "tool_calls") +
-    done;
-  const result = await roundtrip(wire);
-  assert.equal(result.executions, 2);
-  assert.deepEqual(result.assistant?.reasoning_details, details);
-  assert.deepEqual(
-    result.assistant?.tool_calls,
-    [call.id, "lookup-2"].map((id, index) => ({
-      id,
-      type: "function",
-      function: call.function,
-      extra_content: signature(index).extra_content,
-    })),
-  );
+  await (
+    await stream(createCompletionModel("other"), normalizeContext({ messages: [reply] }))
+  ).result();
+  const converted = history.at(-1)![0]!;
+  assert.equal(converted.reasoning, undefined);
+  assert.equal(converted.content, "正文");
 });
 
 test("重试等待期间取消会终止当前轮次", async () => {
@@ -233,7 +185,7 @@ test("重试等待期间取消会终止当前轮次", async () => {
   let count = 0;
   const stream = createStAiTransport(() => ({}), {
     log(entry) {
-      if (entry.event === "retry") {
+      if (entry.event === "response" && entry.status === 503) {
         scheduled.resolve();
       }
     },
