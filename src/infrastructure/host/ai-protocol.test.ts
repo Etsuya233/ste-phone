@@ -98,7 +98,7 @@ test("Pi executes a complete tool roundtrip through ST request and response conv
   }
 });
 
-test("HTTP errors preserve the complete response and original credentials in Pi diagnostics", async () => {
+test("HTTP errors retain Pi provider text without Phone annotations", async () => {
   const body = JSON.stringify({
     error: {
       message: "failure literal-api-key " + "x".repeat(600),
@@ -112,23 +112,9 @@ test("HTTP errors preserve the complete response and original credentials in Pi 
     fetchImpl: async () => new Response(body, { status: 400 }),
   }).createStream(connection);
   const reply = await (await stream(model, normalizeContext({ messages: [] }))).result();
-  assert.ok(reply.errorMessage!.includes(body));
-  assert.equal(reply.diagnostics?.at(-1)?.details?.responseBody, body);
-  assert.ok(logs.some((entry) => entry.responseBody === body));
-});
-
-test("network failures preserve the actual thrown object and its cause through Pi", async () => {
-  const original = new TypeError("network literal-api-key", { cause: new Error("socket closed") });
-  const reply = await (
-    await createStAiTransport(() => ({}), {
-      log: () => {},
-      fetchImpl: async () => {
-        throw original;
-      },
-    }).createStream(connection)(model, normalizeContext({ messages: [] }))
-  ).result();
-  assert.ok(reply.errorMessage!.includes(original.message));
-  assert.equal(reply.diagnostics?.at(-1)?.details?.originalError, original);
+  assert.match(reply.errorMessage!, /400.*failure literal-api-key/);
+  assert.doesNotMatch(reply.errorMessage!, /phone-ai-|控制台/);
+  assert.deepEqual(logs.at(-1)?.output, reply);
 });
 
 test("Pi reports SSE errors and malformed JSON in request diagnostics", async () => {
@@ -153,7 +139,6 @@ test("Pi reports SSE errors and malformed JSON in request diagnostics", async ()
       reply.errorMessage!,
       source.includes("broken") ? /broken|JSON/ : /literal-api-key/,
     );
-    assert.equal(reply.diagnostics?.at(-1)?.details?.stage, "stream");
   }
 });
 

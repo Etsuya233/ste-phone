@@ -1,12 +1,15 @@
 import {
+  contentText,
   getCurrentTools,
   getCurrentSystemPrompt,
   withoutInitialSystemMessage,
   type UserMessage,
+  type AssistantMessage,
 } from "@earendil-works/pi-ai";
-import { Agent, type AgentMessage } from "@earendil-works/pi-agent-core";
+import { Agent, type AgentEvent, type AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AiTransport } from "../../core/ai/public.ts";
-import { createCompletionModel, runAgent } from "../../core/ai/agent-run.ts";
+import { createCompletionModel } from "../../core/ai/model.ts";
+import { promptAgent, endOnInterruption } from "../../core/ai/agent.ts";
 import type { ModelConnectionSnapshot } from "../settings/public.ts";
 import type { MapDocument, MapProposal, MapReply } from "./map.ts";
 import { mapSystemPrompt, parseMapReply } from "./map-protocol.ts";
@@ -112,12 +115,11 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
     app: "map",
   });
   const counters = { rounds: 0, calls: 0, failures: 0 };
-  let currentToolLabel: string | undefined;
-  let lastThinkingAt = 0;
   const trace = (event: TraceEvent) =>
     input.trace?.({ ...event, elapsedMs: Date.now() - start } as MapAgentTrace);
   const agent = new Agent({
     toolExecution: "sequential",
+    finishTurn: endOnInterruption,
     initialState: {
       messages: input.history,
       model: createCompletionModel(input.connection.model),
@@ -146,86 +148,10 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
       return stream(model, context, { ...options, maxRetries: 1 });
     },
   });
+  const onEvent = mapProgress(draft.tools, counters, trace, input.progress);
   try {
-    const { reply } = await runAgent(agent, input.prompt, {
-      signal,
-      onEvent(event) {
-        if (event.type === "message_start" && event.message.role === "assistant") {
-          lastThinkingAt = 0;
-        }
-        if (event.type === "message_update") {
-          const update = event.assistantMessageEvent;
-          if (update.type === "thinking_delta" || update.type === "thinking_end") {
-            const text = thinkingText(event.message);
-            const now = Date.now();
-            if (
-              text &&
-              (update.type === "thinking_end" || now - lastThinkingAt >= THINKING_FLUSH_MS)
-            ) {
-              lastThinkingAt = now;
-              trace({ type: "thinking", round: counters.rounds, text });
-            }
-          }
-        }
-        if (event.type === "message_end" && event.message.role === "assistant") {
-          const thinking = event.message.content
-            .filter((block) => block.type === "thinking")
-            .map((block) => block.thinking)
-            .join("");
-          const visible = event.message.content.filter((block) => block.type !== "thinking");
-          const text = visible
-            .filter((block) => block.type === "text")
-            .map((block) => block.text)
-            .join("")
-            .trim();
-          const hasToolCalls = visible.some((block) => block.type === "toolCall");
-          counters.calls += visible.filter((block) => block.type === "toolCall").length;
-          trace({
-            type: "assistant",
-            round: counters.rounds,
-            content: visible,
-            thinking,
-            // 最终回答由应用格式化为摘要，过程区只保留工具轮之间的旁白。
-            text: hasToolCalls ? text : "",
-            stopReason: event.message.stopReason,
-          });
-        }
-        if (event.type === "tool_execution_start") {
-          const tool = draft.tools.find((entry) => entry.name === event.toolName);
-          const table = event.toolName === "map_story_records" ? event.args?.table : undefined;
-          const label =
-            typeof table === "string" ? `读取资料表「${table}」` : (tool?.label ?? event.toolName);
-          currentToolLabel = label;
-          input.progress?.(`正在${label}`);
-          trace({
-            type: "tool_call",
-            name: event.toolName,
-            label,
-            id: event.toolCallId,
-            args: event.args,
-          });
-        }
-        if (event.type === "tool_execution_end") {
-          const failed = event.isError || event.result.details?.ok === false;
-          counters.failures = failed ? counters.failures + 1 : 0;
-          const output = (event.result.content as { type: string; text?: string }[])
-            .filter((part) => part.type === "text")
-            .map((part) => part.text ?? "")
-            .join("\n");
-          trace({
-            type: "tool_result",
-            name: event.toolName,
-            id: event.toolCallId,
-            output,
-            failed,
-          });
-          const label = currentToolLabel ?? event.toolName;
-          currentToolLabel = undefined;
-          input.progress?.(failed ? `${label}有问题，等待修正` : `已完成${label}`);
-        }
-      },
-    });
-    input.signal.throwIfAborted();
+    const reply = await promptAgent(agent, input.prompt, signal, onEvent);
+
     const result = finishMapTurn(reply, draft, input.candidate);
     input.recordMessages(
       withoutInitialSystemMessage(agent.state.messages).slice(input.history.length),
@@ -238,23 +164,95 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
   }
 }
 
+function mapProgress(
+  tools: ReturnType<typeof createMapTools>["tools"],
+  counters: { rounds: number; calls: number; failures: number },
+  trace: (event: TraceEvent) => void,
+  progress: Input["progress"],
+) {
+  let currentToolLabel: string | undefined;
+  let lastThinkingAt = 0;
+  return (event: AgentEvent) => {
+    if (event.type === "message_start" && event.message.role === "assistant") {
+      lastThinkingAt = 0;
+    }
+    if (event.type === "message_update") {
+      const update = event.assistantMessageEvent;
+      if (update.type === "thinking_delta" || update.type === "thinking_end") {
+        const text = thinkingText(event.message);
+        const now = Date.now();
+        if (text && (update.type === "thinking_end" || now - lastThinkingAt >= THINKING_FLUSH_MS)) {
+          lastThinkingAt = now;
+          trace({ type: "thinking", round: counters.rounds, text });
+        }
+      }
+    }
+    if (event.type === "message_end" && event.message.role === "assistant") {
+      const thinking = thinkingText(event.message);
+      const visible = event.message.content.filter((block) => block.type !== "thinking");
+      const text = contentText(visible, "").trim();
+      const calls = visible.filter((block) => block.type === "toolCall").length;
+      counters.calls += calls;
+      trace({
+        type: "assistant",
+        round: counters.rounds,
+        content: visible,
+        thinking,
+        // 最终回答由应用格式化为摘要，过程区只保留工具轮之间的旁白。
+        text: calls ? text : "",
+        stopReason: event.message.stopReason,
+      });
+    }
+
+    if (event.type === "tool_execution_start") {
+      const tool = tools.find((entry) => entry.name === event.toolName);
+      const table = event.toolName === "map_story_records" ? event.args?.table : undefined;
+      const label =
+        typeof table === "string" ? `读取资料表「${table}」` : (tool?.label ?? event.toolName);
+      currentToolLabel = label;
+      progress?.(`正在${label}`);
+      trace({
+        type: "tool_call",
+        name: event.toolName,
+        label,
+        id: event.toolCallId,
+        args: event.args,
+      });
+    }
+    if (event.type === "tool_execution_end") {
+      const failed = event.isError || event.result.details?.ok === false;
+      counters.failures = failed ? counters.failures + 1 : 0;
+      const output = (event.result.content as { type: string; text?: string }[])
+        .filter((part) => part.type === "text")
+        .map((part) => part.text ?? "")
+        .join("\n");
+      trace({
+        type: "tool_result",
+        name: event.toolName,
+        id: event.toolCallId,
+        output,
+        failed,
+      });
+      const label = currentToolLabel ?? event.toolName;
+      currentToolLabel = undefined;
+      progress?.(failed ? `${label}有问题，等待修正` : `已完成${label}`);
+    }
+  };
+}
+
 function finishMapTurn(
-  reply: Awaited<ReturnType<typeof runAgent>>["reply"],
+  reply: AssistantMessage | undefined,
   draft: ReturnType<typeof createMapTools>,
   candidate: MapDocument,
 ): Turn {
-  if (reply?.role !== "assistant" || reply.stopReason !== "stop") {
+  if (!reply || reply.stopReason !== "stop") {
     throw new Error(
-      reply?.role === "assistant" && reply.stopReason === "length"
+      reply?.stopReason === "length"
         ? "地图回复被截断，未形成提案"
-        : (reply?.role === "assistant" && reply.errorMessage) || "地图生成未正常完成",
+        : reply?.errorMessage || "地图生成未正常完成",
     );
   }
-  const text = reply.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("")
-    .trim();
+  const text = contentText(reply.content, "").trim();
   const final = JSON.parse(text) as { type: unknown; summary: unknown };
   if (
     final.type === "proposal" &&

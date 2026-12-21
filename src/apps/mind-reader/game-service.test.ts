@@ -5,7 +5,7 @@ import type { GameStorage } from "./game-save.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers/promises";
-import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { normalizeContext, createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { appData } from "../../../tests/fixtures/app-data.ts";
 import { createStAiTransport } from "../../infrastructure/host/ai-transport.ts";
 import { MindReaderService } from "./game-service.ts";
@@ -560,6 +560,13 @@ test("从一批工具中途的存档恢复，保留已生效的提问，剩余�
     async save(key, saved) {
       if (!cut) {
         cut = saved?.conversation?.messages.at(-1)?.role === "toolResult";
+        if (cut && saved?.conversation) {
+          assert.equal(saved.conversation.messages[0]?.role, "user");
+          saved.conversation.messages = normalizeContext({
+            systemPrompt: "OLD_RULE",
+            messages: saved.conversation.messages,
+          }).messages;
+        }
         await storage.save(key, saved);
       }
     },
@@ -590,6 +597,8 @@ test("从一批工具中途的存档恢复，保留已生效的提问，剩余�
   service.retry();
   await idle(service);
   assert.equal(prompts.length, 1);
+  assert.doesNotMatch(prompts[0]!, /OLD_RULE/);
+  assert.match(JSON.parse(prompts[0]!).messages[0].content, /say/);
   assert.equal(prompts[0]!.match(/Operation aborted/g)?.length, 2);
   assert.equal(inspectGame(service.getSnapshot().game!).questions, 1);
   assert.deepEqual(
@@ -1067,17 +1076,6 @@ test("临时错误只在会话内重试，成功的工具不重复执行，下�
   );
 });
 
-test("请求头脱敏遮住 HTTP 503 时，仍按原始错误重试", async () => {
-  const f = fixture();
-  await idle(f.service);
-  f.updateConnection({ customHeaders: { "X-Flag": "0" } });
-  f.respond(new Response("busy", { status: 503 }), tools(["say", "恢复了"]), textReply());
-  f.service.start(setup);
-  await idle(f.service);
-  assert.equal(f.prompts.length, 3);
-  assert.equal(f.service.getSnapshot().game!.events.at(-1)?.text, "恢复了");
-});
-
 test("重试等待接受 Steer，立即打断可取消等待并带上所有输入", async (t) => {
   const { service, prompts, respond } = fixture();
   await idle(service);
@@ -1128,7 +1126,7 @@ test("达到输出上限时不自动重试，手动继续只移除截断内容",
   );
 });
 
-test("同次工具循环使用更新的凭据、请求头和输出设置，失败原因遮蔽实际请求的凭据", async () => {
+test("同次工具循环使用更新的凭据、请求头和输出设置，保留 Pi 的失败原文", async () => {
   const f = fixture();
   const { service, prompts } = f;
   await idle(service);
@@ -1152,7 +1150,7 @@ test("同次工具循环使用更新的凭据、请求头和输出设置，失�
     Authorization: "Bearer new-key",
     "X-Test": "new-header",
   });
-  assert.match(service.getSnapshot().error!, /拒绝访问 \*\*\* \*\*\*/);
+  assert.match(service.getSnapshot().error!, /拒绝访问 new-key new-header/);
   assert.equal(agent.state.errorMessage, service.getSnapshot().error);
 });
 

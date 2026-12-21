@@ -1,4 +1,3 @@
-import type { AgentRequestOptions } from "../../core/ai/agent-run.ts";
 import type { AppId, HomeLayout } from "../../core/launcher/catalog.ts";
 export interface HomeScreenSettings {
   getSnapshot(): HomeLayout;
@@ -37,7 +36,14 @@ export interface ModelPreference {
   subscribe(listener: () => void): () => void;
   select(id: string): void;
 }
-export type GameAgentOptions = AgentRequestOptions;
+export interface GameAgentOptions {
+  /** @deprecated 仅供读取旧游戏设置。 */
+  requestLimit: number | null;
+  maxTokens: number | null;
+  retries: number;
+  retrySeconds: number;
+}
+
 export type MindReaderChatMode = "interrupt" | "steer";
 export interface GameModelPreference extends ModelPreference {
   getOverride(app: AppId): string | null;

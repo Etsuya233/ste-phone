@@ -45,7 +45,6 @@ interface Request {
 function controlledTransport(requests: Request[], abort: boolean): AiTransport {
   return {
     createStream(connection, operation) {
-      assert.equal(operation!.metadataOnly, true);
       return (selected, context, options) => {
         const stream = createAssistantMessageEventStream();
         const id = "mock-" + requests.length;
@@ -540,7 +539,7 @@ test("换模型仅重建公开记录和初始身份，不给原来空闲的座�
   assert.throws(() => service.resume(), /API/);
 });
 
-test("同一连接密钥和请求设置只作用于后续请求，失败按原请求凭据脱敏", async (t) => {
+test("同一连接密钥和请求设置只作用于后续请求，保留 Pi 的失败原文", async (t) => {
   const { agent, last, updateModel, service, game } = await fixture(t);
   updateModel({ apiKey: "new-key", customHeaders: { Auth: "new-header" } });
   service.preferences.setAgentOptions({ maxTokens: 789, retries: 1 });
@@ -550,7 +549,7 @@ test("同一连接密钥和请求设置只作用于后续请求，失败按原�
   await setImmediate();
   const seat = service.getSnapshot().seats[0]!;
   assert.equal(seat.phase, "failed");
-  assert.equal(seat.error, "503 服务繁忙 *** ***");
+  assert.equal(seat.error, "503 服务繁忙 secret opaque");
   assert.equal(agent(0).state.errorMessage, seat.error);
   assert.equal(last(1).apiKey, "new-key");
   assert.equal(last(1).maxTokens, 789);

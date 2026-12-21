@@ -1,5 +1,7 @@
+import { contentText } from "@earendil-works/pi-ai";
 import { Agent, type AgentEvent } from "@earendil-works/pi-agent-core";
-import { createCompletionModel, runAgent } from "../../core/ai/agent-run.ts";
+import { createCompletionModel } from "../../core/ai/model.ts";
+import { promptAgent, endOnInterruption } from "../../core/ai/agent.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ModelConnectionSnapshot } from "../settings/public.ts";
 import type { BrowserAuthor } from "./browser-authors.ts";
@@ -36,20 +38,16 @@ export async function generateWebsite(input: {
   const { transport, connection, work, author, instruction, signal, onStep } = input;
   const workspace = websiteWorkspace(work, signal);
   const stream = transport.createStream(connection, { app: "browser", operation: "网页创作" });
-  let truncated = false;
+
   const agent = new Agent({
     toolExecution: "sequential",
+    finishTurn: endOnInterruption,
     initialState: {
       model: createCompletionModel(connection.model),
       systemPrompt,
       tools: workspace.tools,
     },
     streamFn(model, context, options) {
-      // Pi can retry after a truncated tool call; never issue that retry upstream.
-      if (truncated) {
-        throw new Error("网页创作达到输出上限，请缩小本次修改范围");
-      }
-      signal.throwIfAborted();
       return stream(model, context, { signal: options?.signal, maxTokens: 32768, maxRetries: 1 });
     },
   });
@@ -60,48 +58,33 @@ export async function generateWebsite(input: {
     turns: work.turns.map(({ instruction, reply }) => ({ instruction, reply })),
     instruction,
   });
-  const record = websiteSteps(signal, onStep);
-  const { reply } = await runAgent(agent, prompt, {
+  const reply = await promptAgent(
+    agent,
+    { role: "user", content: prompt, timestamp: Date.now() },
     signal,
-    onEvent(event) {
-      if (
-        event.type === "message_end" &&
-        event.message.role === "assistant" &&
-        event.message.stopReason === "length"
-      ) {
-        truncated = true;
-      }
-      record(event);
-    },
-  });
-  signal.throwIfAborted();
-  if (truncated) {
+    websiteSteps(onStep),
+  );
+  if (reply?.stopReason === "length") {
     throw new Error("网页创作达到输出上限，请缩小本次修改范围");
   }
-  if (reply?.role !== "assistant") {
+  if (!reply) {
     throw new Error("网页创作未收到模型回复");
   }
   if (reply.stopReason !== "stop" || reply.content.some((block) => block.type === "toolCall")) {
     throw new Error(reply.errorMessage || "网页创作未正常完成", { cause: reply.diagnostics });
   }
-  const message = reply.content
-    .flatMap((block) => (block.type === "text" ? [block.text] : []))
-    .join("")
-    .trim();
+  const message = contentText(reply.content, "").trim();
   if (!message) {
     throw new Error("网页创作未收到最终回复");
   }
   return { ...workspace.result(), turns: [...work.turns, { instruction, reply: message }] };
 }
 
-function websiteSteps(signal: AbortSignal, onStep: (step: BrowserStep) => void) {
+function websiteSteps(onStep: (step: BrowserStep) => void) {
   let round = 0;
   let lastThinkingAt = -Infinity;
   const tools = new Map<string, Extract<BrowserStep, { kind: "tool" }>>();
   return (event: AgentEvent) => {
-    if (signal.aborted) {
-      return;
-    }
     if (event.type === "tool_execution_start") {
       const step = {
         kind: "tool",

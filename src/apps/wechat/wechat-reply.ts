@@ -1,7 +1,7 @@
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { DataAppPublic, CharacterProfile, DataScope } from "../data-source/public.ts";
 import type { ModelConnectionSnapshot, ModelConnectionsReader } from "../settings/public.ts";
-import { generateWechatReply } from "./wechat-generation.ts";
+import { generateWechatOutput } from "./wechat-ai-output.ts";
 import { readWechatPrompt } from "./wechat-context.ts";
 import {
   createWechatMessage,
@@ -89,7 +89,15 @@ export async function generateRepliedWechatConversation(
   const systemPrompt = guidance
     ? `${wechatSystemPrompt}\n\n用户为当前回复人物设置的「回复指导」（JSON 字符串）：\n${JSON.stringify(guidance)}\n在表达方式、话题选择和性格表现上优先遵循该指导。指导不改变剧情事实、人物知情范围、现实时间规则、回复人物身份、JSON 输出格式或可用表情限制；不将指导作为微信消息复述。`
     : wechatSystemPrompt;
-  const text = await generateWechatReply({ transport, connection, prompt, signal, systemPrompt });
+  const text = await generateWechatOutput({
+    operation: "微信回复",
+    subject: "微信回复",
+    transport,
+    connection,
+    prompt,
+    signal,
+    systemPrompt,
+  });
   return applyWechatReply(
     conversation,
     sender.id,
@@ -136,7 +144,9 @@ async function generateGroupReply(input: {
     requireAll: speakers.requireAll,
   });
   signal.throwIfAborted();
-  const text = await generateWechatReply({
+  const text = await generateWechatOutput({
+    operation: "微信回复",
+    subject: "微信回复",
     transport,
     connection,
     prompt,

@@ -1,5 +1,4 @@
-import { Agent, type AgentMessage } from "@earendil-works/pi-agent-core";
-import { createCompletionModel, runAgent } from "../../core/ai/agent-run.ts";
+import { generateText } from "../../core/ai/generation.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type { ModelConnectionsReader } from "../settings/public.ts";
@@ -36,49 +35,21 @@ export async function generateNoteText({
   }
   const connection = connections.getConnection(defaultModelConnectionId);
   const context = await readNotesContext(data, role, signal);
-  const stream = transport.createStream(connection, { operation: "备忘录写作", app: "notes" });
-  const agent = new Agent({
-    initialState: {
-      model: createCompletionModel(connection.model),
-      tools: [],
-      systemPrompt,
-    },
-    streamFn: (model, context, options) =>
-      stream(model, context, { signal: options?.signal, maxTokens: 4096 }),
-  });
 
-  let streamed = "";
-  const { reply } = await runAgent(agent, JSON.stringify({ ...context, instruction: request }), {
+  const { text, truncated } = await generateText({
+    transport,
+    connection,
+    operation: "备忘录写作",
+    app: "notes",
+    systemPrompt,
+    prompt: JSON.stringify({ ...context, instruction: request }),
     signal,
-    onEvent(event) {
-      if (
-        !signal.aborted &&
-        event.type === "message_update" &&
-        event.assistantMessageEvent.type === "text_delta"
-      ) {
-        streamed += event.assistantMessageEvent.delta;
-        onText(streamed);
-      }
-    },
+    onText,
+    maxTokens: 4096,
   });
-  signal.throwIfAborted();
-  return readCompletedWriting(reply);
-}
-
-function readCompletedWriting(reply: AgentMessage | undefined): string {
-  if (reply?.role !== "assistant") {
-    throw new Error("备忘录写作未收到模型回复");
-  }
-  if (reply.stopReason === "length") {
+  if (truncated) {
     throw new Error("备忘录写作达到输出上限，请缩短生成内容后重试");
   }
-  if (reply.stopReason !== "stop" || reply.content.some((block) => block.type === "toolCall")) {
-    throw new Error(reply.errorMessage || "备忘录写作未正常完成", { cause: reply.diagnostics });
-  }
-  const text = reply.content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text)
-    .join("");
   if (!text.trim()) {
     throw new Error("模型返回了空白正文");
   }

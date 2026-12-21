@@ -1,4 +1,4 @@
-import type { Message } from "@earendil-works/pi-ai";
+import { withoutInitialSystemMessage, type Message } from "@earendil-works/pi-ai";
 import type { Game } from "./game-records.ts";
 
 export interface SavedConversation {
@@ -21,7 +21,9 @@ export interface GameStorage {
 
 // 读心术按顺序执行工具。刷新可能落在同一批的两个结果之间，
 // 已有结果保留，未完成的调用按 Pi 的中止格式封口，绝不补执行动作。
-export function restoredMessages(messages: Message[]) {
+export function restoredMessages(saved: Message[]) {
+  // 旧存档包含当时的提示词和工具声明，恢复时由当前版本重新提供。
+  const messages = withoutInitialSystemMessage(saved);
   const index = messages.findLastIndex((m) => m.role === "assistant");
   const assistant = messages[index];
   if (assistant?.role !== "assistant") {

@@ -25,7 +25,7 @@ const connection = {
   customHeaders: { "X-Private": "fixture-header-value" },
 };
 
-test("one terminal log retains the sent input and complete structured output across persistence", async () => {
+test("grouped logs retain the sent input and complete structured output across persistence", async () => {
   const factory = new IDBFactory();
   const storage = createIndexedDbLogStorage("logs", {
     factory: () => factory,
@@ -70,7 +70,8 @@ test("one terminal log retains the sent input and complete structured output acr
   const terminal = JSON.parse(details.at(-1)!);
   const { custom_include_headers, ...expectedInput } = sent!;
   assert.ok(custom_include_headers);
-  assert.deepEqual(terminal.input, expectedInput);
+  assert.deepEqual(JSON.parse(details[0]!).input, expectedInput);
+  assert.equal(terminal.input, undefined);
   assert.deepEqual(terminal.output, JSON.parse(JSON.stringify(result)));
   assert.equal(terminal.requestId, JSON.parse(details[0]!).requestId);
   assert.deepEqual(
@@ -129,7 +130,7 @@ test("terminal logs preserve partial output on truncation, stream failure and ca
     assert.equal(terminal.event, ending === "length" ? "complete" : ending);
     assert.deepEqual(terminal.output, result);
     assert.equal(
-      (terminal.input as { messages: { content: string }[] }).messages[0]!.content,
+      (entries[0]!.input as { messages: { content: string }[] }).messages[0]!.content,
       "本轮输入",
     );
     assert.deepEqual(result.content, [

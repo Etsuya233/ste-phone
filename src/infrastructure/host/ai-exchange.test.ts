@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Agent } from "@earendil-works/pi-agent-core";
 import { Type } from "typebox";
 import { normalizeContext, type AssistantMessage } from "@earendil-works/pi-ai";
-import { createCompletionModel } from "../../core/ai/agent-run.ts";
+import { createCompletionModel } from "../../core/ai/model.ts";
 import { createStAiTransport } from "./ai-transport.ts";
 
 const model = createCompletionModel("test");
@@ -127,20 +127,20 @@ test("无参工具允许上游显式返回空参数字符串", async () => {
   assert.equal(result.executions, 1);
   assert.equal(result.reply.stopReason, "stop");
 });
-for (const [label, calls, reason] of [
-  ["重复 ID", [call, { ...call, index: 1 }], "tool_calls"],
-  ["相同 index 的 ID 冲突", [call, { ...call, id: "another" }], "tool_calls"],
-  ["截断的参数", [{ ...call, function: { name: "lookup", arguments: '{"x":' } }], "length"],
-  ["达到上限但参数恰好完整", [call], "length"],
-  ["不完整 JSON", [{ ...call, function: { name: "lookup", arguments: '{"x":' } }], "tool_calls"],
-] as const) {
-  test(label + " 时停止，不执行工具或发起下一轮", async () => {
-    const result = await roundtrip(frame({ tool_calls: calls }, reason) + done);
-    assert.equal(result.executions, 0);
-    assert.equal(result.requests.length, 1);
-    assert.equal(result.reply.stopReason, "error");
-  });
-}
+test("Pi 执行同批有效工具并将错误参数交给模型纠正", async () => {
+  const invalid = { ...call, index: 1, id: "bad", function: { name: "lookup", arguments: "{" } };
+  const result = await roundtrip(frame({ tool_calls: [call, invalid] }, "tool_calls") + done);
+  assert.equal(result.executions, 1);
+  assert.equal(result.requests.length, 2);
+  const results = result.requests[1]!.messages.filter((m) => m.role === "tool");
+  assert.deepEqual(
+    results.map((m) => m.tool_call_id),
+    ["lookup-1", "bad"],
+  );
+  assert.equal(results[0]!.content, "结果");
+  assert.match(String(results[1]!.content), /JSON|arguments/i);
+  assert.equal(result.reply.stopReason, "stop");
+});
 
 test("Pi 需要 finish_reason，单独的 DONE 不代表成功", async () => {
   assert.equal((await roundtrip(frame({ content: "完成" }, "stop"))).reply.stopReason, "stop");
@@ -208,10 +208,9 @@ test("重试等待期间取消会终止当前轮次", async () => {
   assert.equal(count, 1);
 });
 
-test("额度不足、鉴权失败和已有部分输出的断流都不自动重试", async () => {
+test("上游明确禁止重试、鉴权失败和已有部分输出的断流都不自动重试", async () => {
   for (const response of [
-    new Response("额度不足", { status: 429 }),
-    new Response('{"error":{"code":"insufficient_quota"}}', { status: 429 }),
+    new Response("额度不足", { status: 429, headers: { "x-should-retry": "false" } }),
     new Response("not authorized", { status: 401 }),
     new Response(frame({ content: "已输出" })),
   ]) {

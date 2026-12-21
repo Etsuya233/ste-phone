@@ -769,7 +769,7 @@ test("地图工具调用被截断后不继续请求，不把未完成工具写�
   const turn = f.service.getSnapshot().conversation[0]!;
   assert.equal(f.requests.length, 1);
   assert.equal(turn.status, "failed");
-  assert.match(turn.error!, /输出达到上限/);
+  assert.match(turn.error!, /地图回复被截断/);
   assert.deepEqual(
     turn.messages.map((m) => m.role),
     ["user"],

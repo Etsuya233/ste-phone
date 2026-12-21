@@ -1,17 +1,10 @@
-import { Agent, type FinishTurn } from "@earendil-works/pi-agent-core";
-import {
-  contentText,
-  isRetryableAssistantError,
-  type AssistantMessage,
-  type Message,
-  type UserMessage,
-} from "@earendil-works/pi-ai";
-import { requestError } from "../../core/ai/agent-activity.ts";
-import { createCompletionModel } from "../../core/ai/agent-run.ts";
-import { delay } from "../../core/ai/delay.ts";
-import type { AiConnection, AiTransport } from "../../core/ai/public.ts";
+import { endOnInterruption } from "../../core/ai/agent.ts";
+import { Agent } from "@earendil-works/pi-agent-core";
+import { contentText, withoutInitialSystemMessage, type UserMessage } from "@earendil-works/pi-ai";
+import { createCompletionModel } from "../../core/ai/model.ts";
+import type { AiTransport } from "../../core/ai/public.ts";
 import { createStoryTools, type DataAppPublic, type DataScope } from "../data-source/public.ts";
-import type { ModelSource } from "../game-center/public.ts";
+import { gameTranscript, continueGame, type ModelSource } from "../game-center/public.ts";
 import type { Game, GameEvent, PlayerEvent } from "./game-records.ts";
 import { inspectGame, maxGuesses, maxQuestions, type Move } from "./mind-reader.ts";
 import { conversationBinding } from "./game-data.ts";
@@ -81,8 +74,6 @@ export class ReaderConversation {
   readonly #binding: string;
   readonly #lifetime = new AbortController();
   readonly #preferences: ModelSource["modelPreference"];
-  #connection?: AiConnection;
-  #retries = 0;
 
   constructor(
     deps: Dependencies,
@@ -124,8 +115,8 @@ export class ReaderConversation {
       },
       streamFn: (model, context, options) => {
         // 同一段对话固定连接 ID。换密钥或修改输出设置从下一次实际请求生效。
-        this.#connection = deps.connections.getConnection(selected.id);
-        const send = deps.transport.createStream(this.#connection, {
+        const connection = deps.connections.getConnection(selected.id);
+        const send = deps.transport.createStream(connection, {
           app: "games",
           operation: "读心术",
         });
@@ -136,7 +127,7 @@ export class ReaderConversation {
           maxRetries: 0,
         });
       },
-      finishTurn: this.#finishTurn,
+      finishTurn: endOnInterruption,
     });
     for (const input of saved?.queued ?? []) {
       this.agent.steer(input);
@@ -162,33 +153,12 @@ export class ReaderConversation {
 
   snapshot(): SavedConversation {
     const { messages } = this.agent.state;
-    const failure = incompleteReplyIndex(messages);
     return {
       binding: this.#binding,
-      messages: messages.slice(0, failure < 0 ? messages.length : failure),
+      messages: withoutInitialSystemMessage(gameTranscript(messages).history),
       queued: this.agent.peekQueuedMessages(),
     };
   }
-
-  #finishTurn: FinishTurn = ({ message }, signal) => {
-    // Pi 随后会把错误写入可见状态。用实际请求的凭据脱敏，原始诊断仍在 diagnostics。
-    const connection = this.#connection;
-    this.#connection = undefined;
-    if (message.stopReason === "error" && connection) {
-      message.errorMessage = requestError(message, connection);
-    }
-    if (message.stopReason === "length") {
-      message.errorMessage = "模型回复达到输出上限";
-      return { action: "end" };
-    }
-    if (message.stopReason === "stop" || message.stopReason === "toolUse") {
-      // 一次 continue() 可能跨越多次成功的工具调用，重试只统计连续失败。
-      this.#retries = 0;
-    }
-    if (signal?.aborted) {
-      return { action: "end" };
-    }
-  };
 
   dispose() {
     this.#lifetime.abort();
@@ -200,57 +170,8 @@ export class ReaderConversation {
   }
 
   async reply(signal: AbortSignal) {
-    const abort = () => this.agent.abort();
-    signal.addEventListener("abort", abort, { once: true });
-    this.#retries = 0;
-    try {
-      while (!signal.aborted && this.needsReply) {
-        await this.agent.continue();
-        const failure = removeIncompleteReply(this.agent);
-        if (!failure || signal.aborted) {
-          return;
-        }
-        const { retries, retrySeconds } = this.#preferences.getAgentOptions();
-        // 用上游原始错误分类。展示文案可能遮住 HTTP 状态，也可能包含形似状态码的请求编号。
-        const errorMessage = failure.diagnostics?.at(-1)?.error?.message ?? failure.errorMessage;
-        if (
-          failure.content.length ||
-          this.#retries >= retries ||
-          !isRetryableAssistantError({ ...failure, errorMessage })
-        ) {
-          throw new Error(failure.errorMessage || "finish_reason: " + failure.stopReason, {
-            cause: failure.diagnostics,
-          });
-        }
-        this.#retries++;
-        await delay(retrySeconds, signal);
-      }
-    } finally {
-      signal.removeEventListener("abort", abort);
+    if (this.needsReply) {
+      await continueGame(this.agent, this.#preferences, signal);
     }
-  }
-}
-
-function incompleteReplyIndex(messages: Message[]) {
-  const index = messages.findLastIndex((m) => m.role === "assistant");
-  const reply = messages[index];
-  if (
-    reply?.role === "assistant" &&
-    (reply.stopReason === "error" ||
-      reply.stopReason === "length" ||
-      reply.stopReason === "aborted")
-  ) {
-    return index;
-  }
-  return -1;
-}
-
-function removeIncompleteReply(agent: Agent) {
-  const messages = agent.state.messages;
-  const index = incompleteReplyIndex(messages);
-  if (index >= 0) {
-    // 截断的工具调用后面可能还有 Pi 补的未执行结果。之前已生效的工具及其结果必须保留。
-    agent.state.messages = messages.slice(0, index);
-    return messages[index] as AssistantMessage;
   }
 }

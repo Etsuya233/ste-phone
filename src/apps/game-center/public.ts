@@ -1,3 +1,4 @@
+export { gameTranscript, continueGame } from "./game-reply.ts";
 import type { AppId } from "../../core/launcher/catalog.ts";
 import type { AgentActivity } from "../../core/ai/agent-activity.ts";
 export { gameModels, type ModelSource } from "./game-models.ts";

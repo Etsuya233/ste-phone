@@ -1,15 +1,8 @@
 import { Agent, type FinishTurn } from "@earendil-works/pi-agent-core";
-import {
-  contentText,
-  isRetryableAssistantError,
-  type AssistantMessage,
-  type ToolResultMessage,
-} from "@earendil-works/pi-ai";
-import { requestError } from "../../../core/ai/agent-activity.ts";
-import { createCompletionModel } from "../../../core/ai/agent-run.ts";
-import { delay } from "../../../core/ai/delay.ts";
-import type { AiConnection, AiTransport, StreamFn } from "../../../core/ai/public.ts";
-import type { ModelSource } from "../../game-center/public.ts";
+import { contentText, type ToolResultMessage } from "@earendil-works/pi-ai";
+import { createCompletionModel } from "../../../core/ai/model.ts";
+import type { AiTransport, StreamFn } from "../../../core/ai/public.ts";
+import { continueGame, type ModelSource } from "../../game-center/public.ts";
 import type { Action, PokerGame, SeatStatus, TableEvent } from "../domain.ts";
 import { input, instructions, opening, seenTurn } from "./protocol.ts";
 import { gameTools } from "./tools.ts";
@@ -39,8 +32,6 @@ export class SeatSession {
   // 队列只管尚未送达的消息。已进历史的输入或查询仍可能欠一次模型回应。
   #unanswered = true;
   #turnId = -1;
-  #connection?: AiConnection;
-  #retries = 0;
 
   constructor(owner: SeatOwner, seat: number, profile: string, game: PokerGame, model: Model) {
     this.#owner = owner;
@@ -123,7 +114,7 @@ export class SeatSession {
         return owner.submit(action, this.#turnId);
       },
     );
-    const agent = new Agent({
+    return new Agent({
       initialState: {
         model: createCompletionModel(selected.model),
         systemPrompt: instructions,
@@ -135,21 +126,6 @@ export class SeatSession {
       streamFn: this.#stream(selected.id),
       finishTurn: this.#finish,
     });
-    // Pi 遇到传输层直接抛错时不会经过 finishTurn。先于调试订阅和 turn_end 遮蔽请求凭据。
-    agent.subscribe((event, signal) => {
-      if (event.type !== "message_start" && event.type !== "message_end") {
-        return;
-      }
-      const message = event.message;
-      if (message.role === "assistant" && message.errorMessage) {
-        if (signal.aborted) {
-          message.errorMessage = undefined;
-        } else if (this.#connection) {
-          message.errorMessage = requestError(message, this.#connection);
-        }
-      }
-    });
-    return agent;
   }
 
   #stream(connectionId: string): StreamFn {
@@ -158,11 +134,10 @@ export class SeatSession {
       this.#unanswered = true;
       options?.signal?.throwIfAborted();
       this.#turnId = seenTurn(context.messages, this.#seat);
-      this.#connection = this.#owner.connections.getConnection(connectionId);
-      const send = this.#owner.transport.createStream(this.#connection, {
+      const connection = this.#owner.connections.getConnection(connectionId);
+      const send = this.#owner.transport.createStream(connection, {
         app: "poker",
         operation: "锄大地",
-        metadataOnly: true,
         seat: this.#seat,
         onRequest: (id) => {
           this.#requests.add(id);
@@ -184,12 +159,8 @@ export class SeatSession {
       message.stopReason === "aborted" ||
       message.stopReason === "length"
     ) {
-      if (message.stopReason === "length") {
-        message.errorMessage = "模型回复达到输出上限";
-      }
       return { action: "end" };
     }
-    this.#retries = 0;
     this.#unanswered = needsToolResponse(toolResults, !!signal?.aborted);
     if (signal?.aborted) {
       return { action: "end" };
@@ -201,34 +172,14 @@ export class SeatSession {
   };
 
   async #reply(signal: AbortSignal) {
-    this.#retries = 0;
     try {
-      while (!signal.aborted) {
-        await this.#agent.continue();
-        const failure = removeIncompleteReply(this.#agent);
-        if (!failure || signal.aborted) {
-          break;
-        }
-        const { retries, retrySeconds } = this.#owner.modelPreference.getAgentOptions();
-        const errorMessage = failure.diagnostics?.at(-1)?.error?.message ?? failure.errorMessage;
-        if (
-          failure.stopReason !== "error" ||
-          failure.content.length ||
-          this.#retries >= retries ||
-          !isRetryableAssistantError({ ...failure, errorMessage })
-        ) {
-          throw new Error(failure.errorMessage || "finish_reason: " + failure.stopReason);
-        }
-        this.#retries++;
-        await delay(retrySeconds, signal);
-      }
+      await continueGame(this.#agent, this.#owner.modelPreference, signal);
     } catch (error) {
       if (!signal.aborted) {
         const reason = error instanceof Error ? error.message : String(error);
         this.#blocked = { phase: "failed", error: reason };
       }
     } finally {
-      this.#connection = undefined;
       this.#run = undefined;
       this.#owner.changed(this);
     }
@@ -255,19 +206,4 @@ function needsToolResponse(results: ToolResultMessage[], aborted: boolean) {
       (r.isError || r.toolName === "get_game_state" || r.toolName === "list_legal_plays")
     );
   });
-}
-
-function removeIncompleteReply(agent: Agent) {
-  const { messages } = agent.state;
-  const index = messages.findLastIndex((m) => m.role === "assistant");
-  const reply = messages[index] as AssistantMessage;
-  if (
-    reply.stopReason === "length" ||
-    reply.stopReason === "error" ||
-    reply.stopReason === "aborted"
-  ) {
-    // Pi 给截断的工具附加了未执行结果。整批移除，之前已生效的动作及结果完整保留。
-    agent.state.messages = messages.slice(0, index);
-    return reply;
-  }
 }

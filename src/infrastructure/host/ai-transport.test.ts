@@ -17,7 +17,7 @@ const model: Model<"openai-completions"> = {
 const wire =
   'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":null}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 
-test("私有牌桌请求成功、失败或取消都只记录元数据，原始响应留在调用方", async () => {
+test("牌桌沿用统一日志并关联请求和座位", async () => {
   for (const status of [200, 400, "abort"] as const) {
     const controller = new AbortController();
     const logs: Readonly<Record<string, unknown>>[] = [];
@@ -41,7 +41,6 @@ test("私有牌桌请求成功、失败或取消都只记录元数据，原始�
       {
         app: "poker",
         operation: "锄大地",
-        metadataOnly: true,
         seat: 2,
         onRequest: (id) => requests.push(id),
       },
@@ -58,10 +57,8 @@ test("私有牌桌请求成功、失败或取消都只记录元数据，原始�
         : ["request", "response", status === 200 ? "complete" : "error"],
     );
     assert.ok(logs.every((entry) => entry.requestId === requests[0] && entry.seat === 2));
-    assert.doesNotMatch(
-      JSON.stringify(logs),
-      /private-|input|responseBody|diagnostics|streamEvent|example\.com/,
-    );
+    assert.match(JSON.stringify(logs[0]), /private-hand/);
+    assert.deepEqual(logs.at(-1)?.output, reply);
     if (status === "abort") {
       assert.equal(reply.stopReason, "aborted");
     } else if (status === 400) {
@@ -267,8 +264,7 @@ test("transport propagates caller cancellation and timeout to pending reads", as
     const keepAlive = setTimeout(() => {}, 1000);
     try {
       const stream = await streamFn(model, normalizeContext({ messages: [] }), {
-        signal: controller.signal,
-        ...(timeout ? { timeoutMs: 15 } : {}),
+        signal: timeout ? AbortSignal.timeout(15) : controller.signal,
       });
       await started;
       if (!timeout) {
@@ -276,10 +272,23 @@ test("transport propagates caller cancellation and timeout to pending reads", as
       }
       const result = await stream.result();
       assert.equal(result.stopReason, "aborted");
-      assert.match(result.errorMessage!, timeout ? /超时/ : /取消/);
+
       assert.equal(canceled, true);
     } finally {
       clearTimeout(keepAlive);
     }
   }
+});
+
+test("日志回调抛错不影响 Pi 交付结果", async (t) => {
+  const report = t.mock.method(console, "error", () => {});
+  const stream = createStAiTransport(() => ({}), {
+    fetchImpl: async () => new Response(wire),
+    log() {
+      throw new Error("日志不可用");
+    },
+  }).createStream({ id: "test", baseUrl: "https://example.com", apiKey: "", customHeaders: {} });
+  const reply = await (await stream(model, normalizeContext({ messages: [] }))).result();
+  assert.equal(reply.stopReason, "stop");
+  assert.equal(report.mock.callCount(), 3);
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { createStAiTransport } from "./ai-transport.ts";
-import { createCompletionModel } from "../../core/ai/agent-run.ts";
+import { createCompletionModel } from "../../core/ai/model.ts";
 
 async function readOpenAiTextStream(
   response: Response,

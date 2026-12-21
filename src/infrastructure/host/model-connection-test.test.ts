@@ -33,7 +33,7 @@ const end = (reason = "stop") =>
 const sse = (wire = event("Hello!") + end()) =>
   new Response(wire, { headers: { "Content-Type": "text/event-stream" } });
 
-test("connection test runs a Pi Agent through the ST Custom proxy with a fixed private-free prompt", async () => {
+test("connection test runs one Pi stream through the ST Custom proxy with a fixed private-free prompt", async () => {
   let requests = 0;
   const updates: string[] = [];
   const run = createStModelConnectionTest(() => ({ "X-CSRF-Token": "csrf-test" }), {
@@ -141,7 +141,7 @@ test("connection test reports HTTP errors and Pi stream failures without retryin
   const body = JSON.stringify({ error: { message: secretError } });
   const responses = [
     [new Response("private raw response", { status: 401 }), /private raw response/],
-    [Response.json({ error: { message: secretError } }), /finish_reason/],
+    [Response.json({ error: { message: secretError } }), /test-api-secret/],
     [new Response(encoder.encode(body)), /finish_reason/],
     [sse("data: " + body + "\n\n"), /test-api-secret/],
     [sse(event("partial")), /finish_reason/],
@@ -234,7 +234,23 @@ test("total timeout and user cancel stop a pending stream and settle the Pi run"
     if (!timeout) {
       controller.abort();
     }
-    await assert.rejects(promise, timeout ? /超时/ : /取消/);
+    await assert.rejects(promise, timeout ? /超时/ : { name: "AbortError" });
     assert.equal(canceled, true);
   }
+});
+
+test("TauriTavern 的错误块不进入单轮回复预览", async () => {
+  const updates: string[] = [];
+  const chunk = {
+    id: "tauritavern-error-chunk-1",
+    choices: [{ delta: { content: "上游拒绝访问" }, finish_reason: null }],
+  };
+  const run = createStModelConnectionTest(() => ({}), {
+    fetchImpl: async () => sse("data: " + JSON.stringify(chunk) + "\n\n" + end()),
+  });
+  await assert.rejects(
+    run(connection(), new AbortController().signal, (text) => updates.push(text)),
+    /上游拒绝访问/,
+  );
+  assert.deepEqual(updates, []);
 });
