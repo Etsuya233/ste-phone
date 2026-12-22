@@ -1,0 +1,346 @@
+/* Nothing OS navigation, grouped cards, hardware controls, fields, and footers. */
+
+/* NavBar: matte obsidian dot-matrix strip with pill hairline buttons. */
+:host [data-system-style="nothing"] .ios-nav {
+  padding-inline: 10px;
+  background-color: var(--ios-bar);
+  background-image: radial-gradient(#ffffff0e 1px, transparent 1px);
+  background-size: 8px 8px;
+  border-bottom: 1px solid #27272c;
+  backdrop-filter: blur(16px);
+}
+:host [data-system-style="nothing"] .ios-nav h1 {
+  color: var(--nothing-ink);
+  font-family: var(--nothing-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .ios-nav .ios-button {
+  min-height: 36px;
+  min-width: 36px;
+  padding-inline: 12px;
+  border: 1px solid #333339;
+  border-radius: 999px;
+  background: var(--nothing-card);
+  color: var(--nothing-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+:host [data-system-style="nothing"] .ios-nav .ios-nav-back {
+  justify-content: flex-start;
+  padding-inline: 10px 12px;
+}
+:host [data-system-style="nothing"] .ios-nav .ios-button--filled {
+  border-color: var(--nothing-ink);
+  background: var(--nothing-ink);
+  color: var(--nothing-bg);
+  font-weight: 600;
+}
+:host [data-system-style="nothing"] .ios-nav .ios-button--danger {
+  border-color: rgba(215, 25, 33, 0.55);
+  background: rgba(215, 25, 33, 0.14);
+  color: var(--nothing-red-ink);
+}
+:host [data-system-style="nothing"] .ios-nav-actions {
+  overflow: hidden;
+  border: 1px solid #333339;
+  border-radius: 999px;
+  background: var(--nothing-card);
+}
+:host [data-system-style="nothing"] .ios-nav-actions > .ios-button {
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:host [data-system-style="nothing"] .ios-nav-actions > .ios-button + .ios-button {
+  border-left: 1px solid #2b2b31;
+}
+
+/* GroupedList & ListCell: inset matte graphite cards and monospace section labels. */
+:host [data-system-style="nothing"] .ios-group {
+  margin-inline: 14px;
+}
+:host [data-system-style="nothing"] .ios-group-title,
+:host [data-system-style="nothing"] .ios-group-description {
+  margin-inline: 14px;
+}
+:host [data-system-style="nothing"] .ios-group-title {
+  margin-bottom: 8px;
+  color: #8e8e98;
+  font-family: var(--nothing-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .ios-group-rows {
+  overflow: hidden;
+  border: 1px solid #29292f;
+  border-radius: 20px;
+  background: var(--nothing-surface);
+}
+:host [data-system-style="nothing"] .ios-cell {
+  min-height: 52px;
+  padding-block: 13px;
+}
+:host [data-system-style="nothing"] .ios-cell + .ios-cell {
+  border-top-color: var(--nothing-line-subtle);
+}
+:host [data-system-style="nothing"] .ios-cell-value {
+  font-family: var(--nothing-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+:host [data-system-style="nothing"] .ios-cell-chevron {
+  color: var(--nothing-subtle);
+}
+:host [data-system-style="nothing"] .ios-cell:has(.appearance-choice input:checked) {
+  background: #1e1e23;
+}
+:host [data-system-style="nothing"] .appearance-check {
+  color: var(--nothing-red);
+  font-weight: 700;
+}
+:host [data-system-style="nothing"] .ios-text--display {
+  font-family: var(--nothing-mono);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+/* Hardware pill buttons and dotted/solid technical stopwatch controls. */
+:host [data-system-style="nothing"] .ios-button {
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+:host
+  [data-system-style="nothing"]
+  :where(.ios-page:not(.ios-page--wallpaper))
+  .ios-button--plain:where(:not(.ios-button--danger)) {
+  border: 1px solid #303038;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--nothing-ink);
+}
+:host [data-system-style="nothing"] .ios-button--filled {
+  border: 1px solid var(--nothing-ink);
+  background: var(--nothing-ink);
+  color: var(--nothing-bg);
+  font-weight: 600;
+}
+:host [data-system-style="nothing"] .ios-button--filled:disabled {
+  border-color: #2c2c33;
+  background: #24242a;
+  color: #7c7c86;
+  opacity: 1;
+}
+:host [data-system-style="nothing"] .ios-button--danger {
+  color: var(--nothing-red-ink);
+}
+:host [data-system-style="nothing"] .ios-button--filled.ios-button--danger {
+  border-color: var(--nothing-red);
+  background: var(--nothing-red);
+  color: #fff;
+}
+:host [data-system-style="nothing"] :is(.ios-button--start, .ios-button--stop, .ios-button--reset) {
+  border-radius: 50%;
+  font-family: var(--nothing-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .ios-button--reset {
+  border: 1.5px dashed #52525b;
+  background: var(--nothing-surface);
+  color: #d4d4dc;
+}
+:host [data-system-style="nothing"] .ios-button--start {
+  border: 1.5px solid var(--nothing-ink);
+  background: var(--nothing-ink);
+  color: var(--nothing-bg);
+}
+:host [data-system-style="nothing"] .ios-button--stop {
+  border: 1.5px solid var(--nothing-red);
+  background: var(--nothing-red);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(215, 25, 33, 0.35);
+}
+@media (hover: hover) {
+  :host
+    [data-system-style="nothing"]
+    :where(.ios-page:not(.ios-page--wallpaper))
+    .ios-button--plain:where(:not(.ios-button--danger)):hover:not(:disabled) {
+    background: var(--nothing-elevated);
+    border-color: #464652;
+  }
+  :host [data-system-style="nothing"] .ios-nav .ios-nav-actions > .ios-button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: #2b2b31;
+  }
+  :host
+    [data-system-style="nothing"]
+    .ios-button--danger:not(.ios-button--filled):hover:not(:disabled) {
+    background: rgba(215, 25, 33, 0.14);
+  }
+  :host [data-system-style="nothing"] .ios-button--filled:hover:not(:disabled) {
+    background: #fff;
+    border-color: #fff;
+  }
+  :host [data-system-style="nothing"] .ios-button--filled.ios-button--danger:hover:not(:disabled),
+  :host [data-system-style="nothing"] .ios-button--stop:hover:not(:disabled) {
+    background: var(--nothing-red-hover);
+    border-color: var(--nothing-red-hover);
+  }
+  :host [data-system-style="nothing"] .ios-tab-bar > .ios-button:hover:not(:disabled) {
+    border: 0;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--nothing-ink-soft);
+  }
+  :host [data-system-style="nothing"] .ios-cell--action:hover:not(:disabled) {
+    background: #1b1b20;
+  }
+}
+:host [data-system-style="nothing"] .ios-button:active:not(:disabled) {
+  opacity: 0.82;
+}
+
+/* Switch: hollow dark hardware track flipping to Nothing Red. */
+:host [data-system-style="nothing"] .ios-switch-track {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #484852;
+  border-radius: 999px;
+  background: var(--nothing-surface);
+}
+:host [data-system-style="nothing"] .ios-switch-track::after {
+  width: 20px;
+  height: 20px;
+  background: var(--nothing-muted);
+  transform: translateX(3.5px);
+  transition:
+    transform var(--ios-control-duration),
+    background-color var(--ios-control-duration);
+}
+:host [data-system-style="nothing"] .ios-switch input:checked + .ios-switch-track {
+  border-color: var(--nothing-red);
+  background: var(--nothing-red);
+}
+:host [data-system-style="nothing"] .ios-switch input:checked + .ios-switch-track::after {
+  background: #fff;
+  transform: translateX(25.5px);
+}
+
+/* SegmentedControl: matte pill rail with stark white active capsule. */
+:host [data-system-style="nothing"] .ios-segmented legend {
+  margin-bottom: 6px;
+  font-family: var(--nothing-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .ios-segmented-options {
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #2e2e35;
+  border-radius: 999px;
+  background: #121215;
+}
+:host [data-system-style="nothing"] .ios-segment + .ios-segment {
+  border: 0;
+}
+:host [data-system-style="nothing"] .ios-segment span,
+:host [data-system-style="nothing"] .ios-segment:first-child span,
+:host [data-system-style="nothing"] .ios-segment:last-child span {
+  min-height: 36px;
+  border-radius: 999px;
+  color: var(--nothing-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+:host [data-system-style="nothing"] .ios-segment input:checked + span {
+  background: var(--nothing-ink);
+  color: var(--nothing-bg);
+  font-weight: 600;
+}
+
+/* TextField, SelectField, and search wells. */
+:host [data-system-style="nothing"] .ios-text-field {
+  padding: 12px 16px;
+}
+:host [data-system-style="nothing"] .ios-text-field + .ios-text-field {
+  border-top-color: var(--nothing-line-subtle);
+}
+:host [data-system-style="nothing"] .ios-text-field-label {
+  margin-bottom: 6px;
+  color: #8e8e98;
+  font-family: var(--nothing-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:host
+  [data-system-style="nothing"]
+  :is(.ios-text-field input, .ios-select-field select, input[type="search"], .map-search-field) {
+  padding-inline: 12px;
+  border: 1px solid #303038;
+  border-radius: 14px;
+  background: #1c1c20;
+  color: var(--nothing-ink);
+}
+:host [data-system-style="nothing"] .ios-select-field select option {
+  background: #1c1c20;
+  color: var(--nothing-ink);
+}
+
+/* Matte obsidian Toolbar & TabBar with transparent tab strip and Nothing Red active dot. */
+:host
+  [data-system-style="nothing"]
+  .ios-footer:not(.ios-footer--floating):has(
+    > :is(.ios-tab-bar, .ios-toolbar, .ios-action-bar, .ios-composer)
+  ) {
+  border-top: 1px solid #26262c;
+  background: var(--ios-footer-surface);
+  backdrop-filter: none;
+}
+:host [data-system-style="nothing"] .ios-tab-bar {
+  border-top: 0;
+  background: transparent;
+}
+:host [data-system-style="nothing"] .ios-tab-bar > .ios-button {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px 0 5px;
+  color: #7d7d87;
+  font-family: var(--nothing-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .ios-tab-bar > .ios-button[aria-current="page"] {
+  color: var(--nothing-ink);
+  font-weight: 600;
+}
+:host [data-system-style="nothing"] .ios-tab-bar > .ios-button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: var(--nothing-red);
+  box-shadow: 0 0 6px var(--nothing-red);
+}
+:host [data-system-style="nothing"] .ios-tab-bar > .ios-button:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+  opacity: 1;
+}

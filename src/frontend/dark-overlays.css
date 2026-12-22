@@ -1,0 +1,187 @@
+/* OLED Dark Mode overlays (Alert, ActionSheet), focus visibility, forced colors, and motion. */
+
+/* Alert: elevated dark translucent glass with crisp hairline dividers. */
+:host [data-system-style="dark"] .ios-alert-overlay {
+  backdrop-filter: blur(4px);
+}
+:host [data-system-style="dark"] .ios-alert {
+  border: 1px solid var(--dark-glass-border);
+  background: var(--ios-alert-surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+:host [data-system-style="dark"] .ios-alert-title {
+  color: var(--ios-ink);
+  font-weight: 600;
+}
+:host [data-system-style="dark"] .ios-alert-message {
+  color: #c7c7cc;
+}
+:host [data-system-style="dark"] .ios-alert-actions {
+  border-top-color: var(--dark-glass-border);
+}
+:host [data-system-style="dark"] .ios-alert-action {
+  color: var(--ios-blue);
+}
+:host [data-system-style="dark"] .ios-alert-action + .ios-alert-action {
+  border-inline-start-color: var(--dark-glass-border);
+}
+:host [data-system-style="dark"] .ios-alert-action--primary {
+  color: var(--ios-blue);
+  font-weight: 600;
+}
+:host [data-system-style="dark"] .ios-alert-actions .ios-alert-action[data-destructive] {
+  color: var(--ios-red);
+}
+@media (hover: hover) {
+  :host [data-system-style="dark"] .ios-alert-action:hover:not([aria-disabled="true"]) {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+:host [data-system-style="dark"] .ios-alert-action:not([aria-disabled="true"]):active {
+  background: rgba(255, 255, 255, 0.12);
+}
+:host [data-system-style="dark"] .ios-alert-spinner {
+  border-color: rgba(255, 255, 255, 0.16);
+  border-top-color: var(--ios-ink);
+}
+
+/* ActionSheet: dark smoked glass action list paired with a higher-contrast cancel card. */
+:host [data-system-style="dark"] .ios-action-sheet-layer {
+  padding: 10px;
+  padding-bottom: calc(var(--safe-bottom) + 10px);
+  backdrop-filter: blur(4px);
+}
+:host [data-system-style="dark"] .ios-action-sheet {
+  gap: 10px;
+}
+:host [data-system-style="dark"] .ios-action-sheet-group {
+  border-radius: 16px;
+  border: 1px solid var(--dark-glass-border);
+  background: var(--ios-alert-surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 48px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+:host [data-system-style="dark"] .ios-action-sheet-group:has(> .ios-action-sheet-action--cancel) {
+  background: #2c2c2e;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+:host
+  [data-system-style="dark"]
+  .ios-action-sheet-actions
+  > .ios-action-sheet-action:not(:first-child) {
+  border-top-color: var(--dark-glass-border);
+}
+:host [data-system-style="dark"] .ios-action-sheet-action {
+  min-height: 52px;
+  color: var(--ios-blue);
+  font-weight: 500;
+}
+:host [data-system-style="dark"] .ios-action-sheet-action--destructive {
+  color: var(--ios-red);
+}
+:host [data-system-style="dark"] .ios-action-sheet-action--cancel {
+  color: var(--ios-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  :host [data-system-style="dark"] .ios-action-sheet-action:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+:host [data-system-style="dark"] .ios-action-sheet-action:active:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+:host [data-system-style="dark"] .ios-action-sheet-description {
+  border: 1px solid var(--dark-card-border);
+  background: rgba(28, 28, 30, 0.9);
+  color: var(--ios-muted-ink);
+}
+:host [data-system-style="dark"] .ios-action-sheet-details {
+  color: var(--ios-muted-ink);
+}
+
+/* Crisp keyboard focus indicators across dark surfaces, inputs, chrome, and overlays. */
+:host
+  [data-system-style="dark"]
+  :is(
+    .ios-text-field input:focus-visible,
+    .ios-select-field select:focus-visible,
+    input[type="search"]:focus-visible,
+    .map-search-field:has(input:focus-visible)
+  ) {
+  border-color: var(--ios-blue);
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
+}
+:host [data-system-style="dark"] .ios-text-field input[aria-invalid="true"]:focus-visible {
+  border-color: var(--ios-red);
+  outline-color: var(--ios-red);
+  box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.28);
+}
+:host
+  [data-system-style="dark"]
+  :is(
+    .ios-button:focus-visible,
+    .ios-segment input:focus-visible + span,
+    .ios-switch input:focus-visible + .ios-switch-track,
+    .appearance-choice:has(input:focus-visible)
+  ) {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+}
+:host
+  [data-system-style="dark"]
+  :is(
+    .ios-nav .ios-button:focus-visible,
+    .ios-tab-bar > .ios-button:focus-visible,
+    .ios-cell--action:focus-visible,
+    .ios-alert-action:focus-visible,
+    .ios-action-sheet-action:focus-visible
+  ) {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: -2px;
+}
+:host [data-system-style="dark"] .home-app:focus-visible,
+:host [data-system-style="dark"] .expose-preview:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :host
+    [data-system-style="dark"]
+    :is(
+      button:focus-visible,
+      .ios-text-field input:focus-visible,
+      .ios-select-field select:focus-visible,
+      input[type="search"]:focus-visible,
+      .map-search-field:has(input:focus-visible),
+      .ios-segment input:focus-visible + span,
+      .ios-switch input:focus-visible + .ios-switch-track,
+      .appearance-choice:has(input:focus-visible)
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
+
+:host
+  .phone-panel[data-system-style="dark"][data-system-animations="off"]
+  :is(.home-screen .ios-footer, .ios-nav .ios-button, .ios-tab-bar > .ios-button, .ios-button) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host
+    [data-system-style="dark"]
+    :is(.home-screen .ios-footer, .ios-nav .ios-button, .ios-tab-bar > .ios-button, .ios-button) {
+    transition: none;
+  }
+}

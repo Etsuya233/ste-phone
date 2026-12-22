@@ -26,6 +26,9 @@ const systemChoices: Choice<SystemStyle>[] = [
   { value: "material3", label: "Material 3", detail: "薄荷色界面、胶囊控件与圆角面板" },
   { value: "ios6", label: "iOS 6", detail: "拟物竖纹底板、立体光泽控件与玻璃托架" },
   { value: "aero", label: "Frutiger Aero", detail: "通透琉璃玻璃、水漾光泽与晶莹控件" },
+  { value: "dark", label: "深空暗黑", detail: "OLED 纯黑层次、暗色磨砂与护眼对比" },
+  { value: "metro", label: "Metro", detail: "纯黑零圆角磁贴、大字排版与高饱和钴蓝" },
+  { value: "nothing", label: "Nothing", detail: "哑光石墨点阵、单色圆形图标与机械红点缀" },
 ];
 
 function AppearanceChoices<T extends string>({

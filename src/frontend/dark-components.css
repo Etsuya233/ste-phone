@@ -1,0 +1,293 @@
+/* OLED Dark Mode NavBar, Footer/TabBar, GroupedList, Buttons, Switch, SegmentedControl, Inputs. */
+
+/* NavBar: smoked dark frosted glass with subtle capsule grouping for multi-action sets. */
+:host [data-system-style="dark"] .ios-nav {
+  padding-inline: 10px;
+  background: var(--ios-bar);
+  backdrop-filter: blur(var(--ios-bar-blur)) saturate(1.6);
+  border-bottom: 1px solid var(--dark-glass-border);
+}
+:host [data-system-style="dark"] .ios-nav h1 {
+  color: var(--ios-ink);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+:host [data-system-style="dark"] .ios-nav .ios-button {
+  min-height: 36px;
+  min-width: 38px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  color: var(--ios-blue);
+  font-weight: 500;
+  transition: background-color 140ms ease;
+}
+:host [data-system-style="dark"] .ios-nav .ios-nav-back {
+  padding-inline: 4px 6px;
+}
+:host [data-system-style="dark"] .ios-nav .ios-button--filled {
+  padding-inline: 13px;
+  background: var(--ios-blue);
+  color: #ffffff;
+  font-weight: 600;
+}
+:host [data-system-style="dark"] .ios-nav .ios-button--danger {
+  color: var(--ios-red);
+}
+@media (hover: hover) {
+  :host
+    [data-system-style="dark"]
+    .ios-nav
+    .ios-button:not(.ios-button--filled):hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+:host [data-system-style="dark"] .ios-nav-actions {
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--dark-glass-border);
+  background: rgba(44, 44, 48, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+:host [data-system-style="dark"] .ios-nav-actions > .ios-button {
+  min-width: 38px;
+  padding-inline: 8px;
+  border-radius: 0;
+  background: transparent;
+}
+:host [data-system-style="dark"] .ios-nav-actions > .ios-button + .ios-button {
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.1);
+}
+:host [data-system-style="dark"] .ios-nav-actions > .ios-button:active:not(:disabled) {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Footer, Toolbar, Composer, and TabBar: matching dark smoked glass chrome. */
+:host [data-system-style="dark"] :not(.home-screen) > .ios-footer,
+:host [data-system-style="dark"] .ios-footer:has(> .ios-tab-bar) {
+  background: var(--ios-footer-surface);
+  backdrop-filter: blur(var(--ios-footer-blur)) saturate(1.6);
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+}
+:host [data-system-style="dark"] .ios-toolbar output {
+  color: var(--ios-secondary-ink);
+}
+:host [data-system-style="dark"] .ios-composer :is(textarea, input) {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: var(--dark-control-fill);
+  color: var(--ios-ink);
+}
+:host [data-system-style="dark"] .ios-tab-bar {
+  border-top: 0;
+  padding: 4px 6px;
+  gap: 4px;
+  background: transparent;
+}
+:host [data-system-style="dark"] .ios-tab-bar > .ios-button {
+  border-radius: 10px;
+  padding: 4px 2px;
+  color: #8e8e93;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+:host [data-system-style="dark"] .ios-tab-bar > .ios-button[aria-current="page"] {
+  color: var(--ios-blue);
+  background: rgba(10, 132, 255, 0.14);
+}
+@media (hover: hover) {
+  :host
+    [data-system-style="dark"]
+    .ios-tab-bar
+    > .ios-button:not([aria-current="page"]):hover:not(:disabled) {
+    color: #d1d1d6;
+    background: rgba(255, 255, 255, 0.05);
+  }
+}
+:host [data-system-style="dark"] .ios-tab-bar > .ios-button:active:not(:disabled) {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* GroupedList & ListCell: elevated #1c1c1e inset cards with #38383a inset hairlines. */
+:host [data-system-style="dark"] .ios-group {
+  margin-inline: 16px;
+}
+:host [data-system-style="dark"] .ios-group-title,
+:host [data-system-style="dark"] .ios-group-description {
+  margin-inline: 14px;
+  font-size: 13px;
+  color: var(--ios-secondary-ink);
+}
+:host [data-system-style="dark"] .ios-group-rows {
+  overflow: hidden;
+  border: 1px solid var(--dark-card-border);
+  border-radius: 14px;
+  background: var(--ios-row-surface);
+}
+:host [data-system-style="dark"] .ios-cell {
+  position: relative;
+  min-height: 48px;
+  color: var(--ios-ink);
+}
+:host [data-system-style="dark"] .ios-cell + .ios-cell {
+  border-top: 0;
+}
+:host [data-system-style="dark"] .ios-cell + .ios-cell::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 16px;
+  height: 1px;
+  background: var(--ios-line);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  :host [data-system-style="dark"] .ios-cell--action:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+:host [data-system-style="dark"] .ios-cell--action:active:not(:disabled) {
+  background: var(--ios-row-active);
+}
+:host [data-system-style="dark"] .ios-cell:has(.appearance-choice input:checked) {
+  background: rgba(10, 132, 255, 0.14);
+}
+:host [data-system-style="dark"] .appearance-check {
+  color: var(--ios-blue);
+  font-weight: 700;
+}
+
+/* Buttons: vibrant dark-tuned accents & crisp-bordered stopwatch circles. */
+:host [data-system-style="dark"] .ios-button {
+  border-radius: var(--ios-control-radius);
+  transition:
+    background-color 140ms ease,
+    filter 140ms ease;
+}
+:host [data-system-style="dark"] .ios-button--filled {
+  background: var(--ios-blue);
+  color: #ffffff;
+  font-weight: 600;
+  border-radius: 10px;
+}
+@media (hover: hover) {
+  :host [data-system-style="dark"] .ios-button--filled:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+}
+:host [data-system-style="dark"] .ios-button--filled:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.88);
+}
+:host [data-system-style="dark"] .ios-button--filled:disabled {
+  opacity: 1;
+  background: var(--dark-control-fill);
+  color: #636366;
+}
+:host [data-system-style="dark"] .ios-button--danger {
+  color: var(--ios-red);
+}
+:host [data-system-style="dark"] .ios-button--filled.ios-button--danger {
+  background: var(--ios-red);
+  color: #ffffff;
+}
+:host [data-system-style="dark"] :is(.ios-button--start, .ios-button--stop, .ios-button--reset) {
+  border-width: 1.5px;
+  border-radius: 50%;
+  font-weight: 600;
+}
+:host [data-system-style="dark"] .ios-button--start {
+  color: var(--ios-start-ink);
+  background: var(--ios-start-fill);
+  border-color: rgba(48, 209, 88, 0.65);
+}
+:host [data-system-style="dark"] .ios-button--stop {
+  color: var(--ios-red);
+  background: var(--ios-stop-fill);
+  border-color: rgba(255, 69, 58, 0.65);
+}
+:host [data-system-style="dark"] .ios-button--reset {
+  color: #d1d1d6;
+  background: var(--dark-control-fill);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Switch: dark #39393d track, vibrant #30d158 active state, crisp white thumb. */
+:host [data-system-style="dark"] .ios-switch-track {
+  border-color: #39393d;
+  background: #39393d;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+}
+:host [data-system-style="dark"] .ios-switch-track::after {
+  background: #ffffff;
+  box-shadow: var(--ios-switch-shadow);
+}
+:host [data-system-style="dark"] .ios-switch input:checked + .ios-switch-track {
+  border-color: var(--ios-green);
+  background: var(--ios-green);
+  box-shadow: none;
+}
+
+/* SegmentedControl: dark recessed trough with elevated highlight pill. */
+:host [data-system-style="dark"] .ios-segmented-options {
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--dark-card-border);
+  border-radius: 10px;
+  background: #1c1c1e;
+}
+:host [data-system-style="dark"] .ios-segment + .ios-segment {
+  border: 0;
+}
+:host [data-system-style="dark"] .ios-segment span {
+  min-height: 34px;
+  border-radius: 8px;
+  color: var(--ios-muted-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+:host [data-system-style="dark"] .ios-segment input:checked + span {
+  background: var(--dark-control-elevated);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* TextField, SelectField & Search inputs: #2c2c2e rounded fields with legible placeholders. */
+:host [data-system-style="dark"] .ios-text-field {
+  padding-block: 10px;
+}
+:host [data-system-style="dark"] .ios-text-field + .ios-text-field {
+  border-top-color: var(--ios-line);
+}
+:host [data-system-style="dark"] .ios-text-field-label {
+  margin-bottom: 5px;
+  color: var(--ios-secondary-ink);
+}
+:host [data-system-style="dark"] :is(.ios-text-field input, .ios-select-field select) {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: var(--dark-control-fill);
+  color: var(--ios-ink);
+}
+:host [data-system-style="dark"] .ios-text-field input::placeholder,
+:host [data-system-style="dark"] input[type="search"]::placeholder {
+  color: #8e8e93;
+}
+:host [data-system-style="dark"] .ios-select-field select option {
+  background: #1c1c1e;
+  color: #f5f5f7;
+}
+:host [data-system-style="dark"] :is(input[type="search"], .map-search-field) {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: var(--dark-control-fill);
+  color: var(--ios-ink);
+}

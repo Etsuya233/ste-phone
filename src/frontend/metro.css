@@ -1,0 +1,284 @@
+@import "./metro-chrome.css";
+@import "./metro-components.css";
+@import "./metro-overlays.css";
+
+/* Windows Phone 8 Metro appearance: 0px radius, zero shadow, zero blur, pure flat contrast. */
+:host [data-system-style="metro"] {
+  color-scheme: dark;
+  --metro-accent: #1ba1e2;
+  --metro-accent-dark: #147cb0;
+  --metro-green: #339933;
+  --metro-red: #e51400;
+  --metro-red-dark: #b51000;
+  --metro-canvas: #000;
+  --metro-surface: #111;
+  --metro-surface-alt: #161616;
+  --metro-sheet: #1a1a1a;
+  --metro-line: #262626;
+  --metro-border: #767676;
+  --metro-ink: #fff;
+  --metro-secondary: #a6a6a6;
+
+  --ios-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", Inter, sans-serif;
+  --ios-ink: var(--metro-ink);
+  --ios-blue: var(--metro-accent);
+  --ios-green: var(--metro-green);
+  --ios-red: var(--metro-red);
+  --ios-on-accent: #fff;
+  --ios-surface: var(--metro-canvas);
+  --ios-row-surface: var(--metro-surface);
+  --ios-row-active: var(--metro-accent);
+  --ios-line: var(--metro-line);
+  --ios-secondary-ink: var(--metro-secondary);
+  --ios-accessory-ink: #8c8c8c;
+  --ios-muted-ink: #c2c2c2;
+  --ios-muted-fill: var(--metro-surface-alt);
+  --ios-start-ink: #fff;
+  --ios-start-fill: #0d260d;
+  --ios-stop-fill: #2d0905;
+  --ios-bar: #000;
+  --ios-bar-blur: 0px;
+  --ios-footer-blur: 0px;
+  --ios-footer-surface: #121212;
+  --ios-alert-surface: var(--metro-sheet);
+  --ios-alert-scrim: #000000cc;
+  --ios-alert-width: 300px;
+  --ios-alert-radius: 0px;
+  --ios-alert-padding: 20px;
+  --ios-alert-message-size: 14px;
+  --ios-body-size: 16px;
+  --ios-caption-size: 12px;
+  --ios-group-gap: 20px;
+  --ios-control-radius: 0px;
+  --ios-app-icon-radius: 0px;
+  --ios-app-icon-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --ios-home-app-text-shadow: none;
+  --ios-wallpaper-text-shadow: none;
+  --ios-navigation-shadow: none;
+  --ios-switch-width: 56px;
+  --ios-switch-height: 24px;
+  --ios-switch-thumb: 14px;
+  --ios-switch-border: 2px;
+  --ios-switch-off: #000;
+  --ios-switch-shadow: none;
+  --ios-focus-width: 2px;
+  --ios-focus-offset: 2px;
+  --nav-height: 52px;
+  --home-remove-disc: var(--metro-red);
+  --ios-wallpaper:
+    linear-gradient(
+      122deg,
+      transparent 0 47.4%,
+      rgba(27, 161, 226, 0.65) 47.4% 48.1%,
+      transparent 48.1% 100%
+    ),
+    linear-gradient(
+      122deg,
+      transparent 0 48.1%,
+      rgba(27, 161, 226, 0.16) 48.1% 69%,
+      transparent 69% 100%
+    ),
+    linear-gradient(
+      152deg,
+      transparent 0 58%,
+      rgba(0, 130, 153, 0.18) 58% 82%,
+      transparent 82% 100%
+    ),
+    linear-gradient(
+      34deg,
+      rgba(16, 72, 112, 0.24) 0 26%,
+      rgba(0, 104, 128, 0.12) 26% 42%,
+      transparent 42% 100%
+    ),
+    #000;
+
+  color: var(--ios-ink);
+  font-family: var(--ios-font);
+}
+
+:host [data-system-style="metro"] .ios-page:not(.ios-page--wallpaper) {
+  background: #000;
+}
+:host [data-system-style="metro"] .ios-safe-area {
+  background: #000;
+}
+:host [data-system-style="metro"] .ios-icon--page-dot {
+  border-radius: 0;
+}
+
+/* Status bar: stark white indicators with sharp zero-radius geometry; keep iPhone 17 layout. */
+:host [data-system-style="metro"] .status-bar {
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+:host
+  .phone-panel[data-system-style="metro"][data-device="iphone-6s"]
+  .status-bar:not(.status-bar--light) {
+  background: #000;
+}
+:host [data-system-style="metro"] .status-signal i,
+:host [data-system-style="metro"] .status-battery,
+:host [data-system-style="metro"] .status-battery::after {
+  border-radius: 0;
+}
+:host .phone-panel[data-system-style="metro"][data-device="iphone-17"] .phone-close {
+  color: #fff;
+}
+
+/* Responsive iPhone 6s software bar: pitch-black with crisp rule; keep locked/asleep transparent. */
+:host
+  .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: #000;
+  border-top: 1px solid #2b2b2b;
+  backdrop-filter: none;
+}
+:host .phone-panel--responsive[data-system-style="metro"] .phone-close,
+:host
+  .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
+  .software-home
+  .software-lock {
+  color: #fff;
+}
+:host
+  .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
+  .software-home-button
+  span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 0;
+}
+:host
+  .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
+  .software-home-button:active
+  span {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  opacity: 1;
+}
+:host .phone-panel[data-system-style="metro"][data-device="iphone-17"] .software-home-button span {
+  border-radius: 0;
+  background: #fff;
+}
+
+/* Home screen: sharp square Live Tiles, flat crimson edit badge, and flush cyan-ruled Dock. */
+:host [data-system-style="metro"] .ios-icon--app {
+  border-radius: 0;
+  box-shadow: var(--ios-app-icon-shadow);
+}
+:host [data-system-style="metro"] .home-app:active .ios-icon--app,
+:host [data-system-style="metro"] .expose-app-icon:active .ios-icon--app {
+  filter: brightness(1.08);
+  transform: scale(0.95);
+}
+:host [data-system-style="metro"] .home-app .ios-text--caption {
+  color: #fff;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-shadow: none;
+}
+:host [data-system-style="metro"] .home-remove {
+  border-radius: 0;
+  color: #fff;
+}
+:host [data-system-style="metro"] .home-remove::before {
+  border-radius: 0;
+  border: 2px solid #fff;
+  background: var(--metro-red);
+  backdrop-filter: none;
+}
+:host [data-system-style="metro"] .home-floating {
+  filter: none;
+}
+:host [data-system-style="metro"] .home-floating .ios-icon--app {
+  outline: 2px solid var(--metro-accent);
+}
+:host [data-system-style="metro"] .home-screen {
+  --floating-gap: 0px;
+}
+:host [data-system-style="metro"] .home-screen .ios-safe-area {
+  background: transparent;
+}
+:host [data-system-style="metro"] .home-screen .ios-footer {
+  inset-inline: 0;
+  border-radius: 0;
+  border-top: 2px solid var(--metro-accent);
+  background-color: #0c0c0c;
+  backdrop-filter: none;
+  transition:
+    background-color 240ms ease,
+    border-top-color 240ms ease;
+}
+:host [data-system-style="metro"] .home-layer--covered .home-screen .ios-footer {
+  background-color: transparent;
+  border-top-color: transparent;
+}
+
+/* Lock screen: iconic asymmetric bottom-left WP8 typography with 4px cobalt accent bar. */
+:host [data-system-style="metro"] .lock-screen-shade {
+  background: linear-gradient(to bottom, #00000040 0%, transparent 38%, #000000b8 100%);
+}
+:host [data-system-style="metro"] .lock-screen-clock {
+  top: auto;
+  bottom: max(22%, calc(var(--safe-bottom) + 96px));
+  left: 22px;
+  right: 22px;
+  padding-left: 14px;
+  border-left: 4px solid var(--metro-accent);
+  text-align: left;
+  text-shadow: none;
+}
+:host [data-system-style="metro"] .lock-screen-clock time {
+  font-size: 24cqw;
+  font-weight: 200;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+:host [data-system-style="metro"] .lock-screen-clock > div {
+  margin-top: 8px;
+  font-size: 5cqw;
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  color: #d6d6d6;
+}
+:host [data-system-style="metro"] .lock-screen-hint {
+  bottom: max(8%, calc(var(--safe-bottom) + 22px));
+  left: 22px;
+  right: 22px;
+  justify-content: flex-start;
+  padding: 8px 12px;
+  border-top: 2px solid #ffffff40;
+  border-bottom: 2px solid var(--metro-accent);
+  background: #000000cc;
+  font-size: 4.3cqw;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:host [data-system-style="metro"] .lock-screen-shimmer {
+  color: #d8d8d8;
+}
+
+/* Expose: stark black backdrop and sharp 0px cyan-framed switcher cards. */
+:host [data-system-style="metro"] .expose-shade {
+  background: #000000e6;
+}
+:host [data-system-style="metro"] .app-layer--preview {
+  border-radius: 0;
+  box-shadow: none;
+}
+:host [data-system-style="metro"] .expose-preview {
+  border: 2px solid var(--metro-accent);
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .expose {
+  text-shadow: none;
+}
+:host [data-system-style="metro"] .expose-app-icon span:last-child {
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}

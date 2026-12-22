@@ -1,0 +1,245 @@
+/* Windows Phone 8 Metro overlays (Alert, ActionSheet), focus, forced-colors, and motion. */
+
+/* Alert: flat #1a1a1a sharp modal with 3px cyan top stripe and stark 2px rectangular buttons. */
+:host [data-system-style="metro"] .ios-alert-overlay {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--ios-alert-scrim);
+}
+:host [data-system-style="metro"] .ios-alert {
+  border: 2px solid #2e2e2e;
+  border-top: 3px solid var(--metro-accent);
+  border-radius: 0;
+  background: var(--metro-sheet);
+  backdrop-filter: none;
+  color: #fff;
+  text-align: start;
+}
+:host [data-system-style="metro"] .ios-alert-body {
+  padding: 20px 18px 16px;
+}
+:host [data-system-style="metro"] .ios-alert-title {
+  margin-bottom: 10px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+:host [data-system-style="metro"] .ios-alert-message {
+  color: #cfcfcf;
+  font-size: 14px;
+}
+:host [data-system-style="metro"] .ios-alert-spinner {
+  border: 2px solid #333;
+  border-top-color: var(--metro-accent);
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .ios-alert-actions {
+  gap: 10px;
+  padding: 0 18px 18px;
+  border-top: 0;
+}
+:host [data-system-style="metro"] .ios-alert-action {
+  min-height: 40px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+:host [data-system-style="metro"] .ios-alert-action + .ios-alert-action {
+  border-inline-start: 2px solid #fff;
+}
+:host [data-system-style="metro"] .ios-alert-actions .ios-alert-action--primary {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+}
+:host [data-system-style="metro"] .ios-alert-actions .ios-alert-action[data-destructive] {
+  border-color: var(--metro-red);
+  background: var(--metro-red);
+  color: #fff;
+}
+:host
+  [data-system-style="metro"]
+  .ios-alert-actions
+  .ios-alert-action:not([aria-disabled="true"]):active {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+  opacity: 1;
+}
+:host
+  [data-system-style="metro"]
+  .ios-alert-actions
+  .ios-alert-action--primary:not([aria-disabled="true"]):active {
+  border-color: var(--metro-accent-dark);
+  background: var(--metro-accent-dark);
+}
+:host
+  [data-system-style="metro"]
+  .ios-alert-actions
+  .ios-alert-action[data-destructive]:not([aria-disabled="true"]):active {
+  border-color: var(--metro-red-dark);
+  background: var(--metro-red-dark);
+}
+
+/* ActionSheet: full-width flat #1a1a1a Metro bottom sheet with crisp 0px action tiles. */
+:host [data-system-style="metro"] .ios-action-sheet-layer {
+  padding: 0;
+  background: var(--ios-alert-scrim);
+}
+:host [data-system-style="metro"] .ios-action-sheet {
+  gap: 10px;
+  padding: 18px 16px calc(var(--safe-bottom) + 16px);
+  border-top: 3px solid var(--metro-accent);
+  border-radius: 0;
+  background: var(--metro-sheet);
+}
+:host [data-system-style="metro"] .ios-action-sheet-group {
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+:host [data-system-style="metro"] .ios-action-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:host [data-system-style="metro"] .ios-action-sheet-action,
+:host [data-system-style="metro"] .ios-action-sheet-action:first-child,
+:host [data-system-style="metro"] .ios-action-sheet-action:last-child {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  text-align: start;
+  font-size: 15px;
+  font-weight: 600;
+}
+:host
+  [data-system-style="metro"]
+  .ios-action-sheet-actions
+  > .ios-action-sheet-action:not(:first-child) {
+  border-top: 2px solid #fff;
+}
+:host
+  [data-system-style="metro"]
+  .ios-action-sheet
+  .ios-action-sheet-action.ios-action-sheet-action--destructive {
+  border-color: var(--metro-red);
+  background: var(--metro-red);
+  color: #fff;
+}
+:host
+  [data-system-style="metro"]
+  .ios-action-sheet
+  .ios-action-sheet-action.ios-action-sheet-action--cancel {
+  border-color: var(--metro-border);
+  background: var(--metro-surface);
+  color: #fff;
+}
+:host [data-system-style="metro"] .ios-action-sheet .ios-action-sheet-action:active:not(:disabled) {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+  opacity: 1;
+}
+:host
+  [data-system-style="metro"]
+  .ios-action-sheet
+  .ios-action-sheet-action.ios-action-sheet-action--destructive:active:not(:disabled) {
+  border-color: var(--metro-red-dark);
+  background: var(--metro-red-dark);
+}
+:host [data-system-style="metro"] .ios-action-sheet-description,
+:host [data-system-style="metro"] .ios-action-sheet-details {
+  border: 1px solid #333;
+  border-radius: 0;
+  background: var(--metro-surface);
+  color: #cfcfcf;
+}
+
+/* High-contrast Metro focus outlines across dark surfaces, bars, controls, and overlays. */
+:host
+  [data-system-style="metro"]
+  :is(
+    button:focus-visible,
+    .ios-text-field input:focus-visible,
+    .ios-select-field select:focus-visible,
+    input[type="search"]:focus-visible,
+    .map-search-field:has(input:focus-visible),
+    .ios-segment input:focus-visible + span,
+    .ios-switch input:focus-visible + .ios-switch-track,
+    .appearance-choice:has(input:focus-visible),
+    .model-connection-choice:has(input:focus-visible)
+  ) {
+  outline: 2px solid var(--metro-accent);
+  outline-offset: 2px;
+}
+:host
+  [data-system-style="metro"]
+  :is(
+    .ios-cell--action:focus-visible,
+    .ios-nav .ios-button:focus-visible,
+    .ios-tab-bar > .ios-button:focus-visible,
+    .ios-alert-action:focus-visible,
+    .ios-action-sheet-action:focus-visible,
+    .ios-text-field input:focus-visible,
+    .ios-select-field select:focus-visible,
+    input[type="search"]:focus-visible
+  ) {
+  outline-offset: -2px;
+}
+:host [data-system-style="metro"] .ios-button--filled:focus-visible,
+:host [data-system-style="metro"] .ios-alert-action--primary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+:host [data-system-style="metro"] .ios-text-field input[aria-invalid="true"]:focus-visible {
+  outline-color: var(--metro-red);
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .expose-preview:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (forced-colors: active) {
+  :host
+    [data-system-style="metro"]
+    :is(
+      button:focus-visible,
+      .ios-text-field input:focus-visible,
+      .ios-select-field select:focus-visible,
+      input[type="search"]:focus-visible,
+      .map-search-field:has(input:focus-visible),
+      .ios-segment input:focus-visible + span,
+      .ios-switch input:focus-visible + .ios-switch-track,
+      .appearance-choice:has(input:focus-visible),
+      .model-connection-choice:has(input:focus-visible)
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Reduced motion & system-animations="off" parity. */
+@media (prefers-reduced-motion: reduce) {
+  :host [data-system-style="metro"] .home-screen .ios-footer,
+  :host [data-system-style="metro"] .ios-icon--app,
+  :host [data-system-style="metro"] .ios-switch-track,
+  :host [data-system-style="metro"] .ios-switch-track::after {
+    transition: none;
+  }
+}
+:host
+  .phone-panel[data-system-style="metro"][data-system-animations="off"]
+  :is(.home-screen .ios-footer, .ios-icon--app, .ios-switch-track),
+:host
+  .phone-panel[data-system-style="metro"][data-system-animations="off"]
+  .ios-switch-track::after {
+  transition: none;
+}

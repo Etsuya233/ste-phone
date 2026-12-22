@@ -1,0 +1,134 @@
+/* Windows Phone 8 Metro navigation bars, toolbars, and flat application/tab bars. */
+
+/* NavBar: pure black, 2px cyan accent rule, left-aligned light title, sharp outlined buttons. */
+:host [data-system-style="metro"] .ios-nav,
+:host [data-system-style="metro"] .ios-nav:has(.ios-nav-actions) {
+  padding-inline: 10px;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  gap: 10px;
+  background: #000;
+  backdrop-filter: none;
+  border-bottom: 2px solid var(--metro-accent);
+}
+:host [data-system-style="metro"] .ios-nav h1 {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: start;
+}
+:host [data-system-style="metro"] .ios-nav .ios-button {
+  min-height: 32px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+:host [data-system-style="metro"] .ios-nav .ios-nav-back {
+  padding-inline: 6px;
+}
+:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-icon,
+:host [data-system-style="metro"] .ios-nav .ios-nav-back-label {
+  display: none;
+}
+:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-nav-back-arrow {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+}
+:host [data-system-style="metro"] .ios-nav-actions {
+  gap: 6px;
+}
+:host [data-system-style="metro"] .ios-nav .ios-button--filled {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+}
+:host [data-system-style="metro"] .ios-nav .ios-button--danger {
+  border-color: var(--metro-red);
+  color: var(--metro-red);
+}
+:host [data-system-style="metro"] .ios-nav .ios-button--filled.ios-button--danger {
+  background: var(--metro-red);
+  color: #fff;
+}
+:host [data-system-style="metro"] .ios-nav .ios-button:active:not(:disabled) {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+  opacity: 1;
+}
+
+/* Metro Application Bar: flat #121212 footer, transparent TabBar, top 3px cyan active bar. */
+:host [data-system-style="metro"] .ios-footer:not(.ios-footer--floating) {
+  border-top: 2px solid var(--metro-line);
+  background: #121212;
+  backdrop-filter: none;
+}
+:host [data-system-style="metro"] .ios-footer--floating {
+  backdrop-filter: none;
+}
+:host [data-system-style="metro"] .ios-tab-bar {
+  border-top: 0;
+  background: transparent;
+}
+:host [data-system-style="metro"] .ios-tab-bar > .ios-button {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #9a9a9a;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+:host [data-system-style="metro"] .ios-tab-bar > .ios-button[aria-current="page"] {
+  color: var(--metro-accent);
+  font-weight: 600;
+}
+:host [data-system-style="metro"] .ios-tab-bar > .ios-button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--metro-accent);
+}
+:host [data-system-style="metro"] .ios-tab-bar > .ios-button:active:not(:disabled) {
+  background: #1c1c1c;
+  opacity: 1;
+}
+:host [data-system-style="metro"] .ios-toolbar .ios-button,
+:host
+  [data-system-style="metro"]
+  .ios-action-bar
+  > .ios-button:not(.ios-button--filled, .ios-button--danger),
+:host
+  [data-system-style="metro"]
+  .ios-text-field-controls
+  > .ios-button:not(.ios-button--filled, .ios-button--danger) {
+  min-height: 36px;
+  padding-inline: 12px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #000;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+:host [data-system-style="metro"] .ios-toolbar .ios-button--danger {
+  border-color: var(--metro-red);
+  color: var(--metro-red);
+}
+:host [data-system-style="metro"] .ios-toolbar .ios-button:active:not(:disabled),
+:host [data-system-style="metro"] .ios-action-bar > .ios-button:active:not(:disabled),
+:host [data-system-style="metro"] .ios-text-field-controls > .ios-button:active:not(:disabled) {
+  border-color: var(--metro-accent);
+  background: var(--metro-accent);
+  color: #fff;
+  opacity: 1;
+}

@@ -1,0 +1,315 @@
+@import "./nothing-components.css";
+@import "./nothing-overlays.css";
+
+/* Nothing OS: matte monochrome hardware precision, dot-matrix textures, and mechanical red. */
+:host [data-system-style="nothing"] {
+  color-scheme: dark;
+  --nothing-bg: #0a0a0b;
+  --nothing-surface: #141417;
+  --nothing-card: #161618;
+  --nothing-elevated: #202024;
+  --nothing-active: #27272d;
+  --nothing-line: #2c2c31;
+  --nothing-line-subtle: #242429;
+  --nothing-ink: #f4f4f5;
+  --nothing-ink-soft: #e4e4e7;
+  --nothing-muted: #96969f;
+  --nothing-subtle: #5a5a64;
+  --nothing-red: #d71921;
+  --nothing-red-hover: #ef232b;
+  --nothing-red-ink: #ff474f;
+  --nothing-mono:
+    "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ios-font: Inter, "PingFang SC", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --ios-ink: var(--nothing-ink);
+  --ios-blue: var(--nothing-ink);
+  --ios-green: var(--nothing-red);
+  --ios-red: var(--nothing-red-ink);
+  --ios-on-accent: var(--nothing-bg);
+  --ios-surface: var(--nothing-bg);
+  --ios-row-surface: var(--nothing-surface);
+  --ios-row-active: var(--nothing-active);
+  --ios-muted-fill: var(--nothing-elevated);
+  --ios-muted-ink: var(--nothing-muted);
+  --ios-secondary-ink: var(--nothing-muted);
+  --ios-accessory-ink: var(--nothing-subtle);
+  --ios-line: var(--nothing-line);
+  --ios-start-ink: var(--nothing-bg);
+  --ios-start-fill: var(--nothing-ink);
+  --ios-stop-fill: var(--nothing-red);
+  --ios-bar: #0a0a0be8;
+  --ios-footer-surface: #0f0f12;
+  --ios-alert-surface: var(--nothing-surface);
+  --ios-alert-scrim: #000000b8;
+  --ios-alert-radius: 24px;
+  --ios-alert-width: 296px;
+  --ios-alert-padding: 20px;
+  --ios-alert-message-size: 13px;
+  --ios-body-size: 15px;
+  --ios-caption-size: 12px;
+  --ios-control-radius: 999px;
+  --ios-group-gap: 20px;
+  --ios-app-icon-radius: 50%;
+  --ios-app-icon-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 6px 14px rgba(0, 0, 0, 0.65);
+  --ios-switch-width: 52px;
+  --ios-switch-height: 30px;
+  --ios-switch-thumb: 20px;
+  --ios-switch-border: 1.5px;
+  --ios-switch-off: var(--nothing-surface);
+  --ios-switch-shadow: none;
+  --ios-display-tracking: 0.02em;
+  --ios-focus-width: 2px;
+  --ios-focus-offset: 2px;
+  --nav-height: 54px;
+  --home-remove-disc: var(--nothing-red);
+  --ios-wallpaper-ink: var(--nothing-ink);
+  --ios-wallpaper-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  --ios-home-app-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  /* Monochrome Glyph-arc light bands + topographic rings + one warm red pulse dot. */
+  --ios-wallpaper:
+    radial-gradient(
+      circle at 78% 22%,
+      rgba(215, 25, 33, 0.62) 0%,
+      rgba(215, 25, 33, 0.16) 4.5%,
+      transparent 13%
+    ),
+    radial-gradient(
+      circle at 50% 42%,
+      transparent 24%,
+      rgba(255, 255, 255, 0.14) 24.4%,
+      rgba(255, 255, 255, 0.14) 25.8%,
+      transparent 26.3%
+    ),
+    radial-gradient(
+      circle at 50% 42%,
+      transparent 37%,
+      rgba(255, 255, 255, 0.08) 37.3%,
+      rgba(255, 255, 255, 0.08) 38.2%,
+      transparent 38.6%
+    ),
+    repeating-radial-gradient(
+      circle at 50% 42%,
+      rgba(255, 255, 255, 0.032) 0 1px,
+      transparent 1px 16px
+    ),
+    radial-gradient(ellipse at 22% 28%, rgba(255, 255, 255, 0.09) 0%, transparent 46%),
+    radial-gradient(ellipse at 74% 80%, rgba(190, 190, 202, 0.08) 0%, transparent 52%),
+    linear-gradient(168deg, #131317 0%, #0a0a0d 50%, #070709 100%);
+  color: var(--ios-ink);
+  font-family: var(--ios-font);
+}
+
+/* Matte obsidian canvas with subtle 10px micro-dot matrix texture on standard pages. */
+:host [data-system-style="nothing"] .ios-page:not(.ios-page--wallpaper) {
+  background-color: var(--nothing-bg);
+  background-image: radial-gradient(#ffffff0c 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+/* Default wallpaper dot-matrix overlay; custom uploaded image wallpapers stay untouched. */
+:host [data-system-style="nothing"] .phone-wallpaper:not([style])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+/* Status bar technical monospace time; preserves iPhone 17 Dynamic Island geometry. */
+:host [data-system-style="nothing"] .status-bar time {
+  font-family: var(--nothing-mono);
+  letter-spacing: 0.03em;
+}
+:host [data-system-style="nothing"] .status-carrier {
+  font-family: var(--nothing-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Dark-theme responsive iPhone 6s software Home bar; locked/unlocking/asleep stay transparent. */
+:host
+  .phone-panel[data-system-style="nothing"][data-device="iphone-6s"].phone-panel--responsive
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: #0c0c0ee8;
+  border-top: 1px solid #26262b;
+  backdrop-filter: blur(18px);
+}
+:host
+  .phone-panel[data-system-style="nothing"][data-device="iphone-6s"].phone-panel--responsive
+  .software-home-button
+  span {
+  border-color: #b4b4be;
+}
+:host .phone-panel[data-system-style="nothing"] .software-home .software-lock {
+  color: var(--nothing-ink-soft);
+}
+:host .phone-panel[data-system-style="nothing"].phone-panel--responsive .phone-close {
+  color: var(--nothing-ink-soft);
+}
+:host [data-system-style="nothing"] .ios-safe-area {
+  background: var(--ios-footer-surface);
+}
+
+/* Iconic Nothing OS circular monochrome icon pack look. */
+:host [data-system-style="nothing"] .ios-icon--app {
+  border-radius: 50%;
+  filter: grayscale(0.92) contrast(1.08) brightness(0.96);
+  box-shadow: var(--ios-app-icon-shadow);
+  transition:
+    transform 120ms ease,
+    filter 140ms ease,
+    box-shadow 140ms ease;
+}
+@media (hover: hover) {
+  :host [data-system-style="nothing"] :is(.home-app, .expose-app-icon):hover .ios-icon--app {
+    filter: grayscale(0.84) contrast(1.12) brightness(1.06);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.34),
+      0 8px 18px rgba(0, 0, 0, 0.72);
+  }
+}
+:host [data-system-style="nothing"] :is(.home-app, .expose-app-icon):active .ios-icon--app {
+  filter: grayscale(0.92) contrast(1.08) brightness(0.84);
+  transform: scale(0.94);
+}
+
+/* Home Screen, crisp tracked monochrome labels, and floating matte graphite Dock. */
+:host [data-system-style="nothing"] .home-screen {
+  --floating-gap: 8px;
+}
+:host [data-system-style="nothing"] .home-grid {
+  row-gap: 22px;
+  padding-top: 24px;
+}
+:host [data-system-style="nothing"] .home-grid .ios-text--caption {
+  color: var(--nothing-ink-soft);
+  font-family: var(--nothing-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+:host [data-system-style="nothing"] .home-remove::before {
+  background: var(--nothing-red);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 2px 8px rgba(215, 25, 33, 0.55);
+  backdrop-filter: none;
+}
+:host [data-system-style="nothing"] .home-screen .ios-safe-area {
+  background: transparent;
+}
+:host [data-system-style="nothing"] .home-screen .ios-footer {
+  inset-inline: 12px;
+  border-radius: 32px;
+  border: 1px solid #2e2e34;
+  background-color: rgba(22, 22, 25, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 28px rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    backdrop-filter 240ms ease;
+}
+:host [data-system-style="nothing"] .home-layer--covered .home-screen .ios-footer {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: blur(0px);
+}
+:host [data-system-style="nothing"] .home-dock {
+  padding-inline: 10px;
+}
+:host [data-system-style="nothing"] .home-dock .home-app {
+  justify-content: center;
+}
+
+/* Lock Screen: dot-matrix veil, technical monospace clock, and red-dot unlock capsule. */
+:host [data-system-style="nothing"] .lock-screen-shade {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(
+      180deg,
+      rgba(9, 9, 11, 0.42) 0%,
+      rgba(9, 9, 11, 0.14) 45%,
+      rgba(9, 9, 11, 0.58)
+    );
+}
+:host [data-system-style="nothing"] .lock-screen-clock {
+  top: calc(var(--status-height) + 28px);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+}
+:host [data-system-style="nothing"] .lock-screen-clock time {
+  font-family: var(--nothing-mono);
+  font-size: 22cqw;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: 0.04em;
+}
+:host [data-system-style="nothing"] .lock-screen-clock > div {
+  margin-top: 10px;
+  color: #c8c8d0;
+  font-family: var(--nothing-mono);
+  font-size: 3.8cqw;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .lock-screen-hint {
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 10px 20px;
+  gap: 10px;
+  border-radius: 999px;
+  border: 1px solid #32323a;
+  background: rgba(14, 14, 17, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 10px 26px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(12px);
+  font-family: var(--nothing-mono);
+  font-size: 3.6cqw;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:host [data-system-style="nothing"] .lock-screen-hint::before {
+  content: "";
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--nothing-red);
+  box-shadow: 0 0 8px var(--nothing-red);
+}
+:host [data-system-style="nothing"] .lock-screen-arrow {
+  margin-right: 0;
+  font-size: 1.3em;
+  color: #a1a1aa;
+}
+
+/* Expose: matte dotted obsidian backdrop and crisp hairline-framed rounded cards. */
+:host [data-system-style="nothing"] .expose-shade {
+  background-color: #09090be8;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 10px 10px;
+  backdrop-filter: blur(6px);
+}
+:host [data-system-style="nothing"] .app-layer--preview {
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 1px #3a3a42,
+    0 18px 46px rgba(0, 0, 0, 0.78);
+}
+:host [data-system-style="nothing"] .expose-preview {
+  border-radius: 20px;
+}
+:host [data-system-style="nothing"] .expose-app-icon span:last-child {
+  font-family: var(--nothing-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}

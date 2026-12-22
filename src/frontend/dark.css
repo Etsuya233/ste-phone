@@ -1,0 +1,260 @@
+@import "./dark-components.css";
+@import "./dark-overlays.css";
+
+/* Refined OLED Dark Mode (深空暗黑) system appearance.
+   Scoped strictly under [data-system-style="dark"]; device geometry stays with the shell. */
+:host [data-system-style="dark"] {
+  color-scheme: dark;
+  --dark-card-border: rgba(255, 255, 255, 0.08);
+  --dark-glass-border: rgba(255, 255, 255, 0.12);
+  --dark-control-fill: #2c2c2e;
+  --dark-control-elevated: #3a3a3c;
+
+  --ios-ink: #f5f5f7;
+  --ios-secondary-ink: #98989f;
+  --ios-muted-ink: #a1a1aa;
+  --ios-accessory-ink: #636366;
+  --ios-on-accent: #ffffff;
+  --ios-blue: #0a84ff;
+  --ios-green: #30d158;
+  --ios-red: #ff453a;
+  --ios-start-ink: #30d158;
+  --ios-start-fill: #0d2b18;
+  --ios-stop-fill: #351415;
+  --ios-surface: #000000;
+  --ios-row-surface: #1c1c1e;
+  --ios-row-active: #2c2c2e;
+  --ios-muted-fill: #2c2c2e;
+  --ios-line: #38383a;
+  --ios-bar: rgba(22, 22, 26, 0.82);
+  --ios-bar-blur: 22px;
+  --ios-footer-surface: rgba(22, 22, 26, 0.86);
+  --ios-footer-blur: 22px;
+  --ios-alert-surface: rgba(36, 36, 40, 0.94);
+  --ios-alert-scrim: rgba(0, 0, 0, 0.62);
+  --ios-alert-radius: 16px;
+  --ios-alert-width: 280px;
+  --ios-alert-padding: 20px;
+  --ios-alert-message-size: 13px;
+  --ios-control-radius: 10px;
+  --ios-group-gap: 22px;
+  --ios-app-icon-radius: 14px;
+  --ios-app-icon-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+  --ios-switch-off: #39393d;
+  --ios-switch-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  --ios-focus-width: 2px;
+  --ios-focus-offset: 2px;
+  --home-remove-disc: rgba(44, 44, 48, 0.84);
+  --ios-wallpaper-ink: #f5f5f7;
+  --ios-wallpaper-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.78);
+  --ios-home-app-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.88), 0 0 8px rgba(0, 0, 0, 0.45);
+  --ios-navigation-shadow: -10px 0 28px rgba(0, 0, 0, 0.72);
+  --ios-wallpaper:
+    radial-gradient(
+      ellipse 88% 42% at 78% 16%,
+      rgba(68, 96, 224, 0.34) 0%,
+      rgba(44, 56, 148, 0.14) 48%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 82% 46% at 18% 58%,
+      rgba(116, 62, 192, 0.28) 0%,
+      rgba(64, 32, 118, 0.12) 52%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 94% 40% at 72% 82%,
+      rgba(22, 142, 162, 0.24) 0%,
+      rgba(12, 74, 96, 0.1) 50%,
+      transparent 76%
+    ),
+    radial-gradient(ellipse 70% 34% at 42% 34%, rgba(36, 114, 178, 0.18) 0%, transparent 70%),
+    linear-gradient(170deg, #03040a 0%, #070b18 44%, #090714 74%, #020307 100%);
+  color: var(--ios-ink);
+}
+
+/* Pure OLED black canvas on app pages while preserving wallpaper pages. */
+:host [data-system-style="dark"] .ios-page:not(.ios-page--wallpaper) {
+  background: #000000;
+}
+:host [data-system-style="dark"] .ios-safe-area {
+  background: var(--ios-footer-surface);
+}
+
+/* StatusBar stays crisp on both iPhone 6s and iPhone 17 without altering geometry. */
+:host [data-system-style="dark"] .status-bar {
+  color: #f5f5f7;
+}
+:host [data-system-style="dark"] .status-bar.status-bar--light {
+  color: #f5f5f7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+/* Responsive iPhone 6s software bar in dark smoked glass; keep locked/sleeping transparent. */
+:host
+  .phone-panel--responsive[data-system-style="dark"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: rgba(20, 20, 24, 0.86);
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+:host
+  .phone-panel--responsive[data-system-style="dark"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home-button
+  span {
+  border-color: rgba(245, 245, 247, 0.54);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+}
+:host
+  .phone-panel--responsive[data-system-style="dark"][data-device="iphone-6s"]
+  .software-home
+  .software-lock,
+:host .phone-panel--responsive[data-system-style="dark"][data-device="iphone-6s"] .phone-close {
+  color: #e5e5ea;
+}
+
+/* Keep iPhone 17 Home indicator crisp above both dark and light content regions. */
+:host .phone-panel[data-system-style="dark"][data-device="iphone-17"] .software-home-button span {
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.45);
+}
+
+/* App icons: refined dark-mode elevation with subtle specular top rim. */
+:host [data-system-style="dark"] .ios-icon--app {
+  border-radius: var(--ios-app-icon-radius);
+  box-shadow: var(--ios-app-icon-shadow);
+}
+@media (hover: hover) {
+  :host [data-system-style="dark"] .home-app:hover .ios-icon--app {
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+  }
+}
+
+/* Home screen & sleek floating smoked-glass Dock pill. */
+:host [data-system-style="dark"] .home-screen {
+  --floating-gap: 8px;
+}
+:host [data-system-style="dark"] .home-grid {
+  row-gap: 22px;
+  padding-top: 24px;
+}
+:host [data-system-style="dark"] .home-grid .ios-text--caption {
+  color: #f5f5f7;
+  font-weight: 500;
+}
+:host [data-system-style="dark"] .home-remove::before {
+  background: var(--home-remove-disc);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+:host [data-system-style="dark"] .home-screen .ios-safe-area {
+  background: transparent;
+}
+:host [data-system-style="dark"] .home-screen .ios-footer {
+  inset-inline: 12px;
+  border-radius: 28px;
+  background-color: rgba(30, 30, 36, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 10px 28px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transition:
+    background-color 240ms ease,
+    backdrop-filter 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+:host [data-system-style="dark"] .home-layer--covered .home-screen .ios-footer {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: blur(0px);
+}
+:host
+  [data-system-style="dark"]
+  .system-workspace[data-home-drag]
+  .home-layer
+  .home-screen
+  .ios-footer {
+  transition: none;
+}
+:host [data-system-style="dark"] .home-dock {
+  padding-inline: 10px;
+}
+
+/* Lock screen: luminous thin-weight clock, airy date, and frosted dark-pill unlock hint. */
+:host [data-system-style="dark"] .lock-screen-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.04) 45%,
+    rgba(0, 0, 0, 0.48) 100%
+  );
+}
+:host [data-system-style="dark"] .lock-screen-clock {
+  top: calc(var(--status-height) + 26px);
+}
+:host [data-system-style="dark"] .lock-screen-clock time {
+  font-size: 24cqw;
+  font-weight: 200;
+  letter-spacing: -0.05em;
+  line-height: 1.08;
+  color: #f5f5f7;
+  text-shadow:
+    0 2px 18px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(110, 155, 255, 0.22);
+}
+:host [data-system-style="dark"] .lock-screen-clock > div {
+  margin-top: 6px;
+  font-size: 4.8cqw;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: rgba(245, 245, 247, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+:host [data-system-style="dark"] .lock-screen-hint {
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(22, 22, 28, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(16px) saturate(1.4);
+  font-size: 4.4cqw;
+  font-weight: 400;
+}
+
+/* Expose: deep obsidian backdrop with crisp hairline rim around app previews. */
+:host [data-system-style="dark"] .expose-shade {
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    rgba(16, 18, 28, 0.72) 0%,
+    rgba(4, 4, 8, 0.88) 100%
+  );
+  backdrop-filter: blur(6px);
+}
+:host [data-system-style="dark"] .app-layer--preview {
+  border-radius: 16px;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+:host [data-system-style="dark"] .expose-preview {
+  border-radius: 16px;
+}
+:host [data-system-style="dark"] .expose-app-icon span:last-child {
+  color: #f5f5f7;
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
