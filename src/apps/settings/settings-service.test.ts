@@ -179,6 +179,27 @@ const connection: ModelConnection = {
   customHeaders: { "X-Request-Tag": "phone" },
 };
 
+test("会话标识配置随连接恢复，切换到关闭后移除专用头名", () => {
+  let stored: PhoneSettings | undefined;
+  const storage: SettingsStorage = {
+    ...library,
+    read: () => stored,
+    save: (value) => {
+      stored = value;
+    },
+  };
+  const settings = new PhoneSettingsService(storage);
+  settings.saveModelConnection({ ...connection, sessionMode: "custom", sessionHeader: " X-Chat " });
+  const restored = new PhoneSettingsService(storage);
+  const copy = restored.modelConnections.getConnection(connection.id);
+  assert.equal(copy.sessionHeader, "X-Chat");
+  assert.equal(copy.sessionMode, "custom");
+  restored.saveModelConnection({ ...restored.defaultModelConnection(), sessionMode: "off" });
+  const disabled = new PhoneSettingsService(storage).defaultModelConnection();
+  assert.equal(disabled.sessionMode, "off");
+  assert.equal(disabled.sessionHeader, undefined);
+});
+
 test("version 2 migration preserves wallpaper and starts without connections", () => {
   let stored: PhoneSettingsV2 | PhoneSettings = {
     version: 2,

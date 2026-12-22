@@ -96,6 +96,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
   let switchDuringRead = false;
   const second = { ...role, id: "2" };
   const prompts: string[] = [];
+  const sessionIds: string[] = [];
   const service = new NotesService({
     storage: { read: async () => null, write: async () => assert.fail("生成不应写入笔记") },
     data: appData({
@@ -151,7 +152,9 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
       subscribe: () => () => {},
     },
     transport: {
-      createStream: () => (model, context) => {
+      createStream: () => (model, context, options) => {
+        assert.ok(options?.sessionId);
+        sessionIds.push(options.sessionId);
         prompts.push(JSON.stringify(context.messages));
         const stream = createAssistantMessageEventStream();
         const message: AssistantMessage = {
@@ -176,10 +179,14 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
       },
     },
   });
-  const write = (author: NotesRole) =>
-    service.generate(author, "写待办", new AbortController().signal, () => {});
+  const write = (author: NotesRole, draftId = "first") =>
+    service.generate(author, draftId, "写待办", new AbortController().signal, () => {});
   assert.equal(await write(role), "写好了一段文字");
   assert.equal(await write(second), "写好了一段文字");
+  await write(role);
+  await write(role, "another");
+  assert.equal(sessionIds[0], sessionIds[2]);
+  assert.equal(new Set(sessionIds).size, 3);
   assert.match(prompts[0]!, /角色档案-1/);
   assert.doesNotMatch(prompts[0]!, /角色档案-2/);
   assert.match(prompts[1]!, /角色档案-2/);
@@ -194,7 +201,7 @@ test("写作按角色和当前聊天取材，拒绝其他资料空间和取材�
   await assert.rejects(write(otherRole), /当前剧情/);
   switchDuringRead = true;
   await assert.rejects(write(role), /取材期间聊天或资料空间已变化/);
-  assert.equal(prompts.length, 2);
+  assert.equal(prompts.length, 4);
 });
 
 test("会话指令按人物、资料空间和编辑对象隔离，采用后只清除本次指令", () => {

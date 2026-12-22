@@ -4,6 +4,7 @@ import type { ModelConnectionSnapshot } from "../settings/public.ts";
 
 /** 每次显式动作仅一次模型调用，不注册工具，整次文本完成后才交给协议校验。 */
 export async function generateWechatOutput(input: {
+  sessionId: string;
   transport: AiTransport;
   connection: ModelConnectionSnapshot;
   prompt: string;

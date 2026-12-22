@@ -1,9 +1,16 @@
 import { contentText, normalizeContext } from "@earendil-works/pi-ai";
+import { sha256 } from "js-sha256";
 import { createCompletionModel } from "./model.ts";
 import type { AiConnection, AiOperation, AiTransport } from "./public.ts";
 
+/** 单轮功能没有 Pi 历史，按业务归属复用 ID。局域网 HTTP 下也能计算，无需向上游发送聊天名称。 */
+export function textSessionId(...parts: (string | number)[]): string {
+  return sha256(JSON.stringify(["ste-phone", ...parts]));
+}
+
 /** 单轮文本任务只读取一条 Pi 回复。是否接受截断内容由调用方决定。 */
 export async function generateText(input: {
+  sessionId: string;
   transport: AiTransport;
   connection: AiConnection & { model: string };
   app: AiOperation["app"];
@@ -26,6 +33,7 @@ export async function generateText(input: {
     messages: [{ role: "user", content: input.prompt, timestamp: Date.now() }],
   });
   const events = await stream(createCompletionModel(connection.model), context, {
+    sessionId: input.sessionId,
     signal: requestSignal,
     maxTokens: input.maxTokens,
   });

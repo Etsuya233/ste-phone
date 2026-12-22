@@ -12,6 +12,7 @@ const connection = {
   name: "校园模型",
   model: "preview",
   baseUrl: "http://localhost/v1",
+  sessionMode: "openai" as const,
   apiKey: "",
   customHeaders: {},
 };
@@ -42,6 +43,7 @@ function fixture() {
   let write = async () => {};
   let fetchModel = async () => response();
   let modelCalls = 0;
+  const sessions: string[] = [];
   let current: PhoneChat = { id: "A", name: "A" };
   let chatChanged = () => {};
   let sourceChanged = () => {};
@@ -101,7 +103,9 @@ function fixture() {
     },
     transport: createStAiTransport(() => ({}), {
       log() {},
-      fetchImpl: async () => {
+      fetchImpl: async (_, init) => {
+        const body = JSON.parse(init!.body as string);
+        sessions.push(JSON.parse(body.custom_include_body).prompt_cache_key);
         modelCalls++;
         return fetchModel();
       },
@@ -120,6 +124,7 @@ function fixture() {
     service,
     writes,
     modelCalls: () => modelCalls,
+    sessions,
     saveWith(handler: typeof write) {
       write = handler;
     },
@@ -195,6 +200,23 @@ test("保存失败保留完整批次，切换聊天后须返回原范围重试�
   assert.equal(f.saved("A")?.people.length, 1);
   assert.equal(f.saved("A")?.posts.length, 1);
   assert.equal(f.saved("B"), undefined);
+});
+
+test("Twitter 发帖不随批次更换会话标识，切换稳定资料空间后隔离", async () => {
+  const f = fixture();
+  await tick();
+  f.service.start([], "", null);
+  await waitForPhase(f.service, "idle");
+  f.service.start([], "再生成", null);
+  await waitForPhase(f.service, "idle");
+  f.rebuildSpace("replacement");
+  await tick();
+  f.service.start([], "", null);
+  await waitForPhase(f.service, "idle");
+  assert.equal(f.sessions.length, 3);
+  assert.ok(f.sessions[0]);
+  assert.equal(f.sessions[0], f.sessions[1]);
+  assert.notEqual(f.sessions[0], f.sessions[2]);
 });
 
 test("保存完成后记录本批新帖定位，清除后不再提示", async () => {

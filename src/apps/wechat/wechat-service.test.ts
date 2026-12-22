@@ -121,6 +121,7 @@ function fixture() {
     name: "模拟",
     model: "model",
     baseUrl: "http://model/v1",
+    sessionMode: "opencode" as const,
     apiKey: "",
     customHeaders: {},
   };
@@ -272,6 +273,13 @@ function fixture() {
     get prompt() {
       return prompt;
     },
+    get sessionId(): string {
+      const body = JSON.parse(prompt);
+      const sessionId = JSON.parse(body.custom_include_headers)["x-opencode-session"];
+      assert.ok(sessionId);
+      assert.doesNotMatch(JSON.stringify(body.messages), new RegExp(sessionId));
+      return sessionId;
+    },
     failSave(value: boolean) {
       failSave = value;
     },
@@ -329,6 +337,32 @@ test("同名重载取消排队写入，沿用同帐号草稿并从新文件继�
   await f.service.enqueue("b", "新文件");
   assert.deepEqual(f.stored!.conversations[0]!.messages.map(messageText), ["新文件"]);
   assert.equal(f.stored!.replyGuidance, undefined);
+  f.service.dispose();
+});
+
+test("微信回复按聊天和会话复用标识，图片提示词独立", async () => {
+  const f = fixture();
+  f.addPerson("c");
+  await f.service.prepare();
+  await f.service.selectAccount("a");
+  await f.service.send("b", "你好");
+  const first = f.sessionId;
+  await f.service.send("b", "下一轮");
+  assert.equal(f.sessionId, first);
+  await f.service.send("c", "另一个人");
+  assert.notEqual(f.sessionId, first);
+  f.switchChat("another-chat");
+  await f.service.prepare();
+  await f.service.selectAccount("a");
+  await f.service.send("b", "另一个聊天");
+  assert.notEqual(f.sessionId, first);
+  f.switchChat("st-chat");
+  await f.service.prepare();
+  await f.service.send("b", "回来");
+  assert.equal(f.sessionId, first);
+  f.momentOutput({ prompt: "午后" });
+  await f.service.media.refineImagePrompt("b", "窗边");
+  assert.notEqual(f.sessionId, first);
   f.service.dispose();
 });
 
@@ -1279,12 +1313,14 @@ test("朋友圈AI非法整批、截断与保存失败均不修改历史，重新
   f.momentOutput({ authorId: "a", text: "AI动态", media: [] });
   f.failSave(true);
   const draft = await f.service.moments.generatePost("a");
+  const sessionId = f.sessionId;
   assert.equal(f.stored, before);
   await assert.rejects(f.service.moments.publish(draft, draft.author), /磁盘失败/);
   assert.equal(f.stored, before);
   const calls = f.calls;
   f.failSave(false);
   const retry = await f.service.moments.generatePost("a");
+  assert.equal(f.sessionId, sessionId);
   assert.equal(f.calls, calls + 1);
   assert.equal(f.stored!.moments!.stable!.length, 1);
   await f.service.moments.publish(retry, retry.author);
@@ -1860,7 +1896,9 @@ test("群回复固定一次取材，隔离私聊、其他群和屏障前消息�
   assert.doesNotMatch(f.prompt, /私聊不外传|其他群不外传|屏障以前/);
   assert.equal(f.service.getConversation(id)!.messages.filter(({ reply }) => reply).length, 0);
   f.momentOutput({ messages: [c, b] });
+  const sessionId = f.sessionId;
   await f.service.retryReply(id);
+  assert.equal(f.sessionId, sessionId);
   assert.equal(f.calls, 2);
   assert.deepEqual(
     f.service

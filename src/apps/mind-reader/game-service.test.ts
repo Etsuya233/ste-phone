@@ -251,6 +251,8 @@ test("同批查询、发言和猜测逐个生效，判定后用原对话继续�
   await idle(service);
   assert.doesNotMatch(prompts[5]!, /恭喜你|查询才能拿到的资料|让我想想/);
   assert.notEqual(service.activity.getSnapshot(), agent);
+  assert.ok(agent.sessionId);
+  assert.notEqual(service.activity.getSnapshot()!.sessionId, agent.sessionId);
 });
 
 test("独白与发言按调用顺序展示，括号台词原样保留，普通正文只留在 Pi 历史", async () => {
@@ -491,6 +493,8 @@ test("新手机实例还原完整 Pi 历史和封存答案，继续提问沿用�
   first.service.start(setup);
   await idle(first.service);
   const messages = first.service.activity.getSnapshot()!.state.messages;
+  const sessionId = first.service.activity.getSnapshot()!.sessionId;
+  assert.ok(sessionId);
   const game = first.service.getSnapshot().game;
   first.service.quit();
 
@@ -503,6 +507,7 @@ test("新手机实例还原完整 Pi 历史和封存答案，继续提问沿用�
   assert.equal(service.getSnapshot().phase, "idle");
   assert.deepEqual(service.getSnapshot().game, game);
   assert.deepEqual(service.activity.getSnapshot()!.state.messages, structuredClone(messages));
+  assert.equal(service.activity.getSnapshot()!.sessionId, sessionId);
   assert.equal(prompts.length, 0);
   service.send({ type: "answer", text: "部分符合" });
   await idle(service);
@@ -562,6 +567,7 @@ test("从一批工具中途的存档恢复，保留已生效的提问，剩余�
         cut = saved?.conversation?.messages.at(-1)?.role === "toolResult";
         if (cut && saved?.conversation) {
           assert.equal(saved.conversation.messages[0]?.role, "user");
+          delete saved.conversation.sessionId;
           saved.conversation.messages = normalizeContext({
             systemPrompt: "OLD_RULE",
             messages: saved.conversation.messages,
@@ -598,6 +604,10 @@ test("从一批工具中途的存档恢复，保留已生效的提问，剩余�
   await idle(service);
   assert.equal(prompts.length, 1);
   assert.doesNotMatch(prompts[0]!, /OLD_RULE/);
+  const restoredId = service.activity.getSnapshot()!.sessionId;
+  assert.ok(restoredId);
+  const saved = await storage.load(JSON.stringify(["A", "memory", "space-1"]));
+  assert.equal(saved?.conversation?.sessionId, restoredId);
   assert.match(JSON.parse(prompts[0]!).messages[0].content, /say/);
   assert.equal(prompts[0]!.match(/Operation aborted/g)?.length, 2);
   assert.equal(inspectGame(service.getSnapshot().game!).questions, 1);

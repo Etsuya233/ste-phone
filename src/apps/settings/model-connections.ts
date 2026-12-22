@@ -1,4 +1,15 @@
-export interface ModelConnection {
+import type { SessionMode, SessionSettings } from "../../core/ai/public.ts";
+
+export const sessionModes: Record<SessionMode, string> = {
+  auto: "自动识别",
+  opencode: "OpenCode",
+  commandcode: "Command Code",
+  openai: "OpenAI",
+  custom: "自定义请求头",
+  off: "关闭",
+};
+
+export interface ModelConnection extends SessionSettings {
   id: string;
   name: string;
   baseUrl: string;
@@ -31,6 +42,31 @@ export function connectionHeaderError(
     names.add(lower);
   }
   return undefined;
+}
+
+/** 保存和恢复连接时共用校验。未配置的旧连接按服务地址自动识别。 */
+export function readSessionSettings(mode: unknown, header: unknown): SessionSettings {
+  if (mode === undefined) {
+    return {};
+  }
+  if (typeof mode !== "string" || !Object.hasOwn(sessionModes, mode)) {
+    throw new Error("不支持的会话标识传递方式");
+  }
+  if (mode !== "custom") {
+    return { sessionMode: mode as SessionMode };
+  }
+  if (typeof header !== "string" || !header.trim()) {
+    throw new Error("请填写会话标识请求头名称");
+  }
+  const name = header.trim();
+  if (name.toLowerCase() === "authorization") {
+    throw new Error("会话标识不能使用 Authorization 请求头");
+  }
+  const error = connectionHeaderError([[name, ""]]);
+  if (error) {
+    throw new Error(error);
+  }
+  return { sessionMode: mode, sessionHeader: name };
 }
 
 export function validateModelConnection(connection: ModelConnection): ModelConnection {
@@ -72,8 +108,10 @@ export function validateModelConnection(connection: ModelConnection): ModelConne
   if (headerError) {
     throw new Error(headerError);
   }
+  const { sessionMode, sessionHeader, ...fields } = connection;
   return {
-    ...connection,
+    ...fields,
+    ...readSessionSettings(sessionMode, sessionHeader),
     name,
     model,
     baseUrl,

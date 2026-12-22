@@ -5,7 +5,12 @@ import type { NotesRole } from "../notes.ts";
 type WritingState =
   { stage: "prompt"; error?: string } | { stage: "generating" | "preview"; text: string };
 
-export function useNotesWriting(notes: NotesService, role: NotesRole, draft = "create") {
+export function useNotesWriting(
+  notes: NotesService,
+  role: NotesRole,
+  draftId: string,
+  draft = "create",
+) {
   const [instruction, setText] = useState(() => notes.readInstruction(role, draft));
   function setInstruction(text: string) {
     notes.setInstruction(role, draft, text);
@@ -24,7 +29,7 @@ export function useNotesWriting(notes: NotesService, role: NotesRole, draft = "c
     request.current = controller;
     setState({ stage: "generating", text: "" });
     try {
-      const text = await notes.generate(role, instruction, controller.signal, (text) => {
+      const text = await notes.generate(role, draftId, instruction, controller.signal, (text) => {
         if (!controller.signal.aborted) {
           setState({ stage: "generating", text });
         }

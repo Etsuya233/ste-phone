@@ -1,7 +1,14 @@
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AppId } from "../launcher/catalog.ts";
 export type { StreamFn } from "@earendil-works/pi-agent-core";
-export interface AiConnection {
+export type SessionMode = "auto" | "opencode" | "commandcode" | "openai" | "custom" | "off";
+
+export interface SessionSettings {
+  readonly sessionMode?: SessionMode;
+  readonly sessionHeader?: string;
+}
+
+export interface AiConnection extends SessionSettings {
   readonly id: string;
   readonly baseUrl: string;
   readonly apiKey: string;

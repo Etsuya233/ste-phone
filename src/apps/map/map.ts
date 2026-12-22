@@ -86,6 +86,7 @@ export type MapAgentStep =
   | { kind: "text"; id: string; text: string }
   | MapToolStep;
 export interface MapConversationTurn {
+  sessionId?: string;
   messages: AgentMessage[];
   id: string;
   instruction: string;

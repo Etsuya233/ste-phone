@@ -16,6 +16,7 @@ const connection = {
   name: "日记模型",
   model: "test-model",
   baseUrl: "http://localhost/v1",
+  sessionMode: "commandcode" as const,
   apiKey: "",
   customHeaders: {},
 };
@@ -386,6 +387,8 @@ test("diary timeout aborts the Pi request with the configured total deadline", a
   });
   await assert.rejects(
     generateDiaryText({
+      chatId: "chat",
+      author: { sourceId: "memory", scopeId: "space", id: "author", name: "林" },
       transport,
       connection,
       settings: { timeoutSeconds: 0.01, maxTokens: 10240 },
@@ -772,8 +775,10 @@ test("invalid image prompt fails the whole text result before saving", async () 
 test("image prompt extraction uses only saved author and text without reading live background", async () => {
   let extract = false;
   let request = "";
+  const sessions: string[] = [];
   const app = fixture(async (_, init) => {
     request = init!.body as string;
+    sessions.push(JSON.parse(JSON.parse(request).custom_include_headers)["CommandCode-Session-Id"]);
     return extract
       ? new Response(event(JSON.stringify({ imagePrompt: "从旧日记提炼的海边晚风" })) + end())
       : reply();
@@ -782,12 +787,17 @@ test("image prompt extraction uses only saved author and text without reading li
     await app.service.prepare();
     await app.service.selectAuthor("author");
     await app.service.generate();
+    await app.service.generate();
+    assert.ok(sessions[0]);
+    assert.equal(sessions[1], sessions[0]);
     const entry = app.saved.get("phone-A")!.entries[0]!;
     extract = true;
     app.data.readCharacters = async () => {
       throw new Error("不能读取当前背景");
     };
     await app.service.createImagePrompt(entry.id);
+    assert.ok(sessions[2]);
+    assert.notEqual(sessions[2], sessions[0]);
     assert.match(request, /今天的风让人安心/);
     assert.doesNotMatch(request, /远处有人等车/);
     assert.equal(app.saved.get("phone-A")!.entries[0]!.imagePrompt, "从旧日记提炼的海边晚风");

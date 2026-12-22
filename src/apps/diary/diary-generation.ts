@@ -1,11 +1,14 @@
-import { generateText } from "../../core/ai/generation.ts";
+import { generateText, textSessionId } from "../../core/ai/generation.ts";
 import { diarySystemPrompt } from "./diary-prompt.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ModelConnectionSnapshot } from "../settings/public.ts";
+import { diaryAuthorKey, type DiaryBookAuthor } from "./diary-books.ts";
 import type { DiarySettings } from "./diary.ts";
 
 /** 日记只接收完整正文；截断处理归日记应用所有。 */
 export async function generateDiaryText(input: {
+  chatId: string;
+  author: DiaryBookAuthor;
   transport: AiTransport;
   connection: ModelConnectionSnapshot;
   settings: DiarySettings;
@@ -16,6 +19,12 @@ export async function generateDiaryText(input: {
 }): Promise<string> {
   const { text, truncated } = await generateText({
     ...input,
+    sessionId: textSessionId(
+      "diary",
+      input.chatId,
+      diaryAuthorKey(input.author),
+      input.imagePromptOnly ? "image" : "entry",
+    ),
     app: "diary",
     operation: input.imagePromptOnly ? "日记配图描述" : "日记生成",
     systemPrompt: input.imagePromptOnly

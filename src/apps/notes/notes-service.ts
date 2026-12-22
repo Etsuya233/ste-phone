@@ -189,6 +189,7 @@ export class NotesService {
 
   generate(
     role: NotesRole,
+    draftId: string,
     instruction: string,
     signal: AbortSignal,
     onText: (text: string) => void,
@@ -199,6 +200,7 @@ export class NotesService {
       transport,
       data,
       role,
+      draftId,
       instruction,
       signal,
       onText,

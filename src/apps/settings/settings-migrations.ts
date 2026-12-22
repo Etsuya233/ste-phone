@@ -1,3 +1,4 @@
+import { readSessionSettings } from "./model-connections.ts";
 import { isDisplayMode, isSystemStyle } from "./public.ts";
 import type { MigrationPlan } from "../../core/storage/migrations.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
@@ -270,6 +271,7 @@ function validateStoredConnections(settings: Record<string, unknown>): void {
   }
   for (const raw of settings.modelConnections) {
     const connection = settingsRecord(raw);
+    readSessionSettings(connection.sessionMode, connection.sessionHeader);
     if (
       ["id", "name", "baseUrl", "apiKey", "model"].some(
         (field) => typeof connection[field] !== "string",

@@ -1,3 +1,4 @@
+import { uuidv7 } from "@earendil-works/pi-ai";
 import type { BrowserConversations } from "./browser-conversations.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
@@ -23,6 +24,8 @@ export interface BrowserActivity {
 }
 
 interface Workspace {
+  // 同一作品可清空对话重新创作，标识随本机对话保存，独立于作品版本和单次运行。
+  readonly sessionIds: ReadonlyMap<string, string>;
   readonly recovery: ReadonlyMap<string, WebsiteWork | null>;
   readonly activities: ReadonlyMap<string, BrowserActivity>;
   readonly saved: BrowserData;
@@ -34,6 +37,7 @@ interface Workspace {
 }
 
 interface Generation {
+  readonly sessionId: string;
   readonly chatId: string;
   readonly workId: string;
   readonly controller: AbortController;
@@ -46,6 +50,7 @@ export interface BrowserSnapshot extends Workspace {
 }
 
 const emptyWorkspace: Workspace = {
+  sessionIds: new Map(),
   recovery: new Map(),
   saved: emptyBrowserData,
   readError: null,
@@ -117,6 +122,7 @@ export class BrowserService {
         readError: null,
         ...restored,
         activities: new Map([...restored.activities, ...previous.activities]),
+        sessionIds: new Map([...restored.sessionIds, ...previous.sessionIds]),
       });
     } catch (cause) {
       this.#workspaces.set(chatId, {
@@ -149,10 +155,15 @@ export class BrowserService {
   discard(workId: string): void {
     const chatId = this.#activeChat();
     const work = this.#editableWork(workId);
+    const sessionIds = new Map(this.#snapshot.sessionIds);
     if (!this.#snapshot.saved.works.some((item) => item.id === workId)) {
+      sessionIds.delete(workId);
       this.#dependencies.conversations.discard(chatId, workId);
     } else if (this.#snapshot.activities.has(workId)) {
-      this.#dependencies.conversations.write(chatId, work);
+      this.#dependencies.conversations.write(chatId, workId, {
+        sessionId: sessionIds.get(workId),
+        turns: work.turns,
+      });
     }
     const saved = {
       ...this.#snapshot.saved,
@@ -166,13 +177,15 @@ export class BrowserService {
     drafts.delete(workId);
     instructions.delete(workId);
     activities.delete(workId);
-    this.#update(chatId, { saved, drafts, instructions, activities, error: null });
+    this.#update(chatId, { saved, drafts, instructions, activities, sessionIds, error: null });
   }
 
   clearConversation(workId: string): void {
     const chatId = this.#activeChat();
     const work = this.#editableWork(workId);
-    this.#dependencies.conversations.write(chatId, { ...work, turns: [] });
+    this.#dependencies.conversations.write(chatId, workId, { turns: [] });
+    const sessionIds = new Map(this.#snapshot.sessionIds);
+    sessionIds.delete(workId);
     const drafts = new Map(this.#snapshot.drafts);
     if (drafts.has(workId)) {
       drafts.set(workId, { ...work, turns: [] });
@@ -185,7 +198,7 @@ export class BrowserService {
     };
     const activities = new Map(this.#snapshot.activities);
     activities.delete(workId);
-    this.#update(chatId, { saved, drafts, activities, error: null });
+    this.#update(chatId, { saved, drafts, activities, sessionIds, error: null });
   }
 
   restore(workId: string, version: WebsiteVersion): void {
@@ -236,8 +249,10 @@ export class BrowserService {
       throw new Error("请输入创作指令");
     }
     const connection = this.#dependencies.connections.getConnection(connectionId);
-    const task = { chatId, workId, controller: new AbortController() };
+    const sessionId = this.#snapshot.sessionIds.get(workId) ?? uuidv7();
+    const task = { chatId, workId, sessionId, controller: new AbortController() };
     this.#generation = task;
+    const sessionIds = new Map(this.#snapshot.sessionIds).set(workId, sessionId);
     const activities = new Map(this.#snapshot.activities);
     activities.set(workId, {
       runId: ++this.#nextRunId,
@@ -246,7 +261,7 @@ export class BrowserService {
       steps: [],
       status: "running",
     });
-    this.#update(chatId, { activities, error: null });
+    this.#update(chatId, { activities, sessionIds, error: null });
     try {
       const authors = await this.readAuthors();
       if (this.#generation !== task) {
@@ -257,6 +272,7 @@ export class BrowserService {
         throw new Error("当前资料中没有这位作者");
       }
       const result = await generateWebsite({
+        sessionId,
         transport: this.#dependencies.transport,
         connection,
         work,
@@ -328,7 +344,11 @@ export class BrowserService {
     let error = changes.error ?? null;
     // 流式步骤只更新界面。结束后保存原聊天的一条作品记录，成功轮次与过程一起落盘。
     try {
-      this.#dependencies.conversations.write(task.chatId, work, activity);
+      this.#dependencies.conversations.write(task.chatId, work.id, {
+        sessionId: task.sessionId,
+        turns: work.turns,
+        activity,
+      });
     } catch (cause) {
       const message = `保存创作对话失败：${(cause as Error).message}`;
       error = error ? `${error}\n${message}` : message;

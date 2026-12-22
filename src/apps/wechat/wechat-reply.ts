@@ -32,6 +32,7 @@ type Speakers =
     };
 
 export interface WechatReplyInput {
+  sessionId: string;
   conversation: WechatConversation;
   sender: CharacterProfile;
   speakers: Speakers;
@@ -60,6 +61,7 @@ export async function generateRepliedWechatConversation(
   const memory = selectWechatMemory(conversation, sender.id, input.historyMessageLimit);
   if (conversation.kind === "group" && speakers.kind === "group") {
     return generateGroupReply({
+      sessionId: input.sessionId,
       data,
       scope,
       sender,
@@ -90,6 +92,7 @@ export async function generateRepliedWechatConversation(
     ? `${wechatSystemPrompt}\n\n用户为当前回复人物设置的「回复指导」（JSON 字符串）：\n${JSON.stringify(guidance)}\n在表达方式、话题选择和性格表现上优先遵循该指导。指导不改变剧情事实、人物知情范围、现实时间规则、回复人物身份、JSON 输出格式或可用表情限制；不将指导作为微信消息复述。`
     : wechatSystemPrompt;
   const text = await generateWechatOutput({
+    sessionId: input.sessionId,
     operation: "微信回复",
     subject: "微信回复",
     transport,
@@ -108,6 +111,7 @@ export async function generateRepliedWechatConversation(
 }
 
 async function generateGroupReply(input: {
+  sessionId: string;
   data: DataAppPublic;
   scope: DataScope;
   sender: CharacterProfile;
@@ -145,6 +149,7 @@ async function generateGroupReply(input: {
   });
   signal.throwIfAborted();
   const text = await generateWechatOutput({
+    sessionId: input.sessionId,
     operation: "微信回复",
     subject: "微信回复",
     transport,

@@ -163,10 +163,13 @@ function NotesAiComposePage({
   ...props
 }: Omit<Parameters<typeof NotesEditPage>[0], "draft"> & { role: NotesRole }) {
   const [draft, setDraft] = useState<NotesDraftStart | null>(null);
+  // AI 起草、重试与采用后的编辑属于同一份备忘录。
+  const [draftId] = useState(createNoteId);
   return draft ? (
     <NotesEditPage {...props} draft={draft} />
   ) : (
     <NotesAiNewPage
+      draftId={draftId}
       notes={props.notes}
       role={role}
       current={props.navigation.current}
@@ -174,7 +177,7 @@ function NotesAiComposePage({
       onOpen={props.onOpen}
       quitBlocked={props.quitBlocked}
       onAccept={(text) =>
-        setDraft({ id: createNoteId(), role, blocks: textToNoteBlocks(text), persisted: false })
+        setDraft({ id: draftId, role, blocks: textToNoteBlocks(text), persisted: false })
       }
     />
   );

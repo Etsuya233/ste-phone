@@ -6,6 +6,12 @@
 
 单轮任务直接消费 Pi 的 OpenAI Chat Completions 流。工具任务由 Pi Agent 编排，应用负责工具、存档和任务完成条件。ST 适配器处理 Custom 代理、鉴权和宿主特有的错误格式，原样返回 Pi 事件流。日志独立观察请求和回复，错误原文不做脱敏。游戏共用 Game Center 的重试设置和续答逻辑。此约定取代下文和 ADR 0019 中关于连接测试、运行包装与凭据遮蔽的早期设计。
 
+## Provider 会话标识
+
+应用按持有的对话设置 Pi 的 `sessionId`。有历史的对话通过 Pi 的 `uuidv7()` 创建标识，跟随本机历史恢复。每局扑克的各个座位独立持有标识。单轮功能使用 `textSessionId` 对聊天、资料空间、应用及业务对象组成的数组做摘要，避免向服务方传递原始名称。两种路径均支持普通 HTTP。单次调用的 `requestId` 仍只用于日志关联。
+
+连接保存可选的 `sessionMode` 和自定义模式下的 `sessionHeader`。传输层创建流时固定连接与静态请求头，每次请求读取 Pi 传入的标识。ST Custom 会重建上游请求，因此统一在 `st-chat-request.ts` 组装 `custom_include_headers` 或 `custom_include_body`，后者与推理参数合并。保持 Pi 的 `cacheRetention: "none"`，由适配器显式发送路由字段，避免 SDK 改写消息内容。宿主 CSRF 头、用户设置及其他并发请求均不接收动态请求头。
+
 ## 初期方案
 
 Phone 独立拥有跨聊天的命名模型连接与默认连接，使用 Pi Agent 作为 AI 运行基础。借鉴 Memory 的应用层组装与 ST 同源代理适配边界，首期由连接测试流程直接创建 Pi Agent；ST 适配器通过 Custom 源转发 OpenAI Chat Completions 并转换流事件。当前没有业务 AI 功能，共享运行能力等具体 App 出现生成需求后再确定。连接配置不依赖 Memory 的私有实现或设置，也不修改 ST 主连接及密钥。该选择复用宿主代理，避免浏览器直连要求上游开放 CORS。

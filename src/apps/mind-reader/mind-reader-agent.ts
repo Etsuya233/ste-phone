@@ -1,6 +1,11 @@
 import { endOnInterruption } from "../../core/ai/agent.ts";
 import { Agent } from "@earendil-works/pi-agent-core";
-import { contentText, withoutInitialSystemMessage, type UserMessage } from "@earendil-works/pi-ai";
+import {
+  contentText,
+  uuidv7,
+  withoutInitialSystemMessage,
+  type UserMessage,
+} from "@earendil-works/pi-ai";
 import { createCompletionModel } from "../../core/ai/model.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import { createStoryTools, type DataAppPublic, type DataScope } from "../data-source/public.ts";
@@ -99,6 +104,7 @@ export class ReaderConversation {
       );
     }
     this.agent = new Agent({
+      sessionId: saved?.sessionId ?? uuidv7(),
       initialState: {
         model: createCompletionModel(selected.model),
         systemPrompt: instructions,
@@ -155,6 +161,7 @@ export class ReaderConversation {
     const { messages } = this.agent.state;
     return {
       binding: this.#binding,
+      sessionId: this.agent.sessionId,
       messages: withoutInitialSystemMessage(gameTranscript(messages).history),
       queued: this.agent.peekQueuedMessages(),
     };

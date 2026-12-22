@@ -1,3 +1,4 @@
+import { uuidv7 } from "@earendil-works/pi-ai";
 import { generateText } from "../../core/ai/generation.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import { validateModelConnection, type ModelConnection } from "./model-connections.ts";
@@ -26,6 +27,7 @@ export function createModelConnectionTest(
     });
 
     const result = await generateText({
+      sessionId: uuidv7(),
       transport,
       connection,
       operation: "连接测试",

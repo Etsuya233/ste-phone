@@ -12,6 +12,24 @@ const connection: ModelConnection = {
   customHeaders: {},
 };
 
+test("custom session headers use the same validation as static headers and cannot replace credentials", () => {
+  const custom = { ...connection, sessionMode: "custom" } as const;
+  for (const sessionHeader of [
+    undefined,
+    "  ",
+    "Bad Header",
+    "content-type",
+    "HOST",
+    "aUthorization",
+  ]) {
+    assert.throws(() => validateModelConnection({ ...custom, sessionHeader }));
+  }
+  assert.equal(
+    validateModelConnection({ ...custom, sessionHeader: " X-Session " }).sessionHeader,
+    "X-Session",
+  );
+});
+
 test("connection validation preserves LAN HTTP and path prefixes while trimming form fields", () => {
   assert.deepEqual(validateModelConnection(connection), {
     ...connection,
