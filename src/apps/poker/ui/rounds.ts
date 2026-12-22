@@ -1,5 +1,6 @@
-import type { Table, TableEvent } from "../domain.ts";
-import { compareCards } from "../rules/hands.ts";
+import type { Card, Table, TableEvent, Wildcards } from "../domain.ts";
+import { beats, compareCards, evaluate, jokers } from "../rules/hands.ts";
+import { legalPlays } from "../rules/legal-plays.ts";
 
 export type Move = Exclude<TableEvent, { type: "say" }>;
 export type Pile = {
@@ -66,6 +67,73 @@ export function currentRound(events: TableEvent[], seq: number, gathering: boole
   return { piles, leader };
 }
 
+export interface TablePlayContext {
+  /** 当前轮各席的出牌与过牌。 */
+  piles: Map<number, Pile>;
+  /** 上一轮各席最后一次出牌与过牌，供新一轮尚未行动的座位淡化回看。 */
+  previousPiles: Map<number, Pile>;
+  /** 当前轮最大/领出席位。 */
+  leader?: number;
+  /** 当前轮中，在领出之前最近被压掉的那一手牌（用于主牌台后景层叠）。 */
+  previousPlay?: Extract<Move, { type: "play_cards" }>;
+  /** 上一轮收尾的那一手牌（用于刚清台、自由出牌时淡化参考）。 */
+  lastClearedPlay?: Extract<Move, { type: "play_cards" }>;
+}
+
+/** 汇总牌桌展示所需的当前轮牌面、被压掉的上一手，以及上一轮回看参考。 */
+export function tablePlayContext(
+  events: TableEvent[],
+  seq: number,
+  gathering: boolean,
+): TablePlayContext {
+  const cur = currentRound(events, seq, gathering);
+
+  // 找到最近一次已经结束的清台节点，还原上一轮各席最后的出牌/过牌。
+  let prevRound: ReturnType<typeof currentRound> | undefined;
+  for (let i = seq - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type === "skip_turn" && event.cleared && !(gathering && event.seq === seq)) {
+      prevRound = currentRound(events, event.seq, true);
+      break;
+    }
+  }
+  const previousPiles = prevRound?.piles ?? new Map<number, Pile>();
+  const lastClearedPlay =
+    cur.piles.size === 0 && prevRound?.leader !== undefined
+      ? prevRound.piles.get(prevRound.leader)?.play
+      : undefined;
+
+  let previousPlay: Extract<Move, { type: "play_cards" }> | undefined;
+  if (cur.piles.size > 0) {
+    let seenLead = false;
+    for (let i = seq - 1; i >= 0; i--) {
+      const event = events[i]!;
+      if (event.type === "say") {
+        continue;
+      }
+      if (event.type === "skip_turn" && event.cleared && !(gathering && event.seq === seq)) {
+        break;
+      }
+      if (event.type === "play_cards") {
+        if (!seenLead) {
+          seenLead = true;
+        } else {
+          previousPlay = event;
+          break;
+        }
+      }
+    }
+  }
+
+  return {
+    piles: cur.piles,
+    previousPiles,
+    leader: cur.leader,
+    previousPlay,
+    lastClearedPlay,
+  };
+}
+
 export function position(seat: number, viewer: number, count: number) {
   const relative = (seat + count - viewer) % count;
   if (relative === 0) {
@@ -95,4 +163,50 @@ export function turnPath(
     end -= 100;
   }
   return { "--from": start + "%", "--to": end + "%" };
+}
+
+export interface SelectionPreview {
+  tone: "valid" | "warn" | "invalid";
+  text: string;
+}
+
+/** 根据当前牌桌规则和压牌目标，实时预览用户已选手牌的牌型与是否可出。 */
+export function previewSelection(
+  table: Table,
+  cards: Card[],
+  wildcards?: Wildcards,
+): SelectionPreview | null {
+  if (!cards.length) {
+    return null;
+  }
+  if (cards.length > 5) {
+    return { tone: "invalid", text: "最多选 5 张" };
+  }
+  const playedJokers = cards.filter((card) => jokers.includes(card));
+  if (playedJokers.length > 0 && playedJokers.length < cards.length) {
+    if (!table.rules.wild) {
+      return { tone: "invalid", text: "王不能配牌" };
+    }
+    const declared = wildcards ? Object.keys(wildcards).length : 0;
+    if (declared !== playedJokers.length) {
+      const hasMatch = !legalPlays(table, { cards })[Symbol.iterator]().next().done;
+      return hasMatch
+        ? { tone: "warn", text: "含万能王 · 点「声明」" }
+        : { tone: "invalid", text: "暂无法配成合法牌" };
+    }
+  }
+  const value = evaluate(cards, wildcards, table.rules);
+  if (!value) {
+    return { tone: "invalid", text: "非合法牌型" };
+  }
+  if (table.turnId === 0 && table.rules.requireDiamondFour && !cards.includes("♦4")) {
+    return { tone: "warn", text: `${value.handType} · 首手须带♦4` };
+  }
+  if (table.target) {
+    const target = evaluate(table.target.cards, table.target.wildcards, table.rules)!;
+    return beats(value, target, table.rules)
+      ? { tone: "valid", text: `${value.handType} · 可压过` }
+      : { tone: "invalid", text: `${value.handType} · 压不住` };
+  }
+  return { tone: "valid", text: `${value.handType} · 可出` };
 }

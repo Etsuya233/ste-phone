@@ -80,6 +80,7 @@ export interface SeatStatus {
 export interface PokerSnapshot {
   models: ReturnType<typeof gameModels>;
   people: Person[];
+  scopeKey?: string;
   loading: boolean;
   error?: string;
   game?: PokerGame;

@@ -4,10 +4,11 @@ import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import type { PokerGame, PokerSnapshot, Card, Action, Play } from "../domain.ts";
 import type { PokerService } from "../game-service.ts";
 import { RulesHelp } from "./rules-page.tsx";
-import { RoundHistory, TableChat } from "./table-chat.tsx";
+import { TableLedger, type LedgerTab } from "./table-chat.tsx";
 import { useTablePlayback, useTableSounds, type Playback } from "./use-table-playback.ts";
-import { SpectatorHands, Arena } from "./arena.tsx";
+import { FocalTable, OpponentsStrip, SpectatorHands } from "./arena.tsx";
 import { HandDock } from "./hand.tsx";
+import { tablePlayContext } from "./rounds.ts";
 import { Suggestions } from "./suggestions.tsx";
 
 interface TableProps {
@@ -18,22 +19,43 @@ interface TableProps {
   onBack: () => void;
   onAgent: () => void;
 }
-const titles = {
-  chat: "牌桌记录",
-  history: "出牌记录",
+
+const sheetTitles = {
   rules: "本局房规",
   hands: "全部手牌",
   hints: "出牌提示",
   declare: "声明万能牌",
 };
-type Panel = keyof typeof titles;
+type SheetKind = keyof typeof sheetTitles;
+type LedgerMode = "docked" | "collapsed" | "expanded";
+
 export interface Selection {
   cards: Card[];
   wildcards?: Play["wildcards"];
 }
 
-function useTableControls({ table, human }: PokerGame) {
+export function PokerTable(props: TableProps) {
+  const { game, service, state, active, onAgent } = props;
+  const { human, table } = game;
+  const [perspective, watch] = useState(0);
+  const viewer = human ?? perspective;
+  const [draft, write] = useState("");
+  const [selection, select] = useState<Selection>({ cards: [] });
   const [failure, report] = useState("");
+  const [ledgerMode, setLedgerMode] = useState<LedgerMode>("docked");
+  const [ledgerTab, setLedgerTab] = useState<LedgerTab>("all");
+  const [focusSeq, setFocusSeq] = useState<number>();
+  const [sheet, setSheet] = useState<SheetKind>();
+  const [quickChat, setQuickChat] = useState(false);
+  const [readSeq, markRead] = useState(0);
+
+  const playback = useTablePlayback(game, viewer, active);
+  const playContext = tablePlayContext(table.events, playback.move?.seq ?? 0, playback.gathering);
+
+  const lastOpponentSpeech = table.events.findLast((e) => e.type === "say" && e.seat !== human);
+  const readingChat = ledgerMode !== "collapsed" && ledgerTab === "all";
+  const unread = !readingChat && !!lastOpponentSpeech && lastOpponentSpeech.seq > readSeq;
+
   function run(task: () => void) {
     try {
       task();
@@ -45,141 +67,222 @@ function useTableControls({ table, human }: PokerGame) {
     }
   }
 
-  const [{ panel, focusSeq }, setPanel] = useState<{ panel?: Panel; focusSeq?: number }>({});
-  const [read, markRead] = useState(0);
-  const speech = table.events.findLast((e) => e.type === "say" && e.seat !== human);
-  const unread = panel !== "chat" && !!speech && speech.seq > read;
-
-  function show(next?: Panel, seq?: number) {
-    if (panel === "chat") {
-      markRead(table.events.length);
-    }
-    setPanel({ panel: next, focusSeq: seq });
-    report("");
-  }
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (panel && e.key === "Escape") {
-      e.stopPropagation();
-      e.preventDefault();
-      show();
-    }
-  }
-  return { panel, focusSeq, show, unread, onKeyDown, run, failure, report };
-}
-
-export function PokerTable(props: TableProps) {
-  const { game, service, state, active, onAgent } = props;
-  const { human, table } = game;
-  const [perspective, watch] = useState(0);
-  const viewer = human ?? perspective;
-  const [draft, write] = useState("");
-  const [selection, select] = useState<Selection>({ cards: [] });
-  const { panel, focusSeq, show, unread, onKeyDown, run, failure, report } = useTableControls(game);
-  const playback = useTablePlayback(game, viewer, active);
   function send(action: Action) {
     if (!run(() => service.send(action, table.turnId, game.id))) {
       return;
     }
     if (action.type === "say") {
       write("");
+      setQuickChat(false);
     } else {
       select({ cards: [] });
-      show();
-    }
-  }
-  function restart() {
-    run(() => service.start({ ids: game.players.map((p) => p.id), human, rules: table.rules }));
-  }
-  function choose(pick: Selection) {
-    select(pick);
-    report("");
-    if (panel === "declare" || panel === "hints") {
-      show();
+      setSheet(undefined);
     }
   }
 
+  function restart() {
+    run(() => service.start({ ids: game.players.map((p) => p.id), human, rules: table.rules }));
+  }
+
+  function choose(pick: Selection) {
+    select(pick);
+    report("");
+    if (sheet === "declare" || sheet === "hints") {
+      setSheet(undefined);
+    }
+  }
+
+  function openChat(seq?: number) {
+    markRead(table.events.length);
+    setLedgerTab("all");
+    setFocusSeq(seq);
+    setLedgerMode("expanded");
+  }
+
+  function toggleLedgerFromHeader() {
+    if (ledgerMode === "collapsed") {
+      markRead(table.events.length);
+      setLedgerMode("docked");
+    } else if (ledgerMode === "docked") {
+      markRead(table.events.length);
+      setLedgerMode("expanded");
+    } else {
+      setLedgerMode("docked");
+    }
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      if (sheet) {
+        e.stopPropagation();
+        e.preventDefault();
+        setSheet(undefined);
+      } else if (ledgerMode === "expanded") {
+        e.stopPropagation();
+        e.preventDefault();
+        setLedgerMode("docked");
+      } else if (quickChat) {
+        e.stopPropagation();
+        e.preventDefault();
+        setQuickChat(false);
+      }
+    }
+  }
+
+  const sharedView = {
+    game,
+    viewer,
+    state,
+    playback,
+    playContext,
+    onAgent,
+    onChat: (seq: number) => openChat(seq),
+    onOpenLedger: () => {
+      markRead(table.events.length);
+      setLedgerMode(ledgerMode === "collapsed" ? "docked" : "expanded");
+    },
+    restart,
+  };
+
   return (
     <Page className="poker-board" layout="viewport">
-      <div className="poker-stage" data-foreground={playback.foreground} onKeyDown={onKeyDown}>
+      <div
+        className="poker-stage"
+        data-foreground={playback.foreground}
+        data-ledger={ledgerMode}
+        onKeyDown={onKeyDown}
+      >
         <TableHeader
           {...props}
           playback={playback}
           run={run}
-          panel={panel}
-          show={show}
+          sheet={sheet}
+          showSheet={(next) => {
+            setSheet(next);
+            report("");
+          }}
+          ledgerMode={ledgerMode}
+          onToggleLedger={toggleLedgerFromHeader}
           unread={unread}
         />
+
         {failure && (
           <button type="button" className="poker-failure" onClick={() => report("")}>
             <span role="alert">{failure}</span> ×
           </button>
         )}
-        <div className="poker-body">
-          <div className="poker-field">
-            <Arena
-              game={game}
-              viewer={viewer}
-              state={state}
-              onAgent={onAgent}
-              playback={playback}
-              onChat={(seq) => show("chat", seq)}
-              onHistory={() => show("history")}
-              restart={restart}
-            />
-            <HandDock
-              game={game}
-              playback={playback}
-              thinking={state.seats[viewer]?.phase === "thinking"}
-              viewer={viewer}
-              selection={selection}
-              select={choose}
-              send={send}
-              watch={watch}
-              show={show}
-            />
-          </div>
-          {panel && (
-            <Tray active={active} panel={panel} show={show}>
-              {panel === "rules" && (
-                <div className="poker-scroll">
-                  <RulesHelp rules={table.rules} />
-                </div>
-              )}
-              {panel === "hands" && human === null && (
-                <SpectatorHands
-                  game={game}
-                  viewer={viewer}
-                  follow={(seat) => {
-                    watch(seat);
-                    show();
-                  }}
+
+        <div className="poker-workspace" data-ledger={ledgerMode}>
+          <OpponentsStrip {...sharedView} />
+          <FocalTable {...sharedView} />
+
+          {ledgerMode === "collapsed" ? (
+            <aside className="poker-ledger-rail">
+              <button
+                type="button"
+                className="poker-ledger-tab"
+                data-unread={unread}
+                aria-label="展开牌桌记录"
+                onClick={() => {
+                  markRead(table.events.length);
+                  setLedgerMode("docked");
+                }}
+              >
+                <span>牌谱</span>
+              </button>
+            </aside>
+          ) : (
+            <>
+              {ledgerMode === "expanded" && (
+                <div
+                  className="poker-ledger-backdrop"
+                  aria-hidden="true"
+                  onClick={() => setLedgerMode("docked")}
                 />
               )}
-              {panel === "history" && <RoundHistory game={game} />}
-              {panel === "chat" && (
-                <TableChat
+              <aside
+                className="poker-ledger"
+                data-expanded={ledgerMode === "expanded"}
+                aria-label="牌桌记录"
+              >
+                <TableLedger
+                  game={game}
+                  tab={ledgerTab}
+                  onTabChange={(next) => {
+                    setLedgerTab(next);
+                    if (next === "all") {
+                      markRead(table.events.length);
+                    }
+                  }}
+                  expanded={ledgerMode === "expanded"}
+                  onToggleExpand={() =>
+                    setLedgerMode(ledgerMode === "expanded" ? "docked" : "expanded")
+                  }
+                  onCollapse={() => {
+                    markRead(table.events.length);
+                    setLedgerMode("collapsed");
+                  }}
                   focusSeq={focusSeq}
                   active={active}
-                  game={game}
                   draft={draft}
                   write={write}
                   submit={() => send({ type: "say", text: draft })}
                 />
-              )}
-              {(panel === "hints" || panel === "declare") &&
-                human !== null &&
-                human === table.turn && (
-                  <Suggestions
-                    key={panel + table.turnId}
-                    game={game}
-                    selection={selection}
-                    declare={panel === "declare"}
-                    choose={choose}
-                  />
-                )}
-            </Tray>
+              </aside>
+            </>
           )}
+
+          <HandDock
+            game={game}
+            playback={playback}
+            thinking={state.seats[viewer]?.phase === "thinking"}
+            viewer={viewer}
+            selection={selection}
+            select={choose}
+            send={send}
+            watch={watch}
+            show={(next) => {
+              setSheet(next);
+              report("");
+            }}
+            quickChatOpen={quickChat}
+            onToggleQuickChat={() => setQuickChat((v) => !v)}
+            draft={draft}
+            write={write}
+            submitChat={() => send({ type: "say", text: draft })}
+          />
         </div>
+
+        {sheet && (
+          <OverlaySheet active={active} kind={sheet} onClose={() => setSheet(undefined)}>
+            {sheet === "rules" && (
+              <div className="poker-scroll">
+                <RulesHelp rules={table.rules} />
+              </div>
+            )}
+            {sheet === "hands" && human === null && (
+              <SpectatorHands
+                game={game}
+                viewer={viewer}
+                follow={(seat) => {
+                  watch(seat);
+                  setSheet(undefined);
+                }}
+              />
+            )}
+            {(sheet === "hints" || sheet === "declare") &&
+              human !== null &&
+              human === table.turn && (
+                <Suggestions
+                  key={sheet + table.turnId}
+                  game={game}
+                  selection={selection}
+                  declare={sheet === "declare"}
+                  choose={choose}
+                />
+              )}
+          </OverlaySheet>
+        )}
       </div>
     </Page>
   );
@@ -188,12 +291,15 @@ export function PokerTable(props: TableProps) {
 interface HeaderProps extends TableProps {
   playback: Playback;
   run: (task: () => void) => boolean;
-  panel?: Panel;
-  show: (panel?: Panel) => void;
+  sheet?: SheetKind;
+  showSheet: (next?: SheetKind) => void;
+  ledgerMode: LedgerMode;
+  onToggleLedger: () => void;
   unread: boolean;
 }
+
 function TableHeader(props: HeaderProps) {
-  const { onBack, onAgent, panel, show, unread } = props;
+  const { onBack, onAgent, sheet, showSheet, ledgerMode, onToggleLedger, unread } = props;
   const sound = useTableSounds(props.game.human, props.playback);
   return (
     <div className="poker-header">
@@ -203,8 +309,8 @@ function TableHeader(props: HeaderProps) {
         </svg>
         大厅
       </button>
-      <span className="poker-caption">粤西锄大地</span>
       <TableControls {...props} />
+      <span className="poker-header-spacer" aria-hidden="true" />
       <button
         type="button"
         aria-label="牌桌音效"
@@ -221,8 +327,8 @@ function TableHeader(props: HeaderProps) {
         type="button"
         aria-label="房规"
         title="房规"
-        aria-pressed={panel === "rules"}
-        onClick={() => show(panel === "rules" ? undefined : "rules")}
+        aria-pressed={sheet === "rules"}
+        onClick={() => showSheet(sheet === "rules" ? undefined : "rules")}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
@@ -231,37 +337,36 @@ function TableHeader(props: HeaderProps) {
       <AgentActivityButton onClick={onAgent} />
       <button
         type="button"
-        aria-label="聊天与记录"
-        aria-pressed={panel === "chat"}
+        aria-label="牌桌记录与聊天"
+        aria-pressed={ledgerMode === "expanded"}
         data-unread={unread}
-        onClick={() => show(panel === "chat" ? undefined : "chat")}
+        onClick={onToggleLedger}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 17a9 9 0 0 1-2-6Q2 3 12 3T22 11T12 19L9 18.7 3 21Z M7 10h10m-10 4h6" />
         </svg>
-        <span>聊天</span>
       </button>
     </div>
   );
 }
 
-function Tray({
+function OverlaySheet({
   active,
-  panel,
-  show,
+  kind,
+  onClose,
   children,
 }: {
   active: boolean;
-  panel: Panel;
-  show: (panel?: Panel) => void;
+  kind: SheetKind;
+  onClose: () => void;
   children: React.ReactNode;
 }) {
-  const close = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     if (!active) {
       return;
     }
-    const button = close.current!;
+    const button = closeRef.current!;
     const previous = (button.getRootNode() as ShadowRoot).activeElement as HTMLElement | null;
     button.focus({ preventScroll: true });
     return () => {
@@ -272,25 +377,25 @@ function Tray({
       });
     };
   }, [active]);
+
   return (
-    <aside className="poker-tray" aria-label={titles[panel]}>
-      <header>
-        <strong>{titles[panel]}</strong>
-        {(panel === "chat" || panel === "history") && (
-          <button
-            type="button"
-            className="poker-switch"
-            onClick={() => show(panel === "chat" ? "history" : "chat")}
-          >
-            {panel === "chat" ? "出牌记录" : "返回聊天"}
+    <div className="poker-modal-backdrop" onClick={onClose}>
+      <aside
+        className="poker-modal-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={sheetTitles[kind]}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header>
+          <strong>{sheetTitles[kind]}</strong>
+          <button type="button" ref={closeRef} aria-label="收起面板" onClick={onClose}>
+            ×
           </button>
-        )}
-        <button type="button" ref={close} aria-label="收起侧栏" onClick={() => show()}>
-          ×
-        </button>
-      </header>
-      {children}
-    </aside>
+        </header>
+        {children}
+      </aside>
+    </div>
   );
 }
 

@@ -103,6 +103,7 @@ export class PokerService {
     this.#publish({
       game: undefined,
       people: [],
+      scopeKey: undefined,
       loading: true,
       error: undefined,
       launchKey: this.#snapshot.launchKey + 1,
@@ -133,21 +134,23 @@ export class PokerService {
       return;
     }
     if (!source.scope) {
-      this.#publish({ loading: false, error: source.error });
+      this.#publish({ loading: false, scopeKey: undefined, error: source.error });
       return;
     }
-    this.#publish({ loading: true, error: undefined });
+    const scopeKey = `${source.scope.chatIdentity}::${source.scope.scopeId}`;
+    this.#publish({ loading: true, scopeKey, error: undefined });
     try {
       const profiles = await this.#deps.data.readCharacters(source.scope);
       // 重载同名聊天、切换资料实例及更新名单都能使之前的异步读取过期。
       if (this.#source === source) {
         this.#profiles = profiles;
-        this.#publish({ people: profiles.map(publicPerson), loading: false });
+        this.#publish({ people: profiles.map(publicPerson), scopeKey, loading: false });
       }
     } catch (error) {
       if (this.#source === source) {
         this.#publish({
           loading: false,
+          scopeKey,
           error: error instanceof Error ? error.message : String(error),
         });
       }

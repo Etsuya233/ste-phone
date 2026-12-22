@@ -30,7 +30,7 @@ export function RulesPage({
   }
   return (
     <Page
-      className="poker-lobby"
+      className="poker-rules-page"
       navBar={
         <NavBar
           title="房规"

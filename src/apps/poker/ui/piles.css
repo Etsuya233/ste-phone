@@ -1,158 +1,355 @@
-:host .poker-pile {
-  --card-width: clamp(30px, min(6.5cqw, 14cqh), 86px);
-  --fly-x: 0px;
-  --fly-y: 0px;
-  --gather-x: 0px;
-  --gather-y: 0px;
-  position: absolute;
-  translate: -50% -50%;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  padding: 0;
+/* 主牌台层叠压牌：后景缩略上一手 + 前景大号当前最大牌 */
+:host .poker-focal-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+}
+
+:host .poker-prev-pile {
+  --card-width: clamp(24px, min(14cqw, 20cqh), 46px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.56;
+  transform: rotate(-1.5deg);
+  margin-bottom: -14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+:host .poker-prev-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #0418197a;
+  font-size: 10.5px;
+  color: #cde3db;
+}
+
+:host .poker-prev-meta em {
+  font-style: normal;
+  color: var(--poker-gold);
+}
+
+:host .poker-focal-pile {
+  --card-width: clamp(28px, min(20cqw, 30cqh), 72px);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(4px, 3cqh, 9px);
+  max-width: 100%;
+  padding: 4px 2px;
   border: none;
   background: none;
+  color: inherit;
 }
-:host .poker-left .poker-pile {
-  left: 26%;
-  --fly-x: -15cqw;
-  --gather-x: 24cqw;
+
+:host .poker-focal-stack[data-has-prev="true"] .poker-focal-pile {
+  --card-width: clamp(25px, min(18cqw, 24cqh), 64px);
 }
-:host .poker-right .poker-pile {
-  left: 74%;
-  --fly-x: 15cqw;
-  --gather-x: -24cqw;
+
+:host .poker-lead-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #041819cc;
+  border: 1px solid #f6dca444;
+  font-size: 12px;
+  color: #dceee7;
+  box-shadow: 0 3px 10px #020e0f77;
 }
-:host .poker-top .poker-pile {
-  top: 30%;
-  --fly-y: -16cqh;
-  --gather-y: 20cqh;
+
+:host .poker-lead-meta strong {
+  color: var(--poker-gold);
+  font-weight: 700;
 }
-:host .poker-bottom .poker-pile {
-  top: 80%;
-  --fly-y: 25cqh;
-  --gather-y: -30cqh;
+
+:host .poker-lead-meta strong[data-special="true"] {
+  color: #ffd370;
 }
+
 :host .poker-played {
   display: flex;
   position: relative;
   align-items: center;
+  justify-content: center;
 }
+
 :host .poker-played .poker-card + .poker-card {
-  margin-left: calc(var(--card-width) * -0.48);
+  margin-left: calc(var(--card-width) * -0.46);
 }
-:host .poker-pile[data-lead="true"] .poker-played::before {
+
+:host .poker-focal-pile .poker-played::before {
   position: absolute;
   content: "";
-  inset: -4px -4px -6px;
+  inset: -4px -5px -6px;
   border-radius: 10px;
-  border: 2px solid #ffdb89;
-  box-shadow: 0 0 22px #f2bd5159;
+  border: 1.5px solid #ffdb89cc;
+  box-shadow:
+    0 6px 18px #020e0f99,
+    0 0 20px #f2bd5140;
+  pointer-events: none;
 }
-:host .poker-pile[data-lead="false"] .poker-played {
-  transform: scale(0.87);
-  opacity: 0.75;
+
+:host .poker-focal-pile[data-special="true"] .poker-played::before {
+  border-width: 2px;
+  border-color: #ffd46a;
+  box-shadow:
+    0 6px 20px #020e0f99,
+    0 0 26px #ffb53080;
 }
-:host .poker-pass {
+
+/* 角色框右侧专用迷你叠牌扇面：点数与花色竖排在左缘，5 张叠放清晰可辨 */
+:host .poker-mfan {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+}
+
+:host .poker-mfan[data-lead="false"]:not([data-stale="true"]) {
+  opacity: 0.68;
+}
+
+:host .poker-mfan[data-stale="true"] {
+  opacity: 0.48;
+}
+
+:host .poker-mcards {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4.5px;
+}
+
+:host .poker-mfan[data-lead="true"] .poker-mcards {
+  box-shadow:
+    0 0 0 1.5px #ffdb89cc,
+    0 0 12px #f2bd5166;
+}
+
+:host .poker-mcard {
+  --mw: 22px;
+  --mh: 31px;
+  --mo: -11px;
+  position: relative;
+  display: block;
+  width: var(--mw);
+  height: var(--mh);
+  flex: none;
+  border-radius: 4px;
+  background: linear-gradient(155deg, #fff 15%, var(--poker-paper) 65%, #e8e0cf);
+  color: var(--poker-ink);
+  box-shadow:
+    inset 0 0 0 1px #00000024,
+    -1px 1px 2px #03111266;
+}
+
+:host .poker-mcards[data-count="1"] .poker-mcard {
+  --mw: 26px;
+  --mh: 36px;
+}
+:host .poker-mcards[data-count="2"] .poker-mcard {
+  --mw: 24px;
+  --mh: 34px;
+  --mo: -9px;
+}
+:host .poker-mcards[data-count="3"] .poker-mcard {
+  --mw: 23px;
+  --mh: 33px;
+  --mo: -11px;
+}
+:host .poker-mcards[data-count="4"] .poker-mcard {
+  --mw: 21px;
+  --mh: 31px;
+  --mo: -11px;
+}
+:host .poker-mcards[data-count="5"] .poker-mcard {
+  --mw: 20px;
+  --mh: 30px;
+  --mo: -11px;
+}
+
+:host .poker-mcard + .poker-mcard {
+  margin-left: var(--mo);
+}
+
+:host .poker-mcard[data-red="true"] {
+  color: var(--poker-red);
+}
+
+:host .poker-mcard[data-wild="true"] {
+  background: linear-gradient(155deg, #fff6d9, #f5d388);
+  box-shadow:
+    inset 0 0 0 1px #c99749,
+    -1px 1px 2px #03111266;
+}
+
+:host .poker-mcard-idx {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 10px;
+  padding: 2px 0 0 1px;
+  line-height: 0.95;
+  font-family: "Times New Roman", "Songti SC", serif;
+}
+
+:host .poker-mcard-idx b {
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+:host .poker-mcard-idx[data-wide="true"] b {
+  font-size: 8px;
+  letter-spacing: -0.09em;
+}
+
+:host .poker-mcard-idx i {
+  font-style: normal;
+  font-size: 8.5px;
+  margin-top: 1px;
+}
+
+:host .poker-mcard-pip {
+  position: absolute;
+  right: 2px;
+  bottom: 0;
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+:host .poker-mcard-pass {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  width: clamp(28px, min(5cqw, 12cqh), 58px);
-  aspect-ratio: 1;
-  font: 700 clamp(16px, min(2.5cqw, 6cqh), 32px) var(--poker-serif);
-  color: #e4eddb;
-  border: 1px solid #e4eddb99;
-  border-radius: 50%;
-  background: #123e37;
-  rotate: -9deg;
-  box-shadow: 0 2px 6px #082f3080;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 750;
+  background: #103b35;
+  color: #e6f2ec;
+  border: 1px solid #d5e6df88;
+  box-shadow: 0 1px 4px #0008;
 }
-:host .poker-played + .poker-pass {
-  position: absolute;
-  top: 56%;
-  right: -5px;
+
+:host .poker-mcard-type {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #c2dfd5;
+  white-space: nowrap;
 }
-:host .poker-bottom .poker-played + .poker-pass {
-  top: auto;
-  bottom: 0;
+
+:host .poker-mfan[data-lead="true"] .poker-mcard-type {
+  color: var(--poker-gold);
 }
-@container arena (height<215px) and (width>=500px) {
-  :host .poker-pile {
-    --card-width: clamp(25px, min(6cqw, 21cqh), 42px);
-  }
-  :host .poker-top .poker-pile {
-    top: 17%;
-    left: 54%;
-  }
-  :host .poker-bottom .poker-pile {
-    top: 82%;
-  }
-  :host .poker-pile[data-lead="true"] .poker-played::before {
-    border-width: 1.5px;
-    inset: -2px -2px -4px;
-    border-radius: 5px;
-  }
-  :host .poker-played + .poker-pass {
-    top: auto;
-    bottom: 0;
-    width: 22px;
-    font-size: 13px;
-  }
+
+/* 三人局与宽屏下，迷你叠牌适当放大 */
+:host .poker-opponents-row[data-count="2"] .poker-mcard,
+:host .poker-cleared-ref .poker-mcard {
+  --mw: 25px;
+  --mh: 35px;
+  --mo: -9px;
 }
-@container arena (width<500px) {
-  :host .poker-pile {
-    --card-width: min(9.5cqw, 13cqh);
+
+@container poker-stage (width>=540px) {
+  :host .poker-mcard {
+    --mw: 26px;
+    --mh: 36px;
+    --mo: -10px;
   }
-  :host .poker-left .poker-pile {
-    left: 15.5%;
-    top: 64%;
+  :host .poker-mcard-idx {
+    width: 12px;
+    padding: 2px 0 0 2px;
   }
-  :host .poker-right .poker-pile {
-    left: 84.5%;
-    top: 64%;
+  :host .poker-mcard-idx b {
+    font-size: 11px;
+  }
+  :host .poker-mcard-idx i {
+    font-size: 10px;
+  }
+  :host .poker-mcard-type {
+    font-size: 10.5px;
   }
 }
-@container arena (width<500px) and (height<310px) {
-  :host :is(.poker-left, .poker-right) .poker-pile {
-    top: 68%;
+
+@container poker-stage (width<350px) {
+  :host .poker-mcards[data-count="5"] .poker-mcard,
+  :host .poker-mcards[data-count="4"] .poker-mcard {
+    --mw: 18px;
+    --mh: 27px;
+    --mo: -10.5px;
   }
-  :host .poker-top .poker-pile {
-    top: 28%;
+  :host .poker-mcard-idx {
+    width: 9px;
+    padding: 1.5px 0 0 1px;
   }
-  :host .poker-bottom .poker-pile {
-    top: 83%;
+  :host .poker-mcard-idx b {
+    font-size: 8.5px;
   }
-  :host .poker-played + .poker-pass {
-    width: 23px;
-    font-size: 14px;
-  }
-}
-@container arena (height<155px) {
-  :host .poker-pile {
-    --card-width: min(5cqw, 20cqh);
-  }
-  :host .poker-top .poker-pile {
-    left: 55%;
-    top: 16%;
-  }
-  :host .poker-bottom .poker-pile {
-    top: 83%;
+  :host .poker-mcard-idx i {
+    font-size: 7.5px;
   }
 }
-@container arena (height<104px) and (width>=500px) {
-  :host .poker-pile {
-    --card-width: min(4.6cqw, 27cqh);
-  }
-  :host .poker-top .poker-pile {
-    top: 23%;
-  }
-  :host .poker-bottom .poker-pile {
-    top: 76%;
-  }
-  :host .poker-left .poker-pile {
-    left: 29%;
-  }
-  :host .poker-right .poker-pile {
-    left: 71%;
-  }
+
+/* 牌谱侧栏里的迷你高清象牙牌贴 */
+:host .poker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5px;
+  align-items: center;
+}
+
+:host .poker-chip {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 3px;
+  border-radius: 4.5px;
+  background: var(--poker-paper);
+  color: var(--poker-ink);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.35;
+  box-shadow:
+    inset 0 0 0 1px #00000018,
+    0 1px 2px #00000044;
+  white-space: nowrap;
+}
+
+:host .poker-chip[data-red="true"] {
+  color: var(--poker-red);
+}
+
+:host .poker-chip[data-wild="true"] {
+  background: linear-gradient(180deg, #fff4d1, #f6d58f);
+  box-shadow: inset 0 0 0 1px #c99749;
+}
+
+:host .poker-chip sub {
+  font-size: 9px;
+  margin-left: 1px;
+  color: #5b3b07;
 }

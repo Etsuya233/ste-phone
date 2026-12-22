@@ -1,5 +1,9 @@
 :host
-  .phone-screen:has(.app-layer:not([hidden]) .navigation-entry--current > .poker-board)
+  .phone-screen:has(
+    .app-layer:not([hidden])
+      .navigation-entry--current
+      > :is(.poker-board, .poker-lobby, .poker-rules-page)
+  )
   > .status-bar {
   color: white;
 }

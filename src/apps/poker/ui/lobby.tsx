@@ -1,24 +1,22 @@
-import { useState } from "react";
-import {
-  Alert,
-  Button,
-  Page,
-  NavBar,
-  GroupedList,
-  ListCell,
-  Toolbar,
-  SegmentedControl,
-} from "../../../frontend/foundation/foundation.tsx";
+import { useEffect, useState } from "react";
+import { Alert, Button, Page } from "../../../frontend/foundation/foundation.tsx";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
-import { ModelRow } from "../../../frontend/games/model-row.tsx";
 import type { Person, PokerSnapshot, Rules } from "../domain.ts";
 import type { PokerService } from "../game-service.ts";
+import {
+  loadSeatPlan,
+  reconcileSeatPlan,
+  saveRules,
+  saveSeatPlan,
+  type SavedSeatPlan,
+} from "../lobby-storage.ts";
 import { PlayingCard, SeatAvatar } from "./playing-card.tsx";
 
 interface LobbyProps {
   service: PokerService;
   state: PokerSnapshot;
   rules: Rules;
+  onRulesChange: (rules: Rules) => void;
   active: boolean;
   onHome: () => void;
   onAgent: () => void;
@@ -30,32 +28,102 @@ export function Lobby({
   service,
   state,
   rules,
+  onRulesChange,
   active,
   onHome,
   onAgent,
   onRules,
   onTable,
 }: LobbyProps) {
-  const { game, people, loading, models } = state;
-  const [plan, setPlan] = useState<SeatPlan | undefined>(
-    game && { count: game.players.length, ids: game.players.map((p) => p.id), human: game.human },
-  );
-  const count = plan?.count ?? (people.length === 3 ? 3 : 4);
-  const human = plan ? plan.human : 0;
+  const { game, people, loading, models, scopeKey } = state;
+  const [edits, setEdits] = useState<{ scopeKey?: string; plan: SavedSeatPlan }>();
+  const [editingSeat, setEditingSeat] = useState<number | null>(null);
+  const [apiOpen, setApiOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [failure, setFailure] = useState("");
-  // 名单异步到达，按资料顺序补空位。保留已选 ID，避免资料修订后悄悄换人。
-  const order = plan?.ids ?? [];
-  const ids = [...order, ...people.filter((p) => !order.includes(p.id)).map((p) => p.id)].slice(
-    0,
-    count,
-  );
-  const incomplete = ids.length < count || ids.some((id) => !people.some((p) => p.id === id));
+
+  const saved = scopeKey ? loadSeatPlan(scopeKey) : undefined;
+  const basePlan: SavedSeatPlan | undefined =
+    edits && edits.scopeKey === scopeKey
+      ? edits.plan
+      : game
+        ? {
+            count: game.players.length === 3 ? 3 : 4,
+            ids: game.players.map((p) => p.id),
+            human: game.human,
+          }
+        : saved;
+
+  const resolved = reconcileSeatPlan(people, basePlan);
+  const { count, ids, human, missingSeats } = resolved;
+  const incomplete = ids.length < count || missingSeats.length > 0;
   const ready = !loading && !state.error && !incomplete && !!models.selected;
+
+  useEffect(() => {
+    if (editingSeat === null && !apiOpen) {
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setEditingSeat(null);
+        setApiOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editingSeat, apiOpen]);
+
+  function commitPlan(next: SavedSeatPlan) {
+    setEdits({ scopeKey, plan: next });
+    saveSeatPlan(scopeKey, next);
+    setFailure("");
+  }
+
+  function changeCount(nextCount: 3 | 4) {
+    if (nextCount === count) {
+      return;
+    }
+    const nextIds = ids.slice(0, nextCount);
+    if (nextCount === 4 && nextIds.length < 4) {
+      const filler = people.find((p) => !nextIds.includes(p.id))?.id ?? "";
+      nextIds.push(filler);
+    }
+    commitPlan({
+      count: nextCount,
+      ids: nextIds,
+      human: human !== null && human >= nextCount ? 0 : human,
+    });
+  }
+
+  function sit(seat: number, id: string) {
+    const next = ids.slice();
+    const other = next.indexOf(id);
+    if (other !== -1 && other !== seat) {
+      next[other] = next[seat] ?? "";
+    }
+    next[seat] = id;
+    commitPlan({ count, ids: next, human });
+    setEditingSeat(null);
+  }
+
+  function shuffleSeats() {
+    if (!people.length) {
+      return;
+    }
+    const pool = people.map((p) => p.id);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    const nextIds = Array.from({ length: count }, (_, i) => pool[i] ?? "");
+    commitPlan({ count, ids: nextIds, human });
+  }
 
   function start() {
     setConfirm(false);
     try {
+      saveSeatPlan(scopeKey, { count, ids, human });
+      saveRules(rules);
       service.start({ ids, human, rules });
       setFailure("");
       onTable();
@@ -64,63 +132,229 @@ export function Lobby({
     }
   }
 
+  const pickedModel = models.connections.find((item) => item.id === models.override);
+  const sharedModel = models.connections.find((item) => item.id === models.defaultId);
+  const apiMissing = !models.selected;
+  const apiLabel = pickedModel?.name ?? (sharedModel ? sharedModel.name : "选择 API");
+
+  const sheetOpen = editingSeat !== null || apiOpen;
+
   return (
     <>
-      <Page
-        className="poker-lobby"
-        inert={confirm}
-        navBar={
-          <NavBar
-            title="扑克"
-            back={{ label: "主屏", onClick: onHome }}
-            right={<AgentActivityButton onClick={onAgent} />}
-          />
-        }
-        footer={
-          <Toolbar variant="action">
-            <Button
-              variant="filled"
+      <Page className="poker-lobby" layout="viewport" inert={confirm}>
+        <div className="poker-lobby-shell">
+          <header className="poker-lobby-header">
+            <button type="button" className="poker-nav-pill" onClick={onHome}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M15 4l-8 8 8 8" />
+              </svg>
+              主屏
+            </button>
+            <h1 className="poker-lobby-brand">粤西锄大地</h1>
+            <div className="poker-lobby-actions">
+              <button
+                type="button"
+                className="poker-api-chip"
+                data-missing={apiMissing}
+                aria-label="选择扑克模型 API"
+                onClick={() => setApiOpen(true)}
+              >
+                <i className="poker-api-dot" aria-hidden="true" />
+                <span>{apiLabel}</span>
+              </button>
+              <button
+                type="button"
+                className="poker-icon-btn"
+                aria-label="房规设置"
+                title="房规设置"
+                onClick={onRules}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+                </svg>
+              </button>
+              <AgentActivityButton onClick={onAgent} />
+            </div>
+          </header>
+
+          <div className="poker-lobby-scroll">
+            {apiMissing && (
+              <button
+                type="button"
+                className="poker-banner poker-banner--warn"
+                onClick={() => setApiOpen(true)}
+              >
+                <span>尚未为扑克选择可用模型 API</span>
+                <strong>去选择 ›</strong>
+              </button>
+            )}
+
+            {game && (
+              <div className="poker-resume-card">
+                <button type="button" className="poker-resume-main" onClick={onTable}>
+                  <div className="poker-resume-cards" aria-hidden="true">
+                    <PlayingCard card="♠3" />
+                    <PlayingCard card="♥2" />
+                  </div>
+                  <div className="poker-resume-copy">
+                    <strong>
+                      {game.mode === "finished"
+                        ? "回看上局对局"
+                        : game.mode === "paused"
+                          ? "继续暂停的牌局"
+                          : "回到进行中的牌局"}
+                    </strong>
+                    <span>{game.players.map((p) => p.name).join(" · ")}</span>
+                  </div>
+                  <span className="poker-resume-go">入座 ›</span>
+                </button>
+                {game.mode !== "finished" && game.mode !== "paused" && (
+                  <button
+                    type="button"
+                    className="poker-resume-pause"
+                    onClick={() => service.pause()}
+                  >
+                    暂停
+                  </button>
+                )}
+              </div>
+            )}
+
+            {loading ? (
+              <div className="poker-lobby-state" role="status">
+                正在读取人物资料…
+              </div>
+            ) : state.error ? (
+              <div className="poker-lobby-state poker-lobby-state--error" role="alert">
+                <span>{state.error}</span>
+                <Button onClick={() => service.reload()}>重新加载</Button>
+              </div>
+            ) : (
+              <>
+                <MiniTable
+                  people={people}
+                  count={count}
+                  ids={ids}
+                  human={human}
+                  rules={rules}
+                  onSeatTap={setEditingSeat}
+                  onInviteFourth={() => changeCount(4)}
+                  onToggleDirection={() => onRulesChange({ ...rules, clockwise: !rules.clockwise })}
+                  onOpenRules={onRules}
+                />
+
+                <div className="poker-table-bar">
+                  <div className="poker-count-switch" role="group" aria-label="牌桌人数">
+                    <button type="button" aria-pressed={count === 3} onClick={() => changeCount(3)}>
+                      三人局
+                    </button>
+                    <button type="button" aria-pressed={count === 4} onClick={() => changeCount(4)}>
+                      四人局
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="poker-bar-btn"
+                    disabled={people.length < 2}
+                    onClick={shuffleSeats}
+                  >
+                    随机换座
+                  </button>
+                  <button
+                    type="button"
+                    className="poker-bar-btn"
+                    aria-pressed={human === null}
+                    onClick={() => commitPlan({ count, ids, human: human === null ? 0 : null })}
+                  >
+                    {human === null ? "观战中" : "观战"}
+                  </button>
+                </div>
+
+                {incomplete && (
+                  <p className="poker-lobby-hint" role="status">
+                    {people.length < count
+                      ? `当前资料仅 ${people.length} 位人物，请先准备至少 ${count} 位，或切至三人局。`
+                      : "请点击牌桌上的空位，补选入座人物。"}
+                  </p>
+                )}
+              </>
+            )}
+
+            {failure && (
+              <p className="poker-lobby-error" role="alert">
+                {failure}
+              </p>
+            )}
+          </div>
+
+          <footer className="poker-lobby-dock">
+            <button
+              type="button"
+              className="poker-start-btn"
               disabled={!ready}
               onClick={() => (game && game.mode !== "finished" ? setConfirm(true) : start())}
             >
-              {game ? "新开一桌" : human === null ? "开始观战" : "开始游戏"}
-            </Button>
-          </Toolbar>
-        }
-      >
-        <div className="poker-setup">
-          <RoomOptions
-            state={state}
-            service={service}
-            rules={rules}
-            onTable={onTable}
-            onRules={onRules}
-          />
-          {loading ? (
-            <p role="status">正在读取人物…</p>
-          ) : state.error ? (
-            <p role="alert">
-              {state.error} <Button onClick={() => service.reload()}>重新加载</Button>
-            </p>
-          ) : (
-            <>
-              <Seating people={people} plan={{ ids, count, human }} onChange={setPlan} />
-              {incomplete && (
-                <p role="status">
-                  {people.length < count
-                    ? `请先在资料中准备至少 ${count} 位人物。`
-                    : "请重新选择已失效的人物。"}
-                </p>
+              <span>{game ? "洗牌重开新局" : human === null ? "开桌观战" : "洗牌开局"}</span>
+              {ready && (
+                <small>
+                  {count}人 · {rules.jokers ? "54张" : "52张"} ·{" "}
+                  {human === null ? "全AI" : `${human + 1}座入局`}
+                </small>
               )}
-            </>
+            </button>
+            <p className="poker-cost-note">
+              离开牌桌后对局仍会继续；发言与出牌会消耗模型额度，桌内可随时暂停。
+            </p>
+          </footer>
+
+          {sheetOpen && (
+            <div
+              className="poker-sheet-backdrop"
+              onClick={() => {
+                setEditingSeat(null);
+                setApiOpen(false);
+              }}
+            >
+              <div
+                className="poker-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label={editingSeat !== null ? `选择第 ${editingSeat + 1} 座人物` : "扑克 API"}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {editingSeat !== null && (
+                  <SeatPickerSheet
+                    seat={editingSeat}
+                    people={people}
+                    ids={ids}
+                    human={human}
+                    onPick={(id) => sit(editingSeat, id)}
+                    onClaimHuman={() => {
+                      commitPlan({
+                        count,
+                        ids,
+                        human: human === editingSeat ? null : editingSeat,
+                      });
+                    }}
+                    onClose={() => setEditingSeat(null)}
+                  />
+                )}
+                {apiOpen && (
+                  <ApiPickerSheet
+                    models={models}
+                    onSelect={(id) => {
+                      service.selectModel(id);
+                      setApiOpen(false);
+                    }}
+                    onClose={() => setApiOpen(false)}
+                  />
+                )}
+              </div>
+            </div>
           )}
-          <p className="poker-cost">
-            离开牌桌后对局仍会继续。发言、出牌和过牌都可能触发多位 Agent
-            请求模型并计费，可随时手动暂停。
-          </p>
-          {failure && <p role="alert">{failure}</p>}
         </div>
       </Page>
+
       {confirm && (
         <Alert
           title="新开一桌？"
@@ -138,74 +372,130 @@ export function Lobby({
   );
 }
 
-function RoomOptions({
-  state,
-  service,
+function MiniTable({
+  people,
+  count,
+  ids,
+  human,
   rules,
-  onTable,
-  onRules,
-}: Pick<LobbyProps, "state" | "service" | "rules" | "onTable" | "onRules">) {
-  const { game, models } = state;
+  onSeatTap,
+  onInviteFourth,
+  onToggleDirection,
+  onOpenRules,
+}: {
+  people: Person[];
+  count: 3 | 4;
+  ids: string[];
+  human: number | null;
+  rules: Rules;
+  onSeatTap: (seat: number) => void;
+  onInviteFourth: () => void;
+  onToggleDirection: () => void;
+  onOpenRules: () => void;
+}) {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  // 按顺时针几何位置排布：0=下，1=左，(4人时2=上、3=右；3人时2=右)。
+  const slots: { slot: "bottom" | "left" | "top" | "right"; seat: number | null }[] =
+    count === 4
+      ? [
+          { slot: "top", seat: 2 },
+          { slot: "left", seat: 1 },
+          { slot: "right", seat: 3 },
+          { slot: "bottom", seat: 0 },
+        ]
+      : [
+          { slot: "top", seat: null },
+          { slot: "left", seat: 1 },
+          { slot: "right", seat: 2 },
+          { slot: "bottom", seat: 0 },
+        ];
+
   return (
-    <>
-      <div className="poker-poster">
-        <h2>粤西锄大地</h2>
-        <p>先出完手牌就赢</p>
-        <div aria-hidden="true">
-          {["♠3", "♥2", "♦4"].map((card) => (
-            <PlayingCard card={card} key={card} />
-          ))}
-        </div>
-      </div>
-      {game && (
-        <div className="poker-resume">
-          <button className="poker-return" type="button" onClick={onTable}>
-            <strong>{game.mode === "finished" ? "回看对局" : "返回牌桌"}</strong>
-            <span>{game.players.map((p) => p.name).join("、")}</span>›
+    <section className="poker-mini-stage" aria-label="牌桌入座预览">
+      <div className="poker-mini-felt">
+        <div className="poker-mini-center">
+          <div className="poker-mini-fan" aria-hidden="true">
+            <PlayingCard card="♠3" />
+            <PlayingCard card="♥2" />
+            <PlayingCard card="♦4" />
+          </div>
+          <button
+            type="button"
+            className="poker-dir-pill"
+            onClick={onToggleDirection}
+            title="点击切换出牌方向"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" data-clockwise={rules.clockwise}>
+              <path d="M21 10a9 9 0 1 0-1.6 7M21 3v7h-7" />
+            </svg>
+            <span>{rules.clockwise ? "顺时针出牌" : "逆时针出牌"}</span>
           </button>
-          {game.mode === "paused" ? (
-            <span>已暂停</span>
-          ) : (
-            game.mode !== "finished" && <Button onClick={() => service.pause()}>暂停</Button>
-          )}
+          <button type="button" className="poker-rule-pill" onClick={onOpenRules}>
+            {rules.jokers ? "54张 · 含大小王" : "52张 · 经典"} · 房规 ›
+          </button>
         </div>
-      )}
-      <div className="game-settings">
-        <GroupedList>
-          <ModelRow
-            label="扑克 API"
-            value={models.override}
-            connections={models.connections}
-            inherited={models.defaultId}
-            onSelect={(id) => service.selectModel(id)}
-          />
-          <ListCell
-            title="房规"
-            value={`${rules.clockwise ? "顺时针" : "逆时针"} · ${rules.jokers ? "54 张 · 含大小王" : "52 张"}`}
-            onClick={onRules}
-          />
-        </GroupedList>
       </div>
-    </>
+
+      {slots.map(({ slot, seat }) => {
+        if (seat === null) {
+          return (
+            <button
+              key="invite"
+              type="button"
+              className="poker-mini-seat poker-mini-seat--top poker-mini-seat--invite"
+              onClick={onInviteFourth}
+            >
+              <span className="poker-invite-plus">+</span>
+              <span className="poker-mini-name">邀第4人</span>
+            </button>
+          );
+        }
+        const person = ids[seat] ? byId.get(ids[seat]!) : undefined;
+        const isMe = human === seat;
+        return (
+          <button
+            key={seat}
+            type="button"
+            className={`poker-mini-seat poker-mini-seat--${slot}`}
+            data-human={isMe}
+            data-empty={!person}
+            aria-label={`第 ${seat + 1} 座 ${person?.name ?? "空位"}${isMe ? "，我" : ""}`}
+            onClick={() => onSeatTap(seat)}
+          >
+            {person ? (
+              <SeatAvatar person={person} seat={seat} badge />
+            ) : (
+              <span className="poker-avatar-wrap">
+                <span className="poker-avatar poker-avatar--empty">+</span>
+                <span className="poker-seat-badge">{seat + 1}</span>
+              </span>
+            )}
+            <span className="poker-mini-name">{person?.name ?? "点击选人"}</span>
+            {isMe && <em className="poker-me-tag">我</em>}
+          </button>
+        );
+      })}
+    </section>
   );
 }
 
-interface SeatPlan {
-  ids: string[];
-  count: number;
-  human: number | null;
-}
-function Seating({
+function SeatPickerSheet({
+  seat,
   people,
-  plan,
-  onChange,
+  ids,
+  human,
+  onPick,
+  onClaimHuman,
+  onClose,
 }: {
+  seat: number;
   people: Person[];
-  plan: SeatPlan;
-  onChange: (plan: SeatPlan) => void;
+  ids: string[];
+  human: number | null;
+  onPick: (id: string) => void;
+  onClaimHuman: () => void;
+  onClose: () => void;
 }) {
-  const { ids, count, human } = plan;
-  const seats = Array.from({ length: count }, (_, seat) => people.find((p) => p.id === ids[seat]));
   const names = new Set<string>();
   const repeated = new Set<string>();
   for (const { name } of people) {
@@ -214,92 +504,131 @@ function Seating({
     }
     names.add(name);
   }
+  const isMe = human === seat;
 
-  function sit(seat: number, id: string) {
-    const next = ids.slice();
-    const other = next.indexOf(id);
-    if (other !== -1) {
-      next[other] = ids[seat]!;
-    }
-    next[seat] = id;
-    onChange({ ...plan, ids: next });
-  }
   return (
     <>
-      <SegmentedControl
-        value={String(count)}
-        label="牌桌人数"
-        options={[
-          { value: "3", label: "三人局" },
-          { value: "4", label: "四人局" },
-        ]}
-        onValueChange={(value) => {
-          const size = Number(value);
-          onChange({
-            count: size,
-            ids: ids.slice(0, size),
-            human: human !== null && human >= size ? 0 : human,
-          });
-        }}
-      />
-      <div className="poker-seating">
-        <div role="group" aria-label="按顺时针入座" className="poker-lineup">
-          {seats.map((person, seat) => (
-            <label key={seat} data-human={human === seat}>
-              {person ? (
-                <SeatAvatar person={person} seat={seat} />
-              ) : (
-                <span className="poker-avatar">+</span>
-              )}
-              <span>{person?.name ?? "空位"}</span>
-              <small>
-                {seat + 1} 座{human === seat ? " · 我" : " ˅"}
-              </small>
-              <select
-                aria-label={`第 ${seat + 1} 座`}
-                disabled={!ids[seat]}
-                value={person?.id ?? ""}
-                onChange={(e) => sit(seat, e.target.value)}
-              >
-                {!person && (
-                  <option value="" disabled>
-                    选择人物
-                  </option>
-                )}
-                {people.map((p) => {
-                  const current = ids.indexOf(p.id);
-                  return (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                      {repeated.has(p.name) ? ` · ${p.id}` : ""}
-                      {current !== -1 ? `（${current + 1} 座）` : ""}
-                    </option>
-                  );
-                })}
-              </select>
-            </label>
-          ))}
+      <header className="poker-sheet-head">
+        <div>
+          <strong>第 {seat + 1} 座 · 选择牌友</strong>
+          <small>点击已入座人物将自动对调座位</small>
         </div>
-        <label className="poker-human">
-          我的身份
-          <select
-            aria-label="我的身份"
-            value={human ?? "watch"}
-            onChange={(e) =>
-              onChange({
-                ...plan,
-                human: e.target.value === "watch" ? null : Number(e.target.value),
-              })
-            }
-          >
-            {seats.map((p, seat) => (
-              <option key={seat} value={seat}>
-                {seat + 1} 座 · {p?.name ?? "空位"}
-              </option>
-            ))}
-            <option value="watch">观战 · 全部由 Agent 操控</option>
-          </select>
-        </label>
+        <button type="button" className="poker-sheet-close" aria-label="关闭" onClick={onClose}>
+          ×
+        </button>
+      </header>
+      <div className="poker-sheet-role">
+        <button type="button" className="poker-claim-btn" data-active={isMe} onClick={onClaimHuman}>
+          {isMe ? "✓ 当前由我操控此座（点击切观战）" : "由我操控此座"}
+        </button>
+      </div>
+      <div className="poker-picker-grid">
+        {people.map((person) => {
+          const currentSeat = ids.indexOf(person.id);
+          const selectedHere = currentSeat === seat;
+          return (
+            <button
+              key={person.id}
+              type="button"
+              className="poker-picker-item"
+              data-selected={selectedHere}
+              data-seated={currentSeat !== -1}
+              onClick={() => onPick(person.id)}
+            >
+              <SeatAvatar person={person} seat={currentSeat !== -1 ? currentSeat : seat} />
+              <span className="poker-picker-name">{person.name}</span>
+              {repeated.has(person.name) && <small className="poker-picker-id">{person.id}</small>}
+              {currentSeat !== -1 && (
+                <em className="poker-picker-tag">
+                  {selectedHere ? "当前" : `${currentSeat + 1}座`}
+                </em>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function ApiPickerSheet({
+  models,
+  onSelect,
+  onClose,
+}: {
+  models: PokerSnapshot["models"];
+  onSelect: (id: string | null) => void;
+  onClose: () => void;
+}) {
+  const [error, setError] = useState("");
+  const shared = models.connections.find((c) => c.id === models.defaultId);
+  const missing = models.override && !models.connections.some((c) => c.id === models.override);
+
+  function choose(id: string | null) {
+    try {
+      onSelect(id);
+      setError("");
+    } catch (cause) {
+      setError((cause as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <header className="poker-sheet-head">
+        <div>
+          <strong>扑克模型 API</strong>
+          <small>各 AI 席位共用此模型连接</small>
+        </div>
+        <button type="button" className="poker-sheet-close" aria-label="关闭" onClick={onClose}>
+          ×
+        </button>
+      </header>
+      <div className="poker-api-list">
+        {!models.connections.length ? (
+          <p className="poker-api-empty">尚未添加模型连接，请先在手机「设置」中添加连接。</p>
+        ) : (
+          <>
+            {shared && (
+              <button
+                type="button"
+                className="poker-api-option"
+                data-selected={models.override === null}
+                onClick={() => choose(null)}
+              >
+                <div>
+                  <strong>跟随游戏默认 · {shared.name}</strong>
+                  <small>{shared.model}</small>
+                </div>
+                {models.override === null && <span>✓</span>}
+              </button>
+            )}
+            {missing && <div className="poker-api-warn">原先指定的连接已删除，请重新选择：</div>}
+            {models.connections.map((conn) => {
+              const active = models.override === conn.id;
+              return (
+                <button
+                  key={conn.id}
+                  type="button"
+                  className="poker-api-option"
+                  data-selected={active}
+                  onClick={() => choose(conn.id)}
+                >
+                  <div>
+                    <strong>{conn.name}</strong>
+                    <small>{conn.model}</small>
+                  </div>
+                  {active && <span>✓</span>}
+                </button>
+              );
+            })}
+          </>
+        )}
+        {error && (
+          <p className="poker-lobby-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </>
   );

@@ -1,9 +1,10 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Action, Card, PokerGame } from "../domain.ts";
 import { compareCards } from "../rules/index.ts";
 import { jokers } from "../rules/hands.ts";
 import { PlayingCard, SeatAvatar } from "./playing-card.tsx";
 import type { Selection } from "./poker-table.tsx";
+import { previewSelection } from "./rounds.ts";
 import type { Playback } from "./use-table-playback.ts";
 
 interface HandProps {
@@ -16,7 +17,13 @@ interface HandProps {
   send: (action: Action) => void;
   watch: (seat: number) => void;
   show: (panel: "hands" | "hints" | "declare") => void;
+  quickChatOpen: boolean;
+  onToggleQuickChat: () => void;
+  draft: string;
+  write: (s: string) => void;
+  submitChat: () => void;
 }
+
 function bySuit(a: Card, b: Card) {
   return (
     (jokers.includes(a) || jokers.includes(b)
@@ -35,6 +42,11 @@ export function HandDock({
   send,
   watch,
   show,
+  quickChatOpen,
+  onToggleQuickChat,
+  draft,
+  write,
+  submitChat,
 }: HandProps) {
   const [suit, setSuit] = useState(false);
   const { human, players, table, mode } = game;
@@ -47,76 +59,113 @@ export function HandDock({
     cards.some((c) => jokers.includes(c)) &&
     cards.some((c) => !jokers.includes(c));
   const declare = needsWild && !wildcards;
+
+  const evalPreview = useMemo(() => {
+    if (human === null || mode === "finished" || !cards.length) {
+      return null;
+    }
+    return previewSelection(table, cards, wildcards);
+  }, [human, mode, table, cards, wildcards]);
+
   return (
-    <div className="poker-dock">
-      <div className="poker-actions" data-current={playback.current === viewer}>
-        {human === null ? (
-          <label>
-            <SeatAvatar person={players[viewer]!} seat={viewer} />
-            {thinking && <i className="poker-thinking" aria-label="思考中" />}
-            <select
-              value={viewer}
-              aria-label="观战视角"
-              onChange={(e) => watch(Number(e.target.value))}
-            >
-              {players.map((p, i) => (
-                <option key={p.id} value={i}>
-                  {i + 1} · {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <span className="poker-owner">
-            <SeatAvatar person={players[human]!} seat={human} />
-            <span>
-              {human + 1} · {players[human]!.name}
-            </span>
-          </span>
-        )}
-        <span className="poker-count" data-single={hand.length === 1}>
-          {hand.length === 1 ? "报单" : hand.length + " 张"}
-        </span>
-        {human === null && (
-          <button type="button" onClick={() => show("hands")}>
-            全部手牌
+    <div className="poker-dock" data-current={playback.current === viewer}>
+      {quickChatOpen && human !== null && mode !== "finished" && (
+        <form
+          className="poker-quick-chat"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitChat();
+          }}
+        >
+          <input
+            autoFocus
+            value={draft}
+            aria-label="快捷发言"
+            placeholder={mode === "paused" ? "已暂停，继续后可发送" : "对牌桌说点什么…"}
+            onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.nativeEvent.isComposing) {
+                e.preventDefault();
+              }
+            }}
+          />
+          <button
+            type="submit"
+            className="poker-primary"
+            disabled={!draft.trim() || mode !== "running"}
+          >
+            发送
           </button>
-        )}
-        {hand.length > 0 && (
           <button
             type="button"
-            onClick={() => setSuit(!suit)}
-            title={suit ? "按点数排列" : "按花色排列"}
-            aria-pressed={suit}
+            className="poker-quick-close"
+            aria-label="收起快捷发言"
+            onClick={onToggleQuickChat}
           >
-            理牌
+            ×
           </button>
-        )}
-        {human !== null && mode !== "finished" && (
+        </form>
+      )}
+
+      <div className="poker-me-bar">
+        {human === null ? (
+          <div className="poker-spectate-bar">
+            <label className="poker-watch-pick">
+              <SeatAvatar person={players[viewer]!} seat={viewer} badge />
+              {thinking && <i className="poker-thinking" aria-label="思考中" />}
+              <select
+                value={viewer}
+                aria-label="观战视角"
+                onChange={(e) => watch(Number(e.target.value))}
+              >
+                {players.map((p, i) => (
+                  <option key={p.id} value={i}>
+                    {i + 1}座 · {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="poker-count" data-single={hand.length === 1}>
+              {hand.length === 1 ? "报单" : `${hand.length} 张`}
+            </span>
+            <button type="button" className="poker-mini-btn" onClick={() => show("hands")}>
+              全部手牌
+            </button>
+          </div>
+        ) : (
           <>
-            <button type="button" disabled={!isTurn} onClick={() => show("hints")}>
-              提示
-            </button>
-            <button
-              type="button"
-              disabled={!isTurn || !table.target}
-              onClick={() => send({ type: "skip_turn" })}
-            >
-              过牌
-            </button>
-            <button
-              type="button"
-              className="poker-primary"
-              disabled={!cards.length || !isTurn}
-              onClick={() =>
-                declare ? show("declare") : send({ type: "play_cards", cards, wildcards })
-              }
-            >
-              {declare ? "声明" : "出牌"}
-            </button>
+            <div className="poker-owner">
+              <SeatAvatar person={players[human]!} seat={human} badge />
+              <span className="poker-owner-name">{players[human]!.name}</span>
+              <span className="poker-count" data-single={hand.length === 1}>
+                {hand.length === 1 ? "报单" : `${hand.length} 张`}
+              </span>
+            </div>
+            <div className="poker-me-right">
+              {evalPreview && (
+                <span className="poker-eval-pill" data-tone={evalPreview.tone}>
+                  {evalPreview.text}
+                </span>
+              )}
+              {mode !== "finished" && (
+                <button
+                  type="button"
+                  className="poker-chat-trigger"
+                  aria-label="牌桌发言"
+                  aria-pressed={quickChatOpen}
+                  onClick={onToggleQuickChat}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 17a9 9 0 0 1-2-6Q2 3 12 3T22 11T12 19L9 18.7 3 21Z M7 10h10m-10 4h6" />
+                  </svg>
+                  <span>发言</span>
+                </button>
+              )}
+            </div>
           </>
         )}
       </div>
+
       {wildcards && (
         <span className="poker-declared">
           {Object.entries(wildcards)
@@ -124,6 +173,46 @@ export function HandDock({
             .join(" · ")}
         </span>
       )}
+
+      {(hand.length > 0 || (human !== null && mode !== "finished")) && (
+        <div className="poker-actions">
+          {hand.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSuit(!suit)}
+              title={suit ? "按点数排列" : "按花色排列"}
+              aria-pressed={suit}
+            >
+              {suit ? "按点数" : "按花色"}
+            </button>
+          )}
+          {human !== null && mode !== "finished" && (
+            <>
+              <button type="button" disabled={!isTurn} onClick={() => show("hints")}>
+                提示
+              </button>
+              <button
+                type="button"
+                disabled={!isTurn || !table.target}
+                onClick={() => send({ type: "skip_turn" })}
+              >
+                过牌
+              </button>
+              <button
+                type="button"
+                className="poker-primary poker-play-btn"
+                disabled={!cards.length || !isTurn}
+                onClick={() =>
+                  declare ? show("declare") : send({ type: "play_cards", cards, wildcards })
+                }
+              >
+                {declare ? "声明" : "出牌"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       <Cards
         cards={suit ? hand.toSorted(bySuit) : hand}
         selection={human !== null && mode !== "finished" ? selection : undefined}

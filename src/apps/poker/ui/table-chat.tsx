@@ -1,29 +1,55 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PokerGame, TableEvent } from "../domain.ts";
-import { formatPlay, PlayedHand, SeatAvatar } from "./playing-card.tsx";
-import { rounds } from "./rounds.ts";
+import { CardChips } from "./playing-card.tsx";
 
-function eventText(event: TableEvent) {
-  switch (event.type) {
-    case "say":
-      return event.text;
-    case "skip_turn":
-      return event.cleared ? "过牌 · 清台" : "过牌";
-    case "play_cards":
-      return `${event.handType} ${formatPlay(event)} ${event.remaining ? `余 ${event.remaining} 张` : "获胜"}`;
-  }
+export type LedgerTab = "all" | "moves";
+
+interface RoundGroup {
+  round: number;
+  events: TableEvent[];
 }
 
-export function TableChat({
-  focusSeq,
+function buildLedgerGroups(events: TableEvent[], tab: LedgerTab): RoundGroup[] {
+  const groups: RoundGroup[] = [];
+  let round = 1;
+  let current: RoundGroup | undefined;
+
+  for (const event of events) {
+    if (tab === "moves" && event.type === "say") {
+      continue;
+    }
+    if (!current || current.round !== round) {
+      current = { round, events: [] };
+      groups.push(current);
+    }
+    current.events.push(event);
+    if (event.type === "skip_turn" && event.cleared) {
+      round += 1;
+    }
+  }
+  return groups;
+}
+
+export function TableLedger({
   game,
+  tab,
+  onTabChange,
+  expanded,
+  onToggleExpand,
+  onCollapse,
+  focusSeq,
   active,
   draft,
   write,
   submit,
 }: {
-  focusSeq?: number;
   game: PokerGame;
+  tab: LedgerTab;
+  onTabChange: (tab: LedgerTab) => void;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  onCollapse: () => void;
+  focusSeq?: number;
   active: boolean;
   draft: string;
   write: (s: string) => void;
@@ -31,75 +57,182 @@ export function TableChat({
 }) {
   const { players, table, human, mode } = game;
   const log = useRef<HTMLDivElement>(null);
-  const [following, follow] = useState(!focusSeq);
+  const [following, setFollowing] = useState(!focusSeq);
+  const groups = useMemo(() => buildLedgerGroups(table.events, tab), [table.events, tab]);
   const latest = table.events.at(-1);
+
   useLayoutEffect(() => {
     if (!focusSeq) {
       return;
     }
-    const feed = log.current!;
-    const entry = feed.querySelector(`[data-seq="${focusSeq}"]`)!;
-    feed.scrollTop += entry.getBoundingClientRect().top - feed.getBoundingClientRect().top - 12;
-    follow(feed.scrollHeight - feed.scrollTop - feed.clientHeight < 16);
-  }, [focusSeq]);
-  useLayoutEffect(() => {
-    if (active && following) {
-      log.current!.scrollTop = log.current!.scrollHeight;
+    const feed = log.current;
+    const entry = feed?.querySelector(`[data-seq="${focusSeq}"]`);
+    if (feed && entry) {
+      feed.scrollTop += entry.getBoundingClientRect().top - feed.getBoundingClientRect().top - 12;
+      setFollowing(feed.scrollHeight - feed.scrollTop - feed.clientHeight < 20);
     }
-  }, [latest, active, following]);
+  }, [focusSeq, tab]);
+
+  useLayoutEffect(() => {
+    if (active && following && log.current) {
+      log.current.scrollTop = log.current.scrollHeight;
+    }
+  }, [latest, tab, active, following]);
+
   return (
-    <>
+    <div className="poker-ledger-inner">
+      <header className="poker-ledger-head">
+        <div className="poker-ledger-tabs" role="tablist" aria-label="记录筛选">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "all"}
+            onClick={() => onTabChange("all")}
+          >
+            全部
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "moves"}
+            onClick={() => onTabChange("moves")}
+          >
+            出牌
+          </button>
+        </div>
+        <div className="poker-ledger-tools">
+          <button
+            type="button"
+            className="poker-ledger-expand"
+            aria-label={expanded ? "还原侧栏宽度" : "展宽记录栏"}
+            title={expanded ? "还原" : "展宽"}
+            onClick={onToggleExpand}
+          >
+            {expanded ? "⤡" : "⤢"}
+          </button>
+          <button type="button" aria-label="收起侧栏" title="收起" onClick={onCollapse}>
+            ›
+          </button>
+        </div>
+      </header>
+
       <div
-        className="poker-scroll poker-feed"
+        className="poker-scroll poker-ledger-feed"
         ref={log}
         role="log"
         onScroll={(e) => {
           const el = e.currentTarget;
-          follow(el.scrollHeight - el.scrollTop - el.clientHeight < 16);
+          setFollowing(el.scrollHeight - el.scrollTop - el.clientHeight < 20);
         }}
       >
-        {table.events.length === 0 && <p>牌局开始，等待首手出牌。</p>}
-        {table.events.map((event) => {
-          const person = players[event.seat]!;
-          return (
-            <div
-              key={event.seq}
-              className="poker-entry"
-              data-seq={event.seq}
-              data-focus={event.seq === focusSeq}
-              data-say={event.type === "say"}
-              data-own={human === event.seat}
-            >
-              {event.type === "say" && <SeatAvatar person={person} seat={event.seat} />}
-              <div>
-                <small>
-                  {event.seat + 1} · {person.name}
-                  {event.seat === human ? "（我）" : ""}
-                </small>
-                <p>{eventText(event)}</p>
-              </div>
+        {!groups.length && (
+          <p className="poker-ledger-empty">
+            {tab === "moves" ? "等待首手出牌…" : "牌局开始，等待首手出牌或发言。"}
+          </p>
+        )}
+        {groups.map((group) => (
+          <section className="poker-ledger-round" key={group.round}>
+            <div className="poker-round-sep">
+              <span>第 {group.round} 轮</span>
             </div>
-          );
-        })}
+            {group.events.map((event) => {
+              const person = players[event.seat]!;
+              const isOwn = human === event.seat;
+              if (event.type === "play_cards") {
+                const special = ["炸弹", "同花顺", "王炸"].includes(event.handType);
+                return (
+                  <div
+                    key={event.seq}
+                    className="poker-log-move"
+                    data-seq={event.seq}
+                    data-focus={event.seq === focusSeq}
+                    data-own={isOwn}
+                    data-special={special}
+                  >
+                    <div className="poker-log-row">
+                      <i
+                        className={`poker-seat-dot poker-seat-dot-${event.seat}`}
+                        aria-hidden="true"
+                      />
+                      <strong className="poker-log-name">{isOwn ? "你" : person.name}</strong>
+                      <span className="poker-log-type" data-special={special}>
+                        {event.handType}
+                        {event.remaining === 0 ? "·胜" : ""}
+                      </span>
+                    </div>
+                    <CardChips play={event} />
+                  </div>
+                );
+              }
+              if (event.type === "skip_turn") {
+                return (
+                  <div
+                    key={event.seq}
+                    className="poker-log-pass"
+                    data-seq={event.seq}
+                    data-cleared={event.cleared}
+                  >
+                    <i
+                      className={`poker-seat-dot poker-seat-dot-${event.seat}`}
+                      aria-hidden="true"
+                    />
+                    <span className="poker-log-name">{isOwn ? "你" : person.name}</span>
+                    <em className="poker-pass-tag">{event.cleared ? "过 · 清台" : "过"}</em>
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={event.seq}
+                  className="poker-log-say"
+                  data-seq={event.seq}
+                  data-focus={event.seq === focusSeq}
+                  data-own={isOwn}
+                >
+                  <div className="poker-log-say-head">
+                    <i
+                      className={`poker-seat-dot poker-seat-dot-${event.seat}`}
+                      aria-hidden="true"
+                    />
+                    <small>{isOwn ? "你" : person.name}</small>
+                  </div>
+                  <p>{event.text}</p>
+                </div>
+              );
+            })}
+          </section>
+        ))}
       </div>
+
       {!following && (
-        <button type="button" className="poker-jump" onClick={() => follow(true)}>
-          最新消息 ↓
+        <button
+          type="button"
+          className="poker-jump"
+          onClick={() => {
+            setFollowing(true);
+            if (log.current) {
+              log.current.scrollTop = log.current.scrollHeight;
+            }
+          }}
+        >
+          最新动态 ↓
         </button>
       )}
+
       {human !== null && mode !== "finished" && (
         <form
           className="poker-compose"
+          data-expanded={expanded}
           onSubmit={(e) => {
             e.preventDefault();
             submit();
-            follow(true);
+            setFollowing(true);
           }}
         >
           <input
             value={draft}
             aria-label="发言"
-            placeholder={mode === "paused" ? "已暂停，继续后可发送" : "和大家聊聊…"}
+            placeholder={mode === "paused" ? "暂停中…" : "聊一句…"}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && e.nativeEvent.isComposing) {
@@ -116,38 +249,6 @@ export function TableChat({
           </button>
         </form>
       )}
-    </>
-  );
-}
-
-export function RoundHistory({ game }: { game: PokerGame }) {
-  const history = rounds(game.table.events);
-  return (
-    <div className="poker-scroll poker-history">
-      {!history.length && <p>等待首手出牌。</p>}
-      {history.toReversed().map((round, index) => (
-        <section key={round[0]!.seq}>
-          <h3>第 {history.length - index} 轮</h3>
-          {round.map((move) => (
-            <div key={move.seq}>
-              <span>
-                {move.seat + 1} · {game.players[move.seat]!.name}
-              </span>
-              {move.type === "play_cards" ? (
-                <>
-                  <PlayedHand play={move} />
-                  <strong>
-                    {move.handType}
-                    {move.remaining === 0 && " · 获胜"}
-                  </strong>
-                </>
-              ) : (
-                <small>{move.cleared ? "过牌 · 清台" : "过牌"}</small>
-              )}
-            </div>
-          ))}
-        </section>
-      ))}
     </div>
   );
 }

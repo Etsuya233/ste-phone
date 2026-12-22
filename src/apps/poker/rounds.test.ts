@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { currentRound, handsAt, position, rounds, turnPath } from "./ui/rounds.ts";
+import {
+  currentRound,
+  handsAt,
+  position,
+  previewSelection,
+  rounds,
+  tablePlayContext,
+  turnPath,
+} from "./ui/rounds.ts";
 import { applyAction, deal, defaultRules } from "./rules/index.ts";
 import type { TableEvent } from "./domain.ts";
 
@@ -94,4 +102,85 @@ test("跟随任意座位，轮转路径越过空位和椭圆起点时保持房�
       }
     }
   }
+});
+
+test("实时选牌预览能准确提示首手 ♦4、压牌结果与非法组合", () => {
+  const initial = deal(4, defaultRules, () => 0.9999);
+  assert.equal(previewSelection(initial, []), null);
+  assert.deepEqual(previewSelection(initial, ["♦4"]), { tone: "valid", text: "单张 · 可出" });
+  assert.deepEqual(previewSelection(initial, ["♣5"]), {
+    tone: "warn",
+    text: "单张 · 首手须带♦4",
+  });
+  const afterOpen = applyAction(initial, initial.turn!, 0, {
+    type: "play_cards",
+    cards: ["♦4"],
+  });
+  assert.deepEqual(previewSelection(afterOpen, ["♠5"]), {
+    tone: "valid",
+    text: "单张 · 可压过",
+  });
+  assert.deepEqual(previewSelection(afterOpen, ["♦4", "♣5"]), {
+    tone: "invalid",
+    text: "非合法牌型",
+  });
+  assert.deepEqual(previewSelection(afterOpen, ["♦4", "♣5", "♥6", "♠7", "♦8", "♣9"]), {
+    tone: "invalid",
+    text: "最多选 5 张",
+  });
+});
+
+test("牌桌展示上下文能返回被压掉的上一手，并在清台后保留上一轮参考", () => {
+  const events: TableEvent[] = [
+    {
+      seq: 1,
+      type: "play_cards",
+      seat: 0,
+      handType: "单张",
+      cards: ["♦4"],
+      remaining: 12,
+      next: 1,
+    },
+    {
+      seq: 2,
+      type: "play_cards",
+      seat: 1,
+      handType: "单张",
+      cards: ["♥4"],
+      remaining: 12,
+      next: 2,
+    },
+    { seq: 3, type: "skip_turn", seat: 2, next: 0, cleared: false },
+    { seq: 4, type: "skip_turn", seat: 0, next: 1, cleared: true },
+    {
+      seq: 5,
+      type: "play_cards",
+      seat: 1,
+      handType: "对子",
+      cards: ["♦5", "♣5"],
+      remaining: 10,
+      next: 2,
+    },
+  ];
+  const beaten = tablePlayContext(events, 2, false);
+  assert.equal(beaten.leader, 1);
+  assert.equal(beaten.previousPlay?.seq, 1);
+  assert.equal(beaten.previousPiles.size, 0);
+
+  const afterClear = tablePlayContext(events, 4, false);
+  assert.equal(afterClear.piles.size, 0);
+  assert.equal(afterClear.leader, undefined);
+  assert.equal(afterClear.lastClearedPlay?.seq, 2);
+  assert.equal(afterClear.previousPiles.get(0)?.play?.seq, 1);
+  assert.equal(afterClear.previousPiles.get(2)?.pass?.seq, 3);
+
+  const newRound = tablePlayContext(events, 5, false);
+  assert.equal(newRound.leader, 1);
+  assert.equal(newRound.previousPlay, undefined);
+  assert.equal(newRound.lastClearedPlay, undefined);
+  // 新一轮尚未行动的座位仍可回看上一轮的出牌与过牌。
+  assert.equal(newRound.piles.get(1)?.play?.seq, 5);
+  assert.equal(newRound.piles.get(0), undefined);
+  assert.equal(newRound.previousPiles.get(0)?.play?.seq, 1);
+  assert.equal(newRound.previousPiles.get(2)?.pass?.seq, 3);
 });
