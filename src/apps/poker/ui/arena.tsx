@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { PokerGame, PokerSnapshot, SeatStatus, TableEvent } from "../domain.ts";
-import { formatPlay, MiniCardFan, PlayedHand, SeatAvatar } from "./playing-card.tsx";
+import { formatPlay, MiniCardFan, SeatAvatar } from "./playing-card.tsx";
 import { Cards } from "./hand.tsx";
+import { PlayDeck } from "./play-deck.tsx";
 import type { Pile, TablePlayContext } from "./rounds.ts";
 import type { Playback } from "./use-table-playback.ts";
 
@@ -207,27 +208,20 @@ function SpeechBanner({
   );
 }
 
-/** 左侧主出牌舞台：后景层叠被压掉的上一手，前景大号高亮当前待压牌面；清台后淡化留存上轮收尾牌。 */
+/** 左侧主出牌舞台：可上下滑动的 3D 层叠牌堆，滚到底部自动跟随最新出牌。 */
 export function FocalTable({
   game,
   state,
   playback,
-  playContext,
   onAgent,
   onOpenLedger,
   restart,
 }: TableViewProps) {
   const { table, mode, human } = game;
   const { winner, rules } = table;
-  const { current, move, moving, gathering } = playback;
-  const { piles, leader, previousPlay, lastClearedPlay } = playContext;
-  const leadPlay = leader === undefined ? undefined : piles.get(leader)?.play;
+  const { current, gathering } = playback;
   const phase = current === null ? undefined : state.seats[current]?.phase;
   const blocked = phase === "failed" || phase === "paused";
-  const special = leadPlay && ["炸弹", "同花顺", "王炸"].includes(leadPlay.handType);
-
-  const lastPass =
-    !gathering && move?.type === "skip_turn" ? `${actorName(game, move.seat)} 过牌` : undefined;
 
   return (
     <section className="poker-focal" data-gather={gathering} aria-live="polite">
@@ -271,84 +265,16 @@ export function FocalTable({
             )}
           </button>
 
-          <div className="poker-focal-stage">
-            {!state.models.selected ? (
+          {!state.models.selected ? (
+            <div className="poker-focal-stage">
               <div className="poker-felt-empty poker-felt-empty--warn">
                 <strong>模型 API 不可用</strong>
                 <span>请返回大厅重新选择可用 API</span>
               </div>
-            ) : gathering ? (
-              <div className="poker-felt-empty poker-felt-gather">
-                <strong>全员过牌 · 清台</strong>
-                <span>下一手自由出牌</span>
-              </div>
-            ) : leadPlay ? (
-              <div className="poker-focal-stack" data-has-prev={!!previousPlay}>
-                {previousPlay && (
-                  <div
-                    className="poker-prev-pile"
-                    aria-label={`上一手 ${actorName(game, previousPlay.seat)} ${previousPlay.handType} ${formatPlay(previousPlay)}`}
-                  >
-                    <div className="poker-prev-meta">
-                      <i
-                        className={`poker-seat-dot poker-seat-dot-${previousPlay.seat}`}
-                        aria-hidden="true"
-                      />
-                      <span>{actorName(game, previousPlay.seat)}</span>
-                      <em>{previousPlay.handType}</em>
-                    </div>
-                    <PlayedHand play={previousPlay} key={previousPlay.seq} />
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="poker-focal-pile"
-                  data-special={special}
-                  data-enter={moving && move?.seq === leadPlay.seq}
-                  onClick={onOpenLedger}
-                  aria-label={`${actorName(game, leadPlay.seat)} ${leadPlay.handType} ${formatPlay(leadPlay)}`}
-                >
-                  <div className="poker-lead-meta">
-                    <i
-                      className={`poker-seat-dot poker-seat-dot-${leadPlay.seat}`}
-                      aria-hidden="true"
-                    />
-                    <span>{actorName(game, leadPlay.seat)}</span>
-                    <strong data-special={special}>{leadPlay.handType}</strong>
-                  </div>
-                  <PlayedHand play={leadPlay} key={leadPlay.seq} />
-                </button>
-              </div>
-            ) : (
-              <div className="poker-empty-wrap">
-                <div className="poker-felt-empty">
-                  <strong>{!move && rules.requireDiamondFour ? "首手须带 ♦4" : "自由出牌"}</strong>
-                  <span>{rules.clockwise ? "顺时针轮转" : "逆时针轮转"}</span>
-                </div>
-                {lastClearedPlay && (
-                  <button
-                    type="button"
-                    className="poker-cleared-ref"
-                    onClick={onOpenLedger}
-                    aria-label={`上一轮收尾 ${actorName(game, lastClearedPlay.seat)} ${lastClearedPlay.handType}`}
-                  >
-                    <span className="poker-cleared-label">
-                      上轮 · {actorName(game, lastClearedPlay.seat)}
-                    </span>
-                    <MiniCardFan play={lastClearedPlay} stale />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="poker-focal-foot">
-            {lastPass && (
-              <span key={move?.seq} className="poker-pass-flash">
-                {lastPass}
-              </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <PlayDeck game={game} playback={playback} />
+          )}
         </>
       )}
     </section>

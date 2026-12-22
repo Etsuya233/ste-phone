@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   currentRound,
   handsAt,
+  playStackEntries,
   position,
   previewSelection,
   rounds,
@@ -183,4 +184,53 @@ test("牌桌展示上下文能返回被压掉的上一手，并在清台后保�
   assert.equal(newRound.piles.get(0), undefined);
   assert.equal(newRound.previousPiles.get(0)?.play?.seq, 1);
   assert.equal(newRound.previousPiles.get(2)?.pass?.seq, 3);
+});
+
+test("可滚动牌堆按出牌组织条目，把紧随其后的过牌和清台合并附注", () => {
+  const events: TableEvent[] = [
+    {
+      seq: 1,
+      type: "play_cards",
+      seat: 0,
+      handType: "单张",
+      cards: ["♦4"],
+      remaining: 12,
+      next: 1,
+    },
+    { seq: 2, type: "say", seat: 1, text: "先让一手" },
+    { seq: 3, type: "skip_turn", seat: 1, next: 2, cleared: false },
+    {
+      seq: 4,
+      type: "play_cards",
+      seat: 2,
+      handType: "单张",
+      cards: ["♠5"],
+      remaining: 12,
+      next: 0,
+    },
+    { seq: 5, type: "skip_turn", seat: 0, next: 1, cleared: false },
+    { seq: 6, type: "skip_turn", seat: 1, next: 2, cleared: true },
+    {
+      seq: 7,
+      type: "play_cards",
+      seat: 2,
+      handType: "对子",
+      cards: ["♦6", "♣6"],
+      remaining: 10,
+      next: 0,
+    },
+  ];
+  const mid = playStackEntries(events, 6, false);
+  assert.equal(mid.length, 2);
+  assert.deepEqual(mid[0]?.passes, [1]);
+  assert.equal(mid[0]?.cleared, false);
+  assert.equal(mid[0]?.isCurrentLead, false);
+  assert.deepEqual(mid[1]?.passes, [0, 1]);
+  assert.equal(mid[1]?.cleared, true);
+  assert.equal(mid[1]?.isCurrentLead, false);
+
+  const nextRound = playStackEntries(events, 7, false);
+  assert.equal(nextRound.length, 3);
+  assert.equal(nextRound[2]?.round, 2);
+  assert.equal(nextRound[2]?.isCurrentLead, true);
 });

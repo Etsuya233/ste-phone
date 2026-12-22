@@ -134,6 +134,49 @@ export function tablePlayContext(
   };
 }
 
+export interface DeckEntry {
+  round: number;
+  play: Extract<Move, { type: "play_cards" }>;
+  passes: number[];
+  cleared: boolean;
+  isCurrentLead: boolean;
+}
+
+/** 将截至 seq 的所有出牌整理为可滚动的牌堆卡片列表，连续过牌合并附注在对应手牌下方。 */
+export function playStackEntries(
+  events: TableEvent[],
+  seq: number,
+  gathering: boolean,
+): DeckEntry[] {
+  const entries: DeckEntry[] = [];
+  let round = 1;
+  for (let i = 0; i < seq; i++) {
+    const event = events[i]!;
+    if (event.type === "say") {
+      continue;
+    }
+    if (event.type === "play_cards") {
+      entries.push({ round, play: event, passes: [], cleared: false, isCurrentLead: false });
+      continue;
+    }
+    const last = entries.at(-1);
+    if (last) {
+      last.passes.push(event.seat);
+      if (event.cleared) {
+        if (!(gathering && event.seq === seq)) {
+          last.cleared = true;
+        }
+        round += 1;
+      }
+    }
+  }
+  const latest = entries.at(-1);
+  if (latest && !latest.cleared) {
+    latest.isCurrentLead = true;
+  }
+  return entries;
+}
+
 export function position(seat: number, viewer: number, count: number) {
   const relative = (seat + count - viewer) % count;
   if (relative === 0) {

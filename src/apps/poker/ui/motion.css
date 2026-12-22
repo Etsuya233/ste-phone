@@ -19,12 +19,12 @@
   :host [data-foreground="true"] .poker-pass-flash {
     animation: poker-pop 180ms ease-out both;
   }
-  :host [data-foreground="true"] .poker-focal-pile[data-enter="true"] .poker-played {
+  :host [data-foreground="true"] .poker-deck-item[data-enter="true"] .poker-played {
     animation: poker-throw 210ms ease-out both;
   }
   :host
     [data-foreground="true"]
-    .poker-focal-pile[data-special="true"][data-enter="true"]
+    .poker-deck-item[data-special="true"][data-enter="true"]
     .poker-played {
     animation: poker-flare 260ms ease-out;
   }
