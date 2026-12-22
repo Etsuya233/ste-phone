@@ -1,3 +1,4 @@
+import { textSessionId } from "../../core/ai/generation.ts";
 import type { MomentDraft, MomentImage } from "./wechat-moments.ts";
 import type { WechatData, WechatPerson, WechatSnapshot } from "./wechat.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
@@ -104,6 +105,7 @@ export class WechatMomentsService {
       throw new Error("请选择当前资料中的发布人物");
     }
     return this.generation.generate({
+      sessionId: textSessionId("wechat", snapshot.chatId!, account.scopeId, "post", author.id),
       kind: "post",
       userDirection: userDirection.trim(),
       author,
@@ -144,6 +146,13 @@ export class WechatMomentsService {
       throw new Error("没有可参与互动的其他人物");
     }
     await this.generation.generate({
+      sessionId: textSessionId(
+        "wechat",
+        snapshot.chatId!,
+        account.scopeId,
+        "interaction",
+        momentId,
+      ),
       kind: "interaction",
       userDirection: userDirection.trim(),
       account: snapshot.people.find((person) => person.id === account.id)!,
@@ -224,8 +233,16 @@ export class WechatMomentsService {
     const moment = this.#moment(snapshot.data, account.scopeId, momentId);
     const item = momentImageAt(moment, index);
     const input = momentImagePromptInput(moment, item, snapshot.people, prompt);
+    const sessionId = textSessionId(
+      "wechat",
+      snapshot.chatId!,
+      account.scopeId,
+      "moment-image",
+      momentId,
+      index,
+    );
     return this.generation.imageTask("image-prompt", account.scopeId, ({ signal }) =>
-      generateRefinedImagePrompt(this.#dependencies, "朋友圈配图提示词", input, signal),
+      generateRefinedImagePrompt(this.#dependencies, "朋友圈配图提示词", sessionId, input, signal),
     );
   }
 
@@ -260,14 +277,18 @@ export class WechatMomentsService {
     if (draft.author.scopeId !== account.scopeId) {
       throw new Error("草稿不属于当前资料空间");
     }
-    const input = momentImagePromptInput(
-      draft,
-      momentImageAt(draft, index),
-      this.#dependencies.snapshot().people,
-      prompt,
+    const { chatId, people } = this.#dependencies.snapshot();
+    const sessionId = textSessionId(
+      "wechat",
+      chatId!,
+      account.scopeId,
+      "draft-image",
+      draft.author.id,
+      index,
     );
+    const input = momentImagePromptInput(draft, momentImageAt(draft, index), people, prompt);
     return this.generation.imageTask("image-prompt", account.scopeId, ({ signal }) =>
-      generateRefinedImagePrompt(this.#dependencies, "朋友圈配图提示词", input, signal),
+      generateRefinedImagePrompt(this.#dependencies, "朋友圈配图提示词", sessionId, input, signal),
     );
   }
 

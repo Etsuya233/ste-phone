@@ -60,6 +60,7 @@ function fixture(
   const trace: MapAgentTrace[] = [];
   let rounds = 0;
   const run = generateMapTurn({
+    sessionId: "map-test",
     transport: createStAiTransport(() => ({}), {
       log() {},
       fetchImpl: async () => sse(next(++rounds), rounds),
@@ -98,6 +99,7 @@ test("thinking deltas reach the trace before the assistant round ends", async ()
       .join("") + "data: [DONE]\n\n",
   );
   const turn = await generateMapTurn({
+    sessionId: "map-test",
     transport: createStAiTransport(() => ({}), {
       log() {},
       fetchImpl: async () => response,

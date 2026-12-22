@@ -3,6 +3,7 @@ import type { Game } from "./game-records.ts";
 
 export interface SavedConversation {
   binding: string;
+  sessionId?: string;
   messages: Message[];
   queued: Message[];
 }

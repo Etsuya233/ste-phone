@@ -336,6 +336,7 @@ test("朋友圈拒绝意外工具调用且不发起后续模型调用", async ()
   });
   await assert.rejects(
     generateWechatOutput({
+      sessionId: "moment-test",
       subject: "朋友圈",
       transport,
       connection: {

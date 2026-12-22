@@ -32,6 +32,8 @@ export type MomentGenerationState =
     }
   | { readonly status: "complete" | "error"; readonly message: string };
 
+type MomentRequest = MomentGenerationInput & { sessionId: string };
+
 interface Dependencies {
   data: DataAppPublic;
   transport: AiTransport;
@@ -60,9 +62,9 @@ export class WechatMomentsSession {
     return this.#task?.committing === true;
   }
 
-  async generate(input: Extract<MomentGenerationInput, { kind: "post" }>): Promise<MomentDraft>;
-  async generate(input: Extract<MomentGenerationInput, { kind: "interaction" }>): Promise<void>;
-  async generate(input: MomentGenerationInput): Promise<MomentDraft | void> {
+  async generate(input: Extract<MomentRequest, { kind: "post" }>): Promise<MomentDraft>;
+  async generate(input: Extract<MomentRequest, { kind: "interaction" }>): Promise<void>;
+  async generate(input: MomentRequest): Promise<MomentDraft | void> {
     if (this.busy) {
       throw new Error("请等待当前朋友圈生成完成");
     }
@@ -86,6 +88,7 @@ export class WechatMomentsSession {
       const prompt = await readMomentPrompt(data, fixed);
       signal.throwIfAborted();
       const output = await generateWechatOutput({
+        sessionId: fixed.sessionId,
         subject: "朋友圈",
         transport,
         connection,

@@ -1,3 +1,4 @@
+import type { AiConnection } from "../../core/ai/public.ts";
 import type { AppId, HomeLayout } from "../../core/launcher/catalog.ts";
 export interface HomeScreenSettings {
   getSnapshot(): HomeLayout;
@@ -22,11 +23,7 @@ export interface ModelConnectionSummary {
   readonly name: string;
   readonly model: string;
 }
-export interface ModelConnectionSnapshot extends ModelConnectionSummary {
-  readonly baseUrl: string;
-  readonly apiKey: string;
-  readonly customHeaders: Readonly<Record<string, string>>;
-}
+export type ModelConnectionSnapshot = ModelConnectionSummary & AiConnection;
 export interface ModelConnectionsSnapshot {
   readonly connections: readonly ModelConnectionSummary[];
   readonly defaultModelConnectionId: string | null;

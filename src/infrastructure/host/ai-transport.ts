@@ -2,7 +2,7 @@ import { stream } from "@earendil-works/pi-ai/api/openai-completions";
 import { requestLog, type AiLog } from "../../core/ai/logging.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import {
-  stAuthorization,
+  bindUpstreamSession,
   upstreamModel,
   stPayload,
   checkTauriTavernError,
@@ -19,20 +19,22 @@ export function createStAiTransport(
   return {
     createStream(connection, operation) {
       const { baseUrl } = connection;
-      const custom_include_headers = stAuthorization(connection);
+      const upstreamSession = bindUpstreamSession(connection);
       return (model, context, params) => {
+        const { custom_include_headers, promptCacheKey } = upstreamSession(params?.sessionId);
         const { record, finish } = requestLog(operation, log);
         let proxyError: Response | undefined;
         // streamSimple 会为未知容量的模型补上 1 token 上限。直接调用 Pi provider 保留未指定的预算。
         const events = stream(upstreamModel(model, baseUrl), context, {
           apiKey: "sillytavern",
+          // 只在 ST Custom 的上游参数中注入会话，避免 Pi 同时改写消息或添加额外字段。
           cacheRetention: "none",
           signal: params?.signal,
           maxRetries: params?.maxRetries,
           maxTokens: params?.maxTokens,
           temperature: params?.temperature,
           onPayload: (body) =>
-            stPayload(body as Record<string, unknown>, baseUrl, params?.reasoning),
+            stPayload(body as Record<string, unknown>, baseUrl, params?.reasoning, promptCacheKey),
           onResponse: async () => {
             // 由 Pi 收到响应后再抛出，避免 SDK 将宿主业务错误作为网络故障重发。
             if (proxyError !== undefined) {

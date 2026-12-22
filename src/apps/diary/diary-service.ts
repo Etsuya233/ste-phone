@@ -254,6 +254,8 @@ export class DiaryService {
         generation: { status: "generating", thinking: false },
       });
       const text = await generateDiaryText({
+        chatId,
+        author: selected,
         transport,
         connection,
         settings,
@@ -349,6 +351,7 @@ export class DiaryService {
         this.#snapshot.data.settings,
         task.controller.signal,
         {
+          chatId: task.chatId,
           ownsTask: () => this.#ownsTask(task),
           phase: (status) => this.#publish({ imageTask: { status, entryId } }),
           save: (updated) => this.#saveImageEntry(updated, task),
@@ -500,6 +503,7 @@ export class DiaryService {
         this.#snapshot.data.settings,
         task.controller.signal,
         {
+          chatId: task.chatId,
           ownsTask: () => this.#ownsTask(task),
           phase: (status) => this.#publish({ imageTask: { status, entryId: entry.id } }),
           save: (updated) => this.#saveImageEntry(updated, task),

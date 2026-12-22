@@ -1,3 +1,4 @@
+import { textSessionId } from "../../core/ai/generation.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
@@ -402,6 +403,13 @@ export class WechatService {
       };
     }
     await this.#replies.generateAndSave({
+      sessionId: textSessionId(
+        "wechat",
+        this.#snapshot.chatId!,
+        account!.scopeId,
+        "reply",
+        conversation.id,
+      ),
       conversation,
       sender,
       speakers,

@@ -33,6 +33,31 @@ const end = (reason = "stop") =>
 const sse = (wire = event("Hello!") + end()) =>
   new Response(wire, { headers: { "Content-Type": "text/event-stream" } });
 
+test("LAN HTTP connection tests create a fresh Command Code session without randomUUID or subtle", async (t) => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, "crypto")!;
+  const getRandomValues = crypto.getRandomValues.bind(crypto);
+  Object.defineProperty(globalThis, "crypto", { value: { getRandomValues }, configurable: true });
+  t.after(() => Object.defineProperty(globalThis, "crypto", descriptor));
+  const ids: string[] = [];
+  const run = createStModelConnectionTest(() => ({}), {
+    fetchImpl: async (_, init) => {
+      const body = JSON.parse(init!.body as string);
+      const headers = JSON.parse(body.custom_include_headers);
+      ids.push(headers["CommandCode-Session-Id"]);
+      assert.equal(headers.Authorization, "custom-auth-secret");
+      return sse();
+    },
+  });
+  const input = { ...connection(), baseUrl: "https://api.commandcode.ai/provider/v1" };
+  await run(input, new AbortController().signal);
+  await run(input, new AbortController().signal);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+  for (const id of ids) {
+    assert.match(id, /^[a-f0-9-]{36}$/);
+  }
+});
+
 test("connection test runs one Pi stream through the ST Custom proxy with a fixed private-free prompt", async () => {
   let requests = 0;
   const updates: string[] = [];

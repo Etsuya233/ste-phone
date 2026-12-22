@@ -13,6 +13,7 @@ export type DiaryImageAction =
   | { type: "remove" };
 
 interface ImageTaskOwner {
+  chatId: string;
   ownsTask(): boolean;
   phase(status: "prompting" | "generating" | "saving"): void;
   save(entry: DiaryEntry): Promise<void>;
@@ -66,6 +67,8 @@ export class DiaryImages {
         }
         // 提炼只使用这篇日记保存时的作者和正文，不重新读取当前剧情背景。
         const text = await generateDiaryText({
+          chatId: owner.chatId,
+          author: entry.author,
           transport,
           connection: connections.getConnection(id),
           settings,

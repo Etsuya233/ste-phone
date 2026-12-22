@@ -27,6 +27,7 @@ export type BrowserStep =
     };
 
 export async function generateWebsite(input: {
+  sessionId: string;
   transport: AiTransport;
   connection: ModelConnectionSnapshot;
   work: WebsiteWork;
@@ -40,6 +41,7 @@ export async function generateWebsite(input: {
   const stream = transport.createStream(connection, { app: "browser", operation: "网页创作" });
 
   const agent = new Agent({
+    sessionId: input.sessionId,
     toolExecution: "sequential",
     finishTurn: endOnInterruption,
     initialState: {
@@ -48,7 +50,7 @@ export async function generateWebsite(input: {
       tools: workspace.tools,
     },
     streamFn(model, context, options) {
-      return stream(model, context, { signal: options?.signal, maxTokens: 32768, maxRetries: 1 });
+      return stream(model, context, { ...options, maxTokens: 32768, maxRetries: 1 });
     },
   });
   const prompt = JSON.stringify({

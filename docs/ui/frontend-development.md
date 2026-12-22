@@ -64,7 +64,11 @@ iPhone 6s 解锁后的实体与软件 Home 单击立即返回主屏，280ms 内�
 
 生产接线使用 ST 的公开 `getContext()`、`extensionSettings.ste_phone`、`saveSettingsDebounced()`，图片通过 `POST /api/images/upload` 和 `POST /api/images/list`。固定 `ch_name` / `folder` 为 `ste-phone-wallpapers`，文件名使用 `crypto.getRandomValues()` 生成 128 位唯一值，原文件名和用户路径不进入请求。浏览器实际解码图片，核心服务限定 PNG、JPEG、WebP 与 10 MB；读取/上传失败显示简短错误，读取可重试，默认渐变始终可选。v8 设置保存手机外形、系统风格、所选图片路径、Blur、模型连接、默认连接、地图专用连接 ID、微信发送模式、AI 历史消息条数和主屏/Dock 有序应用 ID；v5 及更早版本补默认 100 条 AI 历史窗口，当前非法条数明确报错；v4 升级添加默认的微信延迟发送；v3 升级添加默认布局与 App Store；v1 旧地址列表与背景选择显式迁移为默认渐变，Blur 保留；v2 保留已有壁纸并补空连接。壁纸和连接使用服务的语义方法更新当前设置，页面不提交全量设置快照。
 
-模型连接列表与编辑页使用相同 NavigationStack，TextField 提供带标签的输入及尾部显隐操作。连接以稳定 ID 关联默认选择，支持无默认；整行用原生 radio 选择，左侧显示蓝色勾，右侧圆圈 i 按钮独立进入编辑，不嵌套交互控件。编辑页按草稿显式保存，未保存返回显示页内舍弃确认并滚入可见区域。连接测试由设置模块接收 `AiTransport` 创建，页面提交当前草稿；模块持有 Pi Agent、提示词、输出限制和 60 秒超时策略。Core 在 `src/core/ai/public.ts` 声明绑定连接快照的 `createStream` 契约，`src/infrastructure/host/ai-transport.ts` 通过宿主 Custom 代理发送请求并转换 Pi 文本事件；每次调用独立，不读取 ST 当前模型或生成参数。当前仅支持文本，工具和思考内容明确报错。修改请求字段、页内返回与卸载取消当前测试，Home、Expose 预览及关闭手机保留运行。迟到结果只由发起它的控制器接收，后台不抢焦点或导航；确认和配置错误仅当前页聚焦。生产请求的 CSRF 等宿主头与上游自定义头分开处理，错误信息脱敏且不输出完整请求。独立预览注入 `docs/ui/preview-ai-transport.ts` 的可控模拟传输，复用相同 Agent 与连接测试流程，不请求真实模型服务。
+模型连接列表与编辑页使用相同 NavigationStack，TextField 提供带标签的输入及尾部显隐操作。连接以稳定 ID 关联默认选择，支持无默认；整行用原生 radio 选择，左侧显示蓝色勾，右侧圆圈 i 按钮独立进入编辑，不嵌套交互控件。编辑页按草稿显式保存，未保存返回显示页内舍弃确认并滚入可见区域。
+
+编辑页用 `SelectField` 选择会话标识传递方式，仅自定义模式展示请求头名称。修改模式或头名时沿用连接草稿的测试取消、错误清理和未保存确认流程。旧连接默认自动识别，设置只保留传递方式和自定义头名。每次点击测试都由设置模块生成独立 ID，通过 `generateText` 发送简短提示，保留原有输出限制和 60 秒超时。Home、Expose 预览及关闭手机保留运行。独立预览注入 `docs/ui/preview-ai-transport.ts`，不请求真实模型服务。
+
+Core 在 `src/core/ai/public.ts` 声明绑定连接快照的 `createStream` 契约。生产传输在 `src/infrastructure/host/ai-transport.ts` 分开处理宿主 CSRF 头与上游参数。Pi 通过每次调用的 `options.sessionId` 传递会话归属。请求日志保留模型输入和错误原文，排查问题时注意上游可能回显凭据。
 
 Foundation Alert 在当前 App 的页面坐标内绘制遮罩、圆角半透明面板与底部分隔操作，不使用跨出手机屏幕的顶层 dialog。连接测试用 Alert 展示流式进度、成功回复及失败重试，底层 Page 设为 inert；仅前台 Alert 获取焦点，Tab/Shift+Tab 留在操作区，Escape 关闭弹窗且不关闭外层手机。关闭后恢复测试按钮焦点；Home 与关闭手机保留弹窗和调用，回前台再聚焦。正文超长时面板内滚动，操作按钮始终可达，减少动态效果时停用加载动画。
 

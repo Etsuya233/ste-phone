@@ -56,6 +56,7 @@ test("Pi executes a complete tool roundtrip through ST request and response conv
     },
   });
   const agent = new Agent({
+    sessionId: "poker-seat",
     initialState: {
       model,
       tools: [
@@ -72,11 +73,17 @@ test("Pi executes a complete tool roundtrip through ST request and response conv
         },
       ],
     },
-    streamFn: transport.createStream(connection),
+    streamFn: transport.createStream({ ...connection, baseUrl: "https://opencode.ai/zen/go/v1" }),
   });
   await agent.prompt("lookup");
   assert.equal(executions, 1);
   assert.equal(bodies.length, 2);
+  for (const body of bodies) {
+    assert.equal(
+      JSON.parse(body.custom_include_headers as string)["x-opencode-session"],
+      "poker-seat",
+    );
+  }
   assert.equal((bodies[0]!.tools as { function: { name: string } }[])[0]!.function.name, "lookup");
   const history = bodies[1]!.messages as {
     role: string;

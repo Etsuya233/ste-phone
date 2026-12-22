@@ -31,6 +31,7 @@ const players = ["甲", "乙", "丙", "丁"].map((name, i) => ({
 const setup: Setup = { ids: ["0", "1", "2"], human: 2, rules: defaultRules };
 type Call = [string, JsonObject?];
 interface Request {
+  sessionId?: string;
   seat: number;
   signal: AbortSignal;
   apiKey: string;
@@ -82,6 +83,7 @@ function controlledTransport(requests: Request[], abort: boolean): AiTransport {
         }
         requests.push({
           seat: operation!.seat!,
+          sessionId: options?.sessionId,
           signal,
           apiKey: connection.apiKey,
           maxTokens: options?.maxTokens,
@@ -243,6 +245,8 @@ test("三人或四人开局建齐私有会话，每人只获得自己的手牌�
   service.start({ ...setup, ids: ["0", "1", "2", "3"], human: null });
   await setImmediate();
   assert.equal(requests.length, 6);
+  assert.ok(requests.every((request) => request.sessionId));
+  assert.equal(new Set(requests.map((request) => request.sessionId)).size, 6);
   assert.throws(() => service.send({ type: "skip_turn" }, 0, game().id), /旁观/);
   requests.at(-4)!.reply(["say", { text: "来打牌" }]);
   await setImmediate();
@@ -523,6 +527,7 @@ test("换模型仅重建公开记录和初始身份，不给原来空闲的座�
   service.resume();
   await setImmediate();
   assert.notEqual(agent(2), old);
+  assert.notEqual(last(1).sessionId, at(1)[0]!.sessionId);
   assert.equal(at(2).length, 1);
   assert.equal(at(1).length, 3);
   const [opening] = inputs(last(1));
@@ -578,6 +583,7 @@ test("临时错误按连续失败次数重试，成功后重新计数，暂停�
   await setImmediate();
   assert.equal(service.getSnapshot().seats[0]?.phase, "failed");
   assert.equal(service.getSnapshot().seats[0]?.requests, 4);
+  assert.equal(new Set(at(0).map((request) => request.sessionId)).size, 1);
   service.preferences.setAgentOptions({ retrySeconds: 60 });
   last(1).fail("503 Service unavailable");
   await setImmediate();

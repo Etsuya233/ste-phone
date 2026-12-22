@@ -1,5 +1,5 @@
 import { Agent, type FinishTurn } from "@earendil-works/pi-agent-core";
-import { contentText, type ToolResultMessage } from "@earendil-works/pi-ai";
+import { contentText, uuidv7, type ToolResultMessage } from "@earendil-works/pi-ai";
 import { createCompletionModel } from "../../../core/ai/model.ts";
 import type { AiTransport, StreamFn } from "../../../core/ai/public.ts";
 import { continueGame, type ModelSource } from "../../game-center/public.ts";
@@ -115,6 +115,7 @@ export class SeatSession {
       },
     );
     return new Agent({
+      sessionId: uuidv7(),
       initialState: {
         model: createCompletionModel(selected.model),
         systemPrompt: instructions,

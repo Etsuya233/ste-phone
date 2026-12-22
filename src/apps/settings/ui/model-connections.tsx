@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../settings-service.ts";
-import { connectionHeaderError, validateModelConnection } from "../model-connections.ts";
+import {
+  connectionHeaderError,
+  sessionModes,
+  validateModelConnection,
+} from "../model-connections.ts";
+import type { SessionMode } from "../../../core/ai/public.ts";
 import type { ModelConnection } from "../model-connections.ts";
 import type { TestModelConnection } from "../model-connection-test.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -9,6 +14,7 @@ import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
+import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 
 export function ModelConnections({
@@ -146,6 +152,8 @@ export function ModelConnectionEditor({
     baseUrl: connection?.baseUrl ?? "",
     apiKey: connection?.apiKey ?? "",
     model: connection?.model ?? "",
+    sessionMode: connection?.sessionMode ?? "auto",
+    sessionHeader: connection?.sessionHeader ?? "",
     headers: Object.entries(connection?.customHeaders ?? {}).map(([name, value], id) => ({
       id,
       name,
@@ -191,7 +199,7 @@ export function ModelConnectionEditor({
     setTestPresented(false);
     setError("");
   }
-  function updateRequest(field: "baseUrl" | "apiKey" | "model", value: string) {
+  function updateRequest(field: "baseUrl" | "apiKey" | "model" | "sessionHeader", value: string) {
     invalidateTest();
     setDraft((previous) => ({ ...previous, [field]: value }));
   }
@@ -216,6 +224,8 @@ export function ModelConnectionEditor({
       baseUrl: draft.baseUrl,
       apiKey: draft.apiKey,
       model: draft.model,
+      sessionMode: draft.sessionMode,
+      ...(draft.sessionMode === "custom" ? { sessionHeader: draft.sessionHeader } : {}),
       customHeaders: Object.fromEntries(entries),
     });
   }
@@ -375,6 +385,33 @@ export function ModelConnectionEditor({
               spellCheck={false}
               onChange={(event) => updateRequest("model", event.target.value)}
             />
+          </GroupedList>
+          <GroupedList description="自动识别 OpenCode、Command Code 和 OpenAI 官方地址。使用中转服务时可手动选择。同名自定义请求头优先。">
+            <SelectField
+              label="会话标识"
+              value={draft.sessionMode}
+              onChange={(event) => {
+                const sessionMode = event.target.value as SessionMode;
+                invalidateTest();
+                setDraft((previous) => ({ ...previous, sessionMode }));
+              }}
+            >
+              {Object.entries(sessionModes).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            {draft.sessionMode === "custom" && (
+              <TextField
+                label="请求头名称"
+                value={draft.sessionHeader}
+                placeholder="X-Session-Id"
+                autoCapitalize="none"
+                spellCheck={false}
+                onChange={(event) => updateRequest("sessionHeader", event.target.value)}
+              />
+            )}
           </GroupedList>
           <GroupedList
             title="自定义请求头"

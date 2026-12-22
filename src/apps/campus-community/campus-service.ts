@@ -307,7 +307,12 @@ export class CampusService {
   async #generate(task: CampusGeneration, request: CampusGenerationRequest): Promise<void> {
     const { scope, controller } = task;
     try {
-      const batch = await generateCampusBatch(this.#dependencies, request, controller.signal);
+      const batch = await generateCampusBatch(
+        this.#dependencies,
+        request,
+        scope,
+        controller.signal,
+      );
       if (this.#task !== task) {
         return;
       }

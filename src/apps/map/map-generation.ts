@@ -82,6 +82,7 @@ export type MapAgentTrace =
       reason: string;
     };
 interface Input {
+  sessionId: string;
   transport: AiTransport;
   connection: ModelConnectionSnapshot;
   prompt: UserMessage;
@@ -118,6 +119,7 @@ export async function generateMapTurn(input: Input): Promise<Turn> {
   const trace = (event: TraceEvent) =>
     input.trace?.({ ...event, elapsedMs: Date.now() - start } as MapAgentTrace);
   const agent = new Agent({
+    sessionId: input.sessionId,
     toolExecution: "sequential",
     finishTurn: endOnInterruption,
     initialState: {

@@ -93,6 +93,7 @@ export function NotesWriting({
 }
 
 export function NotesAiNewPage({
+  draftId,
   notes,
   role,
   current,
@@ -101,6 +102,7 @@ export function NotesAiNewPage({
   onAccept,
   quitBlocked,
 }: {
+  draftId: string;
   notes: NotesService;
   role: NotesRole;
   current: boolean;
@@ -109,7 +111,7 @@ export function NotesAiNewPage({
   onAccept: (text: string) => void;
   quitBlocked: RefObject<boolean>;
 }) {
-  const writing = useNotesWriting(notes, role);
+  const writing = useNotesWriting(notes, role, draftId);
   const [confirm, setConfirm] = useState(false);
   const hasResult = writing.state.stage !== "prompt";
   useLayoutEffect(() => {

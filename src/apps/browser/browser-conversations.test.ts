@@ -26,7 +26,7 @@ test("旧对话迁入本机，清空记录阻止旧宿主副本复活，其他�
   local.restore("a", data);
   local.restore("b", data);
   assert.equal(writes.length, 2);
-  local.write("a", { ...first, turns: [] });
+  local.write("a", first.id, { turns: [] });
   assert.deepEqual(
     local.restore("a", data).saved.works.map((work) => work.turns),
     [[], second.turns],
@@ -51,12 +51,15 @@ test("重载中断的过程保留工具参数和结果，并标记为停止", ()
       output: "<main />",
     },
   ];
-  local.write("a", work, {
-    runId: 1,
-    turnIndex: 0,
-    instruction: "修改页面",
-    steps,
-    status: "running",
+  local.write("a", work.id, {
+    turns: work.turns,
+    activity: {
+      runId: 1,
+      turnIndex: 0,
+      instruction: "修改页面",
+      steps,
+      status: "running",
+    },
   });
   const restored = local.restore("a", { version: 1, works: [work] });
   assert.equal(restored.activities.get(work.id)!.status, "stopped");

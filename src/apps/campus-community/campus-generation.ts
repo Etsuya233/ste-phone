@@ -1,4 +1,4 @@
-import { generateText } from "../../core/ai/generation.ts";
+import { generateText, textSessionId } from "../../core/ai/generation.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
 import type { ModelConnectionsReader } from "../settings/public.ts";
@@ -9,6 +9,7 @@ import { campusSystemPrompt, readCampusPrompt } from "./campus-prompt.ts";
 export async function generateCampusBatch(
   deps: { data: DataAppPublic; connections: ModelConnectionsReader; transport: AiTransport },
   request: CampusGenerationRequest,
+  scope: { chatId: string; space: string },
   signal: AbortSignal,
 ): Promise<CampusBatch> {
   signal.throwIfAborted();
@@ -20,6 +21,14 @@ export async function generateCampusBatch(
   const context = await readCampusPrompt(deps.data, request);
   signal.throwIfAborted();
   const { text, truncated } = await generateText({
+    sessionId: textSessionId(
+      "campus-community",
+      scope.chatId,
+      scope.space,
+      request.postId ? "interaction" : "post",
+      request.postId ?? "",
+      ...request.accountIds.toSorted(),
+    ),
     app: "campus-community",
     maxTokens: 10240,
     timeoutMs: 300000,

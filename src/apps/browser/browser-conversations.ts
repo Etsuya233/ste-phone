@@ -1,7 +1,8 @@
 import type { BrowserActivity } from "./browser-service.ts";
-import type { BrowserData, WebsiteTurn, WebsiteWork } from "./browser.ts";
+import type { BrowserData, WebsiteTurn } from "./browser.ts";
 
 interface Conversation {
+  readonly sessionId?: string;
   readonly turns: readonly WebsiteTurn[];
   readonly activity?: BrowserActivity;
 }
@@ -31,9 +32,9 @@ export class BrowserConversations {
     );
   }
 
-  write(chatId: string, work: WebsiteWork, activity?: BrowserActivity): void {
+  write(chatId: string, workId: string, conversation: Conversation): void {
     const conversations = this.read(chatId);
-    conversations.set(work.id, { turns: work.turns, activity });
+    conversations.set(workId, conversation);
     this.#storage.setItem(this.key(chatId), JSON.stringify([...conversations]));
   }
 
@@ -47,10 +48,14 @@ export class BrowserConversations {
   restore(chatId: string, data: BrowserData) {
     const conversations = this.read(chatId);
     const activities = new Map<string, BrowserActivity>();
+    const sessionIds = new Map<string, string>();
     let migrated = false;
     const works = data.works.map((work) => {
       const conversation = conversations.get(work.id);
       if (conversation) {
+        if (conversation.sessionId) {
+          sessionIds.set(work.id, conversation.sessionId);
+        }
         if (conversation.activity) {
           activities.set(work.id, conversation.activity);
         }
@@ -66,7 +71,7 @@ export class BrowserConversations {
     if (migrated) {
       this.#storage.setItem(this.key(chatId), JSON.stringify([...conversations]));
     }
-    return { saved: { ...data, works }, activities };
+    return { saved: { ...data, works }, activities, sessionIds };
   }
 
   private key(chatId: string): string {

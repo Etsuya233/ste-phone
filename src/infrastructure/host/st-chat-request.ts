@@ -1,14 +1,47 @@
-import type { AiConnection } from "../../core/ai/public.ts";
+import type { AiConnection, SessionMode } from "../../core/ai/public.ts";
 import type { Api, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
 type JsonObject = Record<string, unknown>;
 
-/** 显式空鉴权隔离 ST 的默认密钥，自定义 Authorization 优先。 */
-export function stAuthorization({ apiKey, customHeaders }: AiConnection) {
+function sessionMode(connection: AiConnection): SessionMode {
+  if (connection.sessionMode && connection.sessionMode !== "auto") {
+    return connection.sessionMode;
+  }
+  switch (new URL(connection.baseUrl).hostname) {
+    case "opencode.ai":
+      return "opencode";
+    case "api.commandcode.ai":
+      return "commandcode";
+    case "api.openai.com":
+      return "openai";
+    default:
+      return "off";
+  }
+}
+
+/** ST 重建上游请求，Pi 的鉴权和会话头不会自动透传。静态请求头由用户显式指定，优先使用。 */
+export function bindUpstreamSession(connection: AiConnection) {
+  const { apiKey, customHeaders } = connection;
+  const mode = sessionMode(connection);
+  const names: Partial<Record<SessionMode, string>> = {
+    opencode: "x-opencode-session",
+    commandcode: "CommandCode-Session-Id",
+    custom: connection.sessionHeader?.trim(),
+  };
+  const header = names[mode];
+  // 显式空鉴权隔离 ST 的默认密钥。
   const headers: Record<string, string> = { Authorization: apiKey ? "Bearer " + apiKey : "" };
   for (const [name, value] of Object.entries(customHeaders)) {
     headers[name.toLowerCase() === "authorization" ? "Authorization" : name] = value;
   }
-  return JSON.stringify(headers);
+  const dynamicHeader =
+    header && !Object.keys(headers).some((name) => name.toLowerCase() === header.toLowerCase());
+  // 连接参数在创建流时固定。多个会话可以并发使用同一条连接，动态头只属于本次请求。
+  return (sessionId?: string) => ({
+    custom_include_headers: JSON.stringify(
+      dynamicHeader && sessionId ? { ...headers, [header]: sessionId } : headers,
+    ),
+    promptCacheKey: mode === "openai" ? sessionId : undefined,
+  });
 }
 
 export function upstreamModel(model: Model<Api>, url: string): Model<"openai-completions"> {
@@ -35,6 +68,7 @@ export function stPayload(
   params: JsonObject,
   baseUrl: string,
   reasoning?: SimpleStreamOptions["reasoning"],
+  promptCacheKey?: string,
 ) {
   // ST 的纯文本消息沿用字符串格式，保留 Pi 生成的多模态消息。
   const messages = (params.messages as JsonObject[]).map((message) => {
@@ -55,10 +89,13 @@ export function stPayload(
     custom_url: baseUrl,
     include_reasoning: true,
     ...(Array.isArray(params.tools) && params.tools.length ? { tool_choice: "auto" } : {}),
-    ...(reasoning
+    ...(reasoning ? { reasoning_effort: reasoning } : {}),
+    ...(reasoning || promptCacheKey
       ? {
-          reasoning_effort: reasoning,
-          custom_include_body: JSON.stringify({ reasoning_effort: reasoning }),
+          custom_include_body: JSON.stringify({
+            reasoning_effort: reasoning,
+            prompt_cache_key: promptCacheKey,
+          }),
         }
       : {}),
   };

@@ -1,3 +1,4 @@
+import { textSessionId } from "../../core/ai/generation.ts";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ImageHub } from "../../core/image-hub/public.ts";
 import {
@@ -41,15 +42,16 @@ export class WechatChatMedia {
         ? conversation.people.filter(({ id }) => conversation.memberIds.includes(id))
         : conversation.people;
     const material = `${description}\n${prompt}`;
-    const characters = this.#dependencies
-      .snapshot()
-      .people.filter(
+    const { people: roster, chatId, scopeId } = this.#dependencies.snapshot();
+    const characters = roster
+      .filter(
         ({ id, name }) => people.some((person) => person.id === id) || material.includes(name),
       )
       .map(({ id, name, profileText }) => ({ id, name, profileText }));
     const input = JSON.stringify({ participants: people, description, prompt, characters });
+    const sessionId = textSessionId("wechat", chatId!, scopeId!, "chat-image", conversation.id);
     return this.#generate((signal) =>
-      generateRefinedImagePrompt(this.#dependencies, "微信图片提示词", input, signal),
+      generateRefinedImagePrompt(this.#dependencies, "微信图片提示词", sessionId, input, signal),
     );
   }
 

@@ -13,6 +13,7 @@ const connection = {
   name: "地图模型",
   model: "test",
   baseUrl: "http://localhost/v1",
+  sessionMode: "opencode" as const,
   apiKey: "",
   customHeaders: {},
 };
@@ -79,6 +80,7 @@ function fixture(initial: MapDocument = emptyMap(), disk = new Map<string, strin
   const requests: { messages: { role: string; content: string }[]; max_tokens?: number }[] = [];
   let selectedModel: string | null = connection.id;
   let configured = [{ ...connection }, { ...connection, id: "global", model: "global-test" }];
+  const sessionIds: string[] = [];
   const requestedModels: { model: string; custom_url: string }[] = [];
   let chatId = "a";
   let available = true;
@@ -177,9 +179,11 @@ function fixture(initial: MapDocument = emptyMap(), disk = new Map<string, strin
           messages: { role: string; content: string }[];
           model: string;
           custom_url: string;
+          custom_include_headers: string;
           tools?: { function?: { name?: string } }[];
         };
         requests.push(body);
+        sessionIds.push(JSON.parse(body.custom_include_headers)["x-opencode-session"]);
         requestedModels.push({ model: body.model, custom_url: body.custom_url });
         requestedTools.push(
           (body.tools ?? []).flatMap((tool) => (tool.function?.name ? [tool.function.name] : [])),
@@ -232,6 +236,7 @@ function fixture(initial: MapDocument = emptyMap(), disk = new Map<string, strin
     saved,
     prompts,
     requestedModels,
+    sessionIds,
     requestedTools,
     unsetModel: () => {
       selectedModel = null;
@@ -633,6 +638,9 @@ test("wire history survives reload as an exact prefix and new conversation clear
   const first = fixture();
   await first.service.request({ instruction: "新增一", selectedPoint: [10, 20] });
   const previousRequest = first.requests.at(-1)!;
+  const sessionId = first.sessionIds[0];
+  assert.ok(sessionId);
+  assert.ok(first.sessionIds.every((id) => id === sessionId));
   assert.equal("max_tokens" in previousRequest, false);
   first.service.dispose();
 
@@ -648,6 +656,7 @@ test("wire history survives reload as an exact prefix and new conversation clear
   reopened.reply(proposal("two"));
   await reopened.service.request({ instruction: "继续" });
   const messages = reopened.requests[0]!.messages;
+  assert.ok(reopened.sessionIds.every((id) => id === sessionId));
   assert.deepEqual(messages.slice(0, previousRequest.messages.length), previousRequest.messages);
   assert.deepEqual(
     messages.slice(previousRequest.messages.length).map((message) => message.role),
@@ -666,6 +675,8 @@ test("wire history survives reload as an exact prefix and new conversation clear
   await cleared.service.prepare();
   assert.deepEqual(cleared.service.getSnapshot().conversation, []);
   await cleared.service.request({ instruction: "重新开始" });
+  assert.ok(cleared.sessionIds[0]);
+  assert.notEqual(cleared.sessionIds[0], sessionId);
   assert.deepEqual(
     cleared.requests[0]!.messages.map((message) => message.role),
     ["system", "user"],

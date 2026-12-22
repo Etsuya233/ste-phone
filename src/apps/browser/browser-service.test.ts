@@ -83,6 +83,7 @@ function setup() {
   };
   const connections = { getConnection: () => model } as unknown as ModelConnectionsReader;
   const requests: {
+    sessionId?: string;
     key: string;
     model: string;
     prompt: string;
@@ -93,7 +94,7 @@ function setup() {
   }[] = [];
   const transport: AiTransport = {
     createStream(connection) {
-      return (requestModel, context) => {
+      return (requestModel, context, options) => {
         const stream = createAssistantMessageEventStream();
         const user = context.messages.find((message) => message.role === "user")!;
         assert.equal(user.role, "user");
@@ -104,6 +105,7 @@ function setup() {
         let thinking = "";
         requests.push({
           key: connection.apiKey,
+          sessionId: options?.sessionId,
           model: requestModel.id,
           prompt,
           results: context.messages.flatMap((message) =>
@@ -499,6 +501,8 @@ test("创作过程属于发起的作品，停止后的模型内容不会进入�
   const retry = service.generate(second, "browser");
   await nextTick();
   assert.notEqual(service.getSnapshot().activities.get(second)?.runId, secondRun.runId);
+  assert.notEqual(requests[1]!.sessionId, requests[0]!.sessionId);
+  assert.equal(requests[2]!.sessionId, requests[1]!.sessionId);
   requests[2]!.finish();
   assert.equal(await retry, true);
 });
@@ -543,6 +547,8 @@ test("三文件工具串行读取手改内容、报告精确匹配错误并应�
   );
   await nextTick();
   assert.equal(requests[1]!.model, "initial");
+  assert.ok(requests[0]!.sessionId);
+  assert.equal(requests[1]!.sessionId, requests[0]!.sessionId);
   assert.equal(requests[1]!.results[0]!.text, "第一行\r\n重复");
   assert.deepEqual(
     requests[1]!.results.map((result) => result.isError),
@@ -611,10 +617,20 @@ test("本机会话刷新保留所有轮次过程，清空不影响源码版本�
   }
   await service.save(id);
   assert.deepEqual(saved.get("a")!.works[0]!.turns, []);
+  const sessionId = requests[0]!.sessionId;
+  assert.ok(sessionId);
+  assert.equal(requests[1]!.sessionId, sessionId);
+  assert.doesNotMatch(JSON.stringify(saved.get("a")), new RegExp(sessionId));
   const restored = reload();
   const work = restored.getSnapshot().saved.works[0]!;
   assert.equal(work.turns.length, 2);
   assert.ok(work.turns.every((turn) => turn.steps?.some((step) => step.kind === "thinking")));
+  restored.setInstruction(id, "继续");
+  const resume = restored.generate(id, "browser");
+  await nextTick();
+  assert.equal(requests.at(-1)!.sessionId, sessionId);
+  requests.at(-1)!.finish("error");
+  assert.equal(await resume, false);
   restored.clearConversation(id);
   assert.deepEqual(restored.getSnapshot().saved.works[0], { ...work, turns: [] });
   assert.equal(restored.getSnapshot().drafts.size, 0);
@@ -625,6 +641,8 @@ test("本机会话刷新保留所有轮次过程，清空不影响源码版本�
   const task = cleared.generate(id, "browser");
   await nextTick();
   assert.deepEqual(JSON.parse(requests.at(-1)!.prompt).turns, []);
+  assert.ok(requests.at(-1)!.sessionId);
+  assert.notEqual(requests.at(-1)!.sessionId, sessionId);
   assert.throws(() => cleared.clearConversation(id), /等待/);
   requests.at(-1)!.finish();
   await task;

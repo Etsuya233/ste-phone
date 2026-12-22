@@ -1,4 +1,4 @@
-import type { UserMessage } from "@earendil-works/pi-ai";
+import { uuidv7, type UserMessage } from "@earendil-works/pi-ai";
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import type { DataAppPublic } from "../data-source/public.ts";
@@ -181,7 +181,9 @@ export class MapService {
       selectedPoint: input.selectedPoint ?? null,
     });
     const prompt: UserMessage = { role: "user", content, timestamp: Date.now() };
-    const turnId = this.#startTurn(instruction, prompt);
+    // 每轮重建 Agent，同一份对话历史沿用上次请求的会话标识。
+    const sessionId = conversation.at(-1)?.sessionId ?? uuidv7();
+    const turnId = this.#startTurn(instruction, prompt, sessionId);
     if (!prepared) {
       this.#failTurn(turnId, this.#snapshot.error ?? new Error("读取地图资料失败"));
       this.#publish({ status: "idle", error: null });
@@ -208,6 +210,7 @@ export class MapService {
       const candidate = proposal?.map ?? map;
       this.#deps.logs?.info("map", "地图助手", "开始地图任务", { prompt: content });
       const turn = await generateMapTurn({
+        sessionId,
         transport: this.#deps.transport,
         connection,
         prompt,
@@ -420,8 +423,9 @@ export class MapService {
       task.scopeKey === this.#snapshot.scopeKey
     );
   }
-  #startTurn(instruction: string, prompt: UserMessage): string {
+  #startTurn(instruction: string, prompt: UserMessage, sessionId: string): string {
     const turn: MapConversationTurn = {
+      sessionId,
       id: `turn-${this.#snapshot.conversation.length + 1}`,
       messages: [prompt],
       instruction,

@@ -17,6 +17,50 @@ const model: Model<"openai-completions"> = {
 const wire =
   'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":null}]}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
 
+test("ST Custom sends session settings only to the intended upstream and retains reasoning", async () => {
+  const input = { id: "proxy", baseUrl: "https://example.com", apiKey: "key", customHeaders: {} };
+  const sent: Record<string, string>[] = [];
+  const transport = createStAiTransport(() => ({ "X-CSRF-Token": "st" }), {
+    log: () => {},
+    fetchImpl: async (_, init) => {
+      assert.deepEqual(init!.headers, { "X-CSRF-Token": "st" });
+      sent.push(JSON.parse(init!.body as string));
+      return new Response(wire);
+    },
+  });
+  for (const [spec, expected] of [
+    [{ baseUrl: "https://api.openai.com/v1" }, "body"],
+    [{ sessionMode: "openai" }, "body"],
+    [{ sessionMode: "opencode" }, { "x-opencode-session": "abc" }],
+    [{ sessionMode: "custom", sessionHeader: "X-Chat" }, { "X-Chat": "abc" }],
+    [
+      { sessionMode: "commandcode", customHeaders: { "commandcode-session-ID": "mine" } },
+      { "commandcode-session-ID": "mine" },
+    ],
+    [{ baseUrl: "https://opencode.ai/zen/v1", sessionMode: "off" }, {}],
+    [{ baseUrl: "https://api.openai.com.example.org/v1" }, {}],
+  ] as const) {
+    const stream = transport.createStream({ ...input, ...spec });
+    const result = await (
+      await stream(model, normalizeContext({ messages: [] }), {
+        sessionId: "abc",
+        reasoning: "low",
+      })
+    ).result();
+    assert.equal(result.stopReason, "stop");
+    const body = sent.shift()!;
+    assert.deepEqual(JSON.parse(body.custom_include_headers!), {
+      Authorization: "Bearer key",
+      ...(expected === "body" ? {} : expected),
+    });
+    assert.deepEqual(JSON.parse(body.custom_include_body!), {
+      reasoning_effort: "low",
+      ...(expected === "body" ? { prompt_cache_key: "abc" } : {}),
+    });
+    assert.equal(body.prompt_cache_key, undefined);
+  }
+});
+
 test("牌桌沿用统一日志并关联请求和座位", async () => {
   for (const status of [200, 400, "abort"] as const) {
     const controller = new AbortController();
@@ -144,24 +188,27 @@ test("transport binds credentials at creation and isolates simultaneous streams 
     id: "test-connection",
     baseUrl: "https://example.com/v1",
     apiKey: "original",
+    sessionMode: "custom" as const,
+    sessionHeader: "X-Session",
     customHeaders: { "X-Account": "first" },
   };
   const stream = transport.createStream(connection);
   connection.apiKey = "edited";
+  connection.sessionHeader = "X-Edited";
   connection.customHeaders["X-Account"] = "edited";
   const [first, second] = await Promise.all([
     Promise.resolve(
       stream(
         model,
         normalizeContext({ messages: [{ role: "user", content: "A", timestamp: 0 }] }),
-        { maxTokens: 23, temperature: 0.4 },
+        { maxTokens: 23, temperature: 0.4, sessionId: "a" },
       ),
     ).then((value) => value.result()),
     Promise.resolve(
       stream(
         { ...model, id: "other" },
         normalizeContext({ messages: [{ role: "user", content: "B", timestamp: 0 }] }),
-        { maxTokens: 5 },
+        { maxTokens: 5, sessionId: "b" },
       ),
     ).then((value) => value.result()),
   ]);
@@ -175,7 +222,9 @@ test("transport binds credentials at creation and isolates simultaneous streams 
   assert.deepEqual(JSON.parse(requests[0]!.custom_include_headers as string), {
     Authorization: "Bearer original",
     "X-Account": "first",
+    "X-Session": "a",
   });
+  assert.equal(JSON.parse(requests[1]!.custom_include_headers as string)["X-Session"], "b");
 });
 test("tools and reasoning options reach the ST protocol without application restrictions", async () => {
   let requests = 0;
