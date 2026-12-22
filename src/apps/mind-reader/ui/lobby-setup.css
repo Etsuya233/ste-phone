@@ -1,119 +1,17 @@
-/* 后台准备：默认收起成一行道具摘要，首次未选连接时展开。 */
-:host .games-backstage {
-  border-radius: 18px;
-  border: 1px solid #ffffffd9;
-  background: #ffffffb8;
-  box-shadow:
-    0 1px 0 #fff inset,
-    0 6px 18px #6b46b912;
-  overflow: hidden;
-}
-:host .games-backstage-head {
+/* 搭档星环选人：头像直接浮在星夜里，选中项点亮旋转金环。 */
+:host .games-casting {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 9px 10px 9px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--games-indigo);
-  text-align: left;
-  -webkit-tap-highlight-color: transparent;
-}
-:host .games-backstage-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff7da, #dcc8ff);
-  box-shadow:
-    inset 0 0 0 1px #ffffffcc,
-    0 2px 6px #6b46b922;
-  color: #7c4fc7;
-  font-size: 13px;
-}
-:host .games-backstage-copy {
-  flex: 1;
+  gap: 8px;
   min-width: 0;
-  display: grid;
-  gap: 1px;
 }
-:host .games-backstage-copy strong {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-:host .games-backstage-copy small {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11.5px;
-  color: var(--games-muted);
-}
-:host .games-backstage-caret {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  color: #8a75a8;
-  transition: transform 0.2s ease;
-}
-:host .games-backstage-caret svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-:host .games-backstage[data-open="true"] .games-backstage-caret {
-  transform: rotate(180deg);
-}
-:host .games-backstage-panel {
-  padding: 2px 10px 10px;
-  border-top: 1px solid #ece3fa;
-}
-:host .games-backstage-panel .game-settings > .ios-group {
-  margin: 0;
-}
-:host .games-backstage-panel .game-settings .ios-group-rows {
-  margin-top: 8px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px #6b46b912;
-}
-:host .games-backstage-panel .game-settings .ios-group-rows .ios-cell,
-:host .games-backstage-panel .game-settings .ios-group-rows .ios-switch {
-  min-height: 46px;
-  padding-inline: 12px;
-  font-size: 15px;
-  color: var(--games-indigo);
-  background: #fff;
-}
-:host .games-backstage-panel .game-settings .ios-cell-value,
-:host .games-backstage-panel .game-api-choice {
-  color: var(--games-muted);
-  font-size: 14px;
-}
-:host .games-backstage-panel .game-settings .ios-switch {
-  border-top-color: #efe7fb;
-}
-:host .games-backstage-panel .game-settings p[role="alert"] {
-  padding: 6px 4px 0;
-  font-size: 12px;
-  color: #b93b5e;
-}
-
-/* 搭档角色牌：选中的一张变成一小片夜空，预告对局的舞台。 */
 :host .games-partners {
   display: flex;
-  gap: 10px;
-  margin: -4px -6px;
-  padding: 6px 6px 8px;
+  justify-content: safe center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px 4px 2px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -123,43 +21,60 @@
 }
 :host .games-partners button {
   position: relative;
-  flex: 1 1 0;
-  min-width: 108px;
-  max-width: 168px;
+  flex: none;
+  width: 78px;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 8px 10px 7px;
-  border: 1px solid #e6ddf7;
-  border-radius: 20px;
-  background: linear-gradient(180deg, #ffffff, #f8f3ff);
-  color: var(--games-indigo);
-  box-shadow:
-    0 2px 0 #54359012,
-    0 6px 14px #6b46b90d;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #c7b5ea;
   transition:
-    transform 0.16s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    transform 0.18s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
+:host .games-partners button:not([aria-pressed="true"]) {
+  opacity: 0.72;
+}
 :host .games-partners button:active {
-  transform: translateY(1px) scale(0.985);
+  transform: scale(0.95);
+}
+:host .games-partners button:focus-visible {
+  outline: 2px solid var(--games-gold);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+:host .games-partner-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+}
+:host .games-partner-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed transparent;
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 :host .games-partner-avatar {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: none;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   overflow: hidden;
   background: linear-gradient(145deg, #fff3d6, #dcc8ff);
   color: #3e2e91;
   box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 3px #d9c9f5,
-    0 4px 10px #4d2e9e22;
+    0 0 0 1.5px #ffffff66,
+    0 6px 14px #0a032466;
   transition:
     box-shadow 0.2s ease,
     transform 0.2s ease;
@@ -181,48 +96,67 @@
 }
 :host .games-partner-name {
   max-width: 100%;
-  margin-top: 3px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  font-family: var(--games-serif);
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-:host .games-partner-tag {
-  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  color: #8b7ba8;
+  line-height: 1.25;
 }
 :host .games-partners button[aria-pressed="true"] {
-  border-color: #ffd98a99;
-  color: #fff4dd;
-  background:
-    radial-gradient(90% 100% at 86% 0%, #9a6ce6 0%, transparent 55%),
-    linear-gradient(155deg, #2e1a5e, #452684 55%, #2a1556);
-  box-shadow:
-    0 0 0 1px #ffdc9655,
-    0 4px 0 #23104a,
-    0 10px 22px #3f217d4d;
+  color: #fff2cc;
   transform: translateY(-2px);
 }
-:host .games-partners button[aria-pressed="true"]::after {
-  content: "✦" / "";
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  font-size: 10px;
-  color: #ffe1a0;
+:host .games-partners button[aria-pressed="true"] .games-partner-halo {
+  border-color: #ffd887b8;
+  box-shadow: 0 0 18px #ffd88738;
 }
 :host .games-partners button[aria-pressed="true"] .games-partner-avatar {
-  background: linear-gradient(145deg, #fff3d6, #ffd6c9 55%, #d8c0ff);
+  background: linear-gradient(145deg, #fff5dc, #ffd6c9 55%, #d8c0ff);
   color: #442677;
   box-shadow:
     0 0 0 2px #fff5dd,
-    0 0 0 4px #ffd88766,
-    0 6px 14px #0d052e66;
+    0 0 20px #ffd88755,
+    0 8px 18px #0a032480;
 }
-:host .games-partners button[aria-pressed="true"] .games-partner-tag {
-  color: #ffdda0;
+@media (prefers-reduced-motion: no-preference) {
+  :host .games-partners button[aria-pressed="true"] .games-partner-halo {
+    animation: reader-spin 18s linear infinite;
+  }
+}
+
+/* 出题人切换：藏在星环下方的一行轻柔切换胶囊，告别原生下拉框感。 */
+:host .games-me-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border: 1px solid #ffffff1c;
+  border-radius: 999px;
+  background: #ffffff0c;
+  font-size: 12px;
+  color: #cbb8ed;
+  cursor: pointer;
+}
+:host .games-me-pill b {
+  font-weight: 650;
+  color: #ffe3a8;
+}
+:host .games-me-swap {
+  font-size: 11px;
+  color: #9ff5e3;
+}
+:host .games-me-pill select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+:host .games-me-pill:has(select:focus-visible) {
+  outline: 2px solid var(--games-gold);
+  outline-offset: 2px;
 }

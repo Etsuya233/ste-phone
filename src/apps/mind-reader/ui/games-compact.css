@@ -1,5 +1,5 @@
 @media (prefers-reduced-motion: no-preference) {
-  :host .games-chat-messages p {
+  :host .games-chat-messages > * {
     animation: reader-bubble-in 220ms ease-out backwards;
   }
 }
@@ -12,11 +12,11 @@
 
 @container game-screen (max-height: 640px) {
   :host .games-board {
-    gap: 6px;
-    padding: 6px 12px 4px;
+    gap: 5px;
+    padding: 5px 12px 4px;
   }
   :host .games-play-page .games-chat {
-    min-height: 66px;
+    min-height: 76px;
   }
   :host .games-play-page .games-chat .games-heading {
     min-height: 24px;
@@ -27,25 +27,23 @@
   :host .games-chat-messages {
     gap: 5px;
   }
-  :host .games-chat-messages p {
+  :host .games-chat-messages > p {
     padding: 6px 10px;
     font-size: 13.5px;
   }
+  :host .games-thought-card,
+  :host .games-hint-card {
+    padding: 6px 10px;
+  }
   :host .games.reader.games-play-page .games-composer {
     gap: 4px;
-    padding: 1px 12px 5px;
+    padding: 2px 12px 5px;
   }
-  :host .games.reader.games-play-page .games-modes {
-    min-height: 26px;
-  }
-  :host .games.reader.games-play-page .games-mode-trigger,
-  :host .games.reader.games-play-page .games-free-answer {
-    min-height: 26px;
-  }
+  :host .games.reader.games-play-page .games-whisper-trigger,
   :host .games.reader.games-play-page .games-send input,
   :host .games.reader.games-play-page .games-send .ios-button {
-    height: 40px;
-    min-height: 40px;
+    height: 38px;
+    min-height: 38px;
   }
   :host .games-clues {
     gap: 10px;

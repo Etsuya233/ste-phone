@@ -1,40 +1,87 @@
-/* 题卡、猜测卡、读心中的雾面牌与结算卷轴。 */
+/* 偷看封存答案的羊皮纸浮条。 */
+:host .reader-secret-peek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 11px;
+  border: 1px solid #ffdca0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff9ec, #ffefd8);
+  color: #3a1f58;
+  box-shadow:
+    0 8px 18px #08021f59,
+    inset 0 1px 0 #fff;
+}
+:host .reader-secret-peek-copy {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+:host .reader-secret-peek-copy small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #9b6a38;
+}
+:host .reader-secret-peek-copy strong {
+  font-size: 14.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+:host .reader-secret-close {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid #d9b277;
+  border-radius: 999px;
+  background: #fffaf1;
+  color: #7c4f24;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+:host .reader-secret-close:active {
+  background: #f6e4c4;
+}
+
+/* 题卡、猜测卡、读心中的雾面牌与主次分明的回答牌组。 */
 :host .reader-table .games-prompt {
   position: relative;
   margin: 0;
-  max-height: 150px;
+  max-height: 126px;
   overflow: auto;
   white-space: pre-wrap;
-  padding: 11px 16px 12px;
+  padding: 10px 14px 11px;
   border: 1px solid #ffe7ba;
-  border-radius: 18px;
+  border-radius: 16px;
   color: var(--games-card-ink);
-  background: linear-gradient(180deg, #fffaf0, #fff1e4);
+  background: linear-gradient(180deg, #fffaf0, #fff2e6);
   box-shadow:
-    0 5px 0 #0d052c59,
-    0 12px 24px #09031f66,
+    0 3px 0 #0d052c40,
+    0 8px 18px #09031f4d,
     inset 0 1px 0 #fff;
 }
 :host .reader-table .games-prompt::after {
   content: "✦" / "";
   position: absolute;
-  top: 10px;
+  top: 9px;
   right: 12px;
   font-size: 9px;
   color: #cf9a4a;
-  opacity: 0.8;
+  opacity: 0.75;
 }
 :host .reader-table .games-prompt strong {
   display: block;
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 650;
-  line-height: 1.55;
+  line-height: 1.48;
   overflow-wrap: anywhere;
 }
 :host .reader-card-eyebrow {
   display: block;
   margin-bottom: 1px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #94602f;
@@ -47,8 +94,8 @@
     linear-gradient(118deg, #ffe4a0 0%, #fff8e4 46%, #ffd6eb 100%);
   box-shadow:
     0 0 0 1px #ffe9b3cc,
-    0 6px 0 #5f309066,
-    0 14px 30px #ffbf6040,
+    0 4px 0 #5f309052,
+    0 12px 24px #ffbf6033,
     inset 0 1px 0 #fff;
 }
 :host .reader-table .games-guess .reader-card-eyebrow {
@@ -56,7 +103,7 @@
 }
 :host .reader-table .games-guess strong {
   font-family: var(--games-serif);
-  font-size: clamp(22px, 7.4cqi, 29px);
+  font-size: clamp(21px, 7.2cqi, 28px);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 0.08em;
@@ -68,13 +115,11 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 78px;
-  border-color: #ffffff26;
+  min-height: 58px;
+  border-color: #ffffff22;
   color: #f3e8ff;
-  background: linear-gradient(135deg, #ffffff17, #ffffff09);
-  box-shadow:
-    0 10px 24px #08021d4d,
-    inset 0 1px 0 #ffffff26;
+  background: linear-gradient(135deg, #ffffff14, #ffffff08);
+  box-shadow: inset 0 1px 0 #ffffff1f;
 }
 :host .reader-table .games-ponder::after,
 :host .reader-table .reader-idle::after {
@@ -82,7 +127,7 @@
 }
 :host .reader-ponder-label {
   font-family: var(--games-serif);
-  font-size: 16px;
+  font-size: 15px;
   letter-spacing: 0.18em;
   color: #e8d8ff;
 }
@@ -102,22 +147,31 @@
   display: grid;
   gap: 1px;
   align-content: center;
-  min-height: 78px;
+  min-height: 58px;
   border-color: #e9dcff;
   background: linear-gradient(180deg, #ffffffec, #f8efff);
 }
 :host .reader-idle-text {
-  font-size: 15.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: #3a275f;
 }
 
-/* 回答与裁决：四张回答牌各有印记，猜测裁决加重成两张厚牌。 */
+/* 回答与裁决：第一排保留「是 / 否」实体牌，第二排降重为轻透胶囊，减轻画面负担。 */
 :host .reader-choices {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
+  gap: 6px;
+}
+:host .reader-choices-primary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+:host .reader-choices-secondary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
 }
 :host .reader-choices[data-kind="verdict"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -131,24 +185,70 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  min-height: 46px;
-  padding: 0 6px;
-  border: 1px solid #ffffff2e;
-  border-radius: 15px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
   background: linear-gradient(180deg, #fffdf6, #fff3e4);
   color: #32205a;
   font: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
   box-shadow:
-    0 3px 0 #0b042a66,
-    0 8px 16px #08021f40;
+    0 2px 0 #0b042a4d,
+    0 4px 10px #08021f2e;
   transition:
     transform 0.12s ease,
-    box-shadow 0.12s ease;
+    box-shadow 0.12s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
   -webkit-tap-highlight-color: transparent;
+}
+:host .reader-choice-major {
+  min-height: 38px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+:host .reader-choice-major[data-tone="yes"] {
+  border-color: #b7f5e6;
+  background: linear-gradient(180deg, #f8fffd, #e7fbf4);
+  color: #164f47;
+}
+:host .reader-choice-major[data-tone="no"] {
+  border-color: #ffd0db;
+  background: linear-gradient(180deg, #fffafa, #ffedf2);
+  color: #6b2139;
+}
+:host .reader-choice-minor,
+:host .reader-choice-free {
+  min-height: 31px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border-color: #ffffff1f;
+  background: #ffffff0e;
+  color: #ece2ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: none;
+}
+:host .reader-choice-minor:active:not(:disabled),
+:host .reader-choice-free:active:not(:disabled) {
+  background: #ffffff1f;
+  transform: translateY(1px);
+  box-shadow: none;
+}
+:host .reader-choice-free[aria-pressed="true"] {
+  border-color: #ffd887aa;
+  background: #ffd8872b;
+  color: #fff2cf;
+  box-shadow: none;
+}
+:host .reader-choice-pen {
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--games-gold);
 }
 :host .reader-choice[data-tone="yes"] {
   --tone: #1fc4a0;
@@ -177,9 +277,9 @@
   box-shadow: 0 0 6px var(--tone);
 }
 :host .reader-choices[data-kind="verdict"] .reader-choice {
-  min-height: 52px;
+  min-height: 48px;
   padding: 0 12px;
-  font-size: 17px;
+  font-size: 16.5px;
   letter-spacing: 0.06em;
 }
 :host .reader-choices[data-kind="verdict"] .reader-choice-mark {

@@ -1,12 +1,12 @@
-/* 对局页的版式、对话、输入栏与推理手记。 */
+/* 对局页的版式、对话流、心声卡、求提示卡与问答锚点。 */
 :host .games-board {
   height: 100%;
   max-width: 530px;
   margin: 0 auto;
-  padding: 10px 14px 8px;
+  padding: 8px 14px 6px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 :host .games-play-page .games-notice {
   border-color: #ffe0a6;
@@ -19,19 +19,19 @@
   color: #7d4410;
 }
 
-/* 对话：搭档的话是浅色纸条，玩家的低语带一圈金边。 */
+/* 对话：搭档的话是浅色纸条，玩家的低语带金边，心声是星雾虚线胶囊。 */
 :host .games-chat {
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 92px;
+  min-height: 110px;
 }
 :host .games-play-page .games-chat .games-heading h3 {
   display: flex;
   align-items: center;
   gap: 6px;
   font-family: var(--games-serif);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--games-gold-soft);
@@ -42,15 +42,36 @@
   letter-spacing: 0;
   color: #ffd887aa;
 }
+:host .games-chat-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+:host .games-thought-toggle {
+  min-height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #a493c9;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+}
+:host .games-thought-toggle[aria-pressed="true"] {
+  background: #ffffff14;
+  color: #e7dcff;
+}
 :host .games-clue-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 30px;
+  gap: 3px;
+  min-height: 28px;
   padding: 0 2px;
   border: 0;
   background: transparent;
-  color: #cfb9f2;
+  color: #d6c2f7;
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -62,10 +83,13 @@
   line-height: 1;
   color: #ffe0a0;
 }
-:host .games-clue-link:active {
-  opacity: 0.65;
+:host .games-clue-link:active,
+:host .games-thought-toggle:active {
+  opacity: 0.7;
 }
-:host .games-clue-link:focus-visible {
+:host .games-clue-link:focus-visible,
+:host .games-thought-toggle:focus-visible,
+:host .games-hint-reply:focus-visible {
   outline: 2px solid var(--games-gold);
   outline-offset: 2px;
   border-radius: 6px;
@@ -82,7 +106,7 @@
 :host .games-chat-log > span {
   display: block;
   padding: 8px 2px;
-  font-size: 13.5px;
+  font-size: 13px;
   color: #c5b0e8;
 }
 :host .games-chat-log > span::before {
@@ -97,7 +121,7 @@
   align-items: flex-start;
   gap: 7px;
 }
-:host .games-chat-messages p {
+:host .games-chat-messages > p {
   max-width: 88%;
   padding: 8px 12px;
   border-radius: 4px 16px 16px 16px;
@@ -109,27 +133,6 @@
   overflow-wrap: anywhere;
   box-shadow: 0 3px 10px #09031f33;
 }
-:host .games-chat-messages p[data-type="thought"] {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 3px 6px;
-  background: transparent;
-  box-shadow: none;
-  color: #cfc0ee;
-  font-size: 13px;
-}
-:host .games-chat-messages p[data-type="thought"] svg {
-  flex: none;
-  margin-top: 1px;
-}
-:host .games-chat-messages p b {
-  margin-right: 7px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #7c4fc7;
-}
 :host .games-chat-messages .games-mine {
   align-self: flex-end;
   border: 1px solid #ffdc9840;
@@ -138,6 +141,126 @@
   color: #fdf2de;
   box-shadow: 0 3px 10px #09031f4d;
 }
-:host .games-chat-messages .games-mine b {
-  color: var(--games-gold-soft);
+
+/* 内心独白：轻雾微光气泡，与公开发言自然分层。 */
+:host .games-thought-card {
+  max-width: 90%;
+  display: grid;
+  gap: 2px;
+  padding: 5px 10px 6px;
+  border: 1px dashed #c8b2f53b;
+  border-radius: 13px;
+  background: #ffffff0a;
+  color: #dfd2fa;
+}
+:host .games-thought-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  color: #b7f5e8;
+}
+:host .games-thought-card p {
+  font-family: var(--games-serif);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #e6dcff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 求提示：暖金微光小卡，点右侧按钮直接聚焦输入框。 */
+:host .games-hint-card {
+  max-width: 92%;
+  display: grid;
+  gap: 4px;
+  padding: 8px 11px;
+  border: 1px solid #ffd88766;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3c2266e0, #2d1852e0);
+  color: #fff4df;
+  box-shadow: 0 5px 14px #09031f4d;
+}
+:host .games-hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+:host .games-hint-head b {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--games-gold);
+}
+:host .games-hint-reply {
+  flex: none;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid #ffd88766;
+  border-radius: 999px;
+  background: #ffd8871f;
+  color: #ffe7b2;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+:host .games-hint-card p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #fdf2de;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 对话流里的无框轻量问答/猜测分隔行，衔接上下文而不增加视觉负担。 */
+:host .games-chat-milestone {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 11.5px;
+  color: #b7a4dc;
+}
+:host .games-milestone-label {
+  flex: none;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  color: #e9c983;
+}
+:host .games-milestone-prompt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #cfc1ec;
+}
+:host .games-milestone-reply {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #e9deff;
+}
+:host .games-milestone-reply[data-tone="yes"] {
+  color: #8cf2db;
+}
+:host .games-milestone-reply[data-tone="no"],
+:host .games-milestone-reply[data-tone="caught"] {
+  color: #ffa6ba;
+}
+:host .games-milestone-reply[data-tone="partly"],
+:host .games-milestone-reply[data-tone="missed"] {
+  color: #ffd887;
+}
+:host .games-milestone-reply[data-tone="unsure"] {
+  color: #d0c0fa;
 }

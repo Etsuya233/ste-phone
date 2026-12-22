@@ -149,11 +149,94 @@
   transform: translateY(2px);
   box-shadow: 0 1px 0 #321958;
 }
+:host .reader-result-collapse {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 2;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid #d9b67c99;
+  border-radius: 999px;
+  background: #fffaf0cc;
+  color: #7c5634;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  -webkit-tap-highlight-color: transparent;
+}
+:host .reader-result-collapse:active {
+  background: #f8e7c8;
+}
+:host .reader-result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid #ffd98a80;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fff8ea, #ffebd6);
+  color: #361d58;
+  box-shadow:
+    0 6px 18px #09031f59,
+    inset 0 1px 0 #fff;
+}
+:host .reader-result-bar[data-outcome="lost"] {
+  border-color: #ffb8c9aa;
+  background: linear-gradient(135deg, #fff5f7, #ffe2eb);
+}
+:host .reader-result-bar-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+:host .reader-result-bar-copy strong {
+  font-family: var(--games-serif);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #3a1a60;
+}
+:host .reader-result-bar[data-outcome="won"] .reader-result-bar-copy strong {
+  color: #1b5a58;
+}
+:host .reader-result-bar[data-outcome="lost"] .reader-result-bar-copy strong {
+  color: #8f2c4c;
+}
+:host .reader-result-bar-copy span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: #6f557f;
+}
+:host .reader-result-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+:host .reader-result-bar-actions button {
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+:host .reader-result-toggle {
+  border: 1px solid #d9b67c;
+  background: #fffaf0;
+  color: #6a4a2e;
+}
 :host .reader-lobby-return {
   border: 1px solid #d9b67c;
   background: #fff8e8;
   color: #6a4a2e;
 }
-:host .reader-lobby-return:active {
+:host .reader-lobby-return:active,
+:host .reader-result-toggle:active {
   transform: translateY(1px);
 }

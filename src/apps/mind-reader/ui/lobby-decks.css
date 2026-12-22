@@ -1,4 +1,4 @@
-/* 命题牌：四张牌背各有印记和一句范围提示。 */
+/* 命题范围：四枚轻透星夜符牌，选中时亮起暖金光晕。 */
 :host .games-decks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8,147 +8,180 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  justify-content: center;
+  gap: 7px;
   min-width: 0;
-  min-height: 50px;
-  padding: 7px 10px;
-  border: 1px solid #e2d8f5;
-  border-radius: 15px;
-  background: #fff;
-  color: var(--games-indigo);
-  text-align: left;
-  box-shadow: 0 2px 0 #54359012;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #ffffff1c;
+  border-radius: 14px;
+  background: #ffffff0c;
+  color: #d8c8f5;
   transition:
-    transform 0.16s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    transform 0.14s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 :host .games-deck:active {
-  transform: translateY(1px) scale(0.985);
+  transform: scale(0.97);
+}
+:host .games-deck:focus-visible,
+:host .games-secret-charm:focus-visible {
+  outline: 2px solid var(--games-gold);
+  outline-offset: 2px;
 }
 :host .games-deck-mark {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border-radius: 11px;
-  background: var(--games-tint);
-  color: var(--games-accent);
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
+  color: #b7a3e3;
 }
 :host .games-deck-mark svg {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:host .games-deck-copy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-:host .games-deck-copy strong {
+:host .games-deck strong {
+  font-family: var(--games-serif);
   font-size: 14.5px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   white-space: nowrap;
-}
-:host .games-deck-copy small {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  color: var(--games-muted);
 }
 :host .games-deck[aria-pressed="true"] {
-  border-color: #d4b3ff;
-  color: #fff7ea;
-  background: linear-gradient(135deg, #4b2e8c, #7347bd 58%, #54308f);
+  border-color: #ffd88799;
+  color: #fff3d2;
+  background: linear-gradient(135deg, #5d36a6cc, #3d217acc);
   box-shadow:
-    0 0 0 1px #ffdc9655,
-    0 4px 0 #3a1c70,
-    0 8px 18px #5a369a40;
-  transform: translateY(-1px);
-}
-:host .games-deck[aria-pressed="true"]::after {
-  content: "✦" / "";
-  position: absolute;
-  top: 5px;
-  right: 8px;
-  font-size: 9px;
-  color: #ffe2a0;
+    0 0 18px #ffd88724,
+    inset 0 1px 0 #ffffff2e;
 }
 :host .games-deck[aria-pressed="true"] .games-deck-mark {
-  background: linear-gradient(145deg, #ffe9b8, #ffd27a);
-  color: #51307f;
-  box-shadow: 0 0 12px #ffd887aa;
-}
-:host .games-deck[aria-pressed="true"] .games-deck-copy small {
-  color: #ffe3b0;
+  color: #ffe29e;
 }
 
-/* 封存答案：一张压着蜡封的信纸。 */
-:host .games-secret {
+/* 封存答案：默认收成一枚蜡封道具，点击后才展开信纸写入。 */
+:host .games-secret-charm {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 6px 9px;
-  border-radius: 18px;
-  border: 1px solid #ffe2b5;
-  background: linear-gradient(135deg, #fffaf0, #fff1dd);
-  color: #51335f;
-  box-shadow:
-    0 2px 0 #c9974f22,
-    0 6px 16px #b77a2420;
+  width: 100%;
+  padding: 7px 12px 7px 10px;
+  border: 1px dashed #ffd88747;
+  border-radius: 16px;
+  background: #ffffff0a;
+  color: #e9ddff;
+  text-align: left;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-:host .games-secret-art {
-  width: 42px;
+:host .games-secret-charm[data-filled="true"] {
+  border-style: solid;
+  border-color: #ffd88780;
+  background: #ffd88714;
+}
+:host .games-secret-charm:active {
+  background: #ffffff14;
+}
+:host .games-secret-charm-art {
+  width: 34px;
   height: auto;
   flex: none;
   transform: rotate(-5deg);
-  filter: drop-shadow(0 4px 5px #7a3a2033);
+  filter: drop-shadow(0 3px 6px #09031f66);
 }
-:host .games-secret-copy {
+:host .games-secret-charm-copy {
   flex: 1;
   min-width: 0;
   display: grid;
   gap: 1px;
 }
-:host .games-secret-title {
+:host .games-secret-charm-copy strong {
+  font-family: var(--games-serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff2d4;
+}
+:host .games-secret-charm-copy small {
+  font-size: 11px;
+  color: #bea9e4;
+}
+:host .games-secret-charm-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff12;
+  color: #ffe09e;
+  font-size: 14px;
+}
+
+:host .games-secret {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid #ffe2b5;
+  background: linear-gradient(135deg, #fffaf0, #fff1dd);
+  color: #51335f;
+  box-shadow:
+    0 10px 24px #08021f59,
+    inset 0 1px 0 #fff;
+}
+:host .games-secret-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  justify-content: space-between;
+  gap: 8px;
+}
+:host .games-secret-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--games-serif);
+  font-size: 13.5px;
   font-weight: 700;
   color: #7a4a2b;
 }
-:host .games-secret-title em {
-  padding: 1px 6px;
+:host .games-secret-art {
+  width: 26px;
+  height: auto;
+  flex: none;
+}
+:host .games-secret-done {
+  min-height: 26px;
+  padding: 0 11px;
+  border: 1px solid #d4a664;
   border-radius: 999px;
-  background: #f0d9b7;
-  font-style: normal;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #7d5a34;
+  background: #fff9ec;
+  color: #7c4b1e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
 }
 :host .games-secret input {
   width: 100%;
   min-width: 0;
-  min-height: 28px;
-  padding: 1px 0;
+  min-height: 30px;
+  padding: 2px 0;
   border: 0;
   border-bottom: 1px dashed #d6b27a;
   border-radius: 0;
   background: transparent;
   color: #3d2255;
-  font: inherit;
+  font-family: var(--games-serif);
   font-size: 16px;
   line-height: 1.35;
 }
@@ -162,7 +195,6 @@
   border-bottom-color: #9b6a2f;
 }
 :host .games-secret small {
-  font-size: 10.5px;
-  line-height: 1.4;
+  font-size: 11px;
   color: #9a7756;
 }

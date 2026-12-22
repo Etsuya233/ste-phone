@@ -1,11 +1,13 @@
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { useEffect, useSyncExternalStore } from "react";
 import { NavigationStack } from "../../../frontend/foundation/foundation.tsx";
+import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
 import type { MindReaderService } from "../game-service.ts";
 import type { GameRoute } from "./game-page.tsx";
 import { GamesLobby } from "./lobby.tsx";
 import { GameClues } from "./game-chat.tsx";
 import { MindReader } from "./game-board.tsx";
+import { MindReaderSettings } from "./reader-settings.tsx";
 import { AgentPage, AgentHistoryPage } from "../../../frontend/agent/agent-history.tsx";
 
 export function MindReaderApp({
@@ -17,6 +19,7 @@ export function MindReaderApp({
   active: boolean;
   onHome: () => void;
 }) {
+  usePhoneFonts("paper");
   const state = useSyncExternalStore(service.subscribe, service.getSnapshot);
   useEffect(() => {
     service.open();
@@ -36,6 +39,8 @@ export function MindReaderApp({
             return <GameClues {...props} />;
           case "play":
             return <MindReader {...props} />;
+          case "settings":
+            return <MindReaderSettings {...props} />;
           case "activity":
             return (
               <AgentPage

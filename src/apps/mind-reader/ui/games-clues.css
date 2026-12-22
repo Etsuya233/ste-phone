@@ -36,6 +36,13 @@
   font-size: 12px;
   color: #cbb8ec;
 }
+:host .games-clues-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 :host .games-clues-tally {
   display: flex;
   align-items: center;
@@ -52,6 +59,28 @@
 :host .games-clues-tally i {
   font-style: normal;
   opacity: 0.5;
+}
+:host .games-clues-filter {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid #ffffff24;
+  border-radius: 999px;
+  background: #ffffff10;
+}
+:host .games-clues-filter button {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #cfc0ec;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+:host .games-clues-filter button[aria-pressed="true"] {
+  background: #ffd8872e;
+  color: #fff2d4;
 }
 :host .games-clues-verdict {
   display: flex;
@@ -101,48 +130,91 @@
 }
 :host .games-notes li {
   --note-color: #8d6fc0;
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 4px 8px;
-  align-items: start;
-  padding: 7px 9px;
+  padding: 8px 10px;
   border-left: 3px solid var(--note-color);
   border-radius: 12px;
-  background: #ffffffb8;
+  background: #ffffffc8;
 }
-:host .games-notes li[data-tone="question"] {
+:host .games-note-pair {
+  display: grid;
+  gap: 4px;
+}
+:host .games-note-pair[data-kind="qa"] {
   --note-color: #c58a2f;
 }
-:host .games-notes li[data-tone="guess"] {
+:host .games-note-pair[data-kind="guess"] {
   --note-color: #d95f8e;
+  background: linear-gradient(135deg, #fff9ea, #ffedf4);
 }
-:host .games-notes li[data-tone="caught"] {
-  --note-color: #d95f7f;
-}
-:host .games-notes li[data-tone="missed"] {
-  --note-color: #18a78a;
-}
-:host .games-notes li[data-tone="answer"] {
-  --note-color: #6b46b9;
-}
-:host .games-notes li[data-tone="chat"] {
-  --note-color: #a99bc4;
-}
-:host .games-notes li.games-mine {
-  background: #f4ecff;
+:host .games-note-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 :host .games-notes-tag {
-  padding-top: 1px;
   font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.06em;
   white-space: nowrap;
   color: var(--note-color);
 }
-:host .games-notes p {
+:host .games-note-stamp {
+  max-width: 68%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ece3fb;
+  color: #4f2f8a;
+  font-size: 11.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+:host .games-note-stamp[data-tone="yes"] {
+  background: #d8f8ee;
+  color: #136858;
+}
+:host .games-note-stamp[data-tone="no"],
+:host .games-note-stamp[data-tone="caught"] {
+  background: #ffe0e8;
+  color: #9a2646;
+}
+:host .games-note-stamp[data-tone="partly"],
+:host .games-note-stamp[data-tone="missed"] {
+  background: #ffefc8;
+  color: #8d5514;
+}
+:host .games-note-stamp[data-tone="unsure"] {
+  background: #ebe4ff;
+  color: #5b3fa3;
+}
+:host .games-note-stamp[data-tone="pending"] {
+  background: #f2ece3;
+  color: #8c7a69;
+}
+:host .games-note-prompt {
   font-size: 14.5px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: #33205a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:host .games-note-pair[data-kind="guess"] .games-note-prompt {
+  font-family: var(--games-serif);
+  font-size: 17px;
+  font-weight: 700;
+}
+:host .games-note-chat {
+  --note-color: #a99bc4;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: start;
+  background: #f4ecff;
+}
+:host .games-note-chat p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #44316d;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

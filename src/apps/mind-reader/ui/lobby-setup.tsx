@@ -1,84 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { GroupedList, Switch } from "../../../frontend/foundation/foundation.tsx";
-import { ModelRow } from "../../../frontend/games/model-row.tsx";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { categories, type Category, type GamePerson } from "../game-records.ts";
 import { GameAvatar, SealedLetter } from "./game-art.tsx";
-import type { GamePageProps } from "./game-page.tsx";
-
-/** 连接与剧情查询退到幕后。尚未选择连接时默认展开，选定后收起为一行道具摘要。 */
-export function Backstage({ state, service }: Pick<GamePageProps, "state" | "service">) {
-  const { connections, selected, override, defaultId } = state.models;
-  const { preferences } = service;
-  const storyTools = useSyncExternalStore(preferences.subscribe, preferences.mindReaderStoryTools);
-  const [open, setOpen] = useState(!selected);
-  const [error, setError] = useState("");
-  const panelId = useId();
-  const label = selected
-    ? override
-      ? selected.name
-      : "默认 · " + selected.name
-    : override || defaultId
-      ? "所选连接已删除"
-      : connections.length
-        ? "未选择连接"
-        : "请先添加连接";
-  function changeTools(value: boolean) {
-    try {
-      preferences.setMindReaderStoryTools(value);
-      setError("");
-    } catch (cause) {
-      setError((cause as Error).message);
-    }
-  }
-  return (
-    <div className="games-backstage" data-open={open}>
-      <button
-        type="button"
-        className="games-backstage-head"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-      >
-        <span className="games-backstage-mark" aria-hidden="true">
-          ✦
-        </span>
-        <span className="games-backstage-copy">
-          <strong>读心术 API</strong>
-          <small>
-            {label} · 剧情资料{storyTools ? "开启" : "关闭"}
-          </small>
-        </span>
-        <span className="games-backstage-caret" aria-hidden="true">
-          <svg viewBox="0 0 16 16">
-            <path d="m4 6 4 4 4-4" />
-          </svg>
-        </span>
-      </button>
-      {open && (
-        <div className="games-backstage-panel" id={panelId}>
-          <div className="game-settings">
-            <GroupedList>
-              <ModelRow
-                label="读心术 API"
-                connections={connections}
-                value={override}
-                inherited={defaultId}
-                onSelect={(id) => {
-                  service.selectModel(id);
-                  if (id) {
-                    setOpen(false);
-                  }
-                }}
-              />
-              <Switch label="允许查询剧情资料" checked={storyTools} onCheckedChange={changeTools} />
-            </GroupedList>
-            {error && <p role="alert">{error}</p>}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function PartnerPicker({
   playerId,
@@ -98,6 +20,7 @@ export function PartnerPicker({
   onSelect: (id: string) => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
+  const player = people.find((p) => p.id === playerId) ?? people[0];
   useLayoutEffect(() => {
     if (!active) {
       return;
@@ -112,29 +35,7 @@ export function PartnerPicker({
     }
   }, [selected.id, active, playerId]);
   return (
-    <section className="games-setup-block">
-      <div className="games-heading">
-        <h3>邀请搭档</h3>
-        <label className="games-me">
-          <span>我是</span>
-          <span className="games-me-select">
-            <select
-              aria-label="我的身份"
-              value={playerId}
-              onChange={(e) => setPlayerId(e.target.value)}
-            >
-              {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <span className="games-me-caret" aria-hidden="true">
-              ▾
-            </span>
-          </span>
-        </label>
-      </div>
+    <section className="games-casting" aria-label="选择搭档">
       <div className="games-partners" ref={row} role="group" aria-label="邀请搭档">
         {partners.map((p) => (
           <button
@@ -144,24 +45,40 @@ export function PartnerPicker({
             aria-pressed={p.id === selected.id}
             onClick={() => onSelect(p.id)}
           >
-            <span className="games-partner-avatar">
-              <GameAvatar person={p} />
+            <span className="games-partner-ring">
+              <span className="games-partner-halo" aria-hidden="true" />
+              <span className="games-partner-avatar">
+                <GameAvatar person={p} />
+              </span>
             </span>
             <span className="games-partner-name">{p.name}</span>
-            <span className="games-partner-tag">读心者</span>
           </button>
         ))}
       </div>
+      {player && (
+        <label className="games-me-pill">
+          <span>
+            由 <b>{player.name}</b> 藏起秘密
+          </span>
+          <span className="games-me-swap" aria-hidden="true">
+            ⇄
+          </span>
+          <select
+            aria-label="我的身份"
+            value={playerId}
+            onChange={(e) => setPlayerId(e.target.value)}
+          >
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </section>
   );
 }
-
-const deckNotes: Record<Category, string> = {
-  不限范围: "任何答案",
-  现实人物: "真实存在的人",
-  虚构人物: "传说与故事",
-  我们的世界: "只属于你们",
-};
 
 export function CategoryDeck({
   category,
@@ -171,31 +88,22 @@ export function CategoryDeck({
   onSelect: (category: Category) => void;
 }) {
   return (
-    <section className="games-setup-block">
-      <div className="games-heading">
-        <h3>猜什么？</h3>
-        <span className="games-heading-note">选一张命题牌</span>
-      </div>
-      <div className="games-decks" role="group" aria-label="题目范围">
-        {categories.map((item) => (
-          <button
-            type="button"
-            key={item}
-            className="games-deck"
-            aria-pressed={item === category}
-            onClick={() => onSelect(item)}
-          >
-            <span className="games-deck-mark" aria-hidden="true">
-              <DeckMark category={item} />
-            </span>
-            <span className="games-deck-copy">
-              <strong>{item}</strong>
-              <small>{deckNotes[item]}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+    <div className="games-decks" role="group" aria-label="题目范围">
+      {categories.map((item) => (
+        <button
+          type="button"
+          key={item}
+          className="games-deck"
+          aria-pressed={item === category}
+          onClick={() => onSelect(item)}
+        >
+          <span className="games-deck-mark" aria-hidden="true">
+            <DeckMark category={item} />
+          </span>
+          <strong>{item}</strong>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -230,6 +138,7 @@ function DeckMark({ category }: { category: Category }) {
   }
 }
 
+/** 封存答案收成一枚蜡封信封，点击后展开羊皮纸写入，避免首屏出现表单输入框。 */
 export function SecretLetter({
   value,
   onChange,
@@ -237,23 +146,48 @@ export function SecretLetter({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const id = useId();
+  const hasSecret = Boolean(value.trim());
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="games-secret-charm"
+        data-filled={hasSecret}
+        onClick={() => setOpen(true)}
+      >
+        <SealedLetter className="games-secret-charm-art" />
+        <span className="games-secret-charm-copy">
+          <strong>{hasSecret ? "已封存心底答案" : "封存心底答案"}</strong>
+          <small>{hasSecret ? "局终揭晓 · 点击修改" : "选填 · 搭档看不到"}</small>
+        </span>
+        <span className="games-secret-charm-action" aria-hidden="true">
+          {hasSecret ? "✎" : "＋"}
+        </span>
+      </button>
+    );
+  }
   return (
     <div className="games-secret">
-      <SealedLetter className="games-secret-art" />
-      <div className="games-secret-copy">
+      <div className="games-secret-head">
         <label htmlFor={id} className="games-secret-title">
-          封存答案 <em>选填</em>
+          <SealedLetter opened className="games-secret-art" />
+          封存心底答案
         </label>
-        <input
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="写下你心里的秘密…"
-          aria-label="封存答案"
-        />
-        <small>本局结束后揭晓，搭档看不到。</small>
+        <button type="button" className="games-secret-done" onClick={() => setOpen(false)}>
+          封好
+        </button>
       </div>
+      <input
+        id={id}
+        autoFocus
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="写下你心里的秘密…"
+        aria-label="封存答案"
+      />
+      <small>本局结束后揭晓，搭档不会看到。</small>
     </div>
   );
 }

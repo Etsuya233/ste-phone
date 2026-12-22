@@ -1,53 +1,73 @@
-import { useId, useState, useSyncExternalStore } from "react";
+import { type RefObject, useId, useState, useSyncExternalStore } from "react";
 import { Button, Toolbar } from "../../../frontend/foundation/foundation.tsx";
 import type { GamePageProps } from "./game-page.tsx";
 
-const modes = { chat: "聊天", answer: "自由回答" };
-const placeholders = { chat: "聊天，或给点线索…", answer: "回答当前问题…" };
+export type ComposerMode = "chat" | "answer";
+
+const modes: Record<ComposerMode, string> = { chat: "聊天", answer: "自由回答" };
 const whispers = [
-  { value: "interrupt", label: "立即打断", note: "搭档没说完，也先听你的" },
-  { value: "steer", label: "等对方说完", note: "等搭档说完，再看你的话" },
+  { value: "interrupt", label: "立即打断", short: "打断", note: "搭档没说完，也先听你的" },
+  { value: "steer", label: "等对方说完", short: "排队", note: "等搭档说完，再看你的话" },
 ] as const;
 
 export function GameComposer({
   service,
   question,
-}: Pick<GamePageProps, "service"> & { question?: number }) {
+  mode,
+  onModeChange,
+  busy,
+  inputRef,
+}: Pick<GamePageProps, "service"> & {
+  question?: number;
+  mode: ComposerMode;
+  onModeChange: (mode: ComposerMode) => void;
+  busy: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+}) {
   const { preferences } = service;
   const chatMode = useSyncExternalStore(preferences.subscribe, preferences.mindReaderChatMode);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<keyof typeof modes>("chat");
   const [drafts, setDrafts] = useState({ chat: "", answer: "" });
   const [target, setTarget] = useState(question);
   const panelId = useId();
   // 快捷回答或迟到的动作可能使输入框对应的问题失效。带着旧问题的草稿不能自动回答新问题。
   if (target !== question) {
     setTarget(question);
-    if (mode === "answer") {
-      setMode("chat");
-    }
     setDrafts({ ...drafts, answer: "" });
   }
-  const text = drafts[mode];
+  const activeMode: ComposerMode = question !== undefined ? mode : "chat";
+  const text = drafts[activeMode];
+  const currentWhisper = whispers.find((item) => item.value === chatMode) ?? whispers[0];
+  const placeholder =
+    activeMode === "answer"
+      ? `自由回答第 ${question} 问…`
+      : busy && chatMode === "steer"
+        ? "等对方说完再看的消息…"
+        : "聊天，或给点线索…";
+
   function chooseWhisper(choice: (typeof whispers)[number]["value"]) {
     try {
       if (choice !== chatMode) {
         preferences.setMindReaderChatMode(choice);
       }
       setError("");
-      setMode("chat");
+      onModeChange("chat");
       setOpen(false);
     } catch (cause) {
       setError((cause as Error).message);
     }
   }
+
   return (
     <Toolbar
       variant="composer"
       className="games-composer"
+      data-mode={activeMode}
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
           setOpen(false);
         }
       }}
@@ -56,9 +76,9 @@ export function GameComposer({
         if (!text.trim()) {
           return;
         }
-        service.send({ type: mode, text: text.trim() });
-        setDrafts({ ...drafts, [mode]: "" });
-        setMode("chat");
+        service.send({ type: activeMode, text: text.trim() });
+        setDrafts({ ...drafts, [activeMode]: "" });
+        onModeChange("chat");
         setOpen(false);
       }}
     >
@@ -82,48 +102,63 @@ export function GameComposer({
           ))}
         </div>
       )}
-      <div className="games-modes">
-        <button
-          type="button"
-          className="games-mode-trigger"
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-label={`聊天插话方式：${chatMode === "steer" ? "等对方说完" : "立即打断"}`}
-          onClick={() => setOpen(!open)}
-        >
-          <span className="games-mode-spark" aria-hidden="true">
-            ✦
+      {activeMode === "answer" && question !== undefined && (
+        <div className="games-answer-banner">
+          <span>
+            <b>✎</b> 正在回答第 {question} 问
           </span>
-          {chatMode === "steer" ? "等对方说完" : "立即打断"}
-          <span className="games-mode-caret" aria-hidden="true">
-            ⌄
-          </span>
-        </button>
-        {question !== undefined && (
           <button
             type="button"
-            className="games-free-answer"
-            aria-pressed={mode === "answer"}
-            onClick={() => {
-              setOpen(false);
-              setMode(mode === "answer" ? "chat" : "answer");
-            }}
+            className="games-answer-cancel"
+            onClick={() => onModeChange("chat")}
           >
-            {modes.answer}
+            切回聊天 ×
+          </button>
+        </div>
+      )}
+      <div className="games-send">
+        {activeMode === "chat" && (
+          <button
+            type="button"
+            className="games-whisper-trigger"
+            data-whisper={chatMode}
+            data-busy={busy}
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-label={`聊天插话方式：${currentWhisper.label}`}
+            onClick={() => setOpen((shown) => !shown)}
+          >
+            <WhisperIcon mode={chatMode} />
+            <span>{currentWhisper.short}</span>
           </button>
         )}
-      </div>
-      <div className="games-send">
         <input
+          ref={inputRef}
           value={text}
-          aria-label={modes[mode]}
-          placeholder={placeholders[mode]}
-          onChange={(e) => setDrafts({ ...drafts, [mode]: e.target.value })}
+          aria-label={modes[activeMode]}
+          placeholder={placeholder}
+          onChange={(e) => setDrafts({ ...drafts, [activeMode]: e.target.value })}
         />
         <Button type="submit" disabled={!text.trim()}>
-          发送
+          {activeMode === "answer" ? "回答" : "发送"}
         </Button>
       </div>
     </Toolbar>
+  );
+}
+
+function WhisperIcon({ mode }: { mode: "interrupt" | "steer" }) {
+  if (mode === "steer") {
+    return (
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 4.5h10M3 8h7M3 11.5h5" />
+        <circle cx="12" cy="10.5" r="2" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M9.2 1.8 3.8 8.6h4L6.8 14.2l5.4-6.8h-4Z" />
+    </svg>
   );
 }

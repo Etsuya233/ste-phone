@@ -1,7 +1,7 @@
 /* 读心术共用的排版、头像和提示条。 */
 :host .games {
   container: game-screen / size;
-  --games-serif: "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", "Kaiti SC", serif;
+  --games-serif: "LXGW WenKai", "Noto Serif SC", "Kaiti SC", "STKaiti", "KaiTi", serif;
   --games-indigo: #2c2050;
   --games-accent: #5b45c6;
   --games-mint: #a1fbe4;

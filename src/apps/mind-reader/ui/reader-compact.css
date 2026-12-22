@@ -1,34 +1,51 @@
-/* 矮屏结算时把座位和卷轴收紧，让对话区仍能露出标题与最新一句。 */
+/* 矮屏进一步收紧状态栏、题卡与结算卷轴，保证对话区有充足视野。 */
 @container game-screen (max-height: 640px) {
   :host .reader-table {
     gap: 6px;
   }
+  :host .reader-seat {
+    gap: 5px;
+  }
+  :host .reader-portrait {
+    width: 40px;
+    height: 40px;
+  }
+  :host .reader-portrait .games-avatar {
+    width: 33px;
+    height: 33px;
+    font-size: 15px;
+  }
+  :host .reader-partner-text strong {
+    font-size: 16.5px;
+  }
+  :host .reader-table .games-prompt {
+    max-height: 102px;
+    padding: 8px 12px 9px;
+    border-radius: 14px;
+  }
+  :host .reader-table .games-prompt strong {
+    font-size: 15.5px;
+    line-height: 1.44;
+  }
+  :host .reader-table .games-ponder,
+  :host .reader-table .reader-idle {
+    min-height: 48px;
+  }
+  :host .reader-choices {
+    gap: 5px;
+  }
+  :host .reader-choice-major {
+    min-height: 34px;
+    font-size: 14.5px;
+  }
+  :host .reader-choice-minor,
+  :host .reader-choice-free {
+    min-height: 29px;
+    font-size: 12px;
+  }
   :host .reader-choices[data-kind="verdict"] .reader-choice {
-    min-height: 46px;
-    font-size: 16px;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-seat {
-    min-height: 72px;
-    padding-block: 0;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-portrait {
-    width: 60px;
-    height: 60px;
-    margin-block: 0;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-portrait .games-avatar {
-    width: 48px;
-    height: 48px;
-    font-size: 21px;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-instrument {
-    height: 68px;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-instrument .reader-oracle {
-    height: 68px;
-  }
-  :host .reader-table[data-result]:not([data-result="playing"]) .reader-seal {
-    width: 24px;
+    min-height: 42px;
+    font-size: 15.5px;
   }
   :host .reader-table[data-result]:not([data-result="playing"]) .reader-result {
     gap: 1px;
@@ -39,10 +56,10 @@
     display: none;
   }
   :host .reader-result-title {
-    font-size: 24px;
+    font-size: 23px;
   }
   :host .reader-result-line {
-    font-size: 12px;
+    font-size: 11.5px;
   }
   :host .reader-result-meta {
     margin-top: 0;
@@ -52,7 +69,7 @@
     padding: 4px 10px 4px 8px;
   }
   :host .reader-reveal-letter {
-    width: 30px;
+    width: 28px;
   }
   :host .reader-reveal-copy strong {
     font-size: 15px;
@@ -61,66 +78,44 @@
     margin-top: 2px;
   }
   :host .reader-result-actions button {
-    min-height: 34px;
+    min-height: 33px;
     padding-inline: 14px;
     font-size: 13px;
   }
 }
 
-/* 窄屏把头像与读心仪收紧，保留名字、心情和题面的完整宽度。 */
+/* 窄屏略微收紧字号与间距，保留姓名、心情和双排按钮的宽松感。 */
 @container game-screen (max-width: 350px) {
-  :host .reader-seat {
-    min-height: 96px;
-    gap: 4px;
-  }
   :host .reader-partner {
-    gap: 8px;
+    gap: 7px;
   }
   :host .reader-portrait {
-    width: 70px;
-    height: 70px;
+    width: 42px;
+    height: 42px;
   }
   :host .reader-portrait .games-avatar {
-    width: 54px;
-    height: 54px;
-    font-size: 23px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
   }
   :host .reader-partner-text strong {
-    font-size: 19px;
-  }
-  :host .reader-role {
-    font-size: 9px;
+    font-size: 16.5px;
   }
   :host .reader-mood {
-    font-size: 12px;
-  }
-  :host .reader-instrument {
-    width: 102px;
-    height: 86px;
-  }
-  :host .reader-instrument .reader-oracle {
-    height: 86px;
-  }
-  :host .reader-seal {
-    left: -3px;
-    bottom: 2px;
-    width: 29px;
+    font-size: 11.5px;
   }
   :host .reader-table .games-prompt {
-    padding: 9px 12px 10px;
-    border-radius: 16px;
+    padding: 8px 12px 9px;
+    border-radius: 14px;
   }
   :host .reader-table .games-prompt strong {
-    font-size: 16.5px;
-    line-height: 1.5;
+    font-size: 15.5px;
+    line-height: 1.45;
   }
-  :host .reader-table .games-ponder,
-  :host .reader-table .reader-idle {
-    min-height: 68px;
-  }
-  :host .reader-choice {
-    min-height: 44px;
-    padding: 0 3px;
-    font-size: 14px;
+  :host .reader-choice-minor,
+  :host .reader-choice-free {
+    padding: 0 4px;
+    font-size: 12px;
+    gap: 4px;
   }
 }

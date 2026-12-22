@@ -1,81 +1,48 @@
 @container game-screen (max-height: 640px) {
   :host .games-lobby {
-    gap: 6px;
-    padding: 6px 12px 8px;
+    gap: 10px;
+    padding: 0 14px 8px;
   }
-  :host .games-setup-block {
-    gap: 5px;
-  }
-  :host .games-heading {
-    min-height: 26px;
-  }
-  :host .games-heading h3 {
-    font-size: 14px;
-  }
-  :host .games-backstage-head {
-    min-height: 46px;
-    padding-block: 7px;
+  :host .games-ritual {
+    gap: 10px;
   }
   :host .games-partners {
-    gap: 8px;
+    gap: 10px;
+    padding-top: 2px;
   }
   :host .games-partners button {
-    padding: 8px 8px 6px;
-    border-radius: 18px;
+    width: 68px;
+    gap: 4px;
+  }
+  :host .games-partner-ring {
+    width: 54px;
+    height: 54px;
   }
   :host .games-partner-avatar {
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
   }
   :host .games-partner-avatar .games-avatar {
     font-size: 18px;
   }
   :host .games-partner-name {
-    margin-top: 3px;
     font-size: 13px;
-  }
-  :host .games-partner-tag {
-    font-size: 9.5px;
   }
   :host .games-decks {
     gap: 6px;
   }
   :host .games-deck {
-    min-height: 46px;
-    padding: 6px 8px;
-    border-radius: 14px;
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 12px;
   }
-  :host .games-deck-mark {
-    width: 26px;
-    height: 26px;
-    border-radius: 9px;
-  }
-  :host .games-deck-mark svg {
-    width: 17px;
-    height: 17px;
-  }
-  :host .games-deck-copy strong {
+  :host .games-deck strong {
     font-size: 13.5px;
   }
-  :host .games-deck-copy small {
-    font-size: 10.5px;
+  :host .games-secret-charm {
+    padding: 7px 11px;
   }
-  :host .games-secret {
-    gap: 8px;
-    padding: 6px 10px 6px 8px;
-    border-radius: 16px;
-  }
-  :host .games-secret-art {
-    width: 32px;
-  }
-  :host .games-secret-title {
-    font-size: 12px;
-  }
-  :host .games-secret input {
-    min-height: 26px;
-    font-size: 15px;
-  }
-  :host .games-secret small {
-    font-size: 10px;
+  :host .games-secret-charm-art {
+    width: 28px;
   }
 }

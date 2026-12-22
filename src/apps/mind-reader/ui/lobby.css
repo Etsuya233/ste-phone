@@ -1,28 +1,16 @@
-/* 大厅：把搭档、命题牌和封存答案做成开场仪式，连接与资料设置退到幕后。 */
+/* 大厅：一整片星夜游戏封面，把搭档、范围和蜡封做成柔和的夜色仪式。 */
 :host .games-lobby {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
+  gap: 10px;
   max-width: 530px;
   margin: auto;
-  padding: 6px 16px 4px;
+  padding: 0 18px 10px;
 }
-:host .games-section-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--games-indigo);
-}
-:host .games-section-title::before {
-  content: "✦" / "";
-  font-size: 11px;
-  color: var(--games-accent);
-}
-:host .games-setup-block {
+:host .games-ritual {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
 }
 :host .games-heading {
@@ -32,61 +20,8 @@
   gap: 8px;
   min-height: 28px;
 }
-:host .games-heading h3 {
-  font-size: 15px;
-  font-weight: 750;
-  color: var(--games-indigo);
-}
-:host .games-heading-note {
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
-  color: var(--games-muted);
-}
-:host .games-me {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 55%;
-  font-size: 12.5px;
-  color: var(--games-muted);
-  white-space: nowrap;
-}
-:host .games-me-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
-:host .games-me-select select {
-  appearance: none;
-  -webkit-appearance: none;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 30px;
-  padding: 4px 24px 4px 11px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--games-tint);
-  color: var(--games-accent);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-:host .games-me-caret {
-  position: absolute;
-  right: 9px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  font-size: 10px;
-  line-height: 1;
-  color: var(--games-accent);
-}
 
-/* 正在进行与上一局：大厅里的夜色牌桌入口。 */
+/* 正在进行与上一局：星夜里的柔光玻璃入口。 */
 :host .games-ongoing,
 :host .games-return {
   position: relative;
@@ -95,40 +30,93 @@
   gap: 12px;
   width: 100%;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 13px 15px;
   overflow: hidden;
-  border: 1px solid #ffffff26;
+  border: 1px solid #ffd98a3b;
   border-radius: 20px;
   color: #f8f0ff;
-  background:
-    radial-gradient(90% 120% at 90% 0%, #8e5dd9 0%, transparent 55%),
-    linear-gradient(140deg, #2a1757, #462780 58%, #261350);
+  font: inherit;
+  background: linear-gradient(145deg, #ffffff17, #ffffff0a 58%, #7d4dd026);
   box-shadow:
-    0 8px 22px #2a145a44,
-    inset 0 1px 0 #ffffff2e;
+    0 10px 26px #09031f59,
+    inset 0 1px 0 #ffffff24;
   text-align: left;
+  -webkit-tap-highlight-color: transparent;
 }
-:host .games-ongoing::before,
-:host .games-return::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.7;
-  background:
-    radial-gradient(circle at 18% 22%, #ffe7a6 1px, transparent 1.5px),
-    radial-gradient(circle at 72% 30%, #fff 0.7px, transparent 1.3px),
-    radial-gradient(circle at 88% 76%, #e0ccff 0.8px, transparent 1.4px);
+:host .games-ongoing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+:host .games-ongoing:active,
+:host .games-return:active {
+  transform: translateY(1px);
+}
+:host .games-ongoing:focus-visible,
+:host .games-return:focus-visible {
+  outline: 2px solid var(--games-gold);
+  outline-offset: 2px;
+}
+:host .games-ongoing-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+:host .games-ongoing-progress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff1a;
+}
+:host .games-ongoing-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #e6d6ff;
+}
+:host .games-ongoing-pill b {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #ffe3a8;
+}
+:host .games-ongoing-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+:host .games-ongoing-hearts .reader-life {
+  width: 16px;
+  height: 16px;
+}
+:host .games-ongoing-preview {
+  position: relative;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #12082973;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #f3e8ff;
 }
 :host .games-ongoing .games-avatar {
-  width: 50px;
-  height: 50px;
-  font-size: 21px;
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
   background: linear-gradient(145deg, #fff2d6, #e4ccff);
   color: #4d2d83;
   box-shadow:
     0 0 0 2px #fff2d0,
-    0 0 0 4px #ffd88755;
+    0 0 0 4px #ffd8874d;
 }
 :host .games-ongoing .games-info strong {
   font-family: var(--games-serif);
@@ -137,30 +125,26 @@
   color: #fff5e0;
 }
 :host .games-return {
-  padding: 11px 14px;
-  -webkit-tap-highlight-color: transparent;
-}
-:host .games-return:active {
-  transform: translateY(1px);
+  padding: 10px 14px;
 }
 :host .games-return-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   flex: none;
   border-radius: 50%;
-  background: #ffdd9833;
+  background: #ffdd9828;
   color: #ffe4a6;
-  font-size: 14px;
-  box-shadow: inset 0 0 0 1px #ffdf9a55;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px #ffdf9a4d;
 }
 :host .games-return-copy {
   position: relative;
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 :host .games-return-copy small {
   font-size: 10.5px;
@@ -175,7 +159,8 @@
   font-weight: 650;
   color: #fff6e4;
 }
-:host .games-return-arrow {
+:host .games-return-arrow,
+:host .games-ongoing .games-ongoing-star {
   position: relative;
   flex: none;
   font-size: 20px;
@@ -184,17 +169,11 @@
 :host .games-clear-wrap {
   display: grid;
   justify-items: center;
-  padding-top: 2px;
 }
 :host .games.reader .games-clear {
-  min-height: 36px;
+  min-height: 34px;
   padding-inline: 12px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 550;
-  color: #b3496b;
-}
-:host .games-ongoing .games-ongoing-star {
-  position: relative;
-  font-size: 11px;
-  color: #ffe2a0;
+  color: #ff9eb5;
 }

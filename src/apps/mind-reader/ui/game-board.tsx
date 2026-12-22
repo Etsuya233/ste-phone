@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -9,21 +9,47 @@ import {
 } from "../../../frontend/foundation/foundation.tsx";
 import { inspectGame } from "../mind-reader.ts";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
-import { GameComposer } from "./game-composer.tsx";
+import { GameComposer, type ComposerMode } from "./game-composer.tsx";
 import { GameNotice, type GamePageProps } from "./game-page.tsx";
 import { GameChat } from "./game-chat.tsx";
 import { ReaderTable } from "./reader-table.tsx";
 
 export function MindReader({ state, service, navigation }: GamePageProps) {
   const [confirm, setConfirm] = useState(false);
+  const [composerMode, setComposerMode] = useState<ComposerMode>("chat");
+  const [answerQuestion, setAnswerQuestion] = useState<number>();
+  const composerInputRef = useRef<HTMLInputElement>(null);
   const game = state.game!;
   const board = inspectGame(game);
+  const currentQuestion = board.pending?.type === "question" ? board.questions : undefined;
+  // 待答问题变化后退出自由回答模式，避免旧问题的回答发到新问题上。
+  if (answerQuestion !== currentQuestion) {
+    setAnswerQuestion(currentQuestion);
+    if (composerMode === "answer") {
+      setComposerMode("chat");
+    }
+  }
   const showAlert = confirm && !game.result;
   const canReplay = Boolean(
     state.models.selected &&
     state.people.some((p) => p.id === game.partner.id) &&
     state.people.some((p) => p.id === game.player.id),
   );
+
+  function toggleFreeAnswer() {
+    if (composerMode === "answer") {
+      setComposerMode("chat");
+      return;
+    }
+    setComposerMode("answer");
+    composerInputRef.current?.focus();
+  }
+
+  function replyToHint() {
+    setComposerMode("chat");
+    composerInputRef.current?.focus();
+  }
+
   const navBar = (
     <NavBar
       title="读心术"
@@ -44,12 +70,20 @@ export function MindReader({ state, service, navigation }: GamePageProps) {
     <GameComposer
       key={game.createdAt}
       service={service}
-      question={board.pending?.type === "question" ? board.questions : undefined}
+      question={currentQuestion}
+      mode={composerMode}
+      onModeChange={setComposerMode}
+      busy={state.phase === "thinking" && !game.result}
+      inputRef={composerInputRef}
     />
   ) : (
     <Toolbar variant="action">
-      <Button variant="filled" className="games-start" onClick={navigation.pop}>
-        返回大厅选择 API
+      <Button
+        variant="filled"
+        className="games-start"
+        onClick={() => navigation.push({ page: "settings" })}
+      >
+        前往设置选择 API
       </Button>
     </Toolbar>
   );
@@ -69,6 +103,8 @@ export function MindReader({ state, service, navigation }: GamePageProps) {
             phase={state.phase}
             disabled={!state.models.selected}
             canReplay={canReplay}
+            freeAnswerActive={composerMode === "answer"}
+            onFreeAnswer={toggleFreeAnswer}
             onLobby={navigation.pop}
           />
           <GameNotice service={service} state={state} />
@@ -76,6 +112,7 @@ export function MindReader({ state, service, navigation }: GamePageProps) {
             game={game}
             active={navigation.current}
             onReview={() => navigation.push({ page: "clues" })}
+            onReplyHint={state.models.selected ? replyToHint : undefined}
           />
         </div>
       </Page>
