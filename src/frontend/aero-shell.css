@@ -1,0 +1,197 @@
+/* Frutiger Aero / Windows Aero Glass shell: App Icons, Home Dock, Lock Screen, Expose. */
+
+/* Glossy Frutiger Aero water-drop / glass-gem icon overlay. */
+:host [data-system-style="aero"] .ios-icon--app {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ios-app-icon-radius);
+  box-shadow: var(--ios-app-icon-shadow);
+}
+:host [data-system-style="aero"] .ios-icon--app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      140% 72% at 50% -12%,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.34) 54%,
+      rgba(255, 255, 255, 0.04) 56%,
+      transparent 64%
+    ),
+    radial-gradient(85% 36% at 50% 106%, rgba(130, 245, 255, 0.42) 0%, transparent 68%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.26);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .home-app:hover .ios-icon--app {
+    box-shadow:
+      0 6px 16px rgba(4, 58, 102, 0.4),
+      0 0 12px rgba(96, 224, 255, 0.45),
+      inset 0 1px 1px rgba(255, 255, 255, 0.85);
+  }
+}
+
+/* Home Screen & floating crystal Aero glass Dock. */
+:host [data-system-style="aero"] .home-screen {
+  --floating-gap: 8px;
+}
+:host [data-system-style="aero"] .home-grid {
+  row-gap: 22px;
+  padding-top: 24px;
+}
+:host [data-system-style="aero"] .home-grid .ios-text--caption {
+  font-weight: 500;
+}
+:host [data-system-style="aero"] .home-screen .ios-safe-area {
+  background: transparent;
+}
+:host [data-system-style="aero"] .home-screen .ios-footer {
+  isolation: isolate;
+  inset-inline: 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  background: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(8, 86, 134, 0.24),
+    0 8px 24px rgba(0, 62, 112, 0.32);
+  backdrop-filter: blur(14px) saturate(1.6);
+  transition:
+    background-color 240ms ease,
+    backdrop-filter 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+:host [data-system-style="aero"] .home-screen .ios-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      118deg,
+      transparent 10%,
+      rgba(255, 255, 255, 0.42) 20%,
+      rgba(255, 255, 255, 0.08) 28%,
+      transparent 38%,
+      rgba(255, 255, 255, 0.26) 62%,
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.56) 0%,
+      rgba(210, 246, 255, 0.34) 48%,
+      rgba(128, 214, 245, 0.28) 50%,
+      rgba(176, 238, 255, 0.38) 100%
+    );
+  transition: opacity 240ms ease;
+}
+:host [data-system-style="aero"] .home-layer--covered .home-screen .ios-footer {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: blur(0px);
+}
+:host [data-system-style="aero"] .home-layer--covered .home-screen .ios-footer::before {
+  opacity: 0;
+}
+:host [data-system-style="aero"] .home-dock {
+  padding-inline: 10px;
+}
+
+/* Lock Screen: luminous crystalline header pill and frosted-aqua unlock capsule. */
+:host [data-system-style="aero"] .lock-screen-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 56, 98, 0.22) 0%,
+    rgba(16, 138, 186, 0.06) 44%,
+    rgba(4, 48, 86, 0.34) 100%
+  );
+}
+:host [data-system-style="aero"] .lock-screen-clock {
+  top: calc(var(--status-height) + 22px);
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  margin-inline: auto;
+  padding: 14px 26px 16px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  background:
+    linear-gradient(122deg, transparent 12%, rgba(255, 255, 255, 0.34) 22%, transparent 34%),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(196, 242, 255, 0.22) 48%,
+      rgba(104, 198, 238, 0.2) 50%,
+      rgba(168, 236, 255, 0.28) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.88),
+    0 10px 28px rgba(4, 54, 96, 0.28);
+  backdrop-filter: blur(12px) saturate(1.5);
+}
+:host [data-system-style="aero"] .lock-screen-clock time {
+  font-size: 21cqw;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+  text-shadow:
+    0 2px 16px rgba(0, 96, 158, 0.45),
+    0 0 24px rgba(130, 232, 255, 0.45);
+}
+:host [data-system-style="aero"] .lock-screen-clock > div {
+  margin-top: 6px;
+  font-size: 4.8cqw;
+  font-weight: 500;
+  text-shadow: 0 1px 6px rgba(3, 46, 82, 0.55);
+}
+:host [data-system-style="aero"] .lock-screen-hint {
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 9px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  background:
+    linear-gradient(120deg, transparent 16%, rgba(255, 255, 255, 0.36) 28%, transparent 40%),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.46) 0%,
+      rgba(196, 242, 255, 0.24) 49%,
+      rgba(92, 196, 238, 0.24) 50%,
+      rgba(164, 234, 255, 0.34) 100%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 6px 20px rgba(4, 52, 92, 0.28);
+  backdrop-filter: blur(12px) saturate(1.5);
+  font-size: 4.5cqw;
+  font-weight: 500;
+}
+
+/* Expose: cool aqua-slate backdrop with glossy crystal bevel on app cards. */
+:host [data-system-style="aero"] .expose-shade {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 46, 78, 0.54) 0%,
+    rgba(10, 74, 110, 0.44) 55%,
+    rgba(4, 34, 62, 0.62) 100%
+  );
+  backdrop-filter: blur(4px);
+}
+:host [data-system-style="aero"] .app-layer--preview {
+  border-radius: 14px;
+  box-shadow:
+    0 16px 40px rgba(4, 38, 72, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.68),
+    0 0 0 2px rgba(42, 168, 224, 0.38);
+}
+:host [data-system-style="aero"] .expose-preview {
+  border-radius: 14px;
+}

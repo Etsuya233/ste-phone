@@ -437,6 +437,18 @@ test("appearance choices combine independently, persist and keep snapshots stabl
     deviceModel: "iphone-17",
     systemStyle: "material3",
   });
+  service.appearance.setSystemStyle("ios6");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "ios6",
+  });
+  service.appearance.setSystemStyle("aero");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "aero",
+  });
 
   assert.deepEqual(
     new PhoneSettingsService(storage).appearance.getSnapshot(),

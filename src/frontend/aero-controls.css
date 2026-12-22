@@ -1,0 +1,115 @@
+/* Frutiger Aero / Windows Aero Glass Switch, SegmentedControl, Inputs, TabBar & Footer. */
+
+/* Switch: translucent water-capsule track & pearlescent glass orb thumb. */
+:host [data-system-style="aero"] .ios-switch-track {
+  border-color: #88bfd9;
+  background: linear-gradient(180deg, #c6e1ef, #e5f4fc 56%, #f4fbff);
+  box-shadow:
+    inset 0 2px 4px rgba(10, 68, 108, 0.2),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:host [data-system-style="aero"] .ios-switch-track::after {
+  background: radial-gradient(circle at 34% 26%, #fff 0%, #f1fbff 48%, #c6e6f6 100%);
+  box-shadow:
+    inset 0 1px 1px #fff,
+    inset 0 0 0 1px rgba(14, 108, 158, 0.28),
+    0 2px 5px rgba(8, 62, 102, 0.28);
+}
+:host [data-system-style="aero"] .ios-switch input:checked + .ios-switch-track {
+  border-color: #1c9632;
+  background: var(--aero-gel-green);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.56),
+    0 0 10px rgba(46, 196, 68, 0.42);
+}
+
+/* SegmentedControl: crystal glass trough with glossy sky-aqua active gel. */
+:host [data-system-style="aero"] .ios-segmented-options {
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid #8bc6e3;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #cce8f7, #e6f6ff);
+  box-shadow:
+    inset 0 1px 3px rgba(10, 74, 118, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:host [data-system-style="aero"] .ios-segment + .ios-segment {
+  border: 0;
+}
+:host [data-system-style="aero"] .ios-segment span {
+  min-height: 36px;
+  border-radius: 9px;
+  color: #145075;
+  font-weight: 500;
+}
+:host [data-system-style="aero"] .ios-segment input:checked + span {
+  background: var(--aero-gel-blue);
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 rgba(0, 56, 104, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 1px 6px rgba(0, 128, 214, 0.35);
+}
+
+/* Inputs, SelectField, and Search controls: translucent ice-white glass. */
+:host [data-system-style="aero"] .ios-text-field {
+  padding-block: 10px;
+}
+:host [data-system-style="aero"] .ios-text-field + .ios-text-field {
+  border-top-color: var(--aero-divider);
+}
+:host [data-system-style="aero"] .ios-text-field-label {
+  margin-bottom: 4px;
+  color: #215b7d;
+  font-weight: 600;
+}
+:host [data-system-style="aero"] :is(.ios-text-field input, .ios-select-field select) {
+  padding-inline: 10px;
+  border: 1px solid var(--aero-card-border);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #edf9ff, #fff 36%);
+  box-shadow:
+    inset 0 1px 3px rgba(10, 82, 128, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+:host [data-system-style="aero"] :is(input[type="search"], .map-search-field) {
+  border: 1px solid var(--aero-card-border);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #effaff, #fff 44%);
+  color: var(--aero-ink);
+  box-shadow:
+    inset 0 1px 3px rgba(10, 82, 128, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+/* TabBar, Toolbar & non-Home Footer: luminous crystal Aero glass bar. */
+:host [data-system-style="aero"] :not(.home-screen) > .ios-footer {
+  background: var(--aero-glass-bar);
+  backdrop-filter: blur(var(--ios-footer-blur)) saturate(1.5);
+  border-top: 1px solid var(--aero-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 -4px 16px rgba(10, 105, 165, 0.1);
+}
+:host [data-system-style="aero"] .ios-tab-bar {
+  border-top: 0;
+  padding: 4px 6px;
+  gap: 4px;
+  background: transparent;
+}
+:host [data-system-style="aero"] .ios-tab-bar > .ios-button {
+  border-radius: 12px;
+  padding: 4px 2px;
+  color: #275675;
+}
+:host [data-system-style="aero"] .ios-tab-bar > .ios-button[aria-current="page"] {
+  border: 1px solid var(--aero-blue-deep);
+  background: linear-gradient(180deg, #54c6ff 0%, #1797e8 49%, #0673ca 50%, #24b4f0 100%);
+  color: #fff;
+  text-shadow: 0 -1px 0 rgba(0, 48, 92, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 10px rgba(0, 134, 214, 0.36);
+}

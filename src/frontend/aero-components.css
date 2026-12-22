@@ -1,0 +1,248 @@
+/* Frutiger Aero / Windows Aero Glass NavBar, GroupedList, ListCell, and Buttons. */
+
+/* NavBar: crystal Aero glass titlebar with diagonal sheen & luminous white title halo. */
+:host [data-system-style="aero"] .ios-nav {
+  padding-inline: 10px;
+  background: var(--aero-glass-bar);
+  backdrop-filter: blur(var(--ios-bar-blur)) saturate(1.5);
+  border-bottom: 1px solid var(--aero-border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.68),
+    0 4px 16px rgba(10, 105, 165, 0.14);
+}
+:host [data-system-style="aero"] .ios-nav h1 {
+  color: var(--aero-ink);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-shadow:
+    0 0 8px #fff,
+    0 0 14px rgba(255, 255, 255, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:host [data-system-style="aero"] .ios-nav .ios-button {
+  min-height: 36px;
+  min-width: 38px;
+  padding-inline: 11px;
+  gap: 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 118, 174, 0.38);
+  background: var(--aero-glass-pill);
+  color: #0b4a76;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 4px rgba(10, 96, 150, 0.14);
+  transition:
+    box-shadow 140ms ease,
+    border-color 140ms ease,
+    filter 140ms ease;
+}
+:host [data-system-style="aero"] .ios-nav .ios-button--filled {
+  border-color: var(--aero-blue-deep);
+  background: var(--aero-gel-blue);
+  color: #fff;
+  text-shadow: 0 -1px 0 rgba(0, 56, 104, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 6px rgba(0, 116, 194, 0.28);
+}
+:host [data-system-style="aero"] .ios-nav .ios-button--danger {
+  color: #b81d2d;
+  border-color: rgba(196, 40, 56, 0.34);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-nav .ios-button:hover:not(:disabled) {
+    border-color: rgba(0, 152, 224, 0.68);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      var(--aero-cyan-glow);
+  }
+  :host [data-system-style="aero"] .ios-nav .ios-button--danger:hover:not(:disabled) {
+    border-color: rgba(217, 48, 62, 0.56);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 0 10px rgba(226, 62, 78, 0.36);
+  }
+}
+:host [data-system-style="aero"] .ios-nav .ios-button:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.95);
+  box-shadow:
+    inset 0 2px 4px rgba(8, 72, 118, 0.24),
+    0 0 8px rgba(0, 178, 255, 0.35);
+}
+:host [data-system-style="aero"] .ios-nav-actions {
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 118, 174, 0.38);
+  background: var(--aero-glass-pill);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 1px 4px rgba(10, 96, 150, 0.14);
+}
+:host [data-system-style="aero"] .ios-nav-actions > .ios-button {
+  min-width: 38px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:host [data-system-style="aero"] .ios-nav-actions > .ios-button + .ios-button {
+  border-inline-start: 1px solid rgba(18, 118, 174, 0.22);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-nav .ios-nav-actions > .ios-button:hover:not(:disabled) {
+    background: rgba(0, 168, 240, 0.14);
+    box-shadow: none;
+  }
+}
+:host [data-system-style="aero"] .ios-nav .ios-nav-actions > .ios-button:active:not(:disabled) {
+  background: rgba(0, 148, 224, 0.24);
+  box-shadow: none;
+  filter: none;
+}
+
+/* GroupedList & ListCell: pearlescent crystalline glass cards. */
+:host [data-system-style="aero"] .ios-group {
+  margin-inline: 12px;
+}
+:host [data-system-style="aero"] .ios-group-title,
+:host [data-system-style="aero"] .ios-group-description {
+  margin-inline: 10px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+:host [data-system-style="aero"] .ios-group-title {
+  color: #1f648a;
+  font-size: 13px;
+  font-weight: 600;
+}
+:host [data-system-style="aero"] .ios-group-rows {
+  overflow: hidden;
+  border: 1px solid var(--aero-card-border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(242, 251, 255, 0.88));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 4px 14px rgba(12, 110, 168, 0.1);
+}
+:host [data-system-style="aero"] .ios-cell {
+  min-height: 48px;
+}
+:host [data-system-style="aero"] .ios-cell + .ios-cell {
+  border-top-color: var(--aero-divider);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-cell--action:hover:not(:disabled) {
+    background: linear-gradient(180deg, #effaff, #daf3ff 50%, #e6f8ff);
+  }
+}
+:host [data-system-style="aero"] .ios-cell--action:active:not(:disabled) {
+  background: linear-gradient(180deg, #dcf4ff, #bce8ff 50%, #cdeeff);
+}
+:host [data-system-style="aero"] .ios-cell:has(.appearance-choice input:checked) {
+  background: linear-gradient(180deg, #e2f6ff, #c5ecff 52%, #d6f3ff);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+:host [data-system-style="aero"] .appearance-check {
+  color: #0077cc;
+  font-weight: 700;
+  text-shadow: 0 0 8px rgba(0, 180, 255, 0.45);
+}
+
+/* Buttons: two-tone glossy Aero gel controls and crystal stopwatch orbs. */
+:host [data-system-style="aero"] .ios-button {
+  border-radius: var(--ios-control-radius);
+  transition:
+    box-shadow 140ms ease,
+    filter 140ms ease,
+    background 140ms ease;
+}
+:host [data-system-style="aero"] .ios-button--filled {
+  border: 1px solid var(--aero-blue-deep);
+  background: var(--aero-gel-blue);
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 rgba(0, 56, 104, 0.48);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 2px rgba(128, 240, 255, 0.45),
+    0 2px 8px rgba(0, 112, 188, 0.28);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-button--filled:hover:not(:disabled) {
+    background: var(--aero-gel-blue-hover);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.84),
+      0 0 13px rgba(0, 180, 255, 0.56);
+  }
+  :host
+    [data-system-style="aero"]
+    .ios-button--danger:not(.ios-button--filled):hover:not(:disabled) {
+    background: rgba(217, 48, 62, 0.1);
+  }
+}
+:host [data-system-style="aero"] .ios-button--filled:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.94);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 52, 98, 0.35),
+    0 1px 4px rgba(0, 112, 188, 0.22);
+}
+:host [data-system-style="aero"] .ios-button--filled:disabled {
+  opacity: 1;
+  border-color: #9cb9cb;
+  background: linear-gradient(180deg, #dcecf4, #c2dae7 50%, #d0e4ef);
+  color: #557488;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+:host [data-system-style="aero"] .ios-button--danger {
+  color: #c41e2e;
+}
+:host [data-system-style="aero"] .ios-button--filled.ios-button--danger {
+  border-color: #a61827;
+  background: var(--aero-gel-ruby);
+  color: #fff;
+  text-shadow: 0 -1px 0 rgba(102, 8, 18, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 8px rgba(196, 30, 46, 0.28);
+}
+
+/* Stopwatch crystal orb buttons with glossy dome reflection. */
+:host [data-system-style="aero"] :is(.ios-button--start, .ios-button--stop, .ios-button--reset) {
+  border-radius: 50%;
+  font-weight: 600;
+}
+:host [data-system-style="aero"] .ios-button--start {
+  border: 1px solid #16862a;
+  color: #fff;
+  text-shadow: 0 -1px 0 rgba(8, 72, 20, 0.52);
+  background: var(--aero-orb-gloss), var(--aero-gel-green);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.8),
+    0 4px 14px rgba(30, 166, 52, 0.34);
+}
+:host [data-system-style="aero"] .ios-button--stop {
+  border: 1px solid #a61827;
+  color: #fff;
+  text-shadow: 0 -1px 0 rgba(102, 8, 18, 0.52);
+  background: var(--aero-orb-gloss), var(--aero-gel-ruby);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.72),
+    0 4px 14px rgba(201, 29, 46, 0.34);
+}
+:host [data-system-style="aero"] .ios-button--reset {
+  border: 1px solid #88c2de;
+  color: #164c6e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.88);
+  background:
+    var(--aero-orb-gloss),
+    linear-gradient(180deg, #f6fcff 0%, #dff2fc 49%, #c7e6f6 50%, #e4f5fe 100%);
+  box-shadow:
+    inset 0 1px 2px #fff,
+    0 4px 12px rgba(10, 96, 150, 0.18);
+}

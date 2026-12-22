@@ -79,7 +79,7 @@ export function isDisplayMode(value: unknown): value is DisplayMode {
   return displayModes.some((mode) => mode === value);
 }
 
-export const systemStyles = ["classic", "ios26", "material3"] as const;
+export const systemStyles = ["classic", "ios26", "material3", "ios6", "aero"] as const;
 export type SystemStyle = (typeof systemStyles)[number];
 
 export function isSystemStyle(value: unknown): value is SystemStyle {

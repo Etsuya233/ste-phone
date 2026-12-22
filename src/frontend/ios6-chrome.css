@@ -1,0 +1,204 @@
+/* iOS 6 glossy steel-blue navigation bars, toolbars, and glossy black tab bars. */
+
+/* Glossy steel-blue NavBar sitting cleanly beneath the status strip on both devices. */
+:host [data-system-style="ios6"] .ios-nav {
+  padding-inline: 8px;
+  backdrop-filter: none;
+  border-bottom: 1px solid #2d3642;
+  background:
+    linear-gradient(#dce4ef, #dce4ef) 0 var(--status-height) / 100% 1px no-repeat,
+    linear-gradient(to bottom, #b0bccd 0%, #889bb3 50%, #8195af 51%, #6d84a2 100%) 0
+      var(--status-height) / 100% var(--nav-height) no-repeat,
+    #14161a;
+  box-shadow: 0 2px 5px #00000038;
+}
+:host .phone-panel[data-system-style="ios6"][data-device="iphone-17"] .ios-nav {
+  background:
+    linear-gradient(#dce4ef, #dce4ef) 0 var(--status-height) / 100% 1px no-repeat,
+    linear-gradient(to bottom, #b0bccd 0%, #889bb3 50%, #8195af 51%, #6d84a2 100%) 0
+      var(--status-height) / 100% var(--nav-height) no-repeat,
+    #2d3d52;
+}
+:host [data-system-style="ios6"] .ios-nav h1 {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #0000007a;
+}
+:host [data-system-style="ios6"] .ios-nav .ios-button {
+  min-height: 30px;
+  min-width: 34px;
+  padding: 0 9px;
+  gap: 4px;
+  border: 1px solid #384d69;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #00000066;
+  background: linear-gradient(to bottom, #7d95b5 0%, #587499 50%, #48648b 51%, #577398 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff48,
+    0 1px 0 #ffffff40;
+}
+:host [data-system-style="ios6"] .ios-nav .ios-nav-back {
+  justify-content: flex-start;
+  padding-inline: 7px 9px;
+}
+:host [data-system-style="ios6"] .ios-nav .ios-nav-back .ios-icon {
+  width: 9px;
+  height: 15px;
+  filter: drop-shadow(0 -1px 0 #00000066);
+}
+:host [data-system-style="ios6"] .ios-nav .ios-button--filled {
+  border-color: #16448c;
+  background: linear-gradient(to bottom, #6aa7fc 0%, #387ee6 50%, #2166d4 51%, #1c5cd4 100%);
+  box-shadow:
+    inset 0 1px 0 #b8d8ff99,
+    0 1px 0 #ffffff40;
+}
+:host [data-system-style="ios6"] .ios-nav .ios-button--danger {
+  border-color: #7a1410;
+  background: linear-gradient(to bottom, #e66e68 0%, #ce362f 50%, #bc231c 51%, #b61d17 100%);
+  box-shadow:
+    inset 0 1px 0 #ffb3af80,
+    0 1px 0 #ffffff40;
+}
+:host [data-system-style="ios6"] .ios-nav .ios-button:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.84);
+  box-shadow:
+    inset 0 2px 4px #00000066,
+    0 1px 0 #ffffff38;
+}
+/* Grouped nav actions share one beveled capsule bar to stay crisp on narrow viewports. */
+:host [data-system-style="ios6"] .ios-nav-actions {
+  overflow: hidden;
+  border: 1px solid #384d69;
+  border-radius: 5px;
+  background: linear-gradient(to bottom, #7d95b5 0%, #587499 50%, #48648b 51%, #577398 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff48,
+    0 1px 0 #ffffff40;
+}
+:host [data-system-style="ios6"] .ios-nav-actions > .ios-button {
+  padding-inline: 7px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:host [data-system-style="ios6"] .ios-nav-actions > .ios-button + .ios-button {
+  border-left: 1px solid #384d69;
+  box-shadow: inset 1px 0 0 #ffffff24;
+}
+:host [data-system-style="ios6"] .ios-nav-actions > .ios-button:active:not(:disabled) {
+  filter: none;
+  background: #00000033;
+  box-shadow: inset 0 2px 4px #00000055;
+}
+
+/* Glossy steel-blue Toolbar/Footer and iconic glossy black TabBar. */
+:host
+  [data-system-style="ios6"]
+  .ios-footer:not(.ios-footer--floating):has(> :is(.ios-toolbar, .ios-action-bar, .ios-composer)) {
+  border-top: 1px solid #3c4c63;
+  backdrop-filter: none;
+  background: linear-gradient(
+    to bottom,
+    #aebacc 0%,
+    #8699b2 26px,
+    #7b90ab 27px,
+    #5d7492 54px,
+    #4f6582 100%
+  );
+  box-shadow:
+    inset 0 1px 0 #dde5f0,
+    0 -1px 4px #00000028;
+}
+:host [data-system-style="ios6"] .ios-toolbar output {
+  color: #f4f7fc;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 #00000066;
+}
+:host
+  [data-system-style="ios6"]
+  .ios-toolbar
+  .ios-button:not(.ios-button--filled, .ios-button--danger) {
+  min-height: 32px;
+  padding-inline: 10px;
+  border: 1px solid #384d69;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 13px;
+  text-shadow: 0 -1px 0 #00000066;
+  background: linear-gradient(to bottom, #7d95b5 0%, #587499 50%, #48648b 51%, #577398 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff48,
+    0 1px 0 #ffffff38;
+}
+:host [data-system-style="ios6"] .ios-toolbar .ios-button--danger {
+  min-height: 32px;
+  padding-inline: 10px;
+  border: 1px solid #7a1410;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 13px;
+  text-shadow: 0 -1px 0 #00000066;
+  background: linear-gradient(to bottom, #e66e68 0%, #ce362f 50%, #bc231c 51%, #b61d17 100%);
+  box-shadow:
+    inset 0 1px 0 #ffb3af80,
+    0 1px 0 #ffffff38;
+}
+:host [data-system-style="ios6"] .ios-toolbar .ios-button:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.84);
+  box-shadow:
+    inset 0 2px 4px #00000066,
+    0 1px 0 #ffffff30;
+}
+:host [data-system-style="ios6"] .ios-footer:has(> .ios-tab-bar) {
+  border-top: 1px solid #000;
+  backdrop-filter: none;
+  background: linear-gradient(
+    to bottom,
+    #454545 0%,
+    #242424 25px,
+    #141414 26px,
+    #050505 50px,
+    #050505 100%
+  );
+  box-shadow: inset 0 1px 0 #666666aa;
+}
+:host [data-system-style="ios6"] .ios-tab-bar {
+  border-top: 0;
+  padding: 3px 4px;
+  gap: 3px;
+  background: transparent;
+}
+:host [data-system-style="ios6"] .ios-tab-bar > .ios-button {
+  border-radius: 5px;
+  color: #a9b1bc;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #000000cc;
+}
+:host [data-system-style="ios6"] .ios-tab-bar > .ios-button[aria-current="page"] {
+  color: #58b8ff;
+  background: linear-gradient(
+    to bottom,
+    #ffffff28 0%,
+    #ffffff16 50%,
+    #ffffff0b 51%,
+    #ffffff1c 100%
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff30,
+    inset 0 0 0 1px #ffffff16;
+  text-shadow:
+    0 0 7px #58b8ff99,
+    0 -1px 0 #000000cc;
+}
+:host [data-system-style="ios6"] .ios-tab-bar > .ios-button[aria-current="page"] .ios-tab-icon {
+  filter: drop-shadow(0 0 4px #58b8ffaa);
+}

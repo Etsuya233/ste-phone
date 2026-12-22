@@ -24,6 +24,8 @@ const systemChoices: Choice<SystemStyle>[] = [
   { value: "classic", label: "经典 iOS", detail: "简洁的平面控件与导航" },
   { value: "ios26", label: "iOS 26", detail: "圆润分组与玻璃质感" },
   { value: "material3", label: "Material 3", detail: "薄荷色界面、胶囊控件与圆角面板" },
+  { value: "ios6", label: "iOS 6", detail: "拟物竖纹底板、立体光泽控件与玻璃托架" },
+  { value: "aero", label: "Frutiger Aero", detail: "通透琉璃玻璃、水漾光泽与晶莹控件" },
 ];
 
 function AppearanceChoices<T extends string>({

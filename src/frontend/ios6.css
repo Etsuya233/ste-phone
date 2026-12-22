@@ -1,0 +1,278 @@
+@import "./ios6-chrome.css";
+@import "./ios6-components.css";
+@import "./ios6-overlays.css";
+
+/* Classic iOS 6 skeuomorphic appearance scoped to the panel; geometry stays with the device. */
+:host [data-system-style="ios6"] {
+  --ios-font:
+    "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI",
+    "Microsoft YaHei", sans-serif;
+  --ios-ink: #1d2430;
+  --ios-blue: #2b558c;
+  --ios-green: #279b3e;
+  --ios-red: #b61d17;
+  --ios-on-accent: #fff;
+  --ios-surface: #cbd2d8;
+  --ios-row-surface: #fdfdfd;
+  --ios-row-active: #0575ee;
+  --ios-line: #c2cad4;
+  --ios-secondary-ink: #4c566c;
+  --ios-accessory-ink: #7c8594;
+  --ios-muted-ink: #343d4b;
+  --ios-muted-fill: #dce2ea;
+  --ios-start-ink: #fff;
+  --ios-start-fill: #279b3e;
+  --ios-stop-fill: #c6241d;
+  --ios-bar: #7d93b0;
+  --ios-bar-blur: 0px;
+  --ios-footer-blur: 0px;
+  --ios-footer-surface: #7c91ae;
+  --ios-alert-surface: #172b52eb;
+  --ios-alert-scrim: #00000080;
+  --ios-alert-width: 280px;
+  --ios-alert-radius: 12px;
+  --ios-alert-padding: 18px;
+  --ios-alert-message-size: 14px;
+  --ios-body-size: 16px;
+  --ios-caption-size: 12px;
+  --ios-group-gap: 18px;
+  --ios-control-radius: 7px;
+  --ios-app-icon-radius: 12px;
+  --ios-app-icon-shadow:
+    0 4px 8px #00000070, 0 1px 2px #00000085, inset 0 1px 0 #ffffff66, inset 0 -1px 0 #00000044;
+  --ios-home-app-text-shadow: 0 1px 2px #000000d8, 0 0 1px #000000a6;
+  --ios-wallpaper-text-shadow: 0 1px 2px #000000cc;
+  --ios-switch-width: 56px;
+  --ios-switch-height: 28px;
+  --ios-switch-thumb: 26px;
+  --ios-switch-border: 1px;
+  --ios-switch-off: #cfd5de;
+  --ios-switch-shadow: 0 1px 3px #00000066, inset 0 1px 0 #ffffff;
+  --ios-focus-width: 2px;
+  --ios-focus-offset: 2px;
+  --nav-height: 44px;
+  --ios-wallpaper:
+    radial-gradient(circle at 22% 24%, #ffffff42 0 1.4%, #8fc0df24 2.4%, transparent 5.2%),
+    radial-gradient(circle at 78% 18%, #ffffff3a 0 1.1%, #a4d2ee22 2.2%, transparent 4.8%),
+    radial-gradient(circle at 64% 48%, #ffffff30 0 1.8%, #7cb2d620 3.2%, transparent 6.5%),
+    radial-gradient(circle at 30% 66%, #ffffff2c 0 1.3%, #8ec1e01c 2.6%, transparent 5.4%),
+    radial-gradient(circle at 82% 72%, #ffffff26 0 1.6%, #79add01a 3%, transparent 6%),
+    radial-gradient(ellipse at 50% 12%, #6d95b588 0, transparent 58%),
+    radial-gradient(ellipse at 18% 82%, #1d395499 0, transparent 62%),
+    linear-gradient(175deg, #4f6f8e 0%, #3a5977 38%, #28425c 74%, #1b2f45 100%);
+  color: var(--ios-ink);
+  font-family: var(--ios-font);
+}
+
+/* Classic iOS 6 vertical pinstripe canvas on app pages, preserving wallpaper pages. */
+:host [data-system-style="ios6"] .ios-page:not(.ios-page--wallpaper) {
+  background: repeating-linear-gradient(90deg, #cfd6e2 0 5px, #c5cddb 5px 7px);
+}
+:host [data-system-style="ios6"] .ios-safe-area {
+  background: #c5cddb;
+}
+
+/* Status bar: glossy black strip on iPhone 6s; high-contrast steel-slate on iPhone 17. */
+:host .phone-panel[data-system-style="ios6"][data-device="iphone-6s"] .status-bar {
+  color: #f4f6fa;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #000000a6;
+  background: linear-gradient(to bottom, #3a3d42 0%, #191b1f 50%, #0c0d10 51%, #050608 100%);
+  box-shadow: inset 0 -1px 0 #00000099;
+}
+:host .phone-panel[data-system-style="ios6"][data-device="iphone-6s"] .status-bar--light {
+  background: linear-gradient(to bottom, #1f242ca6 0%, #090b0eb3 100%);
+  box-shadow: inset 0 -1px 0 #00000066;
+}
+:host
+  .phone-panel[data-system-style="ios6"][data-device="iphone-17"]
+  .status-bar:not(.status-bar--light) {
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 #00000080;
+  background: linear-gradient(to bottom, #3f526b 0%, #2d3d52 100%);
+  box-shadow: inset 0 -1px 0 #1f2a3a;
+}
+:host .phone-panel[data-system-style="ios6"][data-device="iphone-17"] .status-bar--light {
+  color: #fff;
+  text-shadow: 0 1px 2px #00000088;
+  background: linear-gradient(to bottom, #00000059 0%, transparent 100%);
+}
+:host .phone-panel[data-system-style="ios6"][data-device="iphone-17"] .phone-close {
+  color: #fff;
+  filter: drop-shadow(0 -1px 0 #00000080);
+}
+
+/* Responsive iPhone 6s software bar in brushed silver; leave locked/sleeping transparent. */
+:host
+  .phone-panel--responsive[data-system-style="ios6"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: linear-gradient(to bottom, #e5e9f0 0%, #c6cdd9 50%, #b7bfcd 51%, #cdd4df 100%);
+  border-top: 1px solid #757f8e;
+  box-shadow: inset 0 1px 0 #ffffffcc;
+  backdrop-filter: none;
+}
+:host
+  .phone-panel--responsive[data-system-style="ios6"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home
+  span {
+  border-color: #5b6472;
+  box-shadow:
+    inset 0 1px 2px #00000038,
+    0 1px 0 #ffffffcc;
+}
+/* Keep iPhone 17 Home indicator legible above dark TabBar or steel-blue Toolbar footers. */
+:host
+  .phone-panel[data-system-style="ios6"][data-device="iphone-17"]
+  .phone-screen:has(
+    .ios-footer:not(.ios-footer--floating) > :is(.ios-tab-bar, .ios-toolbar, .ios-action-bar)
+  )
+  .software-home-button
+  span {
+  background: #f2f6fc;
+}
+
+/* Glossy curved upper-half reflection sheen on all app icons. */
+:host [data-system-style="ios6"] .ios-icon--app {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ios-app-icon-radius);
+}
+:host [data-system-style="ios6"] .ios-icon--app::after {
+  content: "";
+  position: absolute;
+  top: -42%;
+  left: -22%;
+  width: 144%;
+  height: 92%;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, #ffffff9c 0%, #ffffff47 52%, #ffffff1c 100%);
+  box-shadow: inset 0 -1px 0 #ffffff28;
+  pointer-events: none;
+}
+
+/* Home screen: bold white labels, glossy edit badge, and 3D brushed-glass Dock shelf. */
+:host [data-system-style="ios6"] .home-app .ios-text--caption {
+  font-weight: 700;
+  text-shadow: var(--ios-home-app-text-shadow);
+}
+:host [data-system-style="ios6"] .home-remove::before {
+  background: linear-gradient(to bottom, #4b4f56 0%, #0d0e10 55%, #000 100%);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 5px #00000099;
+  backdrop-filter: none;
+}
+:host [data-system-style="ios6"] .home-screen .ios-safe-area {
+  background: transparent;
+}
+:host [data-system-style="ios6"] .home-screen .ios-footer {
+  isolation: isolate;
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+}
+/* Draw the tilted glass ledge on ::before so covered/drag transitions fade cleanly. */
+:host [data-system-style="ios6"] .home-screen .ios-footer::before {
+  content: "";
+  position: absolute;
+  inset: 28px 0 0;
+  z-index: -1;
+  border-top: 1px solid #ffffffa6;
+  background:
+    linear-gradient(to bottom, #ffffff55 0%, #d8e3f040 42%, #8fa3bd4d 100%),
+    linear-gradient(to top, #36455988 0 6px, #ffffff44 6px 7px, transparent 7px);
+  box-shadow:
+    inset 0 1px 0 #ffffffcc,
+    0 -3px 10px #00000038;
+  clip-path: polygon(5% 0%, 95% 0%, 100% 100%, 0% 100%);
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+:host [data-system-style="ios6"] .home-layer--covered .home-screen .ios-footer::before {
+  opacity: 0;
+}
+:host
+  [data-system-style="ios6"]
+  .system-workspace[data-home-drag]
+  .home-layer
+  .home-screen
+  .ios-footer::before {
+  transition: none;
+  opacity: var(--home-reveal);
+}
+:host [data-system-style="ios6"] .home-dock {
+  padding-bottom: 4px;
+}
+
+/* Lock screen: glossy dark-glass clock header band and recessed rounded-rect unlock track. */
+:host [data-system-style="ios6"] .lock-screen-clock {
+  top: var(--status-height);
+  padding: 10px 16px 14px;
+  background: linear-gradient(
+    to bottom,
+    #343942a8 0%,
+    #1c2026b0 50%,
+    #0d1014bd 51%,
+    #14181eb8 100%
+  );
+  border-top: 1px solid #ffffff38;
+  border-bottom: 1px solid #00000099;
+  box-shadow:
+    0 1px 0 #ffffff24,
+    0 4px 14px #00000052;
+  text-shadow:
+    0 -1px 0 #000000a6,
+    0 2px 4px #00000055;
+}
+:host [data-system-style="ios6"] .lock-screen-clock time {
+  font-size: 21cqw;
+  font-weight: 300;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+:host [data-system-style="ios6"] .lock-screen-clock > div {
+  margin-top: 4px;
+  font-size: 4.6cqw;
+  font-weight: 500;
+  color: #eef3fa;
+}
+:host [data-system-style="ios6"] .lock-screen-hint {
+  bottom: max(10%, calc(var(--safe-bottom) + 22px));
+  left: 22px;
+  right: 22px;
+  padding: 11px 16px;
+  border: 1px solid #ffffff33;
+  border-radius: 13px;
+  background: linear-gradient(to bottom, #0b0d11d9 0%, #1d2129d4 60%, #272c36cc 100%);
+  box-shadow:
+    inset 0 2px 5px #000000aa,
+    inset 0 -1px 0 #ffffff1c,
+    0 1px 0 #ffffff2b,
+    0 6px 18px #00000066;
+  font-size: 5cqw;
+  font-weight: 400;
+}
+
+/* Expose: woven slate linen backdrop and crisp beveled preview frames. */
+:host [data-system-style="ios6"] .expose-shade {
+  background:
+    repeating-linear-gradient(90deg, #ffffff08 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, #00000018 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 50% 35%, #343c4ad8, #191d26eb);
+}
+:host [data-system-style="ios6"] .app-layer--preview {
+  border-radius: 8px;
+  box-shadow:
+    0 14px 36px #00000099,
+    0 0 0 1px #ffffff38;
+}
+:host [data-system-style="ios6"] .expose-preview {
+  border-radius: 8px;
+}
+:host [data-system-style="ios6"] .expose-app-icon span:last-child {
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000000e0;
+}

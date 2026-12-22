@@ -1,0 +1,181 @@
+@import "./aero-shell.css";
+@import "./aero-components.css";
+@import "./aero-controls.css";
+@import "./aero-overlays.css";
+
+/* Frutiger Aero / Windows Aero Glass system appearance.
+   Scoped strictly under [data-system-style="aero"]; device geometry stays with the shell. */
+:host [data-system-style="aero"] {
+  --aero-ink: #0b2840;
+  --aero-secondary: #355d78;
+  --aero-blue: #0084d6;
+  --aero-blue-deep: #0a6cb8;
+  --aero-aqua: #20c4cb;
+  --aero-emerald: #2eb840;
+  --aero-ruby: #d9303e;
+  --aero-border: rgba(14, 108, 158, 0.34);
+  --aero-card-border: #96cde8;
+  --aero-divider: #cce8f6;
+  --aero-sheen: linear-gradient(
+    118deg,
+    transparent 6%,
+    rgba(255, 255, 255, 0.52) 16%,
+    rgba(255, 255, 255, 0.14) 24%,
+    transparent 33%,
+    rgba(255, 255, 255, 0.34) 56%,
+    transparent 66%
+  );
+  --aero-glass-bar:
+    var(--aero-sheen),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.88) 0%,
+      rgba(228, 247, 255, 0.78) 48%,
+      rgba(198, 234, 252, 0.74) 50%,
+      rgba(222, 246, 255, 0.84) 100%
+    );
+  --aero-glass-pill: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(232, 248, 255, 0.86) 49%,
+    rgba(204, 236, 252, 0.84) 50%,
+    rgba(230, 248, 255, 0.92) 100%
+  );
+  --aero-orb-gloss: radial-gradient(
+    ellipse 68% 42% at 50% 18%,
+    rgba(255, 255, 255, 0.84),
+    rgba(255, 255, 255, 0.14) 68%,
+    transparent 72%
+  );
+  --aero-gel-blue: linear-gradient(180deg, #74d4ff 0%, #27a7f5 49%, #0984df 50%, #2ec4f6 100%);
+  --aero-gel-blue-hover: linear-gradient(
+    180deg,
+    #92e0ff 0%,
+    #39b5ff 49%,
+    #0c92f0 50%,
+    #44d2ff 100%
+  );
+  --aero-gel-green: linear-gradient(180deg, #8ef07a 0%, #39c949 49%, #1ea634 50%, #52de68 100%);
+  --aero-gel-ruby: linear-gradient(180deg, #ff8690 0%, #e43b4c 49%, #c91d2e 50%, #eb4e5e 100%);
+  --aero-bloom: 0 6px 20px rgba(10, 105, 165, 0.16);
+  --aero-cyan-glow: 0 0 11px rgba(0, 178, 255, 0.48);
+
+  --ios-font: "Segoe UI", "PingFang SC", "Helvetica Neue", Inter, "Microsoft YaHei", sans-serif;
+  --ios-ink: var(--aero-ink);
+  --ios-blue: var(--aero-blue);
+  --ios-green: var(--aero-emerald);
+  --ios-red: var(--aero-ruby);
+  --ios-on-accent: #fff;
+  --ios-surface: #eaf7ff;
+  --ios-row-surface: #f8fdff;
+  --ios-row-active: #cdeeff;
+  --ios-line: var(--aero-divider);
+  --ios-secondary-ink: var(--aero-secondary);
+  --ios-accessory-ink: #59a6cc;
+  --ios-muted-ink: #2c5b78;
+  --ios-muted-fill: #d8effc;
+  --ios-start-ink: #117a26;
+  --ios-start-fill: #d7f8dd;
+  --ios-stop-fill: #ffe3e6;
+  --ios-bar: rgba(224, 245, 255, 0.84);
+  --ios-bar-blur: 14px;
+  --ios-footer-blur: 14px;
+  --ios-footer-surface: rgba(222, 245, 255, 0.82);
+  --ios-alert-surface: rgba(244, 252, 255, 0.94);
+  --ios-alert-scrim: rgba(6, 42, 72, 0.44);
+  --ios-alert-radius: 16px;
+  --ios-alert-width: 288px;
+  --ios-alert-padding: 20px;
+  --ios-control-radius: 10px;
+  --ios-group-gap: 20px;
+  --ios-app-icon-radius: 14px;
+  --ios-app-icon-shadow:
+    0 5px 12px rgba(4, 52, 92, 0.34), inset 0 1px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 2px rgba(0, 48, 86, 0.28);
+  --ios-switch-off: #cbe3f0;
+  --ios-switch-shadow: 0 2px 5px rgba(8, 62, 102, 0.28);
+  --ios-focus-width: 2px;
+  --ios-focus-offset: 2px;
+  --nav-height: 50px;
+  --home-remove-disc: rgba(16, 128, 192, 0.68);
+  --ios-wallpaper-text-shadow: 0 1px 4px rgba(3, 40, 74, 0.82);
+  --ios-home-app-text-shadow: 0 1px 4px rgba(3, 40, 74, 0.88), 0 0 8px rgba(4, 58, 96, 0.55);
+  --ios-wallpaper:
+    linear-gradient(
+      128deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.08) 20%,
+      transparent 36%,
+      rgba(255, 255, 255, 0.16) 52%,
+      transparent 66%
+    ),
+    radial-gradient(
+      circle at 80% 18%,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(162, 244, 255, 0.22) 12%,
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 22% 28%,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(130, 236, 255, 0.14) 10%,
+      transparent 24%
+    ),
+    radial-gradient(circle at 74% 58%, rgba(212, 255, 248, 0.34) 0%, transparent 18%),
+    radial-gradient(circle at 28% 74%, rgba(146, 255, 214, 0.34) 0%, transparent 24%),
+    radial-gradient(
+      ellipse 115% 48% at 52% 68%,
+      rgba(44, 224, 198, 0.56) 0%,
+      rgba(24, 178, 152, 0.22) 48%,
+      transparent 74%
+    ),
+    radial-gradient(ellipse 96% 44% at 24% 94%, rgba(56, 206, 114, 0.56) 0%, transparent 68%),
+    linear-gradient(170deg, #0a78cc 0%, #14a3e4 26%, #1dc4d8 52%, #1396b8 74%, #095b8a 100%);
+
+  color: var(--ios-ink);
+  font-family: var(--ios-font);
+}
+
+:host [data-system-style="aero"] .ios-page:not(.ios-page--wallpaper) {
+  background: linear-gradient(180deg, #dff3ff 0%, #effaff 42%, #e4f8f4 100%);
+}
+
+/* StatusBar keeps device-specific geometry intact on both iPhone 6s and iPhone 17. */
+:host [data-system-style="aero"] .status-bar {
+  color: var(--aero-ink);
+  text-shadow:
+    0 0 6px rgba(255, 255, 255, 0.94),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+}
+:host [data-system-style="aero"] .status-bar.status-bar--light {
+  color: #fff;
+  text-shadow:
+    0 1px 4px rgba(3, 42, 74, 0.72),
+    0 0 10px rgba(0, 122, 184, 0.45);
+}
+
+/* Responsive iPhone 6s software bar gets crystal Aero chrome without affecting iPhone 17. */
+:host
+  .phone-panel--responsive[data-device="iphone-6s"][data-system-style="aero"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: var(--aero-glass-bar);
+  border-top: 1px solid var(--aero-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+:host
+  .phone-panel--responsive[data-device="iphone-6s"][data-system-style="aero"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home-button
+  span {
+  border-color: rgba(14, 108, 158, 0.62);
+  background: radial-gradient(
+    circle at 35% 28%,
+    rgba(255, 255, 255, 0.9),
+    rgba(190, 235, 255, 0.35)
+  );
+  box-shadow:
+    inset 0 1px 1px #fff,
+    0 1px 3px rgba(10, 88, 140, 0.22);
+}

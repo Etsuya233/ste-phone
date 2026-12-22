@@ -1,0 +1,207 @@
+/* iOS 6 skeuomorphic overlays (UIAlertView, UIActionSheet), focus, forced-colors, and motion. */
+
+/* Iconic glossy deep-navy UIAlertView with curved top-half glass sheen. */
+:host [data-system-style="ios6"] .ios-alert {
+  position: relative;
+  border: 2px solid #d5e0f0cc;
+  border-radius: var(--ios-alert-radius);
+  background: linear-gradient(to bottom, #243e73f0 0%, #15284ff2 45%, #0f1e3ef5 100%);
+  backdrop-filter: none;
+  color: #fff;
+  box-shadow:
+    0 12px 30px #00000099,
+    0 2px 6px #00000066,
+    inset 0 1px 0 #ffffff66;
+}
+:host [data-system-style="ios6"] .ios-alert::before {
+  content: "";
+  position: absolute;
+  top: -36px;
+  left: -18%;
+  width: 136%;
+  height: 76px;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, #ffffff66 0%, #ffffff26 70%, #ffffff10 100%);
+  pointer-events: none;
+}
+:host [data-system-style="ios6"] .ios-alert-body {
+  position: relative;
+  z-index: 1;
+  padding: 18px 16px 14px;
+}
+:host [data-system-style="ios6"] .ios-alert-title {
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #00000099;
+}
+:host [data-system-style="ios6"] .ios-alert-message {
+  color: #eef3fc;
+  text-shadow: 0 -1px 0 #00000080;
+}
+:host [data-system-style="ios6"] .ios-alert-spinner {
+  border-color: #ffffff38;
+  border-top-color: #fff;
+}
+:host [data-system-style="ios6"] .ios-alert-actions {
+  position: relative;
+  z-index: 1;
+  gap: 8px;
+  padding: 0 10px 10px;
+  border-top: 0;
+}
+:host [data-system-style="ios6"] .ios-alert-action {
+  min-height: 42px;
+  border: 1px solid #091329;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-shadow: 0 -1px 0 #00000080;
+  background: linear-gradient(to bottom, #59729d 0%, #374f7d 50%, #273e6c 51%, #324a78 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff4d,
+    0 1px 0 #ffffff28;
+}
+:host [data-system-style="ios6"] .ios-alert-action + .ios-alert-action {
+  border-inline-start: 1px solid #091329;
+}
+:host [data-system-style="ios6"] .ios-alert-action--primary {
+  border-color: #0d2b66;
+  background: linear-gradient(to bottom, #6aa7fc 0%, #3779df 50%, #2363cc 51%, #2c6dd4 100%);
+}
+:host [data-system-style="ios6"] .ios-alert-actions .ios-alert-action[data-destructive] {
+  border-color: #5c0d0a;
+  color: #fff;
+  background: linear-gradient(to bottom, #e86c66 0%, #ca2b24 50%, #b51c15 51%, #c4231c 100%);
+}
+:host [data-system-style="ios6"] .ios-alert-action:not([aria-disabled="true"]):active {
+  opacity: 1;
+  background: linear-gradient(to bottom, #22355c 0%, #1a2a4c 50%, #14223f 51%, #1c2d50 100%);
+  box-shadow: inset 0 2px 5px #00000077;
+}
+
+/* Smoky dark glossy UIActionSheet with silver, crimson, and charcoal beveled buttons. */
+:host [data-system-style="ios6"] .ios-action-sheet-layer {
+  padding: 0;
+}
+:host [data-system-style="ios6"] .ios-action-sheet {
+  gap: 10px;
+  padding: 16px 16px calc(var(--safe-bottom) + 14px);
+  border-top: 1px solid #aeb8c7cc;
+  background: linear-gradient(
+    to bottom,
+    #646c7be8 0%,
+    #353c48f2 24px,
+    #212630f5 25px,
+    #171b23f7 100%
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    0 -6px 24px #00000070;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-group {
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-action {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #161a21;
+  border-radius: 10px;
+  color: #161c26;
+  font-weight: 700;
+  text-shadow: 0 1px 0 #ffffffc8;
+  background: linear-gradient(to bottom, #ffffff 0%, #e4e8ee 50%, #d2d7e0 51%, #e8ecf1 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 0 #ffffff33;
+}
+:host
+  [data-system-style="ios6"]
+  .ios-action-sheet-actions
+  > .ios-action-sheet-action:not(:first-child) {
+  border-top: 1px solid #161a21;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-action:first-child,
+:host [data-system-style="ios6"] .ios-action-sheet-action:last-child {
+  border-radius: 10px;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-action--destructive {
+  border-color: #4f0c09;
+  color: #fff;
+  text-shadow: 0 -1px 0 #00000080;
+  background: linear-gradient(to bottom, #ef7a74 0%, #d7342c 50%, #c11f18 51%, #ce2821 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    0 1px 0 #ffffff2a;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-action--cancel {
+  border-color: #090b0f;
+  color: #fff;
+  text-shadow: 0 -1px 0 #000000aa;
+  background: linear-gradient(to bottom, #636b78 0%, #3d434f 50%, #2a2f39 51%, #383e4a 100%);
+  box-shadow:
+    inset 0 1px 0 #ffffff44,
+    0 1px 0 #ffffff28;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-action:active:not(:disabled) {
+  opacity: 1;
+  filter: brightness(0.86);
+  box-shadow: inset 0 2px 5px #00000066;
+}
+:host [data-system-style="ios6"] .ios-action-sheet-description,
+:host [data-system-style="ios6"] .ios-action-sheet-details {
+  border: 1px solid #ffffff20;
+  border-radius: 8px;
+  background: #0f131a88;
+  color: #dde5f0;
+  text-shadow: 0 -1px 0 #00000099;
+}
+
+/* High-contrast focus rings across dark bars, overlays, and light pinstripe surfaces. */
+:host
+  [data-system-style="ios6"]
+  :is(.ios-nav .ios-button, .ios-toolbar .ios-button, .ios-tab-bar > .ios-button):focus-visible,
+:host [data-system-style="ios6"] :is(.ios-alert-action, .ios-action-sheet-action):focus-visible {
+  outline: 2px solid #9dd2ff;
+  outline-offset: -2px;
+}
+:host [data-system-style="ios6"] .ios-cell--action:focus-visible {
+  outline: 2px solid #2b558c;
+  outline-offset: -2px;
+}
+
+@media (forced-colors: active) {
+  :host
+    [data-system-style="ios6"]
+    :is(
+      button:focus-visible,
+      .ios-text-field input:focus-visible,
+      .ios-select-field select:focus-visible,
+      input[type="search"]:focus-visible,
+      .ios-segment input:focus-visible + span,
+      .ios-switch input:focus-visible + .ios-switch-track,
+      .appearance-choice:has(input:focus-visible)
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host [data-system-style="ios6"] .home-screen .ios-footer::before {
+    transition: none;
+  }
+}
+:host
+  .phone-panel[data-system-style="ios6"][data-system-animations="off"]
+  .home-screen
+  .ios-footer::before {
+  transition: none;
+}

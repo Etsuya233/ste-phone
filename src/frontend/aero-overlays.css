@@ -1,0 +1,241 @@
+/* Frutiger Aero / Windows Aero Glass overlays, focus visibility, and reduced motion. */
+
+/* Alert: iconic Windows Aero Glass dialog with diagonal reflection streaks. */
+:host [data-system-style="aero"] .ios-alert-overlay {
+  backdrop-filter: blur(3px);
+}
+:host [data-system-style="aero"] .ios-alert {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    180deg,
+    rgba(240, 251, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.93) 46%,
+    rgba(232, 248, 255, 0.95) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(10, 96, 150, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 18px 48px rgba(4, 48, 86, 0.36),
+    0 0 24px rgba(56, 198, 255, 0.22);
+  backdrop-filter: blur(18px) saturate(1.55);
+}
+:host [data-system-style="aero"] .ios-alert::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    122deg,
+    transparent 8%,
+    rgba(255, 255, 255, 0.62) 18%,
+    rgba(198, 238, 255, 0.2) 26%,
+    transparent 35%,
+    rgba(255, 255, 255, 0.36) 58%,
+    transparent 68%
+  );
+}
+:host [data-system-style="aero"] .ios-alert-title {
+  color: #082842;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:host [data-system-style="aero"] .ios-alert-message {
+  color: #244c68;
+}
+:host [data-system-style="aero"] .ios-alert-actions {
+  margin: 0 14px 14px;
+  gap: 10px;
+  border-top: 0;
+}
+:host [data-system-style="aero"] .ios-alert-action {
+  border: 1px solid #8bc7e4;
+  border-radius: 10px;
+  background: var(--aero-glass-pill);
+  color: #0c4b75;
+  font-size: 15px;
+  font-weight: 500;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 4px rgba(10, 96, 150, 0.14);
+}
+:host [data-system-style="aero"] .ios-alert-action--primary {
+  border-color: var(--aero-blue-deep);
+  background: var(--aero-gel-blue);
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 rgba(0, 56, 104, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 8px rgba(0, 112, 188, 0.3);
+}
+:host [data-system-style="aero"] .ios-alert-actions .ios-alert-action[data-destructive] {
+  border-color: #a61827;
+  background: var(--aero-gel-ruby);
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 -1px 0 rgba(102, 8, 18, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 2px 8px rgba(196, 30, 46, 0.28);
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-alert-action:hover:not([aria-disabled="true"]) {
+    box-shadow:
+      inset 0 1px 0 #fff,
+      var(--aero-cyan-glow);
+  }
+}
+:host [data-system-style="aero"] .ios-alert-action:not([aria-disabled="true"]):active {
+  filter: brightness(0.94);
+}
+:host [data-system-style="aero"] .ios-alert-spinner {
+  border-color: rgba(14, 134, 198, 0.24);
+  border-top-color: var(--aero-blue);
+}
+
+/* ActionSheet: floating crystal-glass sheets with aqua glow & glossy gel cancel card. */
+:host [data-system-style="aero"] .ios-action-sheet-layer {
+  padding: 10px;
+  padding-bottom: calc(var(--safe-bottom) + 10px);
+  backdrop-filter: blur(3px);
+}
+:host [data-system-style="aero"] .ios-action-sheet {
+  gap: 10px;
+}
+:host [data-system-style="aero"] .ios-action-sheet-group {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  background:
+    linear-gradient(125deg, transparent 10%, rgba(255, 255, 255, 0.54) 18%, transparent 28%),
+    linear-gradient(180deg, rgba(246, 252, 255, 0.95) 0%, rgba(232, 247, 255, 0.91) 100%);
+  box-shadow:
+    0 0 0 1px var(--aero-border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 12px 32px rgba(6, 62, 108, 0.24);
+  backdrop-filter: blur(16px) saturate(1.5);
+}
+:host
+  [data-system-style="aero"]
+  .ios-action-sheet-actions
+  > .ios-action-sheet-action:not(:first-child) {
+  border-top-color: #c2e5f7;
+}
+:host [data-system-style="aero"] .ios-action-sheet-action {
+  min-height: 50px;
+  color: #055d99;
+  font-weight: 500;
+}
+:host [data-system-style="aero"] .ios-action-sheet-action--destructive {
+  color: #c41e2e;
+}
+:host [data-system-style="aero"] .ios-action-sheet-action--cancel {
+  background: var(--aero-glass-pill);
+  color: #083b62;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  :host [data-system-style="aero"] .ios-action-sheet-action:hover:not(:disabled) {
+    background: linear-gradient(180deg, #effaff, #d6f1ff 50%, #e4f7ff);
+  }
+  :host [data-system-style="aero"] .ios-action-sheet-action--destructive:hover:not(:disabled) {
+    background: linear-gradient(180deg, #fff4f5, #ffe0e3 50%, #ffebed);
+  }
+}
+:host [data-system-style="aero"] .ios-action-sheet-action:active:not(:disabled) {
+  background: linear-gradient(180deg, #dcf4ff, #bce8ff 50%, #cdeeff);
+}
+:host [data-system-style="aero"] .ios-action-sheet-description {
+  border: 1px solid rgba(150, 205, 232, 0.58);
+  background: rgba(224, 245, 255, 0.68);
+  color: #2b5470;
+}
+
+/* Keyboard focus visibility, forced-colors support, and reduced motion. */
+:host
+  [data-system-style="aero"]
+  :is(
+    .ios-text-field input:focus-visible,
+    .ios-select-field select:focus-visible,
+    input[type="search"]:focus-visible,
+    .map-search-field:has(input:focus-visible)
+  ) {
+  border-color: #0ea5e9;
+  outline: 2px solid #0084d6;
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 4px rgba(14, 165, 233, 0.28),
+    inset 0 1px 2px rgba(10, 82, 128, 0.12);
+}
+:host [data-system-style="aero"] .ios-text-field input[aria-invalid="true"]:focus-visible {
+  border-color: var(--aero-ruby);
+  outline-color: var(--aero-ruby);
+  box-shadow: 0 0 0 4px rgba(217, 48, 62, 0.24);
+}
+:host
+  [data-system-style="aero"]
+  :is(
+    .ios-button:focus-visible,
+    .ios-alert-action:focus-visible,
+    .ios-segment input:focus-visible + span,
+    .ios-switch input:focus-visible + .ios-switch-track,
+    .appearance-choice:has(input:focus-visible)
+  ) {
+  outline: 2px solid #0084d6;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.26);
+}
+:host
+  [data-system-style="aero"]
+  :is(
+    .ios-nav .ios-button:focus-visible,
+    .ios-tab-bar > .ios-button:focus-visible,
+    .ios-cell--action:focus-visible,
+    .ios-action-sheet-action:focus-visible
+  ) {
+  outline: 2px solid #0084d6;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 2px rgba(14, 165, 233, 0.28);
+}
+:host [data-system-style="aero"] .home-app:focus-visible,
+:host [data-system-style="aero"] .expose-preview:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(0, 152, 224, 0.55);
+}
+
+@media (forced-colors: active) {
+  :host
+    [data-system-style="aero"]
+    :is(
+      button:focus-visible,
+      .ios-text-field input:focus-visible,
+      .ios-select-field select:focus-visible,
+      input[type="search"]:focus-visible,
+      .map-search-field:has(input:focus-visible),
+      .ios-segment input:focus-visible + span,
+      .ios-switch input:focus-visible + .ios-switch-track,
+      .appearance-choice:has(input:focus-visible)
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+}
+
+:host
+  .phone-panel[data-system-animations="off"][data-system-style="aero"]
+  .home-screen
+  .ios-footer::before {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host [data-system-style="aero"] .home-screen .ios-footer,
+  :host [data-system-style="aero"] .home-screen .ios-footer::before,
+  :host [data-system-style="aero"] .ios-nav .ios-button,
+  :host [data-system-style="aero"] .ios-button {
+    transition: none;
+  }
+}
