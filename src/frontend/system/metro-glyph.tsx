@@ -1,4 +1,4 @@
-import type { AppId } from "../../../core/launcher/catalog.ts";
+import type { AppId } from "../../core/launcher/catalog.ts";
 
 const paths: Record<AppId, string> = {
   wechat:

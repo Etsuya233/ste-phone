@@ -1,4 +1,4 @@
-import type { SystemStyle } from "../../apps/settings/public.ts";
+import type { SwitcherLayout } from "../system/presentation.ts";
 import type { AppId } from "./app-session.ts";
 
 export interface ExposeDrag {
@@ -7,7 +7,8 @@ export interface ExposeDrag {
   app: AppId | null;
 }
 export interface ExposeLayout {
-  arrangement: "carousel" | "stack";
+  arrangement: SwitcherLayout;
+  captionHeight: number;
   viewportWidth: number;
   scale: number;
   width: number;
@@ -23,7 +24,7 @@ export function exposeSwipeSteps(layout: ExposeLayout, distance: number, velocit
     return 0;
   }
   const direction = Math.sign(distance);
-  if (layout.arrangement === "carousel") {
+  if (layout.arrangement !== "stack") {
     return -direction;
   }
   // Project briefly in the drag direction, adding at most one card of travel.
@@ -34,26 +35,48 @@ export function exposeSwipeSteps(layout: ExposeLayout, distance: number, velocit
 
 export function createExposeLayout(
   screen: { width: number; height: number; bottom: number; status: number },
-  style: SystemStyle,
+  arrangement: SwitcherLayout,
 ): ExposeLayout {
-  const modern = style === "ios26";
-  const scale = modern
+  // The strip keeps the app name below the live page and both neighbours in view.
+  // Reserve the real status row and the on-screen keys before scaling the page.
+  if (arrangement === "strip") {
+    const captionHeight = 52;
+    const available = screen.height - screen.status - screen.bottom - captionHeight;
+    const scale = Math.min(0.76, Math.max(1, available - 24) / screen.height);
+    const width = screen.width * scale;
+    const height = screen.height * scale;
+    return {
+      arrangement,
+      captionHeight,
+      viewportWidth: screen.width,
+      scale,
+      width,
+      height,
+      left: (screen.width - width) / 2,
+      top: screen.status + (available - height) / 2,
+      stride: width + 14,
+      direction: 1,
+    };
+  }
+  const stacked = arrangement === "stack";
+  const scale = stacked
     ? Math.min(0.78, (screen.height - screen.bottom - screen.status - 100) / screen.height)
     : Math.min(0.64, (screen.height - screen.bottom - 240) / screen.height);
   const width = screen.width * scale;
   const height = screen.height * scale;
   return {
-    arrangement: modern ? "stack" : "carousel",
+    arrangement,
+    captionHeight: stacked ? 0 : 104,
     viewportWidth: screen.width,
     scale,
     width,
     height,
     left: (screen.width - width) / 2,
-    top: modern
+    top: stacked
       ? Math.max(screen.status + 52, (screen.height - screen.bottom - height) / 2 + 20)
       : Math.max(72, (screen.height - screen.bottom - height - 118) / 2),
-    stride: modern ? screen.width * 0.62 : width + 28,
-    direction: modern ? -1 : 1,
+    stride: stacked ? screen.width * 0.62 : width + 28,
+    direction: stacked ? -1 : 1,
   };
 }
 
@@ -73,7 +96,7 @@ export function placeExposeCard(
   selectedIndex: number,
   dragX: number,
 ) {
-  if (layout.arrangement === "carousel") {
+  if (layout.arrangement !== "stack") {
     return {
       left: layout.left + (index - selectedIndex) * layout.stride + dragX,
       top: layout.top,

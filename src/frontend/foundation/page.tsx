@@ -37,6 +37,7 @@ export function Page({
   layout = "scroll",
   className = "",
   appearance = "surface",
+  lightStatusBar = false,
   inert = false,
 }: {
   children: ReactNode;
@@ -49,12 +50,14 @@ export function Page({
   layout?: "scroll" | "viewport" | "immersive";
   className?: string;
   appearance?: "surface" | "wallpaper";
+  lightStatusBar?: boolean;
   inert?: boolean;
 }) {
   const heading = largeTitle ? <h1 className="ios-page-large-title">{largeTitle}</h1> : null;
   return (
     <section
       inert={inert}
+      data-light-status={lightStatusBar || undefined}
       className={`ios-page ios-page--${appearance} ios-page--${layout} ${navBar ? "ios-page--nav" : ""} ${largeTitle ? "ios-page--large-title" : ""} ${className}`}
     >
       {navBar}

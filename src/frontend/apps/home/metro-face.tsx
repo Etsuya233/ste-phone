@@ -3,7 +3,7 @@ import type { HomeContent, HomeItem } from "../../../core/launcher/home-content.
 import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { Tile } from "../../../core/launcher/tiles.ts";
 import { useSystemMotion } from "../../system/system-motion.tsx";
-import { MetroGlyph } from "./metro-glyph.tsx";
+import { MetroGlyph } from "../../system/metro-glyph.tsx";
 
 type Turns = Set<() => void>;
 // One clock for the entire desktop. A turn advances just one visible tile.

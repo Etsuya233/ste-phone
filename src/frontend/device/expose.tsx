@@ -1,55 +1,34 @@
 import { useEffect, useRef } from "react";
-import type { PointerEvent } from "react";
-import { appNames } from "./app-session.ts";
-import type { AppId } from "./app-session.ts";
+import { appNames, type AppId } from "./app-session.ts";
 import { AppIcon } from "../system/app-icon.tsx";
-import { exposeSwipeSteps } from "./expose-layout.ts";
-import type { ExposeDrag, ExposeLayout } from "./expose-layout.ts";
-import { SwipeMotion } from "../system/swipe-motion.ts";
-interface Gesture {
-  pointer: number;
-  x: number;
-  y: number;
-  axis: "x" | "y" | null;
-  app: AppId | null;
-  dx: number;
-  dy: number;
-  motion: SwipeMotion;
-}
+import { MetroGlyph } from "../system/metro-glyph.tsx";
+import { useExposeGesture, type ExposeControls } from "./use-expose-gesture.ts";
 
 /** The gesture layer is separate from the retained, inert application pages below it. */
-export function Expose({
-  apps,
-  selectedIndex,
-  layout,
-  deviceScale,
-  visible,
-  blocked,
-  quitting,
-  leaving,
-  onDrag,
-  onSelect,
-  onOpen,
-  onQuit,
-  onLeaveEnd,
-}: {
-  apps: AppId[];
-  selectedIndex: number;
-  layout: ExposeLayout;
-  deviceScale: number;
-  visible: boolean;
-  blocked: boolean;
-  quitting: AppId | null;
-  leaving: boolean;
-  onDrag: (drag: ExposeDrag) => void;
-  onSelect: (index: number) => void;
-  onOpen: (app: AppId) => void;
-  onQuit: (app: AppId) => void;
-  onLeaveEnd: () => void;
-}) {
+export function Expose(
+  props: ExposeControls & {
+    onOpen: (app: AppId) => void;
+    quitting: AppId | null;
+    leaving: boolean;
+    onLeaveEnd: () => void;
+  },
+) {
+  const {
+    apps,
+    selectedIndex,
+    layout,
+    visible,
+    blocked,
+    quitting,
+    leaving,
+    onSelect,
+    onOpen,
+    onQuit,
+    onLeaveEnd,
+  } = props;
   const element = useRef<HTMLDivElement>(null);
-  const gesture = useRef<Gesture | null>(null);
-  const suppressClick = useRef(false);
+  const events = useExposeGesture(props);
+  const strip = layout.arrangement === "strip";
   const selected = apps[selectedIndex];
   useEffect(() => {
     if (!visible || blocked) {
@@ -62,76 +41,8 @@ export function Expose({
       : element.current!;
     target.focus({ preventScroll: true });
   }, [visible, blocked, selected, apps.length]);
-  useEffect(() => {
-    if (visible && !blocked) {
-      return;
-    }
-    gesture.current = null;
-    onDrag({ x: 0, y: 0, app: null });
-  }, [visible, blocked, onDrag, layout.arrangement]);
+
   const select = (index: number) => onSelect(Math.max(0, Math.min(apps.length - 1, index)));
-  const start = (event: PointerEvent<HTMLDivElement>) => {
-    if (blocked || !event.isPrimary || event.button !== 0) {
-      return;
-    }
-    const app = (event.target as HTMLElement).closest<HTMLElement>("[data-expose-app]")?.dataset
-      .exposeApp as AppId | undefined;
-    gesture.current = {
-      pointer: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      axis: null,
-      app: app ?? null,
-      dx: 0,
-      dy: 0,
-      motion: new SwipeMotion({ x: 0, y: 0, time: event.timeStamp }),
-    };
-    suppressClick.current = true;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    event.preventDefault();
-  };
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    const current = gesture.current;
-    if (!current || current.pointer !== event.pointerId) {
-      return;
-    }
-    current.dx = (event.clientX - current.x) / deviceScale;
-    current.dy = (event.clientY - current.y) / deviceScale;
-    current.motion.record({ x: current.dx, y: current.dy, time: event.timeStamp });
-    if (!current.axis && Math.max(Math.abs(current.dx), Math.abs(current.dy)) > 8) {
-      current.axis = Math.abs(current.dx) > Math.abs(current.dy) ? "x" : "y";
-    }
-    const travel = current.dx * layout.direction;
-    const edge = Math.max(
-      -(apps.length - 1 - selectedIndex) * layout.stride,
-      Math.min(selectedIndex * layout.stride, travel),
-    );
-    onDrag({
-      x: current.axis === "x" ? (edge + (travel - edge) * 0.3) * layout.direction : 0,
-      y: current.axis === "y" ? Math.min(0, current.dy) : 0,
-      app: current.app,
-    });
-  };
-  const end = (event: PointerEvent<HTMLDivElement>) => {
-    const current = gesture.current;
-    if (!current || current.pointer !== event.pointerId) {
-      return;
-    }
-    gesture.current = null;
-    onDrag({ x: 0, y: 0, app: null });
-    if (current.axis === "x") {
-      const distance = (event.clientX - current.x) / deviceScale;
-      const velocity = current.motion.release(
-        { x: distance, y: (event.clientY - current.y) / deviceScale, time: event.timeStamp },
-        "horizontal",
-      );
-      select(selectedIndex + exposeSwipeSteps(layout, distance, velocity));
-    } else if (current.axis === "y" && current.dy <= -90 && current.app) {
-      onQuit(current.app);
-    } else if (!current.axis && current.app) {
-      onOpen(current.app);
-    }
-  };
   return (
     <div
       ref={element}
@@ -141,26 +52,7 @@ export function Expose({
       aria-roledescription="轮播"
       tabIndex={-1}
       inert={!visible || blocked}
-      onPointerDown={start}
-      onPointerMove={move}
-      onPointerUp={end}
-      onPointerCancel={() => {
-        gesture.current = null;
-        onDrag({ x: 0, y: 0, app: null });
-      }}
-      onLostPointerCapture={() => {
-        if (gesture.current) {
-          gesture.current = null;
-          onDrag({ x: 0, y: 0, app: null });
-        }
-      }}
-      onClickCapture={(event) => {
-        if (suppressClick.current && event.detail !== 0) {
-          event.preventDefault();
-          event.stopPropagation();
-          suppressClick.current = false;
-        }
-      }}
+      {...events}
       onKeyDown={(event) => {
         if (!apps.length || blocked) {
           return;
@@ -203,9 +95,21 @@ export function Expose({
               onClick={() => onOpen(app)}
               aria-label={`打开${appNames[app]}`}
             >
-              <AppIcon app={app} />
+              {strip ? <MetroGlyph app={app} /> : <AppIcon app={app} />}
               <span>{appNames[app]}</span>
             </button>
+            {strip && current && (
+              <button
+                type="button"
+                className="expose-close"
+                aria-label={`关闭${appNames[app]}`}
+                onClick={() => onQuit(app)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 5l14 14M19 5 5 19" />
+                </svg>
+              </button>
+            )}
           </div>
         );
       })}

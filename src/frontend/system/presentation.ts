@@ -32,7 +32,11 @@ const gestureBar = {
 } as const;
 const metroKeys = { id: "metro", placement: "bezel", systemBack: true, unlock: "swipe" } as const;
 export type SystemNavigation = typeof homeButton | typeof gestureBar | typeof metroKeys;
+export type SwitcherLayout = "carousel" | "stack" | "strip";
 interface Presentation {
+  switcher: SwitcherLayout;
+  lockClock: "standard" | "calendar";
+  indicators: "standard" | "metro";
   navigation: SystemNavigation;
   desktop: "grid" | "tiles";
   tabs: "bottom" | "pivot";
@@ -44,6 +48,9 @@ interface Presentation {
 
 const standard: Presentation = {
   navigation: homeButton,
+  switcher: "carousel",
+  lockClock: "standard",
+  indicators: "standard",
   desktop: "grid",
   tabs: "bottom",
   actions: "navigation",
@@ -54,12 +61,15 @@ const standard: Presentation = {
 
 const gestures: Presentation = { ...standard, navigation: gestureBar };
 const custom: Partial<Record<SystemStyle, Presentation>> = {
-  ios26: gestures,
+  ios26: { ...gestures, switcher: "stack" },
   material3: gestures,
   nothing: gestures,
   dark: gestures,
   metro: {
     navigation: metroKeys,
+    switcher: "strip",
+    lockClock: "calendar",
+    indicators: "metro",
     desktop: "tiles",
     tabs: "pivot",
     actions: "application",

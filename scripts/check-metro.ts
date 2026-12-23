@@ -216,6 +216,11 @@ async function checkLock(page: Page) {
   await page.locator(".sleeping-screen").tap();
   const lock = page.locator(".lock-screen");
   await lock.waitFor();
+  assert.equal(await lock.locator(".status-bar time").count(), 0);
+  assert.equal(await lock.locator(".lock-calendar span").count(), 2);
+  const clock = await lock.locator(".lock-screen-clock").boundingBox();
+  const hint = await lock.locator(".lock-screen-hint").boundingBox();
+  assert(clock && hint && clock.y + clock.height < hint.y);
   assert.equal(await page.getByRole("navigation", { name: "系统导航" }).count(), 0);
   await page.mouse.move(110, 330);
   await page.mouse.down();
@@ -242,6 +247,16 @@ async function checkNavigation(page: Page) {
   assert.equal(await page.locator(".software-home").evaluate((el) => el.clientHeight), 0);
   await radio("iPhone 17").check();
   await page.locator(".software-home .metro-keys").waitFor();
+  const island = await page.locator(".device-island").boundingBox();
+  const signal = await page.locator(".phone-screen > .status-bar .metro-signal").boundingBox();
+  const time = await page.locator(".phone-screen > .status-bar time").boundingBox();
+  assert(
+    island &&
+      signal &&
+      time &&
+      time.x + time.width <= island.x &&
+      signal.x >= island.x + island.width,
+  );
   await radio("iOS 6").check();
   await page
     .locator('[data-device="iphone-17"][data-navigation="home-button"] .software-home-button')
@@ -264,7 +279,67 @@ async function checkNavigation(page: Page) {
   await back.press("Space", { delay: 680 });
   await page.locator(".expose").waitFor();
   await page.locator(".expose-preview").first().tap();
+  await page.locator(".expose").waitFor({ state: "detached" });
   await page.locator(".appearance-page:visible").waitFor();
+  assert(await radio("跟随系统风格").isChecked(), "打开预览时不能点穿到下方的机型选项");
+}
+
+async function checkImmersiveStatus(page: Page, open: OpenPreview) {
+  await open(page, "games=poker");
+  const lobby = page.locator(".poker-lobby");
+  const bar = page.locator(".phone-screen > .status-bar");
+  const ink = () => bar.evaluate((n) => getComputedStyle(n).color);
+  await lobby.waitFor();
+  assert.equal(await ink(), "rgb(255, 255, 255)");
+  const title = await lobby.locator(".poker-lobby-brand").boundingBox();
+  const actions = await lobby.locator(".poker-lobby-actions").boundingBox();
+  assert(title && actions && title.x + title.width <= actions.x);
+  await page.getByRole("button", { name: "Agent 记录", exact: true }).tap();
+  await page.locator(".agent-overview").waitFor();
+  assert.equal(await ink(), "rgb(0, 0, 0)");
+  await page.locator("[data-system-back]").tap();
+  await lobby.waitFor();
+  assert.equal(await ink(), "rgb(255, 255, 255)");
+  await page.getByRole("button", { name: "开始", exact: true }).tap();
+  await page.locator(".metro-start:visible").waitFor();
+  assert.equal(await ink(), "rgb(0, 0, 0)");
+}
+
+async function checkSwitcher(page: Page, open: OpenPreview) {
+  const back = page.locator("[data-system-back]");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const current = page.locator(".expose-preview[aria-current]");
+  const draft = page.locator(".wechat-composer textarea");
+  await open(page, "wechat=1&wechat-test=long");
+  await page.locator(".wechat-row--conversation").first().tap();
+  await draft.fill("切换应用后继续写");
+  await button("开始").tap();
+  await button("打开设置").tap();
+  await page.locator(".app-layer--entering").waitFor({ state: "detached" });
+  await back.press("Space", { delay: 680 });
+  await button("关闭设置").waitFor();
+  assert.equal(await page.locator(".status-bar:visible").count(), 1);
+  assert.equal(await page.locator(".expose-close").count(), 1);
+  assert.equal(await current.getAttribute("data-expose-app"), "settings");
+  await swipe(page, 245, 60);
+  await button("关闭微信").waitFor();
+  await current.press("ArrowLeft");
+  await button("关闭设置").tap();
+  await page.locator('.app-layer[data-app="settings"]').waitFor({ state: "detached" });
+  await button("关闭微信").waitFor();
+  assert(await current.evaluate((node) => node.matches(":focus")));
+  await current.press("Enter");
+  await page.locator(".app-layer--resuming").waitFor({ state: "detached" });
+  assert.equal(await draft.inputValue(), "切换应用后继续写");
+  await back.press("Space", { delay: 680 });
+  await button("关闭微信").waitFor();
+  await page.mouse.move(155, 330);
+  await page.mouse.down();
+  await page.mouse.move(155, 156, { steps: 8 });
+  await page.mouse.up();
+  await page.locator(".expose").waitFor({ state: "detached" });
+  await button("打开微信").waitFor();
+  assert.equal(await draft.count(), 0);
 }
 
 // Run last: the preview saves appearance and animation choices across navigations.
@@ -279,10 +354,16 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await radio("跟随系统风格").check();
   await page.locator('[data-device="lumia"][data-controls="screen"]').waitFor();
   await checkNavigation(page);
+  await radio("浅色").check();
+  await checkImmersiveStatus(page, open);
+  await open(page, "settings=1");
+  await button("外观").tap();
+  await radio("深色").check();
   await page.locator("[data-system-back]").tap();
   await button("性能").tap();
   await page.getByRole("switch", { name: "系统动画" }).check();
   await page.locator('[data-system-animations="on"]').waitFor();
+  await checkSwitcher(page, open);
   await checkWechatFields(page, open);
   await checkStandardPages(page, open);
   await checkStart(page, open);
@@ -301,6 +382,8 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await button("外观").tap();
   await radio("iOS 26").check();
   await page.locator('[data-device="iphone-17"][data-navigation="gestures"]').waitFor();
+  assert.equal(await page.locator(".phone-screen > .status-bar .metro-signal").count(), 0);
+  assert.equal(await page.locator('[data-switcher="stack"]').count(), 1);
   await button("设置").tap();
   await button("主屏幕").tap();
   await button("打开微信").tap();

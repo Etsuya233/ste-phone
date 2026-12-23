@@ -108,6 +108,7 @@ export function GameClues({ state, navigation }: GamePageProps) {
   const entries = onlyCore ? allEntries.filter((entry) => entry.kind !== "chat") : allEntries;
   return (
     <Page
+      lightStatusBar
       className="games reader games-clues-page"
       navBar={<NavBar title="推理手记" back={{ label: "读心术", onClick: navigation.pop }} />}
     >

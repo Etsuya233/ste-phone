@@ -59,6 +59,7 @@ export function GamesLobby({
       : "开始读心";
   return (
     <Page
+      lightStatusBar
       className="games reader games-lobby-page"
       navBar={
         <NavBar

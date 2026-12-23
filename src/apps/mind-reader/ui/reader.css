@@ -41,18 +41,10 @@
     radial-gradient(circle at 38% 64%, #ffffff 0.7px, transparent 1.3px) 0 0 / 84px 112px;
 }
 
-/* 星夜页面覆盖状态栏时改用浅色字；进入浅色设置/Agent 页或退出后自然失效。 */
-:host
-  .phone-screen:has(
-    .app-layer[data-app="mind-reader"]:not([hidden])
-      .games.reader:is(.games-lobby-page, .games-play-page, .games-clues-page)
-  )
-  > .status-bar {
-  color: #fff;
-}
-
 /* 顶栏与底栏收进夜色。 */
 :host .games.reader .ios-nav {
+  --metro-canvas: var(--games-night);
+  --metro-frame: #ffffff70;
   background: linear-gradient(#1b103bef, #1b103bcc 72%, #1b103bb0);
   backdrop-filter: blur(16px);
   border-bottom-color: #ffffff14;

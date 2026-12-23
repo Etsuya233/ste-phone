@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -11,7 +12,7 @@ import {
 } from "react";
 import type { CSSProperties, MouseEvent, HTMLAttributes } from "react";
 import { desktops } from "../apps/home/desktop.ts";
-import { presentationFor } from "../system/presentation.ts";
+import { SystemPresentation } from "../system/presentation.ts";
 
 import { StatusBar } from "../system/status-bar.tsx";
 import { usePhoneFonts } from "../foundation/use-phone-fonts.ts";
@@ -24,7 +25,6 @@ import type {
   WallpaperReader,
   HomeScreenSettings,
   DeviceModel,
-  SystemStyle,
 } from "../../apps/settings/public.ts";
 import { deviceModels } from "./device-models.ts";
 import { LockScreen, SleepingScreen } from "./lock-screen.tsx";
@@ -61,7 +61,6 @@ export function PhoneDevice({
   homeScreen,
   deviceModel,
   onScreen,
-  systemStyle,
   apps,
   appLimit,
   visible,
@@ -81,7 +80,6 @@ export function PhoneDevice({
   homeScreen: HomeScreenSettings;
   deviceModel: DeviceModel;
   onScreen: boolean;
-  systemStyle: SystemStyle;
   apps: Record<AppId, AppDefinition>;
   appLimit: number | null;
 }) {
@@ -89,7 +87,7 @@ export function PhoneDevice({
   const screen = useRef<HTMLDivElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
   const motionEnabled = useSystemMotion();
-  const { desktop, navigation } = presentationFor(systemStyle);
+  const { desktop, navigation, switcher } = useContext(SystemPresentation);
   const desktopActions = useRef<DesktopActions>(null);
   const Desktop = desktops[desktop];
   const gridDesktop = desktop === "grid";
@@ -122,8 +120,8 @@ export function PhoneDevice({
     status: 20,
   }));
   const exposeLayout = useMemo(
-    () => createExposeLayout(screenSize, systemStyle),
-    [screenSize, systemStyle],
+    () => createExposeLayout(screenSize, switcher),
+    [screenSize, switcher],
   );
   const setExposeDrag = useExposeViewport({
     workspace,
@@ -413,6 +411,7 @@ export function PhoneDevice({
         />
         <div
           ref={workspace}
+          data-switcher={switcher}
           inert={!interactive}
           aria-hidden={!interactive}
           className={`system-workspace ${page === "expose" ? "system-workspace--expose" : ""} ${transition === "expose-home" ? "system-workspace--expose-home" : ""}`}
@@ -539,8 +538,11 @@ export function PhoneDevice({
             />
           ) : null}
         </div>
-        {lock.state === "unlocked" && page !== "expose" ? (
-          <StatusBar light={page === "home" && gridDesktop} active={visible} />
+        {lock.state === "unlocked" && (page !== "expose" || switcher === "strip") ? (
+          <StatusBar
+            light={page === "expose" || (page === "home" && gridDesktop)}
+            active={visible}
+          />
         ) : null}
         {visible && lock.state === "asleep" ? <SleepingScreen onWake={lock.wake} /> : null}
         {visible && (lock.state === "locked" || lock.state === "unlocking") ? (

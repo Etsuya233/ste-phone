@@ -1,0 +1,199 @@
+/* The island still reserves the middle of the display on iPhone 17. */
+:host [data-indicators="metro"] {
+  padding-inline: 12px;
+  color: var(--metro-ink);
+  font: 500 14px/1 var(--ios-font);
+}
+:host .status-bar[data-indicators="metro"]:not(.status-bar--light) {
+  background: var(--metro-canvas);
+}
+:host .status-bar[data-indicators="metro"].status-bar--light {
+  color: white;
+}
+:host [data-indicators="metro"] .status-network {
+  gap: 9px;
+  fill: currentColor;
+}
+:host .metro-signal {
+  width: 19px;
+  height: 14px;
+}
+:host .metro-wifi {
+  width: 17px;
+  height: 14px;
+}
+:host [data-indicators="metro"] .status-battery,
+:host [data-indicators="metro"] .status-battery::after {
+  border-radius: 0;
+}
+:host [data-indicators="metro"] time {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+:host :not([data-device="iphone-17"]).phone-panel [data-indicators="metro"] {
+  gap: 10px;
+}
+:host :not([data-device="iphone-17"]).phone-panel [data-indicators="metro"] time {
+  position: static;
+  transform: none;
+  order: 1;
+}
+:host :not([data-device="iphone-17"]).phone-panel [data-indicators="metro"] .status-battery {
+  margin-left: auto;
+  width: 23px;
+  height: 11px;
+}
+/* Keep the Start screen visible beneath the sliding lock, without exposing a background app. */
+:host
+  [data-system-style="metro"]
+  .phone-screen--locked
+  .system-workspace:not(:has(.app-layer:not([hidden]), .expose))
+  .home-layer {
+  visibility: visible;
+  transform: none;
+}
+/* The whole lock surface tracks the finger. The workspace stays inert until it leaves. */
+:host [data-system-style="metro"] .lock-screen {
+  transform: translateY(calc(-1 * var(--unlock-offset)));
+  transition:
+    transform 300ms cubic-bezier(0.18, 0.74, 0.24, 1),
+    opacity 300ms step-end;
+}
+:host [data-system-style="metro"] .lock-screen--dragging {
+  transition: none;
+}
+:host [data-system-style="metro"] .phone-screen--unlocking .lock-screen {
+  transform: translateY(-100%);
+}
+:host [data-system-style="metro"] .lock-screen .lock-screen-content {
+  transform: none;
+  opacity: 1;
+}
+
+:host [data-system-style="metro"] .lock-screen {
+  container-type: size;
+}
+:host [data-system-style="metro"] .lock-screen-shade {
+  background: linear-gradient(#0008, transparent 30%, #0009 92%);
+}
+:host [data-clock="calendar"].lock-screen-clock {
+  top: auto;
+  bottom: max(20%, calc(var(--safe-bottom) + 68px));
+  left: 6cqw;
+  right: 6cqw;
+  text-align: left;
+  text-shadow: 0 1px 6px #0004;
+}
+:host [data-clock="calendar"] time {
+  font-size: min(27cqw, 20cqh);
+  font-weight: 200;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  margin-left: -0.035em;
+}
+:host [data-clock="calendar"] .lock-calendar {
+  display: grid;
+  gap: 4px;
+  font-size: min(7cqw, 6cqh);
+  font-weight: 300;
+  line-height: 1.22;
+  margin-top: 10px;
+}
+:host [data-system-style="metro"] .lock-screen-hint {
+  bottom: max(6%, calc(var(--safe-bottom) + 16px));
+  left: 6cqw;
+  justify-content: flex-start;
+  font-size: clamp(13px, 4cqw, 17px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+:host [data-system-style="metro"] .lock-screen-shimmer {
+  color: #eee;
+}
+:host [data-system-style="metro"] .lock-screen-arrow {
+  display: inline-block;
+  font-size: 0;
+  width: 11px;
+  height: 11px;
+  margin: 0 14px 0 3px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(-45deg);
+}
+
+/* The full-size pages remain mounted. Only their shared overlay takes input. */
+:host [data-switcher="strip"] .expose-shade {
+  background: #0b0b0b;
+}
+:host [data-switcher="strip"] .app-layer--preview .app-preview-status {
+  display: none;
+}
+:host [data-switcher="strip"] .app-layer--preview {
+  border-radius: 0;
+  box-shadow: none;
+}
+:host [data-switcher="strip"] .expose {
+  text-shadow: none;
+}
+:host [data-switcher="strip"] .expose-preview {
+  border: 1px solid #777;
+  border-radius: 0;
+}
+:host [data-switcher="strip"] .expose-preview[aria-current] {
+  border: 2px solid var(--metro-accent);
+}
+:host
+  [data-system-style="metro"]
+  [data-switcher="strip"]
+  button.expose-preview[aria-current]:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+:host [data-switcher="strip"] .expose-app-icon {
+  flex-direction: row;
+  height: var(--expose-caption-height);
+  margin: 0;
+  gap: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+:host [data-switcher="strip"] .expose-app-icon .metro-glyph {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+}
+:host [data-switcher="strip"] .expose-app-icon span {
+  font-size: 19px;
+  font-weight: 300;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+:host [data-switcher="strip"] .expose-close {
+  position: absolute;
+  right: -7px;
+  top: -8px;
+  padding: 0;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+}
+:host [data-switcher="strip"] .expose-close:active {
+  filter: brightness(0.8);
+}
+:host [data-switcher="strip"] .expose-close svg {
+  width: 26px;
+  height: 26px;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+:host [data-switcher="strip"] .expose-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}

@@ -200,7 +200,6 @@ export function PhoneApp({
                   homeScreen={homeScreen}
                   deviceModel={deviceModel}
                   onScreen={onScreen}
-                  systemStyle={selectedAppearance.systemStyle}
                   apps={apps}
                   appLimit={appLimit}
                   initialApp={initialApp}

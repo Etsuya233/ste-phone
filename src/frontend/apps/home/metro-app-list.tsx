@@ -3,7 +3,7 @@ import { useRef, useState, type Ref } from "react";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
 import { pin, unpin, type TileLayout } from "../../../core/launcher/tiles.ts";
 import { Alert } from "../../foundation/alert.tsx";
-import { MetroGlyph } from "./metro-glyph.tsx";
+import { MetroGlyph } from "../../system/metro-glyph.tsx";
 import type { HomeProps } from "./desktop.ts";
 
 const initials: Record<AppId, string> = {

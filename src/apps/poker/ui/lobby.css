@@ -11,6 +11,7 @@
 
 :host .poker-rules-page {
   --ios-blue: var(--poker-gold);
+  --metro-accent-ink: var(--poker-gold);
   --ios-green: #27987c;
   --ios-surface: var(--poker-night);
   --ios-card: #0d2f2f;
@@ -809,6 +810,30 @@
 }
 :host .poker-guide h4 {
   color: var(--poker-gold);
+}
+
+/* Keep the title clear of the model picker on narrow screens. */
+@container poker-lobby (width < 410px) {
+  :host .poker-lobby-brand {
+    min-width: max-content;
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  :host .poker-lobby-actions {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  :host .poker-api-chip {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+@container poker-lobby (width < 360px) {
+  :host .poker-lobby-header .poker-nav-pill {
+    padding-inline: 8px;
+    gap: 0;
+    font-size: 0;
+  }
 }
 
 @container poker-lobby (height<=640px) {

@@ -66,7 +66,8 @@ export function useExposeViewport({
     // Keep the hit surface at its natural size. Only its transform changes while dragging.
     for (const { target } of cards) {
       target.style.width = `${layout.width}px`;
-      target.style.height = `${layout.height + (layout.arrangement === "carousel" ? 104 : 0)}px`;
+      target.style.height = `${layout.height + layout.captionHeight}px`;
+      target.style.setProperty("--expose-caption-height", `${layout.captionHeight}px`);
       target.style.setProperty("--expose-card-height", `${layout.height}px`);
     }
     if (!interactive || quittingApp) {

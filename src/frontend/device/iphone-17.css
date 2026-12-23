@@ -59,7 +59,7 @@
 }
 :host
   [data-device="iphone-17"]:has(
-    .home-layer:not(.home-layer--covered),
+    .phone-screen > .status-bar--light,
     .expose,
     .phone-screen--locked,
     .phone-screen--asleep,

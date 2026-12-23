@@ -140,7 +140,7 @@ export function PokerTable(props: TableProps) {
   };
 
   return (
-    <Page className="poker-board" layout="viewport">
+    <Page lightStatusBar className="poker-board" layout="viewport">
       <div
         className="poker-stage"
         data-foreground={playback.foreground}

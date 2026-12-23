@@ -133,7 +133,7 @@ export function Lobby({
 
   return (
     <>
-      <Page className="poker-lobby" layout="viewport" inert={confirm}>
+      <Page lightStatusBar className="poker-lobby" layout="viewport" inert={confirm}>
         <div className="poker-lobby-shell">
           <header className="poker-lobby-header">
             <button type="button" className="poker-nav-pill" onClick={onHome}>

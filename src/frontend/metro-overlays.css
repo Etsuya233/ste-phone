@@ -206,11 +206,6 @@
   outline-color: var(--metro-red);
   border-radius: 0;
 }
-:host [data-system-style="metro"] .expose-preview:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 4px;
-}
-
 @media (forced-colors: active) {
   :host
     [data-system-style="metro"]

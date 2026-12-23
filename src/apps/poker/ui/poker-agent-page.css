@@ -1,12 +1,3 @@
-:host
-  .phone-screen:has(
-    .app-layer:not([hidden])
-      .navigation-entry--current
-      > :is(.poker-board, .poker-lobby, .poker-rules-page)
-  )
-  > .status-bar {
-  color: white;
-}
 :host .poker-agent-row {
   display: flex;
   align-items: center;

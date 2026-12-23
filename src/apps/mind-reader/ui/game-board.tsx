@@ -90,6 +90,7 @@ export function MindReader({ state, service, navigation }: GamePageProps) {
   return (
     <>
       <Page
+        lightStatusBar
         className="games reader games-play-page"
         navBar={navBar}
         footer={footer}

@@ -379,6 +379,9 @@
 :host [data-system-style="material3"] .home-dock .home-app {
   justify-content: center;
 }
+:host [data-system-style="material3"] .expose-shade {
+  background: color-mix(in srgb, var(--md-primary) 35%, #101216);
+}
 :host [data-system-style="material3"] .app-layer--preview,
 :host [data-system-style="material3"] .expose-preview {
   border-radius: var(--md-shape-large);
