@@ -28,6 +28,10 @@ export type PhotoUploadState =
   | (UploadBatch & { readonly status: "failed"; readonly failures: readonly FailedItem[] });
 
 export class GalleryService implements GalleryPublic {
+  private recent: readonly GalleryImage[] = [];
+  get recentPhotos() {
+    return this.recent;
+  }
   private uploadState: PhotoUploadState = { status: "idle" };
   private controller: AbortController | undefined;
   private readonly listeners = new Set<() => void>();
@@ -64,7 +68,11 @@ export class GalleryService implements GalleryPublic {
         errors.push({ source: sources[index]!, message: errorMessage(result.reason) });
       }
     });
-    return { images: images.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)), errors };
+    images.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt));
+    if (filter === "all" || filter === "phone") {
+      this.recent = images.slice(0, 5);
+    }
+    return { images, errors };
   }
 
   thumbnailUrl = (path: string) => this.hub.thumbnailUrl?.(path);
@@ -160,6 +168,7 @@ export class GalleryService implements GalleryPublic {
         // 取得文件保存确认后必须提交索引。取消只影响文件请求及后续照片。
         phase("indexing");
         await this.photos.saveIndex(item.entry);
+        this.recent = [fromPhotoIndex(item.entry), ...this.recent].slice(0, 5);
         completed++;
         phase("indexing");
       } catch (error) {

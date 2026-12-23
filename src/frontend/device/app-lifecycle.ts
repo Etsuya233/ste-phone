@@ -1,4 +1,5 @@
 import { createContext, type ReactNode } from "react";
+import type { HomeContent } from "../../core/launcher/home-content.ts";
 import type { AppId } from "../../core/launcher/catalog.ts";
 
 export interface AppVisibility {
@@ -8,6 +9,7 @@ export interface AppVisibility {
 
 /** Each app owns its response to these facts; hiding a window never implies quitting. */
 export interface AppDefinition {
+  homeContent?: HomeContent;
   render(props: {
     active: boolean;
     onHome: () => void;

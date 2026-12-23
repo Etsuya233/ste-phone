@@ -1,3 +1,4 @@
+import type { TileLayout } from "../../../core/launcher/tiles.ts";
 import type {
   ColorScheme,
   DeviceModel,
@@ -45,6 +46,7 @@ export interface PhoneSettings {
   mindReaderChatMode?: MindReaderChatMode;
   gameStoryTools?: boolean;
   homeLayout: HomeLayout;
+  metroHome?: TileLayout;
   speechConnection?: OpenAiSpeechConnection;
   elevenLabsSpeechConnection?: ElevenLabsSpeechConnection;
   steVoiceSpeechConnection?: SteVoiceSpeechConnection;

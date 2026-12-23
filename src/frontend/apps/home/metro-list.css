@@ -1,0 +1,98 @@
+:host .metro-apps {
+  padding: 4px 14px 0;
+  gap: 10px;
+}
+:host .metro-list-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 36px;
+  font-weight: 300;
+}
+:host .metro-list-head button {
+  font-size: 26px;
+  width: 38px;
+  height: 38px;
+  line-height: 1;
+  border: 2px solid;
+  border-radius: 50%;
+}
+:host .metro-apps input {
+  width: 100%;
+  height: 39px;
+  border: 2px solid var(--metro-frame);
+  background: var(--metro-canvas);
+  color: inherit;
+  font: inherit;
+  padding: 0 9px;
+}
+:host .metro-list-body {
+  position: relative;
+}
+:host .metro-list-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 6px 0;
+}
+:host .metro-list-row button {
+  font-size: 22px;
+  min-width: 36px;
+  min-height: 42px;
+}
+:host .metro-list-row button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  text-align: left;
+  font-size: 20px;
+}
+:host .metro-list-row .metro-glyph {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  padding: 9px;
+}
+:host .metro-list-row .metro-uninstall {
+  font-size: 13px;
+  color: var(--metro-secondary);
+}
+:host .metro-list-row [aria-pressed="true"] {
+  color: var(--metro-accent-ink);
+}
+:host .metro-apps .metro-letter {
+  width: 42px;
+  height: 42px;
+  font-size: 23px;
+  color: var(--metro-accent-ink);
+  border: 2px solid;
+  margin: 10px 0 2px;
+}
+:host .metro-index {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-content: safe center;
+  overflow: auto;
+  gap: 6px;
+  padding: 14px;
+  background: var(--metro-canvas);
+}
+:host .metro-index button {
+  aspect-ratio: 1;
+  font-size: 23px;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+}
+:host .metro-index button:disabled {
+  color: var(--metro-muted);
+  background: var(--metro-surface-alt);
+}
+:host .metro-apps button:active,
+:host .metro-links button:active {
+  opacity: 0.55;
+}

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ImageHub, ImageRecord } from "../../../core/image-hub/public.ts";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
@@ -15,11 +15,13 @@ type PlaygroundRoute = { page: "create" } | { page: "detail"; image: ImageRecord
 export function ImagePlaygroundApp({
   active,
   hub,
+  onRecent,
   onHome,
   onOpen,
 }: {
   active: boolean;
   hub: ImageHub;
+  onRecent: (images: readonly ImageRecord[]) => void;
   onHome: () => void;
   onOpen: (app: "gallery") => void;
 }) {
@@ -31,6 +33,7 @@ export function ImagePlaygroundApp({
           {route.page === "create" ? (
             <PlaygroundPage
               hub={hub}
+              onRecent={onRecent}
               active={active}
               onHome={onHome}
               onOpenGallery={() => onOpen("gallery")}
@@ -47,12 +50,14 @@ export function ImagePlaygroundApp({
 
 function PlaygroundPage({
   hub,
+  onRecent,
   active,
   onHome,
   onOpenGallery,
   onOpen,
 }: {
   hub: ImageHub;
+  onRecent: (images: readonly ImageRecord[]) => void;
   active: boolean;
   onHome: () => void;
   onOpenGallery: () => void;
@@ -61,6 +66,11 @@ function PlaygroundPage({
   const { prompt, setPrompt, generation, recents, submit, drawAgain, reloadRecents } =
     usePlayground(hub, active);
   const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (recents.status === "ready") {
+      onRecent(recents.images);
+    }
+  }, [recents, onRecent]);
   useLayoutEffect(() => {
     // 从最近作品处发起生成时，将画布带回视口。
     if (generation.status !== "idle") {

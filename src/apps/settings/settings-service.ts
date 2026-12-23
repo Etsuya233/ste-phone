@@ -6,7 +6,6 @@ import {
   type AppearanceSettings,
   type AppearanceSnapshot,
   type ColorScheme,
-  type HomeScreenSettings,
   type ModelConnectionsReader,
   type ModelConnectionsSnapshot,
   type ModelPreference,
@@ -16,8 +15,8 @@ import {
   type WallpaperSnapshot,
   type WechatPreferences,
 } from "./public.ts";
-import { appCatalog, defaultHomeLayout } from "../../core/launcher/catalog.ts";
-import type { HomeLayout } from "../../core/launcher/catalog.ts";
+import { defaultHomeLayout } from "../../core/launcher/catalog.ts";
+import { createHomeScreen, restoreHome } from "./home-screen.ts";
 import { validateModelConnection } from "./model-connections.ts";
 import type { ModelConnection } from "./model-connections.ts";
 import { migrateData } from "../../core/storage/migrations.ts";
@@ -61,7 +60,6 @@ export class PhoneSettingsService {
   private storage: SettingsStorage;
   private wallpaperSnapshot!: WallpaperSnapshot;
   private connectionsSnapshot!: ModelConnectionsSnapshot;
-  private homeSnapshot!: HomeLayout;
   private appearanceSnapshot!: AppearanceSnapshot;
   readonly appearance: AppearanceSettings = {
     getSnapshot: () => this.appearanceSnapshot,
@@ -99,55 +97,11 @@ export class PhoneSettingsService {
       this.save({ ...this.state, performance: { ...this.state.performance, appLimit } });
     },
   };
-  readonly homeScreen: HomeScreenSettings = {
-    getSnapshot: () => this.homeSnapshot,
-    subscribe: (listener) => this.subscribe(listener),
-    install: (app) => {
-      if ([...this.state.homeLayout.grid, ...this.state.homeLayout.dock].includes(app)) {
-        throw new Error("应用已安装");
-      }
-      this.save({
-        ...this.state,
-        homeLayout: {
-          ...this.state.homeLayout,
-          grid: [...this.state.homeLayout.grid, app],
-        },
-      });
-    },
-    uninstall: (app) => {
-      if (!appCatalog[app].removable) {
-        throw new Error("此应用不可卸载");
-      }
-      if (![...this.state.homeLayout.grid, ...this.state.homeLayout.dock].includes(app)) {
-        throw new Error("应用未安装");
-      }
-      this.save({
-        ...this.state,
-        homeLayout: {
-          grid: this.state.homeLayout.grid.filter((id) => id !== app),
-          dock: this.state.homeLayout.dock.filter((id) => id !== app),
-        },
-      });
-    },
-    move: (app, area, index) => {
-      const layout = this.state.homeLayout;
-      if (![...layout.grid, ...layout.dock].includes(app)) {
-        throw new Error("应用未安装");
-      }
-      const next = {
-        grid: layout.grid.filter((id) => id !== app),
-        dock: layout.dock.filter((id) => id !== app),
-      };
-      if (area === "dock" && next.dock.length === 4) {
-        throw new Error("Dock 最多放四个应用");
-      }
-      if (!Number.isInteger(index) || index < 0 || index > next[area].length) {
-        throw new Error("无效的图标位置");
-      }
-      next[area].splice(index, 0, app);
-      this.save({ ...this.state, homeLayout: next });
-    },
-  };
+  readonly homeScreen = createHomeScreen(
+    () => this.state,
+    (settings) => this.save(settings),
+    (listener) => this.subscribe(listener),
+  );
   readonly wechatPreferences: WechatPreferences = {
     getSnapshot: () => this.state.wechatSendMode,
     getHistoryMessageLimit: () => this.state.wechatHistoryMessageLimit,
@@ -207,15 +161,8 @@ export class PhoneSettingsService {
       this.state = defaultSettings;
     } else {
       const migration = migrateData(stored, phoneSettingsMigrationPlan);
-      const settings = migration.data;
-      // 应用目录随构建变化；当前 schema 也要清理已移除的图标。
-      const grid = settings.homeLayout.grid.filter((id) => Object.hasOwn(appCatalog, id));
-      const dock = settings.homeLayout.dock.filter((id) => Object.hasOwn(appCatalog, id));
-      const changed =
-        grid.length !== settings.homeLayout.grid.length ||
-        dock.length !== settings.homeLayout.dock.length;
-      this.state = { ...settings, homeLayout: { grid, dock } };
-      if (changed || migration.executed.length > 0) {
+      this.state = restoreHome(migration.data);
+      if (this.state !== migration.data || migration.executed.length > 0) {
         storage.save(this.state);
       }
     }
@@ -344,10 +291,6 @@ export class PhoneSettingsService {
         accentColor,
       });
     }
-    this.homeSnapshot = Object.freeze({
-      grid: Object.freeze([...this.state.homeLayout.grid]),
-      dock: Object.freeze([...this.state.homeLayout.dock]),
-    });
     this.wallpaperSnapshot = Object.freeze({
       wallpaper: Object.freeze({ ...this.state.wallpaper }),
       blur: this.state.blur,

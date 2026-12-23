@@ -40,6 +40,68 @@ async function checkPivot(page: Page) {
   assert.equal(await composer.inputValue(), "留在聊天里的草稿");
 }
 
+async function checkStart(page: Page, open: OpenPreview) {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await open(page, "wechat-test=long&diary-test=demo");
+  const wechat = page.locator('.metro-tile[data-app="wechat"]');
+  await wechat.locator(".metro-preview").waitFor();
+  assert.match(await wechat.innerText(), /小蓝/);
+  assert.match(await page.locator('.metro-tile[data-app="diary"]').innerText(), /小红/);
+  assert.equal(await page.locator(".home-dock").count(), 0);
+  await page.mouse.move(110, 95);
+  await page.mouse.down();
+  await button("移动微信").waitFor();
+  await page.mouse.move(110, 246, { steps: 7 });
+  await page.mouse.up();
+  assert.equal(await wechat.evaluate((el) => el.parentElement!.style.getPropertyValue("--y")), "2");
+  await button("完成").tap();
+  await wechat.press("F2");
+  await button("中").tap();
+  await button("紫罗兰").tap();
+  await button("动态").tap();
+  await wechat.press("ArrowRight");
+  await wechat.press("Escape");
+  await page.locator(".metro-start[data-edit=false]").waitFor();
+  assert.equal(await wechat.locator(".metro-preview").count(), 0);
+  await open(page, "wechat-test=long&diary-test=demo");
+  await page.locator(".metro-start").waitFor();
+  const saved = await wechat.evaluate((el) => {
+    const slot = el.parentElement!;
+    return [
+      slot.dataset.size,
+      slot.style.getPropertyValue("--x"),
+      slot.style.getPropertyValue("--tile-color"),
+    ];
+  });
+  assert.deepEqual(saved, ["medium", "1", "#8b3dff"]);
+  await swipe(page, 270, 32);
+  await button("字母索引 A").tap();
+  await button("W").tap();
+  const search = page.getByRole("searchbox", { name: "搜索应用" });
+  await search.fill("微信");
+  await button("取消固定微信").tap();
+  assert.equal(await wechat.count(), 0);
+  await button("打开微信").tap();
+  await page.locator(".wechat-row--conversation").first().waitFor();
+  await button("主屏幕").tap();
+  await button("所有应用").tap();
+  await search.fill("微信");
+  await button("固定到开始屏幕微信").tap();
+  await button("返回开始屏幕").tap();
+  await button("打开微信").waitFor();
+  await button("开始屏幕设置").tap();
+  await button("6 列").tap();
+  await button("透视壁纸").tap();
+  await button("完成").tap();
+  await page.locator(".metro-grid[data-wallpaper=true]").waitFor();
+  assert.equal(
+    await page
+      .locator(".metro-start")
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--columns").trim()),
+    "6",
+  );
+}
+
 // Run last: the preview saves appearance and animation choices across navigations.
 export async function checkMetro(page: Page, open: OpenPreview) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -53,6 +115,7 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await button("性能").tap();
   await page.getByRole("switch", { name: "系统动画" }).check();
   await page.locator('[data-system-animations="on"]').waitFor();
+  await checkStart(page, open);
   await open(page, "wechat=1&wechat-test=long");
   await checkPivot(page);
 

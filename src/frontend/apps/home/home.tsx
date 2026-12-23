@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { MouseEvent, PointerEvent, KeyboardEvent } from "react";
+import type { PointerEvent, KeyboardEvent } from "react";
 import { AppIcon } from "../../system/app-icon.tsx";
 import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { AppId, HomeLayout } from "../../../core/launcher/catalog.ts";
-import type { HomeScreenSettings } from "../../../apps/settings/public.ts";
+import type { HomeProps } from "./desktop.ts";
 import { Button } from "../../foundation/button.tsx";
 import { Page } from "../../foundation/page.tsx";
 import { Text } from "../../foundation/text.tsx";
@@ -26,14 +26,7 @@ export function Home({
   editing,
   onEditingChange,
   onUninstall,
-}: {
-  onOpen: (event: MouseEvent<HTMLButtonElement>, app: AppId) => void;
-  homeScreen: HomeScreenSettings;
-  active: boolean;
-  editing: boolean;
-  onEditingChange: (editing: boolean) => void;
-  onUninstall: (app: AppId) => void;
-}) {
+}: HomeProps) {
   const saved = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
   const root = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);

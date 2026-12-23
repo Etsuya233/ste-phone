@@ -3,6 +3,8 @@
 @import "./metro-overlays.css";
 @import "./metro-navigation.css";
 @import "./metro-motion.css";
+@import "./apps/home/metro-start.css";
+@import "./apps/home/metro-list.css";
 
 /* Windows Phone 8 Metro appearance: 0px radius, zero shadow, zero blur, pure flat contrast.
    Supports both Dark (default) and Light schemes plus 8 classic WP8 accent presets. */

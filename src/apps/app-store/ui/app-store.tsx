@@ -33,10 +33,10 @@ export function AppStore({
   onHome: () => void;
   onOpen: (app: AppId) => void;
 }) {
-  const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
+  const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getInstalled);
   const [search, setSearch] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const installed = new Set([...layout.grid, ...layout.dock]);
+  const installed = new Set(layout);
   const query = search.trim().toLocaleLowerCase();
   const apps = (Object.keys(appCatalog) as AppId[]).filter(
     (id) =>

@@ -31,6 +31,10 @@ import type { CharacterOverrideStorage } from "../apps/data-source/ports/charact
 import { DataSourceApp } from "../apps/data-source/ui/data-source-app.tsx";
 import { DatabaseWorkspace } from "../apps/database/database-workspace.ts";
 import { DatabaseApp } from "../apps/database/ui/database-app.tsx";
+import { createStopwatchPreview } from "../apps/stopwatch/stopwatch-preview.ts";
+import { homeContent } from "../core/launcher/home-content.ts";
+import { appCatalog } from "../core/launcher/catalog.ts";
+import { storyPreviews, imagePreviews } from "./home-content.ts";
 import { Stopwatch } from "../apps/stopwatch/ui/stopwatch.tsx";
 import { FoundationApp } from "../apps/foundation/ui/foundation-app.tsx";
 import { LogsApp } from "../apps/logs/ui/logs-app.tsx";
@@ -231,9 +235,29 @@ export function createPhone(dependencies: {
     browser,
     campus,
   });
+  const previews = storyPreviews({
+    matchesMemoryChat: dependencies.matchesMemoryChat,
+    data,
+    wechat,
+    gallery,
+    notes,
+    diary,
+    browser,
+    campus,
+    map,
+  });
+  const images = imagePreviews(gallery);
+  const watch = createStopwatchPreview();
   const apps: Record<AppId, AppDefinition> = {
     poker: poker.app,
     games: {
+      homeContent: homeContent(
+        { subscribe: settings.homeScreen.subscribe, getSnapshot: settings.homeScreen.getInstalled },
+        (installed) =>
+          gameLibrary
+            .filter((game) => installed.includes(game.id))
+            .map((game) => ({ title: appCatalog[game.id].name, text: "已安装" })),
+      ),
       render: ({ active, onHome, onOpen }) => (
         <GalleryContext.Provider value={gallery}>
           <GameCenterApp
@@ -257,6 +281,7 @@ export function createPhone(dependencies: {
       onQuit: () => reader.quit(),
     },
     map: {
+      homeContent: previews.map,
       render: ({ active, onHome }) => (
         <MapApp
           map={map}
@@ -270,6 +295,7 @@ export function createPhone(dependencies: {
       onQuit: () => map.cancel(),
     },
     gallery: {
+      homeContent: images.album,
       render: ({ active, onHome, onOpen }) => (
         <GalleryContext.Provider value={gallery}>
           <GalleryApp active={active} gallery={gallery} onHome={onHome} onOpen={onOpen} />
@@ -277,11 +303,13 @@ export function createPhone(dependencies: {
       ),
     },
     "image-playground": {
+      homeContent: images.playground,
       render: ({ active, onHome, onOpen }) => (
         <GalleryContext.Provider value={gallery}>
           <ImagePlaygroundApp
             active={active}
             hub={dependencies.imageHub}
+            onRecent={images.onRecent}
             onHome={onHome}
             onOpen={onOpen}
           />
@@ -300,6 +328,7 @@ export function createPhone(dependencies: {
       ),
     },
     wechat: {
+      homeContent: previews.wechat,
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
           <WechatApp
@@ -325,6 +354,7 @@ export function createPhone(dependencies: {
       onQuit: () => wechat.cancel(),
     },
     "campus-community": {
+      homeContent: previews.campus,
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
           <CampusApp service={campus} active={active} onHome={onHome} />
@@ -341,6 +371,7 @@ export function createPhone(dependencies: {
       onQuit: () => campus.quit(),
     },
     browser: {
+      homeContent: previews.browser,
       render: ({ active, onHome, onOpen }) => (
         <BrowserApp
           service={browser}
@@ -365,6 +396,7 @@ export function createPhone(dependencies: {
       onQuit: browser.stop,
     },
     diary: {
+      homeContent: previews.diary,
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
           <DiaryApp active={active} diary={diary} readAloud={readAloud} onHome={onHome} />
@@ -382,6 +414,7 @@ export function createPhone(dependencies: {
       onQuit: () => diary.quit(),
     },
     notes: {
+      homeContent: previews.notes,
       render: ({ active, onHome, onOpen }) => (
         <NotesApp
           active={active}
@@ -420,6 +453,7 @@ export function createPhone(dependencies: {
       ),
     },
     "data-source": {
+      homeContent: previews.data,
       render: ({ active, onHome }) => (
         <GalleryContext.Provider value={gallery}>
           <DataSourceApp active={active} source={data} onHome={onHome} />
@@ -437,7 +471,11 @@ export function createPhone(dependencies: {
       ),
     },
     stopwatch: {
-      render: ({ active, onHome }) => <Stopwatch active={active} onExit={onHome} />,
+      homeContent: watch.content,
+      render: ({ active, onHome }) => (
+        <Stopwatch active={active} onExit={onHome} setStart={watch.setStart} />
+      ),
+      onQuit: () => watch.setStart(null),
     },
     foundation: {
       render: ({ active, onHome }) => <FoundationApp active={active} onHome={onHome} />,

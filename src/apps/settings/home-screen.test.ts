@@ -1,3 +1,4 @@
+import { pack, pin, place, unpin } from "../../core/launcher/tiles.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PhoneSettingsService, defaultSettings } from "./settings-service.ts";
@@ -208,4 +209,82 @@ test("existing layouts can install map without changing other installed apps", (
   assert.deepEqual(layout.grid, [...previous.homeLayout.grid, "map"]);
   service.homeScreen.uninstall("map");
   assert.deepEqual(service.homeScreen.getSnapshot(), previous.homeLayout);
+});
+
+test("Start pins survive reload independently of installation and classic icon order", () => {
+  const storage = storageWith();
+  const home = new PhoneSettingsService(storage).homeScreen;
+  const classic = home.getSnapshot();
+  home.saveTiles(unpin(home.getTiles(), "wechat"));
+  assert(home.getInstalled().includes("wechat"));
+  assert.deepEqual(home.getSnapshot(), classic);
+  home.move("notes", "grid", 0);
+  const reload = new PhoneSettingsService(storage).homeScreen;
+  assert(!reload.getTiles().tiles.some((t) => t.app === "wechat"));
+  reload.saveTiles(pin(reload.getTiles(), "wechat"));
+  reload.uninstall("wechat");
+  assert(!reload.getInstalled().includes("wechat"));
+  assert(!reload.getTiles().tiles.some((t) => t.app === "wechat"));
+  assert.throws(() => reload.saveTiles(pin(reload.getTiles(), "wechat")), /未安装/);
+  reload.install("wechat");
+  assert(!reload.getTiles().tiles.some((t) => t.app === "wechat"));
+  reload.saveTiles({ ...reload.getTiles(), tiles: [] });
+  assert.deepEqual(new PhoneSettingsService(storage).homeScreen.getTiles().tiles, []);
+});
+
+test("Start preserves gaps, displaces collisions and repacks both densities without overlaps", () => {
+  const storage = storageWith();
+  const home = new PhoneSettingsService(storage).homeScreen;
+  const layout = home.getTiles();
+  const moved = place(layout, {
+    ...layout.tiles[0]!,
+    x: 3,
+    y: 16,
+    size: "medium",
+    accent: "violet",
+    live: false,
+  });
+  assert.deepEqual(moved.tiles.slice(0, -1), layout.tiles.slice(1));
+  assert.equal(moved.tiles.at(-1)!.x, 2);
+  home.saveTiles({ ...moved, wallpaper: true });
+  assert.deepEqual(new PhoneSettingsService(storage).homeScreen.getTiles(), {
+    ...moved,
+    wallpaper: true,
+  });
+  for (const columns of [6, 4] as const) {
+    let next = pack(moved, columns);
+    for (const tile of moved.tiles) {
+      next = place(next, { ...tile, x: 2, y: 1, size: "wide" });
+      home.saveTiles(next);
+      assert.equal(next.tiles.length, moved.tiles.length);
+    }
+  }
+});
+
+test("Start rejects corrupt geometry and restores only pins still installed", () => {
+  const home = new PhoneSettingsService(storageWith()).homeScreen;
+  const before = home.getTiles();
+  for (const tile of [
+    { ...before.tiles[0]!, y: -1 },
+    { ...before.tiles[0]!, x: 2 },
+    { ...before.tiles[0]!, accent: "missing" },
+  ]) {
+    assert.throws(() => home.saveTiles({ ...before, tiles: [tile] }), /磁贴/);
+  }
+  assert.throws(
+    () => home.saveTiles({ ...before, tiles: [...before.tiles, before.tiles[0]!] }),
+    /磁贴/,
+  );
+  assert.equal(home.getTiles(), before);
+  const restored = new PhoneSettingsService(
+    storageWith({
+      ...defaultSettings,
+      homeLayout: { grid: ["settings"], dock: [] },
+      metroHome: before,
+    }),
+  );
+  assert.deepEqual(
+    restored.homeScreen.getTiles().tiles.map((t) => t.app),
+    ["settings"],
+  );
 });

@@ -1,7 +1,7 @@
 import type { AiTransport } from "../../core/ai/public.ts";
 import type { ChatContext } from "../../core/chat/public.ts";
 import type { ImageHub } from "../../core/image-hub/public.ts";
-import type { DataAppPublic, DataScope } from "../data-source/public.ts";
+import type { DataAppPublic, DataScope, DataIdentity } from "../data-source/public.ts";
 import type { ModelConnectionsReader } from "../settings/public.ts";
 import {
   appendCampusBatch,
@@ -99,6 +99,14 @@ export class CampusService {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   };
+
+  savedFeed(chatId: string, identity: DataIdentity) {
+    const space = campusSpace(identity);
+    if (this.#scope?.chatId === chatId && this.#scope.space === space) {
+      return this.#snapshot.data;
+    }
+    return this.#dependencies.storage.read(chatId, space);
+  }
 
   open(): void {
     this.#open = true;

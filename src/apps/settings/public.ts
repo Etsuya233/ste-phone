@@ -1,6 +1,10 @@
 import type { AiConnection } from "../../core/ai/public.ts";
 import type { AppId, HomeLayout } from "../../core/launcher/catalog.ts";
+import type { TileLayout } from "../../core/launcher/tiles.ts";
 export interface HomeScreenSettings {
+  getInstalled(): readonly AppId[];
+  getTiles(): TileLayout;
+  saveTiles(layout: TileLayout): void;
   getSnapshot(): HomeLayout;
   subscribe(listener: () => void): () => void;
   install(app: AppId): void;

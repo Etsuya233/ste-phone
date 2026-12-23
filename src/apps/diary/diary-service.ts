@@ -553,8 +553,7 @@ export class DiaryService {
   }
 
   #syncAutomation = (): void => {
-    const layout = this.#dependencies.homeScreen?.getSnapshot();
-    const installed = !layout || layout.grid.includes("diary") || layout.dock.includes("diary");
+    const installed = this.#dependencies.homeScreen?.getInstalled().includes("diary") ?? true;
     if (installed && this.#snapshot.data.automation?.length) {
       this.#automation.start();
     } else {

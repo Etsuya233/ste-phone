@@ -10,7 +10,9 @@ import {
   memo,
 } from "react";
 import type { CSSProperties, MouseEvent, HTMLAttributes } from "react";
-import { Home } from "../apps/home/home.tsx";
+import { desktops } from "../apps/home/desktop.ts";
+import { presentationFor } from "../system/presentation.ts";
+
 import { StatusBar } from "../system/status-bar.tsx";
 import { usePhoneFonts } from "../foundation/use-phone-fonts.ts";
 import { useSystemMotion } from "../system/system-motion.tsx";
@@ -84,6 +86,9 @@ export function PhoneDevice({
   const screen = useRef<HTMLDivElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
   const motionEnabled = useSystemMotion();
+  const { desktop } = presentationFor(systemStyle);
+  const Desktop = desktops[desktop];
+  const gridDesktop = desktop === "grid";
   const lock = useScreenLock(screen, visible);
   const interactive = visible && lock.state === "unlocked";
   const [editingHome, setEditingHome] = useState(false);
@@ -214,9 +219,10 @@ export function PhoneDevice({
     }
     const target =
       page === "home"
-        ? screen.current!.querySelector<HTMLButtonElement>(
-            `button[data-app="${lastApp.current ?? "database"}"]`,
-          )
+        ? (screen.current!.querySelector<HTMLButtonElement>(
+            `.home-layer button[data-app="${lastApp.current ?? "database"}"]:not([inert] *)`,
+          ) ??
+          screen.current!.querySelector<HTMLButtonElement>(".home-layer button:not([inert] *)"))
         : screen.current!.querySelector<HTMLButtonElement>(
             `.app-layer[data-app="${page}"] .navigation-entry--current .ios-nav button, .app-layer[data-app="${page}"] .app-content > .ios-page .ios-nav button`,
           );
@@ -227,12 +233,11 @@ export function PhoneDevice({
       if (transition === "leaving" || transition === "expose-home" || quittingApp) {
         return;
       }
-      const layout = homeScreen.getSnapshot();
-      if (![...layout.grid, ...layout.dock].includes(app)) {
+      if (!homeScreen.getInstalled().includes(app)) {
         throw new Error("应用未安装");
       }
       setEditingHome(false);
-      if (event && motionEnabled) {
+      if (event && motionEnabled && gridDesktop) {
         const icon = event.currentTarget.getBoundingClientRect();
         const bounds = screen.current!.getBoundingClientRect();
         setOrigin({
@@ -253,6 +258,7 @@ export function PhoneDevice({
       transition,
       quittingApp,
       homeScreen,
+      gridDesktop,
       scale,
       page,
       motionEnabled,
@@ -277,7 +283,7 @@ export function PhoneDevice({
       dispatch({ type: "home" });
       setTransition(null);
     } else {
-      if (page !== "expose") {
+      if (gridDesktop && page !== "expose") {
         const desktop = screen.current!.querySelector<HTMLElement>(".home-layer")!;
         const bounds = desktop.getBoundingClientRect();
         const icon = desktop
@@ -291,7 +297,16 @@ export function PhoneDevice({
       }
       setTransition(page === "expose" ? "expose-home" : "leaving");
     }
-  }, [page, quittingApp, session.recent.length, apps, motionEnabled, transition, setExposeDrag]);
+  }, [
+    gridDesktop,
+    page,
+    quittingApp,
+    session.recent.length,
+    apps,
+    motionEnabled,
+    transition,
+    setExposeDrag,
+  ]);
   // Keep retained apps' handlers stable while each call uses the committed session.
   const appNavigation = useRef({ home, openApp });
   useLayoutEffect(() => {
@@ -412,7 +427,11 @@ export function PhoneDevice({
             className={`home-layer ${(page !== "home" && transition !== "expose-home") || lock.state === "asleep" || lock.state === "locked" ? "home-layer--covered" : ""}`}
             inert={page !== "home" || !interactive}
           >
-            <Home
+            <Desktop
+              apps={apps}
+              wallpaperUrl={
+                selectedSettings.wallpaper.kind === "image" ? selectedSettings.url : undefined
+              }
               onOpen={open}
               homeScreen={homeScreen}
               active={interactive && page === "home"}
@@ -509,7 +528,7 @@ export function PhoneDevice({
           ) : null}
         </div>
         {lock.state === "unlocked" && page !== "expose" ? (
-          <StatusBar light={page === "home"} active={visible} />
+          <StatusBar light={page === "home" && gridDesktop} active={visible} />
         ) : null}
         {visible && lock.state === "asleep" ? <SleepingScreen onWake={lock.wake} /> : null}
         {visible && (lock.state === "locked" || lock.state === "unlocking") ? (

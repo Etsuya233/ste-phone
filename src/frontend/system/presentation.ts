@@ -19,6 +19,7 @@ const turnstile: PageTransition = {
 
 // Only structural choices belong here. Colors, metrics and keyframes live in theme CSS.
 interface Presentation {
+  desktop: "grid" | "tiles";
   tabs: "bottom" | "pivot";
   actions: "navigation" | "application";
   titles: "standard" | "large";
@@ -27,6 +28,7 @@ interface Presentation {
 }
 
 const standard: Presentation = {
+  desktop: "grid",
   tabs: "bottom",
   actions: "navigation",
   titles: "standard",
@@ -36,6 +38,7 @@ const standard: Presentation = {
 
 const custom: Partial<Record<SystemStyle, Presentation>> = {
   metro: {
+    desktop: "tiles",
     tabs: "pivot",
     actions: "application",
     titles: "large",

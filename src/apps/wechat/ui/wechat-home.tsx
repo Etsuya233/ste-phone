@@ -1,7 +1,7 @@
 import { WechatSendPreferences } from "./wechat-send-preferences.tsx";
 import { useState } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
-import { canReadWechatGroup } from "../wechat-group.ts";
+import { visibleConversations, conversationSummary } from "../conversation-summary.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -11,7 +11,7 @@ import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { PersonIdentity } from "./wechat-profile.tsx";
 import { readProfileSummary } from "../profile-fields.ts";
 import { formatWechatTime } from "../wechat-time.ts";
-import { describeWechatMessageContent } from "../wechat-message-content.ts";
+
 import { useWechatClock } from "./use-wechat-clock.ts";
 import { WechatDiscover } from "./wechat-discover.tsx";
 
@@ -27,22 +27,7 @@ export function WechatHome({
   const [tab, setTab] = useState("微信");
   const account = state.data.account;
   const self = account ? state.people.find((person) => person.id === account.id) : undefined;
-  const conversations = state.data.conversations
-    .filter(
-      (item) =>
-        account &&
-        (item.kind === "group"
-          ? canReadWechatGroup(item, account)
-          : item.messages.length > 0 &&
-            item.people.some(
-              (person) => person.id === account.id && person.scopeId === account.scopeId,
-            )),
-    )
-    .toSorted(
-      (left, right) =>
-        (Date.parse(right.messages.at(-1)?.createdAt ?? "") || 0) -
-        (Date.parse(left.messages.at(-1)?.createdAt ?? "") || 0),
-    );
+  const conversations = visibleConversations(state.data);
   return (
     <AppPage
       title={tab}
@@ -152,13 +137,7 @@ function WechatConversations({
           const last = conversation.messages.at(-1);
           const person = other && people.find((item) => item.id === other.id);
           const name = group?.name ?? person?.name ?? other!.name;
-          const summary = !last
-            ? ""
-            : last.recalled
-              ? "消息已撤回"
-              : last.content.type === "text"
-                ? last.content.text
-                : describeWechatMessageContent(last.content);
+          const summary = conversationSummary(conversation);
           return (
             <button
               type="button"

@@ -199,8 +199,7 @@ const shortcut = browserPreview
 if (shortcut) {
   // A stored desktop layout can predate the shortcut. Install before mounting so
   // Home and Expose can reopen the same app through the regular launcher.
-  const { grid, dock } = phone.homeScreen.getSnapshot();
-  if (!grid.includes(shortcut) && !dock.includes(shortcut)) {
+  if (!phone.homeScreen.getInstalled().includes(shortcut)) {
     phone.homeScreen.install(shortcut);
   }
 }

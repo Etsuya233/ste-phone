@@ -20,7 +20,15 @@ const CompletedLaps = memo(function CompletedLaps({ laps }: { laps: number[] }) 
   ));
 });
 
-export function Stopwatch({ onExit, active }: { onExit: () => void; active: boolean }) {
+export function Stopwatch({
+  onExit,
+  active,
+  setStart,
+}: {
+  onExit: () => void;
+  active: boolean;
+  setStart: (time: number | null) => void;
+}) {
   const accumulated = useRef(0);
   const started = useRef(0);
   const startButton = useRef<HTMLButtonElement>(null);
@@ -47,6 +55,7 @@ export function Stopwatch({ onExit, active }: { onExit: () => void; active: bool
     } else {
       started.current = performance.now();
     }
+    setStart(running ? null : started.current - accumulated.current);
     setRunning(!running);
   };
   function recordLap() {

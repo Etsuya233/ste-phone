@@ -72,8 +72,8 @@ export function GameCenterApp(props: Props) {
   const { active, entries, preferences, homeScreen, onOpen, onHome } = props;
   const [tab, setTab] = useState<Tab>("游戏");
   const [error, setError] = useState("");
-  const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getSnapshot);
-  const installed = new Set([...layout.grid, ...layout.dock]);
+  const layout = useSyncExternalStore(homeScreen.subscribe, homeScreen.getInstalled);
+  const installed = new Set(layout);
 
   function launch(entry: LibraryEntry) {
     try {

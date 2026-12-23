@@ -1,3 +1,4 @@
+import { validateTiles, type TileLayout } from "../../core/launcher/tiles.ts";
 import { readSessionSettings } from "./model-connections.ts";
 import {
   isColorScheme,
@@ -5,6 +6,7 @@ import {
   isSystemStyle,
   isValidAccentForStyle,
   systemThemeCatalog,
+  metroAccentPresets,
 } from "./public.ts";
 import type { MigrationPlan } from "../../core/storage/migrations.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
@@ -130,6 +132,12 @@ function validatePhoneSettings(value: unknown): asserts value is PhoneSettings {
     throw new Error("不支持的手机设置版本");
   }
   validateSettingsFields(settings, 9);
+  if (settings.metroHome !== undefined) {
+    validateTiles(
+      settings.metroHome as TileLayout,
+      metroAccentPresets.map((p) => p.id),
+    );
+  }
   if (settings.speechConnection !== undefined) {
     validateOpenAiSpeechConnection(settings.speechConnection);
   }
