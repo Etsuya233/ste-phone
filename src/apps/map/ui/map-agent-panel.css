@@ -133,21 +133,6 @@
   overflow-y: auto;
   padding: 0 14px 8px;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #c7c7cc transparent;
-}
-
-:host .map-agent-body::-webkit-scrollbar {
-  width: 4px;
-}
-
-:host .map-agent-body::-webkit-scrollbar-thumb {
-  border-radius: 2px;
-  background: #c7c7cc;
-}
-
-:host .map-agent-body::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 :host .map-agent[data-size="collapsed"] .map-agent-body,

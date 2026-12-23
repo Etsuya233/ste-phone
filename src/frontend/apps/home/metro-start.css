@@ -39,9 +39,14 @@
 :host .metro-list-body {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
   flex: 1;
   min-height: 0;
+}
+@media (pointer: coarse), (pointer: none) {
+  :host .metro-scroll,
+  :host .metro-list-body {
+    scrollbar-width: none;
+  }
 }
 :host .metro-scroll {
   padding: 10px;

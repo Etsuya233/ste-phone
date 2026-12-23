@@ -392,7 +392,11 @@ export function PhoneDevice({
         aria-label={lock.state === "asleep" ? "唤醒屏幕" : "锁屏"}
         onMouseDown={(event) => event.preventDefault()}
         onClick={lock.power}
-      />
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v9M7.2 5.8a8.5 8.5 0 1 0 9.6 0" />
+        </svg>
+      </button>
       <div
         className={`device-top ${draggable ? "device-top--draggable" : ""}`}
         aria-hidden="true"

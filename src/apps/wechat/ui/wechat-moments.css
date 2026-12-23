@@ -28,6 +28,11 @@
   font-size: var(--ios-caption-size);
   overflow: auto;
 }
+@media (pointer: fine) and (forced-colors: none) {
+  :host .wechat-moment-generation::-webkit-scrollbar-track:vertical {
+    margin-bottom: var(--safe-bottom);
+  }
+}
 :host .wechat-moment-generation[role="alert"] {
   color: var(--ios-red);
 }

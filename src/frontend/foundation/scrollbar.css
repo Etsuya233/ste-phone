@@ -1,0 +1,47 @@
+/* Only style mouse scrollbars inside Phone. Touch and forced colors keep native controls. */
+@media (pointer: fine) and (forced-colors: none) {
+  /* Chromium ignores the track margins when scrollbar-width or scrollbar-color
+     is set to a non-auto value. Keep the standards-only path separate. */
+  @supports not selector(::-webkit-scrollbar) {
+    :host :where(.phone-screen *) {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--scrollbar-ink, currentColor) 52%, transparent)
+        transparent;
+    }
+  }
+
+  :host :where(.phone-screen *)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :host :where(.phone-screen *)::-webkit-scrollbar-track,
+  :host :where(.phone-screen *)::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* Leave the viewport full-height for glass bars and virtual lists. Only the
+     Page's own track avoids chrome. Nested scroll areas have their own bounds. */
+  :host .ios-page-content::-webkit-scrollbar-track:vertical {
+    margin-top: var(--page-top);
+    margin-bottom: var(--page-bottom);
+  }
+
+  /* Transparent borders keep the drag target at 8px even with a 4px thumb. */
+  :host :where(.phone-screen *)::-webkit-scrollbar-thumb {
+    min-height: 28px;
+    min-width: 28px;
+    border: 2px solid transparent;
+    border-radius: var(--scrollbar-radius, 8px);
+    background-clip: padding-box;
+    background-image: var(--scrollbar-sheen, none);
+    background-color: color-mix(in srgb, var(--scrollbar-ink, currentColor) 42%, transparent);
+  }
+  :host :where(.phone-screen *)::-webkit-scrollbar-thumb:hover,
+  :host :where(.phone-screen *)::-webkit-scrollbar-thumb:active {
+    border-width: 1px;
+    background-color: color-mix(
+      in srgb,
+      var(--scrollbar-active, var(--scrollbar-ink, currentColor)) 78%,
+      transparent
+    );
+  }
+}

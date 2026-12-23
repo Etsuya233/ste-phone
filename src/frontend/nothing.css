@@ -3,6 +3,8 @@
 
 /* Nothing OS: matte monochrome hardware precision, dot-matrix textures, and mechanical red. */
 :host [data-system-style="nothing"] {
+  --scrollbar-radius: 0px;
+  --scrollbar-active: var(--nothing-red-ink);
   color-scheme: dark;
   --nothing-bg: #0a0a0b;
   --nothing-surface: #141417;

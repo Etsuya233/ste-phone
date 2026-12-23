@@ -48,8 +48,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ios-line) transparent;
 }
 :host .agent-transcript-content {
   display: flex;

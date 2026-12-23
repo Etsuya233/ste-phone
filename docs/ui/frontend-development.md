@@ -24,6 +24,8 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 默认 `footerLayout="attached"` 把 Home 条的安全区放在底栏内部，测量结果已包含这段留白。悬浮 Dock 使用 `footerLayout="floating"`，`Page` 将底栏下方的间距和安全区一并计入避让。没有底栏时只保留系统安全区。
 
+桌面滚动条由 `foundation/scrollbar.css` 统一绘制。主题可覆盖 `--scrollbar-ink`、`--scrollbar-active`、`--scrollbar-radius` 和 `--scrollbar-sheen`，分别控制滑块颜色、交互色、圆角和高光。Chromium 下 Page 的纵向轨道复用 `--page-top` 与 `--page-bottom`，保留完整的滚动视口供玻璃栏和虚拟列表使用。嵌套列表按自己的边界滚动，只有延伸至系统栏下方时才单独给轨道留出间距。触屏和强制颜色模式沿用系统滚动条。
+
 默认 `layout="scroll"` 让内容层铺满屏幕。文字、图片可以滚到栏后，首尾内容和聚焦目标停在可操作范围内。搜索框放进 `NavBar` 的 `center` 插槽替代标题。固定在列表上方的筛选器需计入滚动定位的顶部避让高度。内部自行滚动的浏览器、日记书架使用 `layout="viewport"`。照片和地图使用 `layout="immersive"`，在 iOS 26 下画面延伸至栏后，浮动控件仍按 `--page-top` 和 `--page-bottom` 避让。
 
 工具栏使用 `footer={<Toolbar>…</Toolbar>}`。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。

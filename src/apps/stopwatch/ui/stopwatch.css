@@ -24,6 +24,12 @@
   font-size: var(--ios-body-size);
   font-variant-numeric: tabular-nums;
 }
+/* The lap list extends underneath Home independently of the outer Page. */
+@media (pointer: fine) and (forced-colors: none) {
+  :host .stopwatch-laps::-webkit-scrollbar-track:vertical {
+    margin-bottom: var(--page-bottom);
+  }
+}
 :host .stopwatch-laps li {
   border-top: var(--ios-hairline) solid var(--ios-line);
   display: flex;

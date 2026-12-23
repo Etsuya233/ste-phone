@@ -6,6 +6,8 @@
 /* Frutiger Aero / Windows Aero Glass system appearance.
    Scoped strictly under [data-system-style="aero"]; device geometry stays with the shell. */
 :host [data-system-style="aero"] {
+  --scrollbar-ink: var(--aero-blue-deep);
+  --scrollbar-sheen: var(--aero-sheen);
   --aero-ink: #0b2840;
   --aero-secondary: #355d78;
   --aero-blue: #0084d6;

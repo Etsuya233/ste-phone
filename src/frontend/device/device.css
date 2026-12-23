@@ -154,13 +154,17 @@
 :host .device-power {
   right: -14px;
   top: 185px;
-  width: 28px;
+  /* Keep the whole hit target outside the display, even with a narrow bezel. */
+  width: min(28px, calc(14px + var(--device-inset)));
   height: 58px;
   padding: 0;
   border: 0;
   background: transparent;
   z-index: 1;
   cursor: pointer;
+}
+:host .device-power svg {
+  display: none;
 }
 :host .device-power::before {
   content: "";

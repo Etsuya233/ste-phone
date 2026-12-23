@@ -9,6 +9,8 @@
 /* Windows Phone 8 Metro appearance: 0px radius, zero shadow, zero blur, pure flat contrast.
    Supports both Dark (default) and Light schemes plus 8 classic WP8 accent presets. */
 :host [data-system-style="metro"] {
+  --scrollbar-radius: 0px;
+  --scrollbar-active: var(--metro-accent-ink);
   color-scheme: dark;
   --metro-accent: #1ba1e2;
   --metro-accent-dark: #147cb0;

@@ -2,6 +2,7 @@
 
 /* Map Material color roles to Foundation's shared tokens; device sizes stay with the shell. */
 :host [data-system-style="material3"] {
+  --scrollbar-ink: var(--md-primary);
   color-scheme: light;
   --md-primary: #006c4c;
   --md-on-primary: #fff;

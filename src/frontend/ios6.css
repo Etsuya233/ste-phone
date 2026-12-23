@@ -4,6 +4,7 @@
 
 /* Classic iOS 6 skeuomorphic appearance scoped to the panel; geometry stays with the device. */
 :host [data-system-style="ios6"] {
+  --scrollbar-ink: var(--ios-blue);
   --ios-font:
     "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI",
     "Microsoft YaHei", sans-serif;

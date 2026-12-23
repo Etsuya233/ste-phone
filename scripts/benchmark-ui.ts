@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { build, type Plugin } from "esbuild";
-import { chromium, webkit, type Page } from "playwright";
+import { chromium, webkit, type Page, type Route } from "playwright";
 import ts from "typescript";
 import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
+import { checkScrollbars } from "./check-scrollbars.ts";
 import { checkMetro } from "./check-metro.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
@@ -35,7 +36,7 @@ const countBubbles: Plugin = {
   },
 };
 
-async function servePreview(page: Page) {
+async function buildPreview() {
   const { outputFiles } = await build({
     ...createBuildOptions(false),
     entryPoints: { index: "docs/ui/frontend-preview.tsx", style: "src/frontend/theme.css" },
@@ -43,7 +44,7 @@ async function servePreview(page: Page) {
     logLevel: "error",
   });
   const files = new Map(outputFiles.map((file) => ["/" + path.basename(file.path), file.contents]));
-  await page.route("**/*", (route) => {
+  return (route: Route) => {
     const url = new URL(route.request().url());
     if (url.origin !== "http://localhost") {
       return route.abort();
@@ -66,7 +67,7 @@ async function servePreview(page: Page) {
       contentType: url.pathname.endsWith(".css") ? "text/css" : "text/javascript",
       body: Buffer.from(file),
     });
-  });
+  };
 }
 
 async function open(page: Page, query: string) {
@@ -295,19 +296,28 @@ const useWebkit = process.argv.includes("--webkit");
 const browser = useWebkit
   ? await webkit.launch()
   : await chromium.launch({
+      ignoreDefaultArgs: ["--hide-scrollbars"],
       channel:
         process.env.PHONE_BROWSER_CHANNEL ?? (process.platform === "win32" ? "msedge" : undefined),
     });
 try {
+  const preview = await buildPreview();
+  const errors: Error[] = [];
+  if (!useWebkit && !process.argv.includes("--metro")) {
+    const desktop = await browser.newPage({ viewport: { width: 384, height: 640 } });
+    desktop.on("pageerror", (error) => errors.push(error));
+    await desktop.route("**/*", preview);
+    await checkScrollbars(desktop, open);
+    await desktop.close();
+  }
   const page = await browser.newPage({
     viewport: { width: 320, height: 568 },
     hasTouch: true,
     isMobile: true,
   });
   page.setDefaultTimeout(10_000);
-  const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
-  await servePreview(page);
+  await page.route("**/*", preview);
   if (!process.argv.includes("--metro")) {
     await checkStandardApps(page);
   }
