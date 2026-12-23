@@ -4,7 +4,7 @@ import {
   NavBar,
   NavigationStack,
   Page,
-  TabBar,
+  AppPage,
   GroupedList,
   ListCell,
 } from "../../../frontend/foundation/foundation.tsx";
@@ -16,11 +16,7 @@ import type {
   ModelConnectionsReader,
 } from "../../settings/public.ts";
 import type { GameEntry } from "../public.ts";
-import {
-  AgentActivityButton,
-  AgentHistoryPage,
-  AgentPage,
-} from "../../../frontend/agent/agent-history.tsx";
+import { AgentHistoryPage, AgentPage } from "../../../frontend/agent/agent-history.tsx";
 import { GameSettings } from "./settings.tsx";
 
 /** 多人游戏在自己的页面选择座位，游戏中心不读取各玩家的私有会话。 */
@@ -145,16 +141,28 @@ export function GameCenterApp(props: Props) {
           );
         }
         return (
-          <Page
+          <AppPage<Tab>
             className="gc"
-            navBar={
-              <NavBar
-                title={tab === "游戏" ? "Game Center" : tab}
-                back={{ label: "主屏", onClick: onHome }}
-                right={<AgentActivityButton onClick={() => nav.push("agents")} />}
-              />
-            }
-            footer={<TabBar<Tab> label="游戏中心" items={tabs} value={tab} onSelect={setTab} />}
+            title={tab === "游戏" ? "Game Center" : tab}
+            back={{ label: "主屏", onClick: onHome }}
+            actions={{
+              label: "游戏操作",
+              items: [
+                {
+                  label: "Agent 记录",
+                  icon: "activity",
+                  navIcon: true,
+                  onClick: () => nav.push("agents"),
+                },
+              ],
+            }}
+            tabs={{
+              appName: "Game Center",
+              label: "游戏中心",
+              items: tabs,
+              value: tab,
+              onSelect: setTab,
+            }}
           >
             <div className="gc-content" key={tab}>
               {error && <p role="alert">{error}</p>}
@@ -181,7 +189,7 @@ export function GameCenterApp(props: Props) {
                 </>
               )}
             </div>
-          </Page>
+          </AppPage>
         );
       }}
     </NavigationStack>

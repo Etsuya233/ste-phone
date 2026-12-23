@@ -13,6 +13,7 @@ import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
 import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
@@ -38,21 +39,25 @@ export function ModelConnections({
     }
   }
   return (
-    <Page
+    <AppPage
       className="model-connections-page"
-      navBar={
-        <NavBar
-          title="模型连接"
-          back={{ label: "设置", onClick: onBack }}
-          right={
-            <Button aria-label="添加模型连接" onClick={() => onEdit(null)}>
+      title="模型连接"
+      back={{ label: "设置", onClick: onBack }}
+      actions={{
+        label: "模型连接操作",
+        items: [
+          {
+            label: "添加模型连接",
+            icon: "add",
+            onClick: () => onEdit(null),
+            navContent: (
               <span className="model-connection-add" aria-hidden="true">
                 +
               </span>
-            </Button>
-          }
-        />
-      }
+            ),
+          },
+        ],
+      }}
     >
       {error ? (
         <p className="model-connection-error" role="alert">
@@ -119,7 +124,7 @@ export function ModelConnections({
       {saved.modelConnections.length === 0 ? (
         <p className="model-connection-note">还没有模型连接，点击右上角「+」添加。</p>
       ) : null}
-    </Page>
+    </AppPage>
   );
 }
 

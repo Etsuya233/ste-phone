@@ -1,0 +1,205 @@
+/* The current entry is the navigation stack's animation clock. The other page
+   and its rows must finish by the same frame, even when a gesture is interrupted. */
+:host
+  [data-transition="turnstile"]:is(
+    .navigation-stack--push,
+    .navigation-stack--pop,
+    .navigation-stack--drag,
+    .navigation-stack--reset
+  ) {
+  background: var(--ios-surface);
+  overflow: clip;
+}
+:host [data-transition="turnstile"] > .navigation-entry {
+  transform-origin: left center;
+  --turn-progress: var(--back-progress, 0);
+  --turn-front: perspective(1200px) rotateY(calc(-90deg * var(--turn-progress)));
+  --turn-back: perspective(1200px) rotateY(calc(66deg * (1 - var(--turn-progress))));
+}
+:host [data-transition="turnstile"].navigation-stack--push > .navigation-entry--current {
+  animation: phone-turn-in 320ms cubic-bezier(0.18, 0.75, 0.23, 1) both;
+}
+:host [data-transition="turnstile"].navigation-stack--push > .navigation-entry--beneath {
+  animation: phone-turn-away 175ms ease-in both;
+}
+:host
+  [data-transition="turnstile"]:is(.navigation-stack--drag, .navigation-stack--reset)
+  > .navigation-entry--current {
+  transform: var(--turn-front);
+}
+:host
+  [data-transition="turnstile"]:is(.navigation-stack--drag, .navigation-stack--reset)
+  > .navigation-entry--beneath {
+  transform: var(--turn-back);
+  opacity: var(--turn-progress);
+}
+:host [data-transition="turnstile"].navigation-stack--reset > .navigation-entry--current {
+  animation: phone-turn-reset 205ms ease-out both;
+}
+:host [data-transition="turnstile"].navigation-stack--reset > .navigation-entry--beneath {
+  animation: phone-turn-cover 205ms ease-out both;
+}
+:host [data-transition="turnstile"].navigation-stack--pop > .navigation-entry--current {
+  animation: phone-turn-out 290ms ease-in-out both;
+}
+:host [data-transition="turnstile"].navigation-stack--pop > .navigation-entry--beneath {
+  animation: phone-turn-reveal 290ms cubic-bezier(0.2, 0.75, 0.24, 1) both;
+}
+@keyframes phone-turn-in {
+  0%,
+  21% {
+    transform: perspective(1200px) rotateY(-90deg);
+  }
+  100% {
+    transform: perspective(1200px) rotateY(0deg);
+  }
+}
+@keyframes phone-turn-away {
+  from {
+    transform: perspective(1200px) rotateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: perspective(1200px) rotateY(66deg);
+    opacity: 0;
+  }
+}
+@keyframes phone-turn-out {
+  from {
+    transform: var(--turn-front);
+  }
+  74%,
+  100% {
+    transform: perspective(1200px) rotateY(-90deg);
+  }
+}
+@keyframes phone-turn-reveal {
+  from {
+    transform: var(--turn-back);
+    opacity: var(--turn-progress);
+  }
+  to {
+    transform: perspective(1200px) rotateY(0deg);
+    opacity: 1;
+  }
+}
+@keyframes phone-turn-reset {
+  from {
+    transform: var(--turn-front);
+  }
+  to {
+    transform: perspective(1200px) rotateY(0deg);
+  }
+}
+@keyframes phone-turn-cover {
+  from {
+    transform: var(--turn-back);
+    opacity: var(--turn-progress);
+  }
+  to {
+    transform: perspective(1200px) rotateY(66deg);
+    opacity: 0;
+  }
+}
+
+/* Keep stagger bounded for large lists. Only the arriving layer animates. */
+:host
+  [data-system-style="metro"][data-system-animations="on"]
+  :is(
+    .app-layer--entering,
+    .navigation-stack--push > .navigation-entry--current,
+    .navigation-stack--pop > .navigation-entry--beneath
+  )
+  :is(.ios-group-rows > .ios-cell, .wechat-row, .browser-work-item, .gc-launch):nth-child(-n + 7) {
+  animation: phone-row-in 145ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(44ms + var(--row-delay, 0ms))
+    both;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(2) {
+  --row-delay: 18ms;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(3) {
+  --row-delay: 36ms;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(4) {
+  --row-delay: 54ms;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(5) {
+  --row-delay: 72ms;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(6) {
+  --row-delay: 90ms;
+}
+:host
+  [data-system-style="metro"]
+  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(n + 7) {
+  --row-delay: 108ms;
+}
+@keyframes phone-row-in {
+  from {
+    opacity: 0;
+    translate: 36px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+:host [data-system-style="metro"][data-system-animations="on"] .app-layer--entering {
+  transform-origin: left center;
+  animation: phone-turn-in 340ms cubic-bezier(0.17, 0.78, 0.24, 1) both;
+}
+:host
+  [data-system-style="metro"][data-system-animations="on"]
+  .system-workspace:not([data-home-drag])
+  .app-layer--leaving {
+  transform-origin: left center;
+  transform: perspective(1200px) rotateY(-90deg);
+  border-radius: 0;
+}
+:host
+  [data-system-style="metro"][data-system-animations="on"]
+  .system-workspace:has(.app-layer--entering)
+  .home-slot {
+  transform-origin: left center;
+  animation: phone-tile-away 125ms ease-in var(--row-delay, 0ms) both;
+}
+@keyframes phone-tile-away {
+  to {
+    transform: perspective(440px) rotateY(85deg);
+    opacity: 0;
+  }
+}
+
+:host
+  .phone-panel[data-press="tilt"][data-system-animations="on"]
+  :is(.home-app, .ios-button, .ios-cell--action, .wechat-row, .gc-launch, .browser-work) {
+  transition:
+    transform 135ms ease-out,
+    opacity 100ms ease-out;
+}
+:host
+  .phone-panel[data-press="tilt"][data-system-animations="on"]
+  :is(
+    .home-app,
+    .ios-button,
+    .ios-cell--action,
+    .wechat-row,
+    .gc-launch,
+    .browser-work
+  ):enabled:active {
+  scale: 1;
+  transform: perspective(460px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+    scale(0.97);
+  transition-duration: 60ms;
+}

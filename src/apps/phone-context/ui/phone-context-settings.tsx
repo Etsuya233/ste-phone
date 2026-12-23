@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { PhoneContextPreset, PhoneContextService } from "../public.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { PhoneContextEditor } from "./phone-context-editor.tsx";
@@ -49,22 +47,21 @@ export function PhoneContextSettings({
           );
         }
         return (
-          <Page
+          <AppPage
             className="phone-context-page"
-            navBar={
-              <NavBar
-                title="ST 接入"
-                back={{ label: "设置", onClick: onBack }}
-                right={
-                  <Button
-                    disabled={!snapshot.chatId || snapshot.saving}
-                    onClick={() => navigation.push({ page: "editor", preset: null })}
-                  >
-                    新增
-                  </Button>
-                }
-              />
-            }
+            title="ST 接入"
+            back={{ label: "设置", onClick: onBack }}
+            actions={{
+              label: "宏绑定操作",
+              items: [
+                {
+                  label: "新增",
+                  icon: "add",
+                  disabled: !snapshot.chatId || snapshot.saving,
+                  onClick: () => navigation.push({ page: "editor", preset: null }),
+                },
+              ],
+            }}
           >
             <p className="phone-context-note">
               将宏绑定到应用提供的 App Intent，再复制到 ST 提示词。展开时同步读取已保存内容。
@@ -95,7 +92,7 @@ export function PhoneContextSettings({
                 还没有宏绑定，点击「新增」选择应用与 App Intent。
               </p>
             ) : null}
-          </Page>
+          </AppPage>
         );
       }}
     </NavigationStack>

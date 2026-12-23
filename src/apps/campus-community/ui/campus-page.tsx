@@ -31,14 +31,12 @@ export function CampusPage({
   state,
   title,
   back,
-  home = false,
   right,
   footer,
   children,
 }: Pick<CampusPageProps, "service" | "state"> & {
   title: string;
   back: () => void;
-  home?: boolean;
   right?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -46,13 +44,7 @@ export function CampusPage({
   return (
     <Page
       className="campus-page"
-      navBar={
-        <NavBar
-          title={title}
-          back={{ label: home ? "主屏幕" : "返回", onClick: back }}
-          right={right}
-        />
-      }
+      navBar={<NavBar title={title} back={{ label: "返回", onClick: back }} right={right} />}
       footer={footer}
     >
       <CampusFeedback service={service} state={state} />
@@ -61,7 +53,7 @@ export function CampusPage({
   );
 }
 
-function CampusFeedback({ service, state }: Pick<CampusPageProps, "service" | "state">) {
+export function CampusFeedback({ service, state }: Pick<CampusPageProps, "service" | "state">) {
   const status =
     state.phase === "generating" ? "正在生成…" : state.phase === "saving" ? "正在保存…" : null;
   const saved = state.phase === "idle" ? state.lastSaved : null;

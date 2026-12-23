@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
-import { Icon } from "../../../frontend/foundation/icon.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 import { GalleryGroups } from "./gallery-groups.tsx";
 import type { GalleryService } from "../gallery-service.ts";
@@ -65,42 +63,29 @@ export function GalleryLibrary({
 
   return (
     <>
-      <Page
+      <AppPage
         className="gallery-page"
         inert={upload.status !== "idle"}
-        navBar={
-          <NavBar
-            title="图库"
-            back={{ label: "主屏幕", onClick: onHome }}
-            right={
-              <NavBarActionGroup label="图库操作">
-                <Button
-                  aria-label="刷新图库"
-                  title="刷新图库"
-                  disabled={loading}
-                  onClick={() => void refresh({ refresh: true })}
-                >
-                  <Icon>
-                    <svg viewBox="0 0 24 24">
-                      <path d="M20 7v5h-5M19.4 12a7.5 7.5 0 1 0-1.9 5.2" />
-                    </svg>
-                  </Icon>
-                </Button>
-                <Button
-                  aria-label="上传到手机图库"
-                  title="上传到手机图库"
-                  onClick={() => input.current!.click()}
-                >
-                  <Icon>
-                    <svg viewBox="0 0 24 24">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  </Icon>
-                </Button>
-              </NavBarActionGroup>
-            }
-          />
-        }
+        title="图库"
+        back={{ label: "主屏幕", onClick: onHome }}
+        actions={{
+          label: "图库操作",
+          items: [
+            {
+              label: "刷新图库",
+              icon: "refresh",
+              navIcon: true,
+              disabled: loading,
+              onClick: () => void refresh({ refresh: true }),
+            },
+            {
+              label: "上传到手机图库",
+              icon: "add",
+              navIcon: true,
+              onClick: () => input.current!.click(),
+            },
+          ],
+        }}
       >
         <input
           ref={input}
@@ -177,7 +162,7 @@ export function GalleryLibrary({
             onOpenImage(photos, index);
           }}
         />
-      </Page>
+      </AppPage>
       {upload.status === "idle" ? null : (
         <GalleryUploadAlert gallery={gallery} state={upload} active={active} />
       )}

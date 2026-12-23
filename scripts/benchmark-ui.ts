@@ -6,6 +6,7 @@ import { chromium, webkit, type Page } from "playwright";
 import ts from "typescript";
 import { previewMessageCounts } from "../docs/ui/preview-wechat-long.ts";
 import { createBuildOptions, PACKAGE_ROOT } from "./build-lib.ts";
+import { checkMetro } from "./check-metro.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
 import { checkOverlayBars, checkPokerChat, checkScrollBounds } from "./check-page-layout.ts";
@@ -307,6 +308,16 @@ try {
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
   await servePreview(page);
+  if (!process.argv.includes("--metro")) {
+    await checkStandardApps(page);
+  }
+  await checkMetro(page, open);
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}
+
+async function checkStandardApps(page: Page) {
   await checkTyping(page, "long");
   await checkMessageSheet(page);
   await checkBackSwipe(page);
@@ -326,7 +337,4 @@ try {
   await checkUtilityApps(page, open);
   await checkDisplayModes(page);
   await checkPokerChat(page, open);
-  assert.deepEqual(errors, []);
-} finally {
-  await browser.close();
 }

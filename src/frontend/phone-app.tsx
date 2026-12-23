@@ -15,6 +15,8 @@ import type { StMenuEntry } from "./host/st-entry.tsx";
 import { usePhoneInputVisibility, usePhoneViewport } from "./device/use-phone-viewport.ts";
 import { deviceModels } from "./device/device-models.ts";
 import { SystemMotionProvider, useSystemMotionEnabled } from "./system/system-motion.tsx";
+import { presentationFor, SystemPresentation } from "./system/presentation.ts";
+import { usePressTilt } from "./system/use-press-tilt.ts";
 
 const VIEWPORT_GAP = 12;
 
@@ -59,6 +61,8 @@ export function PhoneApp({
     performance.getSnapshot,
   );
   const systemMotionEnabled = useSystemMotionEnabled(systemAnimations);
+  const presentation = presentationFor(selectedAppearance.systemStyle);
+  usePressTilt(panel, systemMotionEnabled && presentation.press === "tilt");
   const device = deviceModels[selectedAppearance.deviceModel];
   const { displayMode } = selectedAppearance;
   const fullscreen =
@@ -139,6 +143,7 @@ export function PhoneApp({
         id="ste-phone-panel"
         className={`phone-panel ${fullscreen ? "phone-panel--responsive" : ""}`}
         data-device={selectedAppearance.deviceModel}
+        data-press={presentation.press}
         data-system-style={selectedAppearance.systemStyle}
         data-color-scheme={selectedAppearance.colorScheme}
         data-accent={selectedAppearance.accentColor ?? undefined}
@@ -181,28 +186,30 @@ export function PhoneApp({
                 <path d="m5 5 10 10M15 5 5 15" />
               </svg>
             </button>
-            <AppFullscreen.Provider value={setAppFullscreen}>
-              <PhoneDevice
-                visible={open}
-                wallpaper={wallpaper}
-                homeScreen={homeScreen}
-                deviceModel={selectedAppearance.deviceModel}
-                systemStyle={selectedAppearance.systemStyle}
-                apps={apps}
-                appLimit={appLimit}
-                initialApp={initialApp}
-                scale={scale}
-                draggable={canDrag}
-                onPointerDown={startDrag}
-                onPointerMove={moveDrag}
-                onPointerUp={() => {
-                  drag.current = null;
-                }}
-                onLostPointerCapture={() => {
-                  drag.current = null;
-                }}
-              />
-            </AppFullscreen.Provider>
+            <SystemPresentation value={presentation}>
+              <AppFullscreen.Provider value={setAppFullscreen}>
+                <PhoneDevice
+                  visible={open}
+                  wallpaper={wallpaper}
+                  homeScreen={homeScreen}
+                  deviceModel={selectedAppearance.deviceModel}
+                  systemStyle={selectedAppearance.systemStyle}
+                  apps={apps}
+                  appLimit={appLimit}
+                  initialApp={initialApp}
+                  scale={scale}
+                  draggable={canDrag}
+                  onPointerDown={startDrag}
+                  onPointerMove={moveDrag}
+                  onPointerUp={() => {
+                    drag.current = null;
+                  }}
+                  onLostPointerCapture={() => {
+                    drag.current = null;
+                  }}
+                />
+              </AppFullscreen.Provider>
+            </SystemPresentation>
           </div>
         ) : null}
       </dialog>

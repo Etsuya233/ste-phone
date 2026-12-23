@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Alert,
-  Button,
-  NavBar,
-  NavBarActionGroup,
-  Page,
-} from "../../../frontend/foundation/foundation.tsx";
+import { Alert, Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserSnapshot } from "../browser-service.ts";
 import type { WebsiteWork } from "../browser.ts";
 import { BrowserCompassIcon, BrowserPlusIcon, BrowserSparkleIcon } from "./browser-icons.tsx";
@@ -57,26 +51,19 @@ export function BrowserLibrary({
 
   return (
     <>
-      <Page
+      <AppPage
         className="browser-page browser-library-page"
         inert={discardId !== null}
         largeTitle="浏览器"
-        navBar={
-          <NavBar
-            title="浏览器"
-            back={{ label: "主屏幕", onClick: onHome }}
-            right={
-              <NavBarActionGroup label="浏览器操作">
-                <Button onClick={onSettings} aria-label="模型设置">
-                  模型
-                </Button>
-                <Button onClick={onCreate} disabled={!canCreate}>
-                  新建
-                </Button>
-              </NavBarActionGroup>
-            }
-          />
-        }
+        title="浏览器"
+        back={{ label: "主屏幕", onClick: onHome }}
+        actions={{
+          label: "浏览器操作",
+          items: [
+            { label: "模型设置", navContent: "模型", icon: "settings", onClick: onSettings },
+            { label: "新建", icon: "add", onClick: onCreate, disabled: !canCreate },
+          ],
+        }}
       >
         <section className="browser-library">
           <header className="browser-library-head">
@@ -197,7 +184,7 @@ export function BrowserLibrary({
             </ul>
           )}
         </section>
-      </Page>
+      </AppPage>
       {discardId ? (
         <Alert
           title="舍弃未保存的修改？"

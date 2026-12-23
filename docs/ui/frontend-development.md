@@ -30,7 +30,11 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 整行主操作使用 `variant="action"`，输入表单使用 `variant="composer"`。有多组独立控件时使用 `variant="grouped"`，在各组容器上加 `data-toolbar-group`。iOS 26 由 `ios26-footer.css` 统一绘制玻璃背景和底部渐隐，渐隐区域允许触摸滚动。
 
-微信与 Twitter 的底部导航使用 `TabBar`，传入 `label`、`items`、`value` 和 `onSelect`。每项提供 `name` 和 `icon`，组件自动为当前项设置 `aria-current="page"`。实心图标内部需反白的细节标为 `ios-tab-icon-detail`。iOS 26 的悬浮样式由 `ios26-tab-bar.css` 统一提供。
+标准列表和多栏目首页使用 `AppPage`，传入 `title`、`back`、`actions`、`tabs`。栏目选择仍归业务页面，`appName` 用作 Pivot 上方的应用名，`pivotLabel` 可提供横向标题。每个操作只声明一次回调、禁用状态、名称与图标。普通顶栏默认显示名称，也可用 `navContent` 指定短文案或 `navIcon` 显示图标。Metro 把操作放入底部 `ApplicationBar`，`more` 仅提供已有功能的额外快捷入口。日记分页等专用底栏可与操作栏共存。聊天、编辑器、地图等继续用 `Page` 组合专用导航与底栏。
+
+`frontend/system/presentation.ts` 按系统风格选择标题、栏目、操作位置、按压反馈和栈转场。新增布局时在 Foundation 组合组件，保留同一个 Page、滚动容器和业务子树。不要在业务应用判断主题或用主题重建页面。新增转场在 CSS 中通过 `data-transition` 定义 push、pop、drag、reset，同时提供回弹中再次拖动时从变换矩阵读取进度的方法。当前层动画结束驱动导航收尾，子元素动画不得替代它。按压和转场统一遵循系统动画开关及减少动态效果偏好。
+
+底部导航使用 `TabBar`，传入 `label`、`items`、`value` 和 `onSelect`。每项提供 `name` 和 `icon`，组件自动为当前项设置 `aria-current="page"`。实心图标内部需反白的细节标为 `ios-tab-icon-detail`。iOS 26 的悬浮样式由 `ios26-tab-bar.css` 统一提供。
 
 `Switch` 使用受控 `checked` / `onCheckedChange`，`SegmentedControl` 使用受控 `value` / `onValueChange`；状态属于调用页面，不在组件内部复制或持久化。分段控件使用同组原生 radio 的键盘行为。`ListCell` 的点击行与带尾部交互控件的静态行分开使用，避免嵌套按钮。按钮默认 `type="button"`，用于表单提交时显式指定 `type="submit"`。
 
@@ -38,9 +42,9 @@ Foundation 组件应用位于 `src/apps/foundation/ui/`，可从主屏打开，�
 
 `ActionSheet` 提供 iOS 7 风格底部操作菜单，在当前 App 的页面坐标内绘制遮罩和分组按钮。菜单打开时底层页面设为 inert，支持点击遮罩或 Escape 关闭、Tab 焦点循环，关闭后焦点回到触发按钮；`control` 插槽可在说明与操作之间放置开关等控件，初始焦点和 Tab 顺序包含该控件。日记详情页通过导航栏右侧菜单使用该组件。
 
-`NavigationStack` 接收初始路由和路由渲染函数，入栈后保留之前页面的 DOM、控件状态与滚动容器；仅在出栈动画完成后移除顶页。隐藏页使用 `hidden` 和 `inert`，入栈转场 200ms，新页挂载后即可接收下一次操作，立即返回会中断入栈动画，正常出栈期间阻止重复导航，支持减少动态效果，返回恢复触发入口的焦点。路由页需各自拥有页面状态，异步数据由共享服务更新。外层 `active` 控制前台焦点与副作用，后台页不得抢焦点；聊天归属变化通过栈的 key 重建资料栈，数据库工作区仍由原服务按聊天拥有。
+`NavigationStack` 接收初始路由和路由渲染函数，入栈后保留之前页面的 DOM、控件状态与滚动容器；仅在出栈动画完成后移除顶页。隐藏页使用 `hidden` 和 `inert`，默认平移入栈 200ms，Metro 翻转入栈 320ms，新页挂载后即可接收下一次操作，立即返回会中断入栈动画，正常出栈期间阻止重复导航，支持减少动态效果，返回恢复触发入口的焦点。路由页需各自拥有页面状态，异步数据由共享服务更新。外层 `active` 控制前台焦点与副作用，后台页不得抢焦点；聊天归属变化通过栈的 key 重建资料栈，数据库工作区仍由原服务按聊天拥有。
 
-标准 NavigationStack 在有上一页且返回按钮可用时支持全屏右滑。左侧 10% 区域更宽容，输入、选区、弹层、地图和横向滚动容器保留自己的交互。松手时复用返回按钮的确认逻辑。页内滑动保持两层页面不透明，上一页只位移，当前页用边缘投影表达层次，避免整页透明度变化透出壁纸。Home 桌面名称使用独立阴影 token，Dock 只显示图标并保留按钮的无障碍名称。
+标准 NavigationStack 在有上一页且返回按钮可用时支持全屏右滑。左侧 10% 区域更宽容，输入、选区、弹层、地图和横向滚动容器保留自己的交互。松手时复用返回按钮的确认逻辑。Metro 的 Pivot 页面优先横滑切换栏目，详情页右滑返回。翻转时导航栈提供实色底板。默认平移保持两层页面不透明，上一页只位移，当前页用边缘投影表达层次，避免整页透明度变化透出壁纸。Home 桌面名称使用独立阴影 token，Dock 只显示图标并保留按钮的无障碍名称。
 
 ## 手机会话与设置
 

@@ -3,8 +3,7 @@ import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { AppId } from "../../../core/launcher/catalog.ts";
 import type { HomeScreenSettings } from "../../settings/public.ts";
 import { AppIcon } from "../../../frontend/system/app-icon.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 
@@ -48,10 +47,11 @@ export function AppStore({
   );
   return (
     <>
-      <Page
+      <AppPage
         className="app-store"
         inert={error !== null}
-        navBar={<NavBar title="App Store" back={{ label: "主屏幕", onClick: onHome }} />}
+        title="App Store"
+        back={{ label: "主屏幕", onClick: onHome }}
       >
         <div className="store-search">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -100,7 +100,7 @@ export function AppStore({
             <Button onClick={() => setSearch("")}>显示全部应用</Button>
           </div>
         ) : null}
-      </Page>
+      </AppPage>
       {error !== null ? (
         <Alert
           title="安装失败"

@@ -1,11 +1,9 @@
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { useEffect, useRef, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { SelectField } from "../../../frontend/foundation/select-field.tsx";
 import {
   defaultElevenLabsSpeechConnection,
@@ -117,19 +115,21 @@ export function SpeechSettingsPage({
 
   return (
     <>
-      <Page
+      <AppPage
         inert={discard}
-        navBar={
-          <NavBar
-            title="语音连接"
-            back={{ label: "设置", onClick: back }}
-            right={
-              <Button disabled={unavailable} onClick={() => submit(false)}>
-                {saved ? "已保存" : "保存"}
-              </Button>
-            }
-          />
-        }
+        title="语音连接"
+        back={{ label: "设置", onClick: back }}
+        actions={{
+          label: "语音操作",
+          items: [
+            {
+              label: saved ? "已保存" : "保存",
+              icon: saved ? "done" : "save",
+              disabled: unavailable,
+              onClick: () => submit(false),
+            },
+          ],
+        }}
       >
         <GroupedList description="保存后，声乐园配音、微信和日记朗读共用所选服务。">
           <SelectField
@@ -186,7 +186,7 @@ export function SpeechSettingsPage({
           </p>
         )}
         <ReadAloudCacheSettings cache={readAloudCache} active={active} />
-      </Page>
+      </AppPage>
       {discard && (
         <Alert
           active={active}

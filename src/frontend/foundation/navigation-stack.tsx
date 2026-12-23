@@ -1,7 +1,8 @@
-import { createContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useBackSwipe } from "./use-back-swipe.ts";
 import { useSystemMotion } from "../system/system-motion.tsx";
+import { SystemPresentation } from "../system/presentation.ts";
 
 /** Both pages are visible during a transition. Inactive apps keep their page state. */
 export const PageVisible = createContext(true);
@@ -22,6 +23,7 @@ export function NavigationStack<T>({
   active: boolean;
   children: (route: T, navigation: Navigation<T>) => ReactNode;
 }) {
+  const { transition } = useContext(SystemPresentation);
   const motionEnabled = useSystemMotion();
   const [entries, setEntries] = useState(() =>
     initialRoutes.map((route, id) => ({ route, id, focus: null as HTMLElement | null })),
@@ -36,6 +38,7 @@ export function NavigationStack<T>({
     enabled: active && entries.length > 1 && motion !== "pop",
     entryId: entries.at(-1)!.id,
     motionEnabled,
+    transition,
     setMotion,
   });
   const finish = () => {
@@ -102,6 +105,7 @@ export function NavigationStack<T>({
   return (
     <div
       ref={element}
+      data-transition={transition.name}
       className={`navigation-stack ${motion ? `navigation-stack--${motion}` : ""}`}
     >
       {entries.map((entry, index) => {

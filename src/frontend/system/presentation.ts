@@ -1,0 +1,51 @@
+import { createContext } from "react";
+import type { SystemStyle } from "../../apps/settings/public.ts";
+
+// A new transition supplies CSS for the four stack phases and the inverse
+// transform for grabbing a page while a canceled swipe is still animating.
+export interface PageTransition {
+  name: string;
+  progress(matrix: DOMMatrixReadOnly, width: number): number;
+}
+
+const slide: PageTransition = {
+  name: "slide",
+  progress: (matrix, width) => matrix.m41 / width,
+};
+const turnstile: PageTransition = {
+  name: "turnstile",
+  progress: (matrix) => Math.atan2(matrix.m13, matrix.m11) / (Math.PI / 2),
+};
+
+// Only structural choices belong here. Colors, metrics and keyframes live in theme CSS.
+interface Presentation {
+  tabs: "bottom" | "pivot";
+  actions: "navigation" | "application";
+  titles: "standard" | "large";
+  press: "scale" | "tilt";
+  transition: PageTransition;
+}
+
+const standard: Presentation = {
+  tabs: "bottom",
+  actions: "navigation",
+  titles: "standard",
+  press: "scale",
+  transition: slide,
+};
+
+const custom: Partial<Record<SystemStyle, Presentation>> = {
+  metro: {
+    tabs: "pivot",
+    actions: "application",
+    titles: "large",
+    press: "tilt",
+    transition: turnstile,
+  },
+};
+
+export function presentationFor(style: SystemStyle) {
+  return custom[style] ?? standard;
+}
+
+export const SystemPresentation = createContext(standard);

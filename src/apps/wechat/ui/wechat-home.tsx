@@ -1,12 +1,9 @@
 import { WechatSendPreferences } from "./wechat-send-preferences.tsx";
 import { useState } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { canReadWechatGroup } from "../wechat-group.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { TabBar } from "../../../frontend/foundation/toolbar.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import type { CharacterProfile } from "../../data-source/public.ts";
 import type { WechatConversation, WechatPerson } from "../wechat.ts";
@@ -47,38 +44,40 @@ export function WechatHome({
         (Date.parse(left.messages.at(-1)?.createdAt ?? "") || 0),
     );
   return (
-    <Page
-      navBar={
-        <NavBar
-          title={tab}
-          back={{ label: "主屏幕", onClick: onHome }}
-          right={
-            account && tab === "微信" ? (
-              <NavBarActionGroup label="会话操作">
-                <Button
-                  aria-label="发起群聊"
-                  disabled={state.loading || !!state.error}
-                  onClick={() => navigation.push({ page: "group-details" })}
-                >
-                  ＋
-                </Button>
-                <Button onClick={() => void wechat.prepare()}>刷新</Button>
-              </NavBarActionGroup>
-            ) : (
-              <Button onClick={() => void wechat.prepare()}>刷新</Button>
-            )
-          }
-        />
-      }
-      footer={
-        <TabBar
-          label="微信导航"
-          className="wechat-tabs"
-          items={tabs}
-          value={tab}
-          onSelect={setTab}
-        />
-      }
+    <AppPage
+      title={tab}
+      back={{ label: "主屏幕", onClick: onHome }}
+      actions={{
+        label: "会话操作",
+        items: [
+          ...(account && tab === "微信"
+            ? [
+                {
+                  label: "发起群聊",
+                  icon: "add" as const,
+                  navContent: "＋",
+                  disabled: state.loading || !!state.error,
+                  onClick: () => navigation.push({ page: "group-details" }),
+                },
+              ]
+            : []),
+          { label: "刷新", icon: "refresh", onClick: () => void wechat.prepare() },
+        ],
+        more: account
+          ? [
+              { label: "切换帐号", onClick: () => navigation.push({ page: "accounts" }) },
+              { label: "设置", onClick: () => navigation.push({ page: "settings" }) },
+            ]
+          : undefined,
+      }}
+      tabs={{
+        appName: "微信",
+        label: "微信导航",
+        className: "wechat-tabs",
+        items: tabs,
+        value: tab,
+        onSelect: setTab,
+      }}
     >
       {state.loading && <p className="wechat-notice">正在读取人物…</p>}
       {state.error && (
@@ -125,7 +124,7 @@ export function WechatHome({
           )}
         </>
       )}
-    </Page>
+    </AppPage>
   );
 }
 
@@ -286,7 +285,7 @@ function WechatMe({
 }
 
 const tabs = [
-  { name: "微信", icon: <ChatTabIcon /> },
+  { name: "微信", pivotLabel: "聊天", icon: <ChatTabIcon /> },
   { name: "通讯录", icon: <ContactsTabIcon /> },
   { name: "发现", icon: <DiscoverTabIcon /> },
   { name: "我", icon: <MeTabIcon /> },

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { TabBar } from "../../../frontend/foundation/toolbar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { CampusFeed, type CampusTab } from "./campus-feed.tsx";
 import { FollowingIcon, HomeIcon, PersonIcon } from "./campus-icons.tsx";
-import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
+import { CampusFeedback, type CampusPageProps } from "./campus-page.tsx";
 import { CampusProfile } from "./campus-profiles.tsx";
 import { useCampusClock } from "./use-campus-clock.ts";
 
@@ -28,31 +27,33 @@ export function CampusHome(props: CampusPageProps) {
   }, [tab]);
 
   return (
-    <CampusPage
-      {...props}
+    <AppPage<CampusTab>
+      className="campus-page"
       title="Twitter"
-      home
-      back={onHome}
-      right={
-        <Button
-          className="campus-nav-publish"
-          variant="filled"
-          disabled={!account || !writable}
-          onClick={() => navigation.push({ page: "compose" })}
-        >
-          发布
-        </Button>
-      }
-      footer={
-        <TabBar<CampusTab>
-          label="Twitter"
-          className="campus-tab-bar"
-          items={tabs}
-          value={tab}
-          onSelect={setTab}
-        />
-      }
+      back={{ label: "主屏幕", onClick: onHome }}
+      actions={{
+        label: "帖子操作",
+        items: [
+          {
+            label: "发布",
+            icon: "write",
+            variant: "filled",
+            className: "campus-nav-publish",
+            disabled: !account || !writable,
+            onClick: () => navigation.push({ page: "compose" }),
+          },
+        ],
+      }}
+      tabs={{
+        appName: "Twitter",
+        label: "Twitter",
+        className: "campus-tab-bar",
+        items: tabs,
+        value: tab,
+        onSelect: setTab,
+      }}
     >
+      <CampusFeedback service={props.service} state={state} />
       <div ref={top}>
         {tab === "我" ? (
           <CampusProfile {...props} account={account} now={now} self />
@@ -60,6 +61,6 @@ export function CampusHome(props: CampusPageProps) {
           <CampusFeed {...props} account={account} tab={tab} now={now} />
         )}
       </div>
-    </CampusPage>
+    </AppPage>
   );
 }

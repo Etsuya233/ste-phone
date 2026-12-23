@@ -1,0 +1,237 @@
+/* Large titles scroll naturally with the page. Keep the original accessible back button. */
+:host [data-system-style="metro"] .ios-page-large-title {
+  display: block;
+  margin: 6px 16px 16px;
+  color: var(--ios-ink);
+  font: 300 clamp(42px, 14cqw, 56px)/1.2 var(--ios-font);
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+:host [data-system-style="metro"] .ios-page--large-title > .ios-nav h1 {
+  display: none;
+}
+:host [data-system-style="metro"] .ios-page--large-title > .ios-nav .ios-nav-side--right {
+  grid-column: 3;
+}
+:host [data-system-style="metro"] :is(.ios-page--large-title, .ios-page:has(> .pivot)) {
+  --nav-height: 46px;
+}
+:host [data-system-style="metro"] :is(.ios-page--large-title, .ios-page:has(> .pivot)) > .ios-nav {
+  border: 0;
+  padding-inline: 10px;
+  gap: 4px;
+  background: var(--ios-surface);
+}
+:host [data-system-style="metro"] .ios-nav .ios-button.ios-nav-back {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ios-ink);
+}
+:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-nav-back-arrow {
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+}
+:host [data-system-style="metro"] .ios-page--large-title .ios-group {
+  margin-inline: 16px;
+}
+:host [data-system-style="metro"] .ios-page--large-title .ios-group-rows {
+  border: 0;
+  background: transparent;
+}
+:host [data-system-style="metro"] .ios-page--large-title .ios-cell {
+  padding-inline: 0;
+  border: 0;
+}
+:host [data-system-style="metro"] .ios-page--large-title .ios-cell--action .ios-cell-title {
+  font-weight: 300;
+  font-size: 23px;
+}
+:host [data-system-style="metro"] .ios-page--large-title .ios-cell-chevron {
+  display: none;
+}
+:host
+  [data-system-style="metro"]
+  .ios-page--large-title
+  .ios-cell:has(.appearance-choice input:checked) {
+  border-left: 0;
+  background: transparent;
+  color: var(--metro-accent-ink);
+}
+
+/* Pivot has its own fixed row. Its track may extend past the screen, never the scroll viewport. */
+:host .ios-page:has(> .pivot) {
+  --pivot-height: clamp(68px, 21cqw, 88px);
+  --page-top: calc(var(--status-height) + var(--nav-height) + var(--pivot-height));
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+}
+:host .ios-page:has(> .pivot) > .ios-page-content {
+  touch-action: pan-y pinch-zoom;
+}
+:host [data-system-style="metro"] .ios-page:has(> .pivot) > .ios-nav h1 {
+  font: 600 14px/1.3 var(--ios-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:host .pivot {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--status-height) + var(--nav-height));
+  height: var(--pivot-height);
+  z-index: 2;
+  overflow: clip;
+  background: var(--ios-surface);
+  user-select: none;
+  -webkit-user-select: none;
+}
+:host .pivot-track {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  margin-left: 16px;
+  white-space: nowrap;
+  font: 300 clamp(40px, 13.6cqw, 54px)/1.3 var(--ios-font);
+  color: var(--ios-secondary-ink);
+}
+:host .pivot-track > :is(button, span) {
+  flex: none;
+  letter-spacing: -0.045em;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+:host .pivot-track > span {
+  position: absolute;
+  right: calc(100% + 24px);
+  top: 0;
+}
+:host .pivot-track > button[aria-current] {
+  color: var(--ios-ink);
+}
+:host .pivot-track > button:focus-visible {
+  outline-offset: 0;
+}
+:host .pivot-track > button:active {
+  color: var(--ios-blue);
+}
+:host [data-system-style="metro"] .wechat-row > .wechat-avatar {
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .wechat-row--conversation + .wechat-row--conversation::before {
+  display: none;
+}
+:host [data-system-style="metro"] .wechat-conversation-heading strong {
+  font-size: 19px;
+  font-weight: 400;
+}
+:host [data-system-style="metro"] .gc-launch,
+:host [data-system-style="metro"] .gc-launch :is(b, .ios-icon--app) {
+  border-radius: 0;
+}
+
+:host [data-system-style="metro"] .browser-page {
+  --browser-radius: 0px;
+  --browser-action-radius: 0px;
+  --browser-shadow: none;
+  --browser-glow-top: transparent;
+  --browser-glow-bottom: transparent;
+}
+:host [data-system-style="metro"] .browser-library-page :is(.browser-model-chip, .browser-work) {
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .application-bar {
+  background: var(--metro-bar-bg);
+  color: var(--metro-ink);
+}
+
+/* Page measures the entire bar, including expanded labels, shortcuts and the safe area. */
+:host [data-system-style="metro"] .ios-footer:has(> .application-bar) {
+  background: var(--metro-bar-bg);
+  border: 0;
+}
+:host .application-bar {
+  background: var(--ios-footer-surface);
+  color: var(--ios-ink);
+  padding: 4px 0;
+}
+:host .application-commands {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0 44px;
+}
+:host .application-commands .ios-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  gap: 4px;
+  min-height: 46px;
+  width: min(25cqw, 90px);
+  font-size: 12px;
+  font-weight: 400;
+  color: inherit;
+}
+:host .application-commands .ios-button svg {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  border: 2px solid;
+  padding: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:host .application-commands .ios-button:enabled:active svg {
+  background: var(--ios-ink);
+  color: var(--ios-surface);
+  border-color: var(--ios-ink);
+}
+:host .application-commands .ios-button.application-more {
+  position: absolute;
+  right: 4px;
+  top: 0;
+  width: 44px;
+  font: 700 22px/1 var(--ios-font);
+  letter-spacing: 2px;
+}
+:host .application-bar > .ios-button {
+  display: block;
+  width: 100%;
+  padding: 8px 18px;
+  color: inherit;
+  text-align: start;
+  font-size: 18px;
+  font-weight: 400;
+  outline-offset: -3px;
+}
+:host .application-bar > .ios-button:enabled:active {
+  background: var(--ios-row-active);
+}
+:host
+  [data-system-animations="on"]
+  .application-bar[data-expanded="true"]
+  :is(.ios-button span, .application-bar > .ios-button) {
+  animation: phone-command-in 160ms ease-out both;
+}
+@keyframes phone-command-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

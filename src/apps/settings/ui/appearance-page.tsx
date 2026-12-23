@@ -8,8 +8,7 @@ import {
   type SystemStyle,
   type ThemeAccentPreset,
 } from "../public.ts";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
@@ -36,7 +35,7 @@ const systemChoices: Choice<SystemStyle>[] = [
   { value: "ios6", label: "iOS 6", detail: "拟物竖纹底板、立体光泽控件与玻璃托架" },
   { value: "aero", label: "Frutiger Aero", detail: "通透琉璃玻璃、水漾光泽与晶莹控件" },
   { value: "dark", label: "深空暗黑", detail: "OLED 纯黑层次、暗色磨砂与护眼对比" },
-  { value: "metro", label: "Metro", detail: "零圆角磁贴与大字排版，支持浅深与主题色" },
+  { value: "metro", label: "Metro", detail: "大字横滑导航、翻页动画与底部操作栏" },
   { value: "nothing", label: "Nothing", detail: "哑光石墨点阵、单色圆形图标与机械红点缀" },
 ];
 const colorSchemeOptions: readonly { value: ColorScheme; label: string }[] = [
@@ -152,10 +151,7 @@ export function AppearancePage({
     }
   }
   return (
-    <Page
-      className="appearance-page"
-      navBar={<NavBar title="外观" back={{ label: "设置", onClick: onBack }} />}
-    >
+    <AppPage className="appearance-page" title="外观" back={{ label: "设置", onClick: onBack }}>
       {error ? (
         <p className="appearance-error" role="alert">
           {error}
@@ -203,6 +199,6 @@ export function AppearancePage({
           ) : null}
         </GroupedList>
       ) : null}
-    </Page>
+    </AppPage>
   );
 }

@@ -4,6 +4,7 @@ export { TextField } from "./text-field.tsx";
 export { SelectField } from "./select-field.tsx";
 export { Icon } from "./icon.tsx";
 export { Toolbar, TabBar } from "./toolbar.tsx";
+export { AppPage } from "./app-page.tsx";
 export { Page } from "./page.tsx";
 export { NavBar, NavBarActionGroup } from "./nav-bar.tsx";
 export { SafeArea } from "./safe-area.tsx";

@@ -4,6 +4,7 @@ import type { PhoneSettingsService, Wallpaper, WallpaperImage } from "../setting
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -211,27 +212,28 @@ function WallpaperLibrary({
     }
   }
   return (
-    <Page
+    <AppPage
       className="wallpaper-library"
-      navBar={
-        <NavBar
-          title="壁纸"
-          back={{ label: "设置", onClick: navigation.pop }}
-          right={
-            <Button
-              className="wallpaper-add"
-              aria-label="上传壁纸"
-              disabled={uploading}
-              aria-busy={uploading}
-              onClick={() => input.current!.click()}
-            >
+      title="壁纸"
+      back={{ label: "设置", onClick: navigation.pop }}
+      actions={{
+        label: "壁纸操作",
+        items: [
+          {
+            label: "上传壁纸",
+            icon: "add",
+            className: "wallpaper-add",
+            disabled: uploading,
+            busy: uploading,
+            onClick: () => input.current!.click(),
+            navContent: (
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 4v16M4 12h16" />
               </svg>
-            </Button>
-          }
-        />
-      }
+            ),
+          },
+        ],
+      }}
     >
       <input
         ref={input}
@@ -299,7 +301,7 @@ function WallpaperLibrary({
           </button>
         ))}
       </div>
-    </Page>
+    </AppPage>
   );
 }
 function WallpaperPreview({

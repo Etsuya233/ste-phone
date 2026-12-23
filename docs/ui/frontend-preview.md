@@ -1,5 +1,11 @@
 # 前端开发与验收
 
+## Metro 导航
+
+运行 `pnpm bench:ui --metro`，或用 `pnpm bench:ui --metro --webkit` 检查 WebKit。用例覆盖大标题、展开操作栏后的滚动避让、Escape、栏目横滑与键盘切换、聊天草稿、减少动态效果、切换 iOS 26 后保留通讯录搜索。
+
+手动验收从 `/?settings=1&responsive=1` 选择 Metro 并开启「性能 → 系统动画」。回主屏按住磁贴边缘检查倾斜，进入设置观察列表逐行出现。右滑详情到一半再拖回，松手回弹期间重新右滑，页面应从当前角度继续。用 `/?wechat=1&wechat-test=long&responsive=1` 检查聊天、通讯录与详情返回，再用 `/?twitter=1` 和 `/?games=1` 检查其他栏目。关闭系统动画后应能继续横滑和返回。
+
 ## 扑克 · 粤西锄大地
 
 预览时打开 `/?games=poker&games-test=fast&responsive=1`，点击「手机」，在大厅选「游戏模拟」。预览模型通过正式工具查牌、出牌和聊天，不请求真实服务。去掉 `games-test=fast` 可放慢节奏。

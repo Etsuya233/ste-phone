@@ -2,8 +2,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import type { ChatContext, PhoneChat } from "../../../core/chat/public.ts";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { createChatBackup, parseChatBackup, type ChatBackupStorage } from "../chat-backup.ts";
 
 interface RestorePreview {
@@ -74,7 +73,7 @@ export function ChatDataPage({
 
   const canRestore = preview !== null && preview.target === current;
   return (
-    <Page navBar={<NavBar title="聊天数据" back={{ label: "设置", onClick: onBack }} />}>
+    <AppPage title="聊天数据" back={{ label: "设置", onClick: onBack }}>
       <input
         ref={input}
         type="file"
@@ -122,7 +121,7 @@ export function ChatDataPage({
           />
         </GroupedList>
       )}
-    </Page>
+    </AppPage>
   );
 }
 

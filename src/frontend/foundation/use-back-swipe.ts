@@ -1,6 +1,8 @@
+import type { PageTransition } from "../system/presentation.ts";
 import { useLayoutEffect } from "react";
 import type { RefObject } from "react";
 import { SwipeMotion } from "../system/swipe-motion.ts";
+import { canSwipePage, observePageSwipe } from "./page-swipe.ts";
 import { shouldReturn } from "./back-swipe.ts";
 
 interface SwipeOptions {
@@ -8,11 +10,9 @@ interface SwipeOptions {
   entryId: number;
   enabled: boolean;
   motionEnabled: boolean;
+  transition: PageTransition;
   setMotion: (motion: "drag" | "reset") => void;
 }
-
-const editor =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]';
 
 function availableBack(stack: HTMLElement) {
   const app = stack.closest(".app-content")!;
@@ -33,22 +33,11 @@ function availableBack(stack: HTMLElement) {
 }
 
 function ownsSwipe(target: Element, stack: HTMLElement) {
-  // Nested settings stacks delegate their root page to the nearest stack with history.
-  if (
-    target.closest(".navigation-stack:has(> .navigation-entry--beneath)") !== stack ||
-    target.closest(editor + ', [role="slider"], [draggable="true"], iframe, canvas, .ol-viewport')
-  ) {
-    return false;
-  }
-  for (let node: Element | null = target; node && node !== stack; node = node.parentElement) {
-    if (
-      node.scrollWidth > node.clientWidth &&
-      /auto|scroll/.test(getComputedStyle(node).overflowX)
-    ) {
-      return false;
-    }
-  }
-  return true;
+  return (
+    !target.closest(".ios-page:has(> .pivot)") &&
+    target.closest(".navigation-stack:has(> .navigation-entry--beneath)") === stack &&
+    canSwipePage(target, stack)
+  );
 }
 
 function trackSwipe(
@@ -115,7 +104,9 @@ function trackSwipe(
       }
       if (stack.classList.contains("navigation-stack--reset") && options.motionEnabled) {
         const top = stack.querySelector<HTMLElement>(":scope > .navigation-entry--current")!;
-        initial = new DOMMatrixReadOnly(getComputedStyle(top).transform).m41 / width;
+        // Resume a rebound from its actual pose, including the perspective turn.
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(top).transform);
+        initial = options.transition.progress(matrix, width);
         stack.style.setProperty("--back-progress", String(initial));
       }
       dragging = true;
@@ -144,25 +135,11 @@ function trackSwipe(
     cancel();
     back?.click();
   };
-  window.addEventListener("pointermove", move, { signal, capture: true });
-  window.addEventListener("pointerup", release, { signal, capture: true });
-  window.addEventListener("pointercancel", cancel, { signal });
-  window.addEventListener("pointerdown", cancel, { signal, capture: true });
-  window.addEventListener("blur", cancel, { signal });
-  document.addEventListener("visibilitychange", cancel, { signal });
-  stack.addEventListener(
-    "lostpointercapture",
-    (event) => {
-      if (event.target === stack) {
-        cancel();
-      }
-    },
-    { signal },
-  );
+  observePageSwipe(stack, signal, move, release, cancel);
 }
 
 export function useBackSwipe(options: SwipeOptions) {
-  const { element, entryId, enabled, motionEnabled } = options;
+  const { element, entryId, enabled, motionEnabled, transition } = options;
   useLayoutEffect(() => {
     if (!enabled) {
       return;
@@ -186,5 +163,5 @@ export function useBackSwipe(options: SwipeOptions) {
       controller?.abort();
       stack.removeEventListener("pointerdown", start);
     };
-  }, [element, entryId, enabled, motionEnabled]);
+  }, [element, entryId, enabled, motionEnabled, transition]);
 }

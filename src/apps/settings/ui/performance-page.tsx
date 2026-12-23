@@ -6,8 +6,7 @@ import type { PerformanceSettings } from "../public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
 
@@ -54,10 +53,7 @@ export function PerformancePage({
 
   return (
     <>
-      <Page
-        inert={confirming}
-        navBar={<NavBar title="性能" back={{ label: "设置", onClick: onBack }} />}
-      >
+      <AppPage inert={confirming} title="性能" back={{ label: "设置", onClick: onBack }}>
         <GroupedList description="控制手机窗口、主屏幕、后台卡片和页面转场的动画。">
           <ListCell
             title={
@@ -102,7 +98,7 @@ export function PerformancePage({
             {error}
           </p>
         ) : null}
-      </Page>
+      </AppPage>
       {confirming && (
         <Alert
           active={active}

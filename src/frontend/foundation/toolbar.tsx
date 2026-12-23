@@ -23,19 +23,21 @@ export function Toolbar(props: ToolbarProps) {
   return <div className={`${toolbarClasses[variant]} ${className}`} {...bar} />;
 }
 
+export interface Tabs<T extends string> {
+  label: string;
+  items: readonly { name: T; icon: ReactNode; pivotLabel?: string }[];
+  value: T;
+  onSelect(value: T): void;
+  className?: string;
+}
+
 export function TabBar<T extends string>({
   label,
   items,
   value,
   onSelect,
   className = "",
-}: {
-  label: string;
-  items: readonly { name: T; icon: ReactNode }[];
-  value: T;
-  onSelect(value: T): void;
-  className?: string;
-}) {
+}: Tabs<T>) {
   return (
     <nav className={`ios-tab-bar ${className}`} aria-label={label}>
       {items.map(({ name, icon }) => (
