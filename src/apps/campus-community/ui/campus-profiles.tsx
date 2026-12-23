@@ -160,14 +160,17 @@ export function CampusManageAccounts(props: CampusPageProps) {
       {...props}
       title="管理账号"
       back={navigation.pop}
-      right={
-        <Button
-          disabled={state.phase !== "idle" || !state.scopeKey}
-          onClick={() => navigation.push({ page: "edit-account" })}
-        >
-          新建
-        </Button>
-      }
+      actions={{
+        label: "账号操作",
+        items: [
+          {
+            label: "新建",
+            icon: "add",
+            disabled: state.phase !== "idle" || !state.scopeKey,
+            onClick: () => navigation.push({ page: "edit-account" }),
+          },
+        ],
+      }}
     >
       <div className="campus-section">
         <Button

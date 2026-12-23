@@ -1,5 +1,6 @@
 @import "./notes-list.css";
 @import "./notes-writing.css";
+@import "./notes-themes.css";
 
 :host .notes-app,
 :host .notes-stack {
@@ -8,7 +9,9 @@
 }
 
 /* The warm paper palette comes from the app icon; amber carries actions so yellow stays decoration. */
-:host .notes-app {
+:host
+  :where([data-system-style]:not([data-system-style="metro"], [data-system-style="material3"]))
+  .notes-app {
   --notes-paper: #fffdf8;
   --notes-paper-deep: #f6f0e2;
   --notes-card: #fffefb;
@@ -43,7 +46,11 @@
   --ios-footer-surface: #fffdf8e3;
   --ios-alert-surface: #fffdf7f5;
 }
-:host [data-color-scheme="dark"] .notes-app {
+:host
+  [data-color-scheme="dark"]:where(
+    :not([data-system-style="metro"], [data-system-style="material3"])
+  )
+  .notes-app {
   --notes-paper: #151411;
   --notes-paper-deep: #1e1c17;
   --notes-card: #211f1a;
@@ -118,13 +125,24 @@
   letter-spacing: 0.01em;
 }
 
-:host .notes-display {
-  margin: 0;
+:host .notes-page.ios-page--large-title > .ios-nav h1 {
+  display: none;
+}
+:host .notes-page.ios-page--large-title > .ios-nav .ios-nav-side--right {
+  grid-column: 3;
+}
+:host .notes-page .ios-page-large-title {
+  display: block;
+  margin: 18px 18px 14px;
   color: var(--notes-ink);
   font-size: clamp(30px, 9cqw, 38px);
   font-weight: 750;
   letter-spacing: -1.2px;
   line-height: 1.12;
+}
+
+:host .notes-page .ios-page-heading .ios-page-large-title {
+  margin: 0;
 }
 
 :host .notes-avatar {
@@ -177,40 +195,6 @@
   border-color: color-mix(in srgb, var(--ios-error-ink) 30%, transparent);
   background: var(--ios-error-surface);
   color: var(--ios-error-ink);
-}
-
-:host .notes-load-page .ios-page-content {
-  display: grid;
-}
-
-:host .notes-load-state {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 12px;
-  padding: 32px;
-}
-
-:host .notes-load-mark {
-  display: grid;
-  width: 68px;
-  height: 68px;
-  border: 1px solid var(--notes-line);
-  border-radius: 22px;
-  place-items: center;
-  background: var(--notes-card);
-  box-shadow: var(--notes-card-shadow);
-  color: var(--notes-accent-deep);
-}
-
-:host .notes-load-mark .notes-icon {
-  width: 30px;
-  height: 30px;
-}
-
-:host .notes-load-state .notes-message {
-  margin: 0;
-  text-align: center;
 }
 
 :host .notes-picker-hint {

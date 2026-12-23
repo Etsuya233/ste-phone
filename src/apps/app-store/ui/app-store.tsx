@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { useState, useSyncExternalStore } from "react";
 import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { AppId } from "../../../core/launcher/catalog.ts";
@@ -54,17 +55,7 @@ export function AppStore({
         back={{ label: "主屏幕", onClick: onHome }}
       >
         <div className="store-search">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
-          </svg>
-          <input
-            type="search"
-            aria-label="搜索应用"
-            placeholder="搜索应用"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
+          <SearchField label="搜索应用" value={search} onChange={setSearch} />
         </div>
         <ul className="store-list" aria-label="应用列表">
           {apps.map((id) => (

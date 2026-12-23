@@ -61,10 +61,11 @@
   font-weight: 650;
 }
 
-:host .campus-form :is(input:not([type="checkbox"]), textarea, select),
-:host .campus-reply input,
-:host .campus-candidate-search,
-:host .campus-search-input {
+:host .campus-page .ios-search {
+  margin: 0;
+}
+:host .campus-form :is(input:not([type="checkbox"], [type="search"]), textarea, select),
+:host .campus-reply input {
   min-width: 0;
   width: 100%;
   min-height: var(--control-size);

@@ -1,9 +1,10 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import {
   createNoteId,
   noteRoleKey,
@@ -50,20 +51,18 @@ export function NotesLoadPage({
   onRetry: () => void;
 }) {
   return (
-    <Page
+    <AppPage
       className="notes-page notes-load-page"
-      navBar={<NavBar title="备忘录" back={{ label: "主屏幕", onClick: onHome }} />}
+      title="备忘录"
+      back={{ label: "主屏幕", onClick: onHome }}
     >
-      <div className="notes-load-state">
-        <span className="notes-load-mark" aria-hidden="true">
-          <NotesPenIcon />
-        </span>
-        <p className="notes-message" role={error ? "alert" : "status"}>
-          {error ?? "正在读取备忘录…"}
-        </p>
-        {error ? <Button onClick={onRetry}>重试</Button> : null}
-      </div>
-    </Page>
+      <EmptyState
+        icon={<NotesPenIcon />}
+        title={error ?? "正在读取备忘录…"}
+        error={!!error}
+        retry={error ? onRetry : undefined}
+      />
+    </AppPage>
   );
 }
 
@@ -101,41 +100,64 @@ export function NotesListPage({
   }
 
   return (
-    <Page
+    <AppPage
       className="notes-page notes-list-page"
-      navBar={<NavBar back={{ label: "主屏幕", onClick: onHome }} />}
-      footer={
-        <NotesListFooter
-          count={visibleEntries.length}
-          onCreate={createNote}
-          onAiCreate={() => navigation.push({ page: "ai-new", role })}
-        />
+      title="备忘录"
+      largeTitle="备忘录"
+      back={{ label: "主屏幕", onClick: onHome }}
+      titleAccessory={
+        <Button
+          className="notes-role-pill"
+          onClick={() => navigation.push({ page: "roles" })}
+          aria-label={`切换角色，当前为${role.name}`}
+        >
+          <NotesRoleAvatar name={role.name} />
+          <span>{role.name}</span>
+          <NotesChevronIcon className="notes-role-chevron" />
+        </Button>
       }
+      actions={{
+        label: "新建备忘录",
+        items: [],
+        toolbar: {
+          items: [
+            {
+              label: "AI 新建",
+              icon: "sparkle",
+              onClick: () => navigation.push({ page: "ai-new", role }),
+              className: "notes-footer-ai",
+              navContent: (
+                <>
+                  <NotesSparkleIcon />
+                  AI 新建
+                </>
+              ),
+            },
+            {
+              label: "新建",
+              icon: "add",
+              onClick: createNote,
+              className: "notes-footer-create",
+              navContent: (
+                <>
+                  <NotesPlusIcon />
+                  新建
+                </>
+              ),
+            },
+          ],
+          render: (buttons) => (
+            <Toolbar className="notes-list-footer">
+              <output className="notes-list-total">{visibleEntries.length} 条</output>
+              <div className="notes-footer-actions" role="group" aria-label="新建备忘录">
+                {buttons}
+              </div>
+            </Toolbar>
+          ),
+        },
+      }}
     >
-      <header className="notes-masthead">
-        <div className="notes-masthead-row">
-          <h1 className="notes-display">备忘录</h1>
-          <Button
-            className="notes-role-pill"
-            onClick={() => navigation.push({ page: "roles" })}
-            aria-label={`切换角色，当前为${role.name}`}
-          >
-            <NotesRoleAvatar name={role.name} />
-            <span>{role.name}</span>
-            <NotesChevronIcon className="notes-role-chevron" />
-          </Button>
-        </div>
-      </header>
-      <div className="notes-search">
-        <NotesSearchIcon className="notes-search-icon" />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索备忘录"
-          aria-label="搜索备忘录"
-        />
-      </div>
+      <SearchField className="notes-search" label="搜索备忘录" value={query} onChange={setQuery} />
       {visibleEntries.length ? (
         <ul className="notes-entry-list" aria-label="备忘录列表">
           {visibleEntries.map((entry) => (
@@ -147,35 +169,14 @@ export function NotesListPage({
           ))}
         </ul>
       ) : (
-        <NotesEmptyState searching={Boolean(search)} />
+        <EmptyState
+          icon={search ? <NotesSearchIcon /> : <NotesPenIcon />}
+          title={search ? "没有找到备忘录" : "还没有备忘录"}
+        >
+          {search ? "换个关键词，或切换到其他角色看看。" : "写下一点想法，或者让 AI 先起个草。"}
+        </EmptyState>
       )}
-    </Page>
-  );
-}
-
-function NotesListFooter({
-  count,
-  onCreate,
-  onAiCreate,
-}: {
-  count: number;
-  onCreate: () => void;
-  onAiCreate: () => void;
-}) {
-  return (
-    <Toolbar className="notes-list-footer">
-      <output className="notes-list-total">{count} 条</output>
-      <div className="notes-footer-actions" role="group" aria-label="新建备忘录">
-        <Button className="notes-footer-ai" onClick={onAiCreate}>
-          <NotesSparkleIcon />
-          AI 新建
-        </Button>
-        <Button className="notes-footer-create" onClick={onCreate}>
-          <NotesPlusIcon />
-          新建
-        </Button>
-      </div>
-    </Toolbar>
+    </AppPage>
   );
 }
 
@@ -184,8 +185,8 @@ function NotesEntryRow({ entry, onOpen }: { entry: NoteEntry; onOpen: () => void
   const summary = noteSummary(entry.blocks);
   const imageCount = entry.blocks.filter((block) => block.type === "image").length;
   return (
-    <li>
-      <button type="button" className="notes-entry" onClick={onOpen}>
+    <li data-list-item>
+      <button type="button" className="notes-entry" data-pressable onClick={onOpen}>
         <span className="notes-entry-copy">
           <span className="notes-entry-title">{title}</span>
           {summary ? <span className="notes-entry-summary">{summary}</span> : null}
@@ -197,19 +198,5 @@ function NotesEntryRow({ entry, onOpen }: { entry: NoteEntry; onOpen: () => void
         <NotesChevronIcon className="notes-entry-chevron" />
       </button>
     </li>
-  );
-}
-
-function NotesEmptyState({ searching }: { searching: boolean }) {
-  return (
-    <div className="notes-empty" role="status">
-      <span className="notes-empty-mark" aria-hidden="true">
-        {searching ? <NotesSearchIcon /> : <NotesPenIcon />}
-      </span>
-      <h2>{searching ? "没有找到备忘录" : "还没有备忘录"}</h2>
-      <p>
-        {searching ? "换个关键词，或切换到其他角色看看。" : "写下一点想法，或者让 AI 先起个草。"}
-      </p>
-    </div>
   );
 }

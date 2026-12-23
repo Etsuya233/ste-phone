@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -76,15 +77,7 @@ export function CampusCreateAccounts(props: CampusPageProps) {
         >
           {allSelected ? "取消全选" : "全选"}
         </Button>
-        <input
-          type="search"
-          className="campus-search-input"
-          aria-label="搜索人物"
-          placeholder="搜索人物"
-          value={query}
-          disabled={busy}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <SearchField label="搜索人物" value={query} disabled={busy} onChange={setQuery} />
         {!state.authorsReady ? <p>正在读取人物资料…</p> : null}
         {state.authorsReady && !state.authors.length ? <p>当前资料中没有人物。</p> : null}
         {state.authorsReady && state.authors.length && !visible.length ? (

@@ -5,12 +5,12 @@ export function ReadAloudPlayer({
   controller,
   snapshot,
   title,
-  tone,
+  className,
 }: {
   controller: ReadAloudController;
   snapshot: Exclude<ReadAloudSnapshot, { status: "idle" }>;
   title: string;
-  tone: "wechat" | "diary";
+  className: string;
 }) {
   const { status } = snapshot;
   const { stateText, toggleLabel } = readAloudLabels(status);
@@ -27,7 +27,7 @@ export function ReadAloudPlayer({
   }
   return (
     <div
-      className={`read-aloud-player read-aloud-player--${tone}`}
+      className={`read-aloud-player ${className}`}
       data-status={status}
       role="region"
       aria-label={`${title}，${stateText}，第 ${snapshot.segment} 段，共 ${snapshot.total} 段`}

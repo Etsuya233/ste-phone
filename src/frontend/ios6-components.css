@@ -56,7 +56,7 @@
   :is(.ios-cell-subtitle, .ios-cell-value, .ios-cell-chevron) {
   color: #fff;
 }
-:host [data-system-style="ios6"] .appearance-check {
+:host [data-system-style="ios6"] .ios-radio-check {
   color: #385487;
   font-weight: 700;
 }

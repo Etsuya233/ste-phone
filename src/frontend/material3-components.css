@@ -62,19 +62,13 @@
 :host [data-system-style="material3"] .ios-cell {
   min-height: 56px;
 }
-:host
-  [data-system-style="material3"]
-  :is(
-    .ios-cell + .ios-cell,
-    .model-connection-header + .model-connection-header,
-    .model-connection-header + .model-connection-wide-action
-  ) {
+:host [data-system-style="material3"] .ios-cell + .ios-cell {
   border-top: 0;
 }
-:host [data-system-style="material3"] .ios-cell:has(.appearance-choice) {
+:host [data-system-style="material3"] .ios-cell:has(.ios-radio-choice) {
   padding-block: 0;
 }
-:host [data-system-style="material3"] .ios-cell:has(.appearance-choice input:checked) {
+:host [data-system-style="material3"] .ios-cell:has(.ios-radio-choice input:checked) {
   background-color: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
 }
@@ -127,7 +121,7 @@
 :host [data-system-style="material3"] .ios-text-field + .ios-text-field {
   border: 0;
 }
-:host [data-system-style="material3"] :is(input[type="search"], .map-search-field) {
+:host [data-system-style="material3"] :is(input[type="search"], [data-search-field]) {
   border: 0;
   border-radius: var(--md-shape-full);
   background: var(--md-surface-container-high);
@@ -273,11 +267,10 @@
     .ios-text-field input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
-    .map-search-field:has(input:focus-visible),
+    [data-search-field]:has(input:focus-visible),
     .ios-segment input:focus-visible + span,
     .ios-switch input:focus-visible + .ios-switch-track,
-    .appearance-choice:has(input:focus-visible),
-    .model-connection-choice:has(input:focus-visible)
+    .ios-radio-choice:has(input:focus-visible)
   ) {
   outline: none;
 }
@@ -291,9 +284,9 @@
     .ios-text-field input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
-    .map-search-field:has(input:focus-visible),
+    [data-search-field]:has(input:focus-visible),
     .ios-segment input:focus-visible + span,
-    .ios-cell:has(:is(.appearance-choice, .model-connection-choice) input:focus-visible)
+    .ios-cell:has(.ios-radio-choice input:focus-visible)
   ) {
   background-color: var(--md-focus-container);
   color: var(--md-on-focus-container);
@@ -328,11 +321,10 @@
       .ios-text-field input:focus-visible,
       .ios-select-field select:focus-visible,
       input[type="search"]:focus-visible,
-      .map-search-field:has(input:focus-visible),
+      [data-search-field]:has(input:focus-visible),
       .ios-segment input:focus-visible + span,
       .ios-switch input:focus-visible + .ios-switch-track,
-      .appearance-choice:has(input:focus-visible),
-      .model-connection-choice:has(input:focus-visible)
+      .ios-radio-choice:has(input:focus-visible)
     ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

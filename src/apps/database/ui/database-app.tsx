@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
@@ -6,8 +7,7 @@ import { DatabaseResults, TablePreview } from "./table-preview.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 
 type DatabaseRoute = { object: string | null } | { preview: string };
@@ -103,31 +103,31 @@ function DatabasePage({
   }[state.status];
   return (
     <div ref={container} className="database-app">
-      <Page
+      <AppPage
         className="database-page"
-        navBar={
-          <NavBar
-            title={route.object ? "对象结构" : "Fake DBeaver"}
-            back={{
-              label: route.object !== null ? "数据库" : "主屏幕",
-              onClick: () =>
-                route.object !== null
-                  ? (() => {
-                      database.edit({ selected: null });
-                      navigation.pop();
-                    })()
-                  : onHome(),
-            }}
-            right={
-              <Button
-                disabled={state.status === "loading" || !state.context.available}
-                onClick={() => void database.load(true).catch(() => {})}
-              >
-                刷新
-              </Button>
-            }
-          />
+        title={route.object ? "对象结构" : "Fake DBeaver"}
+        back={
+          route.object !== null
+            ? {
+                label: "数据库",
+                onClick: () => {
+                  database.edit({ selected: null });
+                  navigation.pop();
+                },
+              }
+            : { label: "主屏幕", onClick: onHome }
         }
+        actions={{
+          label: "数据库操作",
+          items: [
+            {
+              label: "刷新",
+              icon: "refresh",
+              disabled: state.status === "loading" || !state.context.available,
+              onClick: () => void database.load(true).catch(() => {}),
+            },
+          ],
+        }}
       >
         {!route.object && (
           <>
@@ -193,15 +193,13 @@ function DatabasePage({
             )
           ) : (
             <>
-              <div className="database-search">
-                <input
-                  type="search"
-                  aria-label="搜索数据库对象"
-                  placeholder="搜索表名或说明"
-                  value={editor.search}
-                  onChange={(event) => database.edit({ search: event.target.value })}
-                />
-              </div>
+              <SearchField
+                className="database-search"
+                label="搜索数据库对象"
+                placeholder="搜索表名或说明"
+                value={editor.search}
+                onChange={(search) => database.edit({ search })}
+              />
               <GroupedList
                 title={`对象 · ${matches?.length ?? 0}`}
                 description="查询 Memory 已提交的原始记录，人物资料不含手机内的覆写。"
@@ -275,7 +273,7 @@ function DatabasePage({
             )}
           </>
         )}
-      </Page>
+      </AppPage>
     </div>
   );
 }

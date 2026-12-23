@@ -1,9 +1,7 @@
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  NavBar,
   NavigationStack,
-  Page,
   AppPage,
   GroupedList,
   ListCell,
@@ -93,9 +91,10 @@ export function GameCenterApp(props: Props) {
       {(route, nav) => {
         if (route === "agents") {
           return (
-            <Page
+            <AppPage
               className="agent-overview"
-              navBar={<NavBar title="Agent" back={{ label: "返回", onClick: nav.pop }} />}
+              title="Agent"
+              back={{ label: "返回", onClick: nav.pop }}
             >
               <div className="game-settings">
                 <GroupedList title="游戏记录">
@@ -112,7 +111,7 @@ export function GameCenterApp(props: Props) {
                 </GroupedList>
                 <AgentSettings preferences={preferences} />
               </div>
-            </Page>
+            </AppPage>
           );
         }
         if (route !== "main") {
@@ -176,6 +175,8 @@ export function GameCenterApp(props: Props) {
                       key={entry.id}
                       type="button"
                       className="gc-launch"
+                      data-list-item
+                      data-pressable
                       onClick={() => launch(entry)}
                     >
                       <AppIcon app={entry.id} />

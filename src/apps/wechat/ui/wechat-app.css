@@ -192,20 +192,14 @@
   overflow: hidden;
 }
 :host .wechat-search {
-  padding: 8px 12px;
-  background: var(--ios-surface);
+  margin: 8px 12px;
+  font-size: 15px;
 }
 :host .wechat-search input {
-  width: 100%;
   min-height: 36px;
-  padding: 6px 10px;
   border: 0;
   border-radius: 5px;
   background: var(--wechat-search-fill);
-  color: var(--ios-ink);
-  font: inherit;
-  font-size: 15px;
-  outline: none;
 }
 :host .wechat-person-page .ios-group {
   margin-block: 16px;
@@ -320,4 +314,29 @@
   color: var(--ios-secondary-ink);
   font-size: var(--ios-caption-size);
   white-space: nowrap;
+}
+
+:host [data-system-style="metro"] .wechat-row > .wechat-avatar {
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .wechat-row--conversation + .wechat-row--conversation::before {
+  display: none;
+}
+:host [data-system-style="metro"] .wechat-conversation-heading strong {
+  font-size: 19px;
+  font-weight: 400;
+}
+
+:host .read-aloud-player--wechat {
+  --read-aloud-bg: transparent;
+  --read-aloud-ink: var(--ios-ink);
+  --read-aloud-soft: var(--ios-secondary-ink);
+  --read-aloud-line: var(--wechat-feed-line, var(--ios-line));
+  --read-aloud-accent: #07c160;
+  --read-aloud-track: #07c1601f;
+  --read-aloud-danger: var(--ios-red);
+}
+:host [data-color-scheme="dark"] .read-aloud-player--wechat {
+  --read-aloud-accent: #27c86b;
+  --read-aloud-track: #27c86b2b;
 }

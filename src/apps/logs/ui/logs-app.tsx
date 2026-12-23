@@ -1,3 +1,5 @@
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState, useSyncExternalStore } from "react";
 import { LogDetail } from "./log-detail.tsx";
 import { formatTime, levelName, logAppName } from "./log-labels.ts";
@@ -5,9 +7,7 @@ import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 import type {
@@ -113,23 +113,23 @@ function LogsRoot({
     .reverse();
   return (
     <>
-      <Page
+      <AppPage
         className="logs-page"
         inert={confirming}
-        navBar={
-          <NavBar
-            title="日志"
-            back={{ label: "主屏幕", onClick: onHome }}
-            right={
-              <Button
-                disabled={loading || clearing || (entries.length === 0 && !storageError)}
-                onClick={() => setConfirming(true)}
-              >
-                {clearing ? "清除中…" : "清除全部"}
-              </Button>
-            }
-          />
-        }
+        title="日志"
+        back={{ label: "主屏幕", onClick: onHome }}
+        actions={{
+          label: "日志操作",
+          items: [
+            {
+              label: clearing ? "清除中…" : "清除全部",
+              icon: "clear",
+              busy: clearing,
+              disabled: loading || clearing || (entries.length === 0 && !storageError),
+              onClick: () => setConfirming(true),
+            },
+          ],
+        }}
       >
         <div className="logs-filters">
           <SegmentedControl
@@ -154,17 +154,19 @@ function LogsRoot({
           </div>
         ) : null}
         {visible.length === 0 ? (
-          <p className="logs-empty" role="status">
-            {loading
-              ? "正在读取日志…"
-              : entries.length === 0
-                ? "还没有日志。最多保留最近 1000 条，受存储容量限制。"
-                : "当前筛选没有日志。"}
-          </p>
+          <EmptyState
+            title={
+              loading ? "正在读取日志…" : entries.length === 0 ? "还没有日志" : "当前筛选没有日志"
+            }
+          >
+            {!loading && entries.length === 0
+              ? "最多保留最近 1000 条，受存储容量限制。"
+              : undefined}
+          </EmptyState>
         ) : (
           <LogsList entries={visible} onOpen={onOpen} />
         )}
-      </Page>
+      </AppPage>
       {confirming ? (
         <Alert
           title="清除全部日志？"
@@ -206,6 +208,7 @@ function LogsList({
       {(entry) => (
         <button
           type="button"
+          data-pressable
           className={`logs-row ${entry.level === "error" ? "logs-row--error" : ""}`}
           onClick={() => onOpen(entry)}
         >
@@ -245,7 +248,7 @@ function LogAppFilter({
     logAppName(left).localeCompare(logAppName(right), "zh-CN"),
   );
   return (
-    <Page navBar={<NavBar title="筛选应用" back={{ label: "日志", onClick: onBack }} />}>
+    <AppPage title="筛选应用" back={{ label: "日志", onClick: onBack }}>
       <GroupedList description="只列出当前日志中出现过的应用。">
         <ListCell
           title="全部应用"
@@ -261,6 +264,6 @@ function LogAppFilter({
           />
         ))}
       </GroupedList>
-    </Page>
+    </AppPage>
   );
 }

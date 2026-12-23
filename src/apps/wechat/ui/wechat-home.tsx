@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { WechatSendPreferences } from "./wechat-send-preferences.tsx";
 import { useState } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
@@ -142,6 +143,8 @@ function WechatConversations({
             <button
               type="button"
               className="wechat-row wechat-row--conversation"
+              data-list-item
+              data-pressable
               key={conversation.id}
               onClick={() => onOpen(group?.id ?? other!.id, !!group)}
             >
@@ -199,20 +202,14 @@ function WechatContacts({
     .toSorted((left, right) => left.name.localeCompare(right.name, "zh-Hans-CN"));
   return (
     <>
-      <div className="wechat-search">
-        <input
-          type="search"
-          aria-label="搜索联系人"
-          placeholder="搜索联系人"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
+      <SearchField className="wechat-search" label="搜索联系人" value={query} onChange={setQuery} />
       <div className="wechat-rows">
         {visible.map((person) => (
           <button
             type="button"
             className="wechat-row"
+            data-list-item
+            data-pressable
             key={person.id}
             onClick={() => onOpen(person.id)}
           >

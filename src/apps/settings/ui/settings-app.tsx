@@ -60,10 +60,7 @@ export function SettingsApp({
     <NavigationStack<SettingsRoute> initialRoutes={[{ page: "root" }]} active={active}>
       {(route, navigation) =>
         route.page === "root" ? (
-          <Page
-            largeTitle="设置"
-            navBar={<NavBar title="设置" back={{ label: "主屏幕", onClick: onHome }} />}
-          >
+          <AppPage title="设置" largeTitle="设置" back={{ label: "主屏幕", onClick: onHome }}>
             <GroupedList>
               <ListCell title="外观" onClick={() => navigation.push({ page: "appearance" })} />
               <ListCell title="性能" onClick={() => navigation.push({ page: "performance" })} />
@@ -81,7 +78,7 @@ export function SettingsApp({
                 />
               )}
             </GroupedList>
-          </Page>
+          </AppPage>
         ) : route.page === "chat-data" ? (
           <ChatDataPage chat={chat} storage={route.storage} onBack={navigation.pop} />
         ) : route.page === "phone-context" ? (

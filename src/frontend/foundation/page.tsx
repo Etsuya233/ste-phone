@@ -30,6 +30,7 @@ export function Page({
   children,
   navBar,
   largeTitle,
+  titleAccessory,
   footer,
   footerLayout = "attached",
   layout = "scroll",
@@ -40,6 +41,7 @@ export function Page({
   children: ReactNode;
   navBar?: ReactNode;
   largeTitle?: string;
+  titleAccessory?: ReactNode;
   footer?: ReactNode;
   footerLayout?: "attached" | "floating";
   layout?: "scroll" | "viewport" | "immersive";
@@ -47,6 +49,7 @@ export function Page({
   appearance?: "surface" | "wallpaper";
   inert?: boolean;
 }) {
+  const heading = largeTitle ? <h1 className="ios-page-large-title">{largeTitle}</h1> : null;
   return (
     <section
       inert={inert}
@@ -54,7 +57,14 @@ export function Page({
     >
       {navBar}
       <div className="ios-page-content">
-        {largeTitle ? <h1 className="ios-page-large-title">{largeTitle}</h1> : null}
+        {titleAccessory ? (
+          <div className="ios-page-heading">
+            {heading}
+            {titleAccessory}
+          </div>
+        ) : (
+          heading
+        )}
         {children}
       </div>
       {footer ? (

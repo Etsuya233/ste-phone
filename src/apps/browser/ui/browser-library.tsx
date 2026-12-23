@@ -227,8 +227,8 @@ function WorkCard({
   const title = work.title || "未命名作品";
   const versions = work.versions.length;
   return (
-    <li className="browser-work-item">
-      <button type="button" className="browser-work" onClick={onOpen}>
+    <li className="browser-work-item" data-list-item>
+      <button type="button" className="browser-work" data-pressable onClick={onOpen}>
         <span className="browser-work-chrome">
           <span className="browser-work-lights" aria-hidden="true">
             <i />

@@ -101,19 +101,11 @@
   padding-bottom: calc(var(--page-bottom) + 32px);
 }
 
-:host .notes-ai-intro {
-  padding: 18px 18px 12px;
-}
-
 :host .notes-ai-body {
   padding: 0 18px;
 }
 
 @media (max-width: 340px) {
-  :host .notes-ai-intro {
-    padding-inline: 14px;
-  }
-
   :host .notes-ai-body {
     padding-inline: 14px;
   }

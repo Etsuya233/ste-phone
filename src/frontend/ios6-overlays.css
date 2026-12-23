@@ -187,7 +187,7 @@
       input[type="search"]:focus-visible,
       .ios-segment input:focus-visible + span,
       .ios-switch input:focus-visible + .ios-switch-track,
-      .appearance-choice:has(input:focus-visible)
+      .ios-radio-choice:has(input:focus-visible)
     ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

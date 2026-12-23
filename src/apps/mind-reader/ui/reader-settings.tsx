@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { GroupedList, NavBar, Page, Switch } from "../../../frontend/foundation/foundation.tsx";
+import { GroupedList, AppPage, Switch } from "../../../frontend/foundation/foundation.tsx";
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { ModelRow } from "../../../frontend/games/model-row.tsx";
 import type { GamePageProps } from "./game-page.tsx";
@@ -20,9 +20,10 @@ export function MindReaderSettings({ state, service, navigation }: GamePageProps
   }
 
   return (
-    <Page
+    <AppPage
       className="agent-overview games-settings-page"
-      navBar={<NavBar title="读心术设置" back={{ label: "返回", onClick: navigation.pop }} />}
+      title="读心术设置"
+      back={{ label: "返回", onClick: navigation.pop }}
     >
       <div className="game-settings">
         <GroupedList title="模型与资料">
@@ -38,6 +39,6 @@ export function MindReaderSettings({ state, service, navigation }: GamePageProps
         {error && <p role="alert">{error}</p>}
         <AgentSettings preferences={preferences} />
       </div>
-    </Page>
+    </AppPage>
   );
 }

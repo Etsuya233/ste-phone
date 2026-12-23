@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -34,14 +33,10 @@ export function WechatSettings({ preferences, navigation }: WechatPageProps) {
     }
   }
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="设置"
-          back={{ label: "我", onClick: back }}
-          right={<Button onClick={save}>保存</Button>}
-        />
-      }
+    <AppPage
+      title="设置"
+      back={{ label: "我", onClick: back }}
+      actions={{ label: "设置操作", items: [{ label: "保存", icon: "save", onClick: save }] }}
     >
       <GroupedList>
         <ListCell title="App Intent" onClick={() => navigation.push({ page: "intents" })} />
@@ -70,6 +65,6 @@ export function WechatSettings({ preferences, navigation }: WechatPageProps) {
           <Button onClick={navigation.pop}>舍弃修改</Button>
         </GroupedList>
       ) : null}
-    </Page>
+    </AppPage>
   );
 }

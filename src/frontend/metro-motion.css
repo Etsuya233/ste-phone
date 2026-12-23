@@ -110,38 +110,26 @@
     .navigation-stack--push > .navigation-entry--current,
     .navigation-stack--pop > .navigation-entry--beneath
   )
-  :is(.ios-group-rows > .ios-cell, .wechat-row, .browser-work-item, .gc-launch):nth-child(-n + 7) {
+  :is(.ios-group-rows > .ios-cell, [data-list-item]):nth-child(-n + 7) {
   animation: phone-row-in 145ms cubic-bezier(0.2, 0.7, 0.3, 1) calc(44ms + var(--row-delay, 0ms))
     both;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(2) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(2) {
   --row-delay: 18ms;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(3) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(3) {
   --row-delay: 36ms;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(4) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(4) {
   --row-delay: 54ms;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(5) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(5) {
   --row-delay: 72ms;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(6) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(6) {
   --row-delay: 90ms;
 }
-:host
-  [data-system-style="metro"]
-  :is(.ios-cell, .wechat-row, .browser-work-item, .gc-launch, .home-slot):nth-child(n + 7) {
+:host [data-system-style="metro"] :is(.ios-cell, [data-list-item], .home-slot):nth-child(n + 7) {
   --row-delay: 108ms;
 }
 @keyframes phone-row-in {
@@ -183,21 +171,14 @@
 
 :host
   .phone-panel[data-press="tilt"][data-system-animations="on"]
-  :is(.home-app, .ios-button, .ios-cell--action, .wechat-row, .gc-launch, .browser-work) {
+  :is(.home-app, .ios-button, .ios-cell--action, [data-pressable]) {
   transition:
     transform 135ms ease-out,
     opacity 100ms ease-out;
 }
 :host
   .phone-panel[data-press="tilt"][data-system-animations="on"]
-  :is(
-    .home-app,
-    .ios-button,
-    .ios-cell--action,
-    .wechat-row,
-    .gc-launch,
-    .browser-work
-  ):enabled:active {
+  :is(.home-app, .ios-button, .ios-cell--action, [data-pressable]):enabled:active {
   scale: 1;
   transform: perspective(460px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
     scale(0.97);

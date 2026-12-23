@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { Button, NavBar, Page, SelectField } from "../../../frontend/foundation/foundation.tsx";
+import { Button, AppPage, SelectField } from "../../../frontend/foundation/foundation.tsx";
 import type { ModelPreference, ModelConnectionsReader } from "../../settings/public.ts";
 import { BrowserSparkleIcon } from "./browser-icons.tsx";
 
@@ -86,10 +86,11 @@ export function BrowserModelPage({
   onBack: () => void;
 }) {
   return (
-    <Page
+    <AppPage
       className="browser-page browser-models-page"
       largeTitle="模型"
-      navBar={<NavBar title="模型" back={{ label: "作品", onClick: onBack }} />}
+      title="模型"
+      back={{ label: "作品", onClick: onBack }}
     >
       <section className="browser-models">
         <div className="browser-model-intro">
@@ -108,6 +109,6 @@ export function BrowserModelPage({
           每次创作开始时固定使用当时的连接；修改选择不会打断正在进行或已经保存的作品。
         </p>
       </section>
-    </Page>
+    </AppPage>
   );
 }

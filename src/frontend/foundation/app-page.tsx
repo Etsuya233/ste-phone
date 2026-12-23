@@ -1,6 +1,11 @@
 import { useContext, type ComponentProps } from "react";
 import { SystemPresentation } from "../system/presentation.ts";
-import { ApplicationBar, NavigationActions, type PageActions } from "./application-bar.tsx";
+import {
+  actionButtons,
+  ApplicationBar,
+  NavigationActions,
+  type PageActions,
+} from "./application-bar.tsx";
 import { NavBar } from "./nav-bar.tsx";
 import { Page } from "./page.tsx";
 import { Pivot } from "./pivot.tsx";
@@ -32,6 +37,11 @@ export function AppPage<T extends string>({
     !tabs && style.titles === "large" && (!props.layout || props.layout === "scroll")
       ? title
       : largeTitle;
+  const tools = appBar ? (
+    <ApplicationBar {...appBar} />
+  ) : (
+    actions?.toolbar?.render(actionButtons(actions.toolbar.items))
+  );
   const bottom = tabs && !pivot ? <TabBar {...tabs} /> : footer;
   return (
     <Page
@@ -42,16 +52,20 @@ export function AppPage<T extends string>({
           <NavBar
             title={pivot ? pivot.appName : title}
             back={back}
-            right={actions && !appBar ? <NavigationActions {...actions} /> : undefined}
+            right={
+              actions && !appBar && actions.items.length > 0 ? (
+                <NavigationActions {...actions} />
+              ) : undefined
+            }
           />
           {pivot && <Pivot {...pivot} />}
         </>
       }
       footer={
-        appBar ? (
+        tools ? (
           <>
             {bottom}
-            <ApplicationBar {...appBar} />
+            {tools}
           </>
         ) : (
           bottom

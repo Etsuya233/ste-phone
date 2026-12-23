@@ -388,6 +388,16 @@
   flex: none;
 }
 
+/* 横屏软键盘占满牌桌时，给输入和发送保留完整的触摸区域。 */
+@container poker-stage (width>=720px) and (height<210px) {
+  :host .poker-ledger:has(.poker-compose) :is(.poker-ledger-head, .poker-jump) {
+    display: none;
+  }
+  :host .poker-ledger-feed {
+    padding-block: 0;
+  }
+}
+
 /* 次级工具弹窗（房规 / 提示 / 声明 / 全部手牌）：浮层覆盖，绝不隐藏牌桌 */
 :host .poker-modal-backdrop {
   position: absolute;

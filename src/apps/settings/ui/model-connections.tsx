@@ -10,9 +10,7 @@ import type { ModelConnection } from "../model-connections.ts";
 import type { TestModelConnection } from "../model-connection-test.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { RadioCell } from "../../../frontend/foundation/radio-cell.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { TextField } from "../../../frontend/foundation/text-field.tsx";
 import { SelectField } from "../../../frontend/foundation/select-field.tsx";
@@ -65,46 +63,22 @@ export function ModelConnections({
         </p>
       ) : null}
       <GroupedList title="默认连接" description="选择一个连接供手机 AI 调用使用。">
-        <ListCell
-          title={
-            <label className="model-connection-choice">
-              <input
-                className="model-connection-radio"
-                type="radio"
-                name={groupName}
-                aria-label="无默认连接"
-                checked={saved.defaultModelConnectionId === null}
-                onChange={() => selectDefault(null)}
-              />
-              <span className="model-connection-check" aria-hidden="true">
-                ✓
-              </span>
-              <span>无默认</span>
-            </label>
-          }
+        <RadioCell
+          title="无默认"
+          label="无默认连接"
+          name={groupName}
+          checked={saved.defaultModelConnectionId === null}
+          onSelect={() => selectDefault(null)}
         />
         {saved.modelConnections.map((connection) => (
-          <ListCell
+          <RadioCell
             key={connection.id}
-            title={
-              <label className="model-connection-choice">
-                <input
-                  className="model-connection-radio"
-                  type="radio"
-                  name={groupName}
-                  aria-label={`将 ${connection.name} 设为默认`}
-                  checked={saved.defaultModelConnectionId === connection.id}
-                  onChange={() => selectDefault(connection.id)}
-                />
-                <span className="model-connection-check" aria-hidden="true">
-                  ✓
-                </span>
-                <span className="ios-cell-copy">
-                  <span>{connection.name}</span>
-                  <span className="ios-cell-subtitle">{connection.model}</span>
-                </span>
-              </label>
-            }
+            title={connection.name}
+            subtitle={connection.model}
+            label={`将 ${connection.name} 设为默认`}
+            name={groupName}
+            checked={saved.defaultModelConnectionId === connection.id}
+            onSelect={() => selectDefault(connection.id)}
             accessory={
               <Button
                 className="model-connection-info"
@@ -315,20 +289,12 @@ export function ModelConnectionEditor({
   }
   return (
     <>
-      <Page
+      <AppPage
         className="model-connection-editor"
         inert={testPresented || confirmation !== null}
-        navBar={
-          <NavBar
-            title={connection ? "编辑连接" : "添加连接"}
-            back={{ label: "连接", onClick: leave }}
-            right={
-              <Button type="submit" form={formId}>
-                保存
-              </Button>
-            }
-          />
-        }
+        title={connection ? "编辑连接" : "添加连接"}
+        back={{ label: "连接", onClick: leave }}
+        actions={{ label: "连接操作", items: [{ label: "保存", icon: "save", form: formId }] }}
       >
         {error ? (
           <p ref={errorElement} tabIndex={-1} className="model-connection-error" role="alert">
@@ -516,7 +482,7 @@ export function ModelConnectionEditor({
             </Button>
           </GroupedList>
         ) : null}
-      </Page>
+      </AppPage>
       {confirmation && (
         <Alert
           active={current}

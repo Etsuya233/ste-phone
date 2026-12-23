@@ -46,15 +46,33 @@
   :is(.ios-cell-subtitle, .ios-cell-value, .ios-cell-chevron) {
   color: var(--metro-on-accent);
 }
-:host [data-system-style="metro"] .ios-cell:has(.appearance-choice input:checked) {
+:host [data-system-style="metro"] .ios-cell:has(.ios-radio-choice input:checked) {
   border-left: 4px solid var(--metro-accent);
   background: var(--metro-surface-alt);
 }
-:host [data-system-style="metro"] .appearance-check {
+:host [data-system-style="metro"] .ios-radio-check {
   color: var(--metro-accent-ink);
   font-weight: 700;
 }
 
+:host [data-system-style="metro"] .ios-empty-state {
+  justify-items: start;
+  text-align: left;
+  padding: 24px 16px;
+}
+:host [data-system-style="metro"] .ios-empty-state h2 {
+  font-size: 24px;
+  font-weight: 300;
+}
+:host [data-system-style="metro"] .ios-empty-mark {
+  display: none;
+}
+:host [data-system-style="metro"] .ios-search input {
+  font-size: 17px;
+}
+:host [data-system-style="metro"] .ios-page-heading .ios-page-large-title {
+  margin: 0;
+}
 /* Buttons & Stopwatch square Metro action tiles. */
 :host [data-system-style="metro"] .ios-button {
   border-radius: 0;
@@ -215,7 +233,7 @@
   border-color: var(--metro-red);
   border-radius: 0;
 }
-:host [data-system-style="metro"] :is(input[type="search"], .map-search-field) {
+:host [data-system-style="metro"] :is(input[type="search"], [data-search-field]) {
   border: 2px solid var(--metro-border);
   border-radius: 0;
   background: var(--metro-canvas);
@@ -223,7 +241,7 @@
 }
 :host
   [data-system-style="metro"]
-  :is(input[type="search"]:focus, .map-search-field:has(input:focus)) {
+  :is(input[type="search"]:focus, [data-search-field]:has(input:focus)) {
   border-color: var(--metro-accent);
   background: var(--metro-focus-bg);
 }

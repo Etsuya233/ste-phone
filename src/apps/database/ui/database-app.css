@@ -53,17 +53,6 @@
 :host .database-query-error {
   margin: var(--ios-space-large);
 }
-:host .database-search input {
-  width: 100%;
-  min-height: var(--control-size);
-  background: var(--ios-row-surface);
-  border: 0;
-  border-radius: var(--ios-control-radius);
-  padding: var(--ios-space-medium);
-  font: inherit;
-  color: var(--ios-ink);
-  outline: none;
-}
 :host .database-query label {
   display: block;
   margin-bottom: var(--ios-space-small);

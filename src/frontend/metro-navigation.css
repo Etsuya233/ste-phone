@@ -58,7 +58,7 @@
 :host
   [data-system-style="metro"]
   .ios-page--large-title
-  .ios-cell:has(.appearance-choice input:checked) {
+  .ios-cell:has(.ios-radio-choice input:checked) {
   border-left: 0;
   background: transparent;
   color: var(--metro-accent-ink);
@@ -120,31 +120,6 @@
 }
 :host .pivot-track > button:active {
   color: var(--ios-blue);
-}
-:host [data-system-style="metro"] .wechat-row > .wechat-avatar {
-  border-radius: 0;
-}
-:host [data-system-style="metro"] .wechat-row--conversation + .wechat-row--conversation::before {
-  display: none;
-}
-:host [data-system-style="metro"] .wechat-conversation-heading strong {
-  font-size: 19px;
-  font-weight: 400;
-}
-:host [data-system-style="metro"] .gc-launch,
-:host [data-system-style="metro"] .gc-launch :is(b, .ios-icon--app) {
-  border-radius: 0;
-}
-
-:host [data-system-style="metro"] .browser-page {
-  --browser-radius: 0px;
-  --browser-action-radius: 0px;
-  --browser-shadow: none;
-  --browser-glow-top: transparent;
-  --browser-glow-bottom: transparent;
-}
-:host [data-system-style="metro"] .browser-library-page :is(.browser-model-chip, .browser-work) {
-  border-radius: 0;
 }
 :host [data-system-style="metro"] .application-bar {
   background: var(--metro-bar-bg);

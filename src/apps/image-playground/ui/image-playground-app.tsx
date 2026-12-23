@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ImageHub, ImageRecord } from "../../../core/image-hub/public.ts";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { usePhoneFonts } from "../../../frontend/foundation/use-phone-fonts.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import { ImageDetail } from "../../../frontend/images/image-views.tsx";
 import { PlaygroundCanvas } from "./playground-canvas.tsx";
 import { PlaygroundComposer } from "./playground-composer.tsx";
@@ -78,9 +77,10 @@ function PlaygroundPage({
     }
   }, [generation]);
   return (
-    <Page
+    <AppPage
       className="image-page playground-page"
-      navBar={<NavBar title="图乐园" back={{ label: "主屏幕", onClick: onHome }} />}
+      title="图乐园"
+      back={{ label: "主屏幕", onClick: onHome }}
       footer={
         <PlaygroundComposer
           value={prompt}
@@ -104,6 +104,6 @@ function PlaygroundPage({
         onOpenGallery={onOpenGallery}
         onRefresh={() => void reloadRecents(true)}
       />
-    </Page>
+    </AppPage>
   );
 }

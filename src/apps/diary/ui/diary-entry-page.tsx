@@ -139,7 +139,7 @@ export function DiaryEntryPage({
                 controller={readAloud}
                 snapshot={speech.snapshot}
                 title={entry.author.name}
-                tone="diary"
+                className="read-aloud-player--diary"
               />
             </Toolbar>
           ) : null

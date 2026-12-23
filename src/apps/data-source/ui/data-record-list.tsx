@@ -1,3 +1,4 @@
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
@@ -134,9 +135,7 @@ export function RecordList(props: RecordListProps) {
         </p>
       )}
       {!groups.size && list.page && !loading && !list.error && (
-        <p className="data-empty" role="status">
-          {query ? "没有匹配的资料" : "这个分类还没有资料"}
-        </p>
+        <EmptyState title={query ? "没有匹配的资料" : "这个分类还没有资料"} />
       )}
       {Array.from(groups, ([key, records]) => (
         <GroupedList
@@ -149,26 +148,20 @@ export function RecordList(props: RecordListProps) {
           {records.map((entry) => (
             <ListCell
               key={entry.id}
-              title={
-                <span className="data-record">
-                  {entry.person && (
-                    <ProfileAvatar
-                      className="data-character-avatar"
-                      path={entry.person.avatar?.imagePath}
-                    >
-                      {entry.title.slice(0, 1)}
-                    </ProfileAvatar>
-                  )}
-                  <span>
-                    <strong>{entry.title}</strong>
-                    <span className="ios-cell-subtitle">
-                      {displayFields(entry)
-                        .map((field) => field.value)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                </span>
+              leading={
+                entry.person && (
+                  <ProfileAvatar
+                    className="data-character-avatar"
+                    path={entry.person.avatar?.imagePath}
+                  >
+                    {entry.title.slice(0, 1)}
+                  </ProfileAvatar>
+                )
               }
+              title={entry.title}
+              subtitle={displayFields(entry)
+                .map((field) => field.value)
+                .join(" · ")}
               onClick={() => onSelect(entry)}
             />
           ))}

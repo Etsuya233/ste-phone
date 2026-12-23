@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 export function ListCell({
   title,
+  leading,
   subtitle,
   value,
   accessory,
@@ -8,6 +9,7 @@ export function ListCell({
   disabled = false,
 }: {
   title: ReactNode;
+  leading?: ReactNode;
   subtitle?: string;
   value?: string;
 } & (
@@ -16,6 +18,7 @@ export function ListCell({
 )) {
   const content = (
     <>
+      {leading}
       <span className="ios-cell-copy">
         <span className="ios-cell-title">{title}</span>
         {subtitle ? <span className="ios-cell-subtitle">{subtitle}</span> : null}

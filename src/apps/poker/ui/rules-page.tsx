@@ -1,8 +1,6 @@
 import {
-  Button,
   GroupedList,
-  NavBar,
-  Page,
+  AppPage,
   SegmentedControl,
   Switch,
 } from "../../../frontend/foundation/foundation.tsx";
@@ -29,15 +27,14 @@ export function RulesPage({
     );
   }
   return (
-    <Page
+    <AppPage
       className="poker-rules-page"
-      navBar={
-        <NavBar
-          title="房规"
-          back={{ label: "大厅", onClick: onBack }}
-          right={<Button onClick={() => onChange(defaultRules)}>复原</Button>}
-        />
-      }
+      title="房规"
+      back={{ label: "大厅", onClick: onBack }}
+      actions={{
+        label: "房规操作",
+        items: [{ label: "复原", icon: "refresh", onClick: () => onChange(defaultRules) }],
+      }}
     >
       <div className="poker-room-rules">
         <SegmentedControl
@@ -78,7 +75,7 @@ export function RulesPage({
         </GroupedList>
         <RulesHelp rules={rules} />
       </div>
-    </Page>
+    </AppPage>
   );
 }
 

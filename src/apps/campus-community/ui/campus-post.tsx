@@ -113,13 +113,21 @@ function CampusDiscussion(
           {...props}
           title="帖子"
           back={navigation.pop}
-          right={
-            <Button aria-label="帖子操作" onClick={() => setMenu(true)}>
-              <span className="campus-button-icon">
-                <MoreIcon />
-              </span>
-            </Button>
-          }
+          actions={{
+            label: "帖子操作",
+            items: [
+              {
+                label: "帖子操作",
+                icon: "list",
+                onClick: () => setMenu(true),
+                navContent: (
+                  <span className="campus-button-icon">
+                    <MoreIcon />
+                  </span>
+                ),
+              },
+            ],
+          }}
           footer={
             current ? (
               <CampusReplyForm

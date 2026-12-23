@@ -95,7 +95,7 @@ export function WechatChatTimeline({
                   controller={readAloud}
                   snapshot={speech.snapshot}
                   title={speech.title ?? name}
-                  tone="wechat"
+                  className="read-aloud-player--wechat"
                 />
               </div>
             ) : null}

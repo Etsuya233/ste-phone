@@ -65,13 +65,17 @@ export async function checkPokerChat(page: Page, open: OpenPreview) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.setViewportSize({ width: 844, height: 390 });
   await open(page, "games=poker&games-test=fast");
-  await page.getByLabel("扑克 API").selectOption("game-preview");
-  await page.locator(".poker-lobby .ios-cell").filter({ hasText: "房规" }).tap();
+  await button("选择扑克模型 API").tap();
+  await page
+    .getByRole("dialog", { name: "扑克 API" })
+    .getByRole("button", { name: /^游戏模拟/ })
+    .tap();
+  await button("房规设置").tap();
   await page.getByRole("radio", { name: "逆时针出牌" }).check();
   await page.locator(".ios-nav-back:visible").tap();
-  await button("开始游戏").tap();
-  await page.locator('.poker-turn [data-clockwise="false"]').waitFor();
-  await button("聊天与记录").tap();
+  await page.getByRole("button", { name: /洗牌开局/ }).tap();
+  await page.locator('.poker-board [data-clockwise="false"]').waitFor();
+  await button("牌桌记录与聊天").tap();
   const input = page.getByRole("textbox", { name: "发言" });
   await input.fill("这手准备怎么出？");
 
@@ -84,13 +88,13 @@ export async function checkPokerChat(page: Page, open: OpenPreview) {
   await page.setViewportSize({ width: 844, height: 390 });
   await button("收起侧栏").tap();
   await page.locator(".poker-hand").waitFor();
-  await page.locator(".poker-bottom .poker-bubble").tap();
-  assert.equal(
-    await page.locator('.poker-entry[data-focus="true"] p').innerText(),
-    "这手准备怎么出？",
-  );
-  await button("出牌记录").tap();
-  await page.locator(".poker-history").waitFor();
+  // 牌桌横幅只展示其他座位的发言。点击后定位到同一条记录。
+  await page.locator(".poker-speech-body").tap();
+  const focused = page.locator('.poker-log-say[data-focus="true"][data-own="false"] p');
+  await focused.waitFor();
+  assert.match(await focused.innerText(), /\S/);
+  await page.getByRole("tab", { name: "出牌" }).tap();
+  assert.equal(await page.locator(".poker-log-say").count(), 0);
   await button("收起侧栏").tap();
 
   // 隐藏手机和返回大厅都要保留运行状态，只有显式暂停后才需要点继续。
@@ -99,7 +103,7 @@ export async function checkPokerChat(page: Page, open: OpenPreview) {
   await button("暂停整桌").waitFor();
   await button("大厅").tap();
   await button("暂停").tap();
-  await page.locator(".poker-return").tap();
+  await page.locator(".poker-resume-main").tap();
   await button("继续").waitFor();
 }
 

@@ -112,7 +112,7 @@
     .ios-text-field input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
-    .map-search-field:has(input:focus-visible)
+    [data-search-field]:has(input:focus-visible)
   ) {
   border-color: var(--ios-blue);
   outline: 2px solid var(--ios-blue);
@@ -130,7 +130,7 @@
     .ios-button:focus-visible,
     .ios-segment input:focus-visible + span,
     .ios-switch input:focus-visible + .ios-switch-track,
-    .appearance-choice:has(input:focus-visible)
+    .ios-radio-choice:has(input:focus-visible)
   ) {
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
@@ -161,10 +161,10 @@
       .ios-text-field input:focus-visible,
       .ios-select-field select:focus-visible,
       input[type="search"]:focus-visible,
-      .map-search-field:has(input:focus-visible),
+      [data-search-field]:has(input:focus-visible),
       .ios-segment input:focus-visible + span,
       .ios-switch input:focus-visible + .ios-switch-track,
-      .appearance-choice:has(input:focus-visible)
+      .ios-radio-choice:has(input:focus-visible)
     ) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

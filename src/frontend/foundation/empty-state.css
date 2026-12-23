@@ -1,0 +1,24 @@
+:host .ios-empty-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--ios-space-medium);
+  padding: 32px var(--ios-space-large);
+  color: var(--ios-secondary-ink);
+  overflow-wrap: anywhere;
+}
+:host .ios-empty-state h2 {
+  font-size: var(--ios-body-size);
+  font-weight: 500;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--ios-ink);
+}
+:host .ios-empty-state p {
+  margin: var(--ios-space-small) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+:host .ios-empty-mark {
+  color: var(--ios-blue);
+}

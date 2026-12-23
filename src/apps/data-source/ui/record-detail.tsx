@@ -1,10 +1,9 @@
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Fragment, useState } from "react";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar, NavBarActionGroup } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import { displayFields, personLinks, tableTitle } from "../display-records.ts";
 import type { BrowseRecord } from "../public.ts";
 import type { DataPageProps, Route } from "./data-source-app.tsx";
@@ -34,31 +33,32 @@ export function RecordDetail(props: DetailProps) {
     }
   }
   return (
-    <Page
+    <AppPage
       className="data-page"
-      navBar={
-        <NavBar
-          title={title + "详情"}
-          back={{ label: route.back, onClick: navigation.pop }}
-          right={
-            <NavBarActionGroup label="资料操作">
-              {person && hostChatId && (
-                <Button
-                  disabled={detail.stale}
-                  onClick={() =>
-                    navigation.push({ page: "edit", person, scope: state.context, hostChatId })
-                  }
-                >
-                  编辑
-                </Button>
-              )}
-              <Button disabled={!selected} onClick={() => void copyText(selected!.text)}>
-                复制
-              </Button>
-            </NavBarActionGroup>
-          }
-        />
-      }
+      title={title + "详情"}
+      back={{ label: route.back, onClick: navigation.pop }}
+      actions={{
+        label: "资料操作",
+        items: [
+          ...(person && hostChatId
+            ? [
+                {
+                  label: "编辑",
+                  icon: "write" as const,
+                  disabled: detail.stale,
+                  onClick: () =>
+                    navigation.push({ page: "edit", person, scope: state.context, hostChatId }),
+                },
+              ]
+            : []),
+          {
+            label: "复制",
+            icon: "copy",
+            disabled: !selected,
+            onClick: () => void copyText(selected!.text),
+          },
+        ],
+      }}
     >
       <DataNotices state={state} status={detail} />
       {copyResult && (
@@ -81,9 +81,9 @@ export function RecordDetail(props: DetailProps) {
           <RecordOrigin state={state} id={selected.id} />
         </>
       ) : (
-        detail.value && <p className="data-empty">该条资料已从当前数据源中移除。</p>
+        detail.value && <EmptyState title="该条资料已从当前数据源中移除。" />
       )}
-    </Page>
+    </AppPage>
   );
 }
 

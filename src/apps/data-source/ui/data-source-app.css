@@ -48,9 +48,6 @@
   display: block;
   margin: var(--ios-space-medium) auto;
 }
-:host .data-record > span:last-child {
-  min-width: 0;
-}
 :host .data-page .ios-cell--action {
   content-visibility: auto;
   contain-intrinsic-size: auto 80px;
@@ -62,32 +59,6 @@
   overflow: hidden;
   white-space: pre-line;
 }
-:host .data-search {
-  position: relative;
-  display: block;
-  margin: var(--ios-space-large);
-}
-:host .data-search input {
-  width: 100%;
-  min-height: var(--control-size);
-  padding: var(--ios-space-small) var(--ios-space-medium) var(--ios-space-small) 38px;
-  border: var(--ios-hairline) solid var(--ios-line);
-  border-radius: var(--ios-control-radius);
-  background: var(--ios-row-surface);
-  color: var(--ios-ink);
-  font: inherit;
-  outline: none;
-}
-:host .data-search svg {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--ios-secondary-ink);
-  width: 18px;
-  pointer-events: none;
-}
-:host .data-search svg,
 :host .data-category svg {
   fill: none;
   stroke: currentColor;
@@ -95,12 +66,8 @@
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-:host .data-search input:focus {
-  border-color: var(--ios-blue);
-}
 :host .data-category,
-:host .data-title,
-:host .data-record {
+:host .data-title {
   display: flex;
   align-items: center;
   gap: var(--ios-space-medium);
@@ -136,16 +103,6 @@
   margin: var(--ios-space-large);
   font-size: 21px;
   overflow-wrap: anywhere;
-}
-:host .data-record strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 500;
-}
-:host .data-page .data-record .ios-cell-subtitle {
-  margin-top: 4px;
-  font-size: 14px;
-  -webkit-line-clamp: 2;
 }
 :host .data-field {
   display: grid;
@@ -236,5 +193,16 @@
 }
 :host .data-character-editor .data-error {
   margin: 0;
+  font-size: 14px;
+}
+
+:host [data-system-style="metro"] .data-character-avatar {
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .data-page .data-title {
+  font-size: 26px;
+  font-weight: 350;
+}
+:host [data-system-style="metro"] .data-page .ios-cell-subtitle {
   font-size: 14px;
 }

@@ -111,3 +111,8 @@
     gap: 9px;
   }
 }
+
+:host [data-system-style="metro"] .gc-launch,
+:host [data-system-style="metro"] .gc-launch :is(b, .ios-icon--app) {
+  border-radius: 0;
+}

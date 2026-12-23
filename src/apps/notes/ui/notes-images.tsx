@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -46,19 +47,22 @@ export function NotesImagePickerPage({
     );
   }
   return (
-    <Page
+    <AppPage
       className="notes-page notes-picker-page"
-      navBar={
-        <NavBar
-          title="插入图片"
-          back={{ label: "备忘录", onClick: onBack }}
-          right={
-            <Button disabled={loading} onClick={() => void refresh({ refresh: true })}>
-              刷新
-            </Button>
-          }
-        />
-      }
+      title="插入图片"
+      back={{ label: "备忘录", onClick: onBack }}
+      actions={{
+        label: "图库操作",
+        items: [
+          {
+            label: "刷新",
+            icon: "refresh",
+            disabled: loading,
+            busy: loading,
+            onClick: () => void refresh({ refresh: true }),
+          },
+        ],
+      }}
     >
       <p className="notes-picker-hint">选择一张图片，插入后会保留在正文光标处。</p>
       {loading && !ready ? (
@@ -74,7 +78,7 @@ export function NotesImagePickerPage({
         </p>
       ) : null}
       {ready ? <ImageGrid images={images} onOpen={setSelected} empty="图库还没有图片。" /> : null}
-    </Page>
+    </AppPage>
   );
 }
 

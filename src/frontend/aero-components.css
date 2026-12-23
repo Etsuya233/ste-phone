@@ -142,11 +142,11 @@
 :host [data-system-style="aero"] .ios-cell--action:active:not(:disabled) {
   background: linear-gradient(180deg, #dcf4ff, #bce8ff 50%, #cdeeff);
 }
-:host [data-system-style="aero"] .ios-cell:has(.appearance-choice input:checked) {
+:host [data-system-style="aero"] .ios-cell:has(.ios-radio-choice input:checked) {
   background: linear-gradient(180deg, #e2f6ff, #c5ecff 52%, #d6f3ff);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
-:host [data-system-style="aero"] .appearance-check {
+:host [data-system-style="aero"] .ios-radio-check {
   color: #0077cc;
   font-weight: 700;
   text-shadow: 0 0 8px rgba(0, 180, 255, 0.45);

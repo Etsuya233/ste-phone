@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
@@ -141,15 +142,7 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
                 </Button>
               </div>
             </div>
-            <input
-              type="search"
-              className="campus-candidate-search"
-              aria-label="搜索账号"
-              placeholder="搜索账号"
-              value={query}
-              disabled={busy}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+            <SearchField label="搜索账号" value={query} disabled={busy} onChange={setQuery} />
             <div className="campus-candidate-groups">
               {groups.map((group) =>
                 group.accounts.length ? (

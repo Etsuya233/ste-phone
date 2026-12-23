@@ -1,18 +1,10 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
-import {
-  useId,
-  useState,
-  useSyncExternalStore,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useId, useState, useSyncExternalStore, useLayoutEffect, useRef } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
+import type { PageActions } from "../../../frontend/foundation/application-bar.tsx";
 import {
   speechVoices,
   type PlaybackOptions,
@@ -41,20 +33,17 @@ export function VoicePlaygroundApp({
   const connection = useSyncExternalStore(settings.subscribe, settings.getSpeechConnection);
   const [text, setText] = useState("");
   const session = useSpeechPreview(transport);
-  const navBar = (
-    <NavBar
-      title="声乐园"
-      back={{ label: "主屏幕", onClick: onHome }}
-      right={<Button onClick={onSettings}>设置</Button>}
-    />
-  );
+  const actions: PageActions = {
+    label: "声乐园操作",
+    items: [{ label: "设置", icon: "settings", onClick: onSettings }],
+  };
   if (!connection) {
     return (
-      <Page navBar={navBar}>
+      <AppPage title="声乐园" back={{ label: "主屏幕", onClick: onHome }} actions={actions}>
         <GroupedList description="先选择语音服务并配置连接，再回来生成语音。">
           <ListCell title="配置语音连接" onClick={onSettings} />
         </GroupedList>
-      </Page>
+      </AppPage>
     );
   }
   return (
@@ -62,7 +51,8 @@ export function VoicePlaygroundApp({
       key={connection.provider ?? "openai"}
       connection={connection}
       transport={transport}
-      navBar={navBar}
+      onHome={onHome}
+      actions={actions}
       active={active}
       text={text}
       onTextChange={setText}
@@ -78,7 +68,8 @@ function VoiceSession({
   text,
   onTextChange,
   session,
-  navBar,
+  onHome,
+  actions,
 }: {
   connection: SpeechConnection;
   transport: SpeechTransport;
@@ -86,7 +77,8 @@ function VoiceSession({
   text: string;
   onTextChange: (text: string) => void;
   session: ReturnType<typeof useSpeechPreview>;
-  navBar: ReactNode;
+  onHome: () => void;
+  actions: PageActions;
 }) {
   const [overrides, setOverrides] = useState<Partial<VoiceOptions>>({});
   const scriptId = useId();
@@ -107,26 +99,31 @@ function VoiceSession({
     setOverrides((previous) => ({ ...previous, ...change }));
   const pending = preview.status === "pending";
   return (
-    <Page
+    <AppPage
       className="voice-playground"
-      navBar={navBar}
-      footer={
-        <Toolbar variant="action" className="voice-generate">
-          {pending ? (
-            <Button variant="danger" onClick={cancel}>
-              停止等待
-            </Button>
-          ) : (
-            <Button
-              variant="filled"
-              disabled={unavailable || !text.trim()}
-              onClick={() => void generate(options, text)}
-            >
-              生成语音
-            </Button>
-          )}
-        </Toolbar>
-      }
+      title="声乐园"
+      back={{ label: "主屏幕", onClick: onHome }}
+      actions={{
+        ...actions,
+        toolbar: {
+          items: [
+            pending
+              ? { label: "停止等待", icon: "stop", variant: "danger", onClick: cancel }
+              : {
+                  label: "生成语音",
+                  icon: "play",
+                  variant: "filled",
+                  disabled: unavailable || !text.trim(),
+                  onClick: () => void generate(options, text),
+                },
+          ],
+          render: (buttons) => (
+            <Toolbar variant="action" className="voice-generate">
+              {buttons}
+            </Toolbar>
+          ),
+        },
+      }}
     >
       <GroupedList>
         <div className="ios-text-field voice-text-field">
@@ -173,7 +170,7 @@ function VoiceSession({
           ) : null}
         </details>
       </GroupedList>
-    </Page>
+    </AppPage>
   );
 }
 

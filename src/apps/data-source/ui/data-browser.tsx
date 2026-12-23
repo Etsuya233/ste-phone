@@ -1,9 +1,8 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import { catalogSections, personLinks, tableTitle } from "../display-records.ts";
 import type { BrowseTable } from "../public.ts";
 import type { DataPageProps, Route } from "./data-source-app.tsx";
@@ -38,26 +37,26 @@ export function DataBrowser(props: BrowserProps) {
     }
   }
   return (
-    <Page
+    <AppPage
       className="data-page"
-      navBar={
-        <NavBar
-          title={title}
-          back={
-            table
-              ? { label: characterId ? "人物" : "资料", onClick: navigation.pop }
-              : { label: "主屏幕", onClick: props.onHome }
-          }
-          right={
-            <Button
-              disabled={!state.context.available || refreshing || catalog.loading}
-              onClick={() => void refresh()}
-            >
-              刷新
-            </Button>
-          }
-        />
+      title={title}
+      back={
+        table
+          ? { label: characterId ? "人物" : "资料", onClick: navigation.pop }
+          : { label: "主屏幕", onClick: props.onHome }
       }
+      actions={{
+        label: "资料操作",
+        items: [
+          {
+            label: "刷新",
+            icon: "refresh",
+            busy: refreshing,
+            disabled: !state.context.available || refreshing || catalog.loading,
+            onClick: () => void refresh(),
+          },
+        ],
+      }}
     >
       <DataNotices state={state} status={catalog} />
       {refreshError && (
@@ -66,19 +65,12 @@ export function DataBrowser(props: BrowserProps) {
         </p>
       )}
       {tables.length > 0 && (
-        <div className="data-search">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <circle cx="10" cy="10" r="7" />
-            <path d="m15 15 6 6" />
-          </svg>
-          <input
-            type="search"
-            aria-label={table ? "搜索" + title : "搜索全部资料"}
-            placeholder={table ? "搜索名称或正文" : "搜索全部资料"}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchField
+          label={table ? "搜索" + title : "搜索全部资料"}
+          placeholder={table ? "搜索名称或正文" : "搜索全部资料"}
+          value={search}
+          onChange={setSearch}
+        />
       )}
       {category?.error && <p className="data-notices data-error">{category.error}</p>}
       {characterId && table && (
@@ -101,7 +93,7 @@ export function DataBrowser(props: BrowserProps) {
           <SourceInfo state={state} status={catalog} />
         </>
       )}
-    </Page>
+    </AppPage>
   );
 }
 

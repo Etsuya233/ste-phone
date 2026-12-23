@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { WechatChatTimeline, type WechatChatProps } from "./wechat-chat.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { wechatChatWriteBusy } from "./wechat-chat-writing.ts";
@@ -19,9 +17,9 @@ export function WechatGroupChat(props: WechatChatProps) {
       canSend={state.scopeId === group.people[0].scopeId}
     />
   ) : (
-    <Page navBar={<NavBar title="群聊" back={{ label: "微信", onClick: navigation.pop }} />}>
+    <AppPage title="群聊" back={{ label: "微信", onClick: navigation.pop }}>
       <p className="wechat-notice">当前帐号无法访问此群聊。</p>
-    </Page>
+    </AppPage>
   );
 }
 
@@ -31,9 +29,9 @@ export function WechatGroupDetailsPage(props: WechatPageProps & { id?: string; a
   const account = state.data.account;
   if (!account || (id !== undefined && group?.kind !== "group")) {
     return (
-      <Page navBar={<NavBar title="群资料" back={{ label: "返回", onClick: navigation.pop }} />}>
+      <AppPage title="群资料" back={{ label: "返回", onClick: navigation.pop }}>
         <p className="wechat-notice">当前帐号无法访问此群聊。</p>
-      </Page>
+      </AppPage>
     );
   }
   return (
@@ -86,21 +84,20 @@ function GroupDetailsForm({
     }
   }
   return (
-    <Page
-      navBar={
-        <NavBar
-          title={group ? "群资料" : "发起群聊"}
-          back={{ label: "返回", onClick: navigation.pop, disabled: submission !== "idle" }}
-          right={
-            <Button
-              disabled={busy || !name.trim() || (!group && members.length < 2)}
-              onClick={() => void save()}
-            >
-              {group ? "保存" : "创建"}
-            </Button>
-          }
-        />
-      }
+    <AppPage
+      title={group ? "群资料" : "发起群聊"}
+      back={{ label: "返回", onClick: navigation.pop, disabled: submission !== "idle" }}
+      actions={{
+        label: "群聊操作",
+        items: [
+          {
+            label: group ? "保存" : "创建",
+            icon: group ? "save" : "add",
+            disabled: busy || !name.trim() || (!group && members.length < 2),
+            onClick: () => void save(),
+          },
+        ],
+      }}
     >
       <div className="wechat-group-fields">
         <label>
@@ -133,7 +130,7 @@ function GroupDetailsForm({
         </fieldset>
         {error ? <p role="alert">{error}</p> : null}
       </div>
-    </Page>
+    </AppPage>
   );
 }
 
@@ -188,21 +185,20 @@ export function WechatGroupRound({
       );
   }
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="本轮发言设置"
-          back={{ label: "返回", onClick: navigation.pop, disabled: submission !== "idle" }}
-          right={
-            <Button
-              disabled={busy || !candidates.length || (specified && !members.length)}
-              onClick={send}
-            >
-              发送
-            </Button>
-          }
-        />
-      }
+    <AppPage
+      title="本轮发言设置"
+      back={{ label: "返回", onClick: navigation.pop, disabled: submission !== "idle" }}
+      actions={{
+        label: "发言操作",
+        items: [
+          {
+            label: "发送",
+            icon: "send",
+            disabled: busy || !candidates.length || (specified && !members.length),
+            onClick: send,
+          },
+        ],
+      }}
     >
       <div className="wechat-group-fields">
         <fieldset disabled={busy}>
@@ -248,7 +244,7 @@ export function WechatGroupRound({
         <p>发送会提交当前草稿与队列，并按本页设置生成回复。</p>
         {error ? <p role="alert">{error}</p> : null}
       </div>
-    </Page>
+    </AppPage>
   );
 }
 

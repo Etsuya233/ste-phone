@@ -1,10 +1,5 @@
 import { useState } from "react";
-import {
-  Button,
-  NavBar,
-  NavBarActionGroup,
-  Page,
-} from "../../../frontend/foundation/foundation.tsx";
+import { Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserService, BrowserSnapshot } from "../browser-service.ts";
 import type { WebsiteWork } from "../browser.ts";
 import { BrowserHistoryIcon } from "./browser-icons.tsx";
@@ -35,23 +30,18 @@ export function BrowserVersions({
   const busy = !!snapshot.saving || generating;
   const draft = snapshot.drafts.has(work.id);
   return (
-    <Page
+    <AppPage
       className="browser-page browser-versions-page"
       largeTitle="版本历史"
-      navBar={
-        <NavBar
-          title="版本历史"
-          back={{ label: "预览", onClick: onBack }}
-          right={
-            generating ? (
-              <NavBarActionGroup label="停止创作">
-                <Button variant="danger" onClick={service.stop}>
-                  停止
-                </Button>
-              </NavBarActionGroup>
-            ) : undefined
-          }
-        />
+      title="版本历史"
+      back={{ label: "预览", onClick: onBack }}
+      actions={
+        generating
+          ? {
+              label: "停止创作",
+              items: [{ label: "停止", icon: "stop", variant: "danger", onClick: service.stop }],
+            }
+          : undefined
       }
     >
       <section className="browser-versions">
@@ -126,7 +116,7 @@ export function BrowserVersions({
           </div>
         )}
       </section>
-    </Page>
+    </AppPage>
   );
 }
 

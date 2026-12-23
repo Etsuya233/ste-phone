@@ -1,9 +1,7 @@
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useEffect, useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import type { PhoneLog, PhoneLogRow } from "../public.ts";
 import { formatFullTime, levelName, logAppName } from "./log-labels.ts";
 
@@ -61,18 +59,20 @@ export function LogDetail({
     }
   }
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="日志详情"
-          back={{ label: "日志", onClick: onBack }}
-          right={
-            <Button disabled={content === undefined} onClick={() => void copy()}>
-              复制
-            </Button>
-          }
-        />
-      }
+    <AppPage
+      title="日志详情"
+      back={{ label: "日志", onClick: onBack }}
+      actions={{
+        label: "日志操作",
+        items: [
+          {
+            label: "复制",
+            icon: "copy",
+            disabled: content === undefined,
+            onClick: () => void copy(),
+          },
+        ],
+      }}
     >
       <GroupedList>
         <ListCell title="时间" value={formatFullTime(entry.time)} />
@@ -99,6 +99,6 @@ export function LogDetail({
           {copyState}
         </p>
       ) : null}
-    </Page>
+    </AppPage>
   );
 }

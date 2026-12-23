@@ -157,7 +157,8 @@
 @container poker-stage (width>=720px) {
   :host .poker-workspace {
     grid-template-columns: minmax(0, 1fr) clamp(276px, 31%, 356px);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    /* 横屏下牌谱跨三行；手牌和对手区的固有高度不能把聊天输入框挤出屏幕。 */
+    grid-template-rows: minmax(0, max-content) minmax(0, 1fr) minmax(0, max-content);
     grid-template-areas:
       "opponents ledger"
       "focal     ledger"

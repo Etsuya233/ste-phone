@@ -1,3 +1,4 @@
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState } from "react";
 import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { useGalleryImages } from "../../../frontend/images/use-gallery-images.ts";
@@ -9,8 +10,6 @@ import {
 } from "../../gallery/public.ts";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import { ImageGrid } from "../../../frontend/images/image-views.tsx";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import type { CharacterProfile } from "../background.ts";
@@ -66,33 +65,36 @@ export function CharacterEditor({
 
   return (
     <div className="data-app">
-      <Page
+      <AppPage
         className="data-page"
         inert={discard}
-        navBar={
-          <NavBar
-            title="编辑人物"
-            back={{
-              label: "详情",
-              disabled: saving,
-              onClick: () => {
-                if (saving) {
-                  return;
-                }
-                if (changed) {
-                  setDiscard(true);
-                } else {
-                  onBack();
-                }
-              },
-            }}
-            right={
-              <Button disabled={!changed || saving || !name.trim()} onClick={() => void save()}>
-                {saving ? "保存中…" : "保存"}
-              </Button>
+        title="编辑人物"
+        back={{
+          label: "详情",
+          disabled: saving,
+          onClick: () => {
+            if (saving) {
+              return;
             }
-          />
-        }
+            if (changed) {
+              setDiscard(true);
+            } else {
+              onBack();
+            }
+          },
+        }}
+        actions={{
+          label: "人物操作",
+          items: [
+            {
+              label: saving ? "保存中…" : "保存",
+              icon: "save",
+              busy: saving,
+              disabled: !changed || saving || !name.trim(),
+              onClick: () => void save(),
+            },
+          ],
+        }}
       >
         <div className="data-character-editor">
           <CharacterAvatarField
@@ -128,7 +130,7 @@ export function CharacterEditor({
             );
           })}
         </div>
-      </Page>
+      </AppPage>
       {discard ? (
         <Alert
           title="舍弃人物资料修改？"

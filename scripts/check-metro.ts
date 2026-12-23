@@ -40,6 +40,52 @@ async function checkPivot(page: Page) {
   assert.equal(await composer.inputValue(), "留在聊天里的草稿");
 }
 
+async function checkStandardPages(page: Page, open: OpenPreview) {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const bar = page.locator(".application-bar:visible");
+  await open(page, "settings=1");
+  await button("模型连接").tap();
+  await button("添加模型连接").tap();
+  await bar.getByRole("button", { name: "保存" }).tap();
+  await page.getByRole("alert").filter({ hasText: "请填写连接名称" }).waitFor();
+
+  await open(page, "voice-playground=1");
+  const generate = bar.getByRole("button", { name: "生成语音" });
+  await generate.waitFor();
+  assert(await generate.isDisabled());
+  await page.getByRole("textbox", { name: "台词" }).fill("试音");
+  assert(await generate.isEnabled());
+  assert.equal(await bar.getByRole("button", { name: "设置" }).count(), 1);
+  assert.equal(await page.locator(".voice-generate").count(), 0);
+
+  await open(page, "logs=1&logs-test=demo");
+  await bar.getByRole("button", { name: "清除全部" }).waitFor();
+  await page.locator(".logs-row").first().tap();
+  await bar.getByRole("button", { name: "复制" }).waitFor();
+  await checkScrollBounds(page.locator(".ios-page-content:has(.logs-detail)"));
+
+  await open(page, "data-source=1&data-state=related");
+  await bar.getByRole("button", { name: "刷新" }).waitFor();
+  const search = page.getByRole("searchbox", { name: "搜索全部资料" });
+  await search.fill("no-match-628");
+  await page.getByText("没有匹配的资料").waitFor();
+  await button("清空搜索").tap();
+  assert.equal(await search.inputValue(), "");
+  assert(await search.evaluate((input) => input.matches(":focus")));
+
+  await open(page, "notes=1&notes-test=demo");
+  await page.locator(".notes-entry").first().waitFor();
+  assert.equal(await page.getByRole("heading", { name: "备忘录", exact: true }).count(), 1);
+  assert.equal(await button("新建").count(), 1);
+  await checkScrollBounds(page.locator(".notes-list-page > .ios-page-content"));
+  await page.getByRole("searchbox", { name: "搜索备忘录" }).fill("no-match-628");
+  await page.getByText("没有找到备忘录").waitFor();
+  await button("清空搜索").tap();
+  await page.locator(".notes-entry").first().waitFor();
+  await bar.getByRole("button", { name: "新建", exact: true }).tap();
+  await button("完成").waitFor();
+}
+
 async function checkStart(page: Page, open: OpenPreview) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await open(page, "wechat-test=long&diary-test=demo");
@@ -115,6 +161,7 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await button("性能").tap();
   await page.getByRole("switch", { name: "系统动画" }).check();
   await page.locator('[data-system-animations="on"]').waitFor();
+  await checkStandardPages(page, open);
   await checkStart(page, open);
   await open(page, "wechat=1&wechat-test=long");
   await checkPivot(page);

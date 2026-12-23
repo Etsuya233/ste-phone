@@ -103,17 +103,19 @@ export function CampusComposePage(props: CampusPageProps) {
           {...props}
           title="新帖子"
           back={back}
-          right={
-            <Button
-              className="campus-nav-publish"
-              variant="filled"
-              type="submit"
-              form="campus-compose-form"
-              disabled={!canPublish || busy || Boolean(workingImage)}
-            >
-              发布
-            </Button>
-          }
+          actions={{
+            label: "发帖操作",
+            items: [
+              {
+                label: "发布",
+                icon: "send",
+                variant: "filled",
+                className: "campus-nav-publish",
+                form: "campus-compose-form",
+                disabled: !canPublish || busy || Boolean(workingImage),
+              },
+            ],
+          }}
         >
           <form
             id="campus-compose-form"

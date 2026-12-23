@@ -1,6 +1,6 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useId, useState } from "react";
-import { Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
+import { Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserAuthor } from "../browser-authors.ts";
 import type { BrowserService } from "../browser-service.ts";
 import { BrowserCheckIcon, BrowserGlobeIcon } from "./browser-icons.tsx";
@@ -59,10 +59,11 @@ export function BrowserNewWork({
   const authors = result && "authors" in result ? result.authors : [];
   const author = authors.find((candidate) => candidate.id === selected) ?? null;
   return (
-    <Page
+    <AppPage
       className="browser-page browser-new-page"
       largeTitle="新建网页"
-      navBar={<NavBar title="新建网页" back={{ label: "作品", onClick: onBack }} />}
+      title="新建网页"
+      back={{ label: "作品", onClick: onBack }}
       footer={
         <Toolbar variant="action" className="browser-new-footer">
           <Button
@@ -159,6 +160,6 @@ export function BrowserNewWork({
           </div>
         )}
       </section>
-    </Page>
+    </AppPage>
   );
 }

@@ -109,12 +109,20 @@ function CampusPublishedImage(
           {...props}
           title="配图"
           back={back}
-          right={
-            !draft ? (
-              <Button disabled={busy} onClick={() => setDraft(image)}>
-                编辑
-              </Button>
-            ) : undefined
+          actions={
+            !draft
+              ? {
+                  label: "配图操作",
+                  items: [
+                    {
+                      label: "编辑",
+                      icon: "write",
+                      disabled: busy,
+                      onClick: () => setDraft(image),
+                    },
+                  ],
+                }
+              : undefined
           }
         >
           {draft ? (

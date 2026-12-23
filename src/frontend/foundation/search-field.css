@@ -1,0 +1,48 @@
+:host .ios-search {
+  position: relative;
+  margin: var(--ios-space-large);
+  color: var(--ios-secondary-ink);
+}
+:host .ios-search input {
+  width: 100%;
+  min-height: var(--control-size);
+  padding: var(--ios-space-small) 40px var(--ios-space-small) 38px;
+  border: var(--ios-hairline) solid var(--ios-line);
+  border-radius: var(--ios-control-radius);
+  background: var(--ios-row-surface);
+  color: var(--ios-ink);
+  font: inherit;
+  appearance: none;
+}
+:host .ios-search input:focus {
+  border-color: var(--ios-blue);
+}
+:host .ios-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+:host .ios-search svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  pointer-events: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+:host .ios-search button {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 40px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: 22px/1 var(--ios-font);
+  padding: 0;
+}
+:host .ios-search button:active {
+  color: var(--ios-blue);
+}

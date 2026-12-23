@@ -1,8 +1,7 @@
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import type { AppId } from "../../../core/launcher/catalog.ts";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import type { NotesService } from "../notes-service.ts";
 import type { NotesRole } from "../notes.ts";
 import { NotesSparkleIcon } from "./notes-icons.tsx";
@@ -123,18 +122,13 @@ export function NotesAiNewPage({
 
   return (
     <>
-      <Page
+      <AppPage
         className="notes-page notes-ai-page"
+        title="AI 新建"
+        largeTitle="AI 新建"
         inert={confirm}
-        navBar={
-          <NavBar
-            back={{ label: "备忘录", onClick: hasResult ? () => setConfirm(true) : onBack }}
-          />
-        }
+        back={{ label: "备忘录", onClick: hasResult ? () => setConfirm(true) : onBack }}
       >
-        <header className="notes-ai-intro">
-          <h1 className="notes-display">AI 新建</h1>
-        </header>
         <div className="notes-ai-body">
           <NotesWriting
             writing={writing}
@@ -146,7 +140,7 @@ export function NotesAiNewPage({
             }}
           />
         </div>
-      </Page>
+      </AppPage>
       {confirm ? (
         <Alert
           title="放弃本次 AI 写作？"

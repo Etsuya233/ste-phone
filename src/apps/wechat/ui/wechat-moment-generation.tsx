@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState, type ReactNode } from "react";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
@@ -115,16 +116,13 @@ export function MomentPersonList({
   return (
     <>
       {(!selected || people.length > 5) && (
-        <div className="wechat-search">
-          <input
-            type="search"
-            aria-label="搜索人物"
-            placeholder="搜索人物"
-            value={query}
-            disabled={disabled}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+        <SearchField
+          className="wechat-search"
+          label="搜索人物"
+          value={query}
+          disabled={disabled}
+          onChange={setQuery}
+        />
       )}
       <GroupedList
         title={selected ? "评论人" : undefined}

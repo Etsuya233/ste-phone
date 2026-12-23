@@ -58,7 +58,7 @@ export function MapSearch({
         }
       }}
     >
-      <div className="map-search-field" onClick={() => inputRef.current?.focus()}>
+      <div className="map-search-field" data-search-field onClick={() => inputRef.current?.focus()}>
         <svg className="map-search-icon" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.4" />
           <path d="m10.3 10.3 3.4 3.4" />

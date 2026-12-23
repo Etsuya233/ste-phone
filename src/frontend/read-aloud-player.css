@@ -127,44 +127,6 @@
 :host .read-aloud-player[data-status="error"] .read-aloud-player__detail {
   color: var(--read-aloud-danger);
 }
-:host .read-aloud-player--wechat {
-  --read-aloud-bg: transparent;
-  --read-aloud-ink: var(--ios-ink);
-  --read-aloud-soft: var(--ios-secondary-ink);
-  --read-aloud-line: var(--wechat-feed-line, var(--ios-line));
-  --read-aloud-accent: #07c160;
-  --read-aloud-track: #07c1601f;
-  --read-aloud-danger: var(--ios-red);
-}
-:host [data-color-scheme="dark"] .read-aloud-player--wechat {
-  --read-aloud-accent: #27c86b;
-  --read-aloud-track: #27c86b2b;
-}
-:host [data-system-style="ios26"] .ios-toolbar .read-aloud-player--diary {
-  border: 0;
-  border-radius: inherit;
-}
-:host .read-aloud-player--diary {
-  --read-aloud-bg: transparent;
-  --read-aloud-ink: var(--diary-ink);
-  --read-aloud-soft: var(--diary-ink-soft);
-  --read-aloud-line: var(--diary-sheet-line);
-  --read-aloud-accent: var(--diary-accent);
-  --read-aloud-track: #b05f4524;
-  --read-aloud-danger: #a54235;
-  font-family: var(--diary-serif);
-}
-:host .read-aloud-player--diary .read-aloud-player__title {
-  font-size: 13px;
-  letter-spacing: 0.02em;
-}
-:host .read-aloud-player--diary .read-aloud-player__detail {
-  font-family: var(--diary-hand);
-  font-size: 12px;
-}
-:host .read-aloud-player--diary .read-aloud-player__close {
-  color: var(--diary-ink-faint);
-}
 @keyframes read-aloud-spin {
   to {
     transform: rotate(360deg);

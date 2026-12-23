@@ -4,6 +4,12 @@ import { Button } from "./button.tsx";
 import { NavBarActionGroup } from "./nav-bar.tsx";
 
 const symbols = {
+  play: "M6 4l13 8-13 8z",
+  stop: "M5 5h14v14H5z",
+  send: "M2 3l20 9-20 9 3-9zM5 12h17",
+  copy: "M9 9h11v12H9zM15 6V3H4v12h2",
+  clear: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
+  sparkle: "M10 3l2.5 6.5L19 12l-6.5 2.5L10 21l-2.5-6.5L1 12l6.5-2.5zM19 2v6m-3-3h6",
   done: "M4 12l5 5L20 6",
   save: "M4 4h13l3 3v13H4zM8 4v6h8V4M8 20v-6h8v6",
   add: "M12 4v16M4 12h16",
@@ -15,27 +21,28 @@ const symbols = {
   list: "M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13",
 };
 
-export interface PageAction {
+export type PageAction = {
   label: string;
   icon: keyof typeof symbols;
-  onClick(): void;
   disabled?: boolean;
   busy?: boolean;
   // Compact navigation bars can use the app's own glyph or short label.
   navContent?: ReactNode;
   navIcon?: boolean;
-  variant?: "filled" | "plain";
+  variant?: "filled" | "plain" | "danger";
   className?: string;
-}
+} & ({ onClick(): void; form?: never } | { form: string; onClick?: never });
 
 export interface PageActions {
   label: string;
   items: readonly PageAction[];
-  more?: readonly Pick<PageAction, "label" | "disabled" | "onClick">[];
+  // Metro merges toolbar commands with navigation actions in a single bottom bar.
+  toolbar?: { items: readonly PageAction[]; render(buttons: ReactNode): ReactNode };
+  more?: readonly { label: string; disabled?: boolean; onClick(): void }[];
 }
 
-export function NavigationActions({ label, items }: PageActions) {
-  const buttons = items.map((action) => (
+export function actionButtons(items: readonly PageAction[]) {
+  return items.map((action) => (
     <Button
       key={action.label}
       aria-label={action.label}
@@ -44,6 +51,8 @@ export function NavigationActions({ label, items }: PageActions) {
       variant={action.variant}
       aria-busy={action.busy}
       disabled={action.disabled}
+      type={action.form ? "submit" : "button"}
+      form={action.form}
       onClick={action.onClick}
     >
       {action.navIcon ? (
@@ -57,6 +66,10 @@ export function NavigationActions({ label, items }: PageActions) {
       )}
     </Button>
   ));
+}
+
+export function NavigationActions({ label, items }: PageActions) {
+  const buttons = actionButtons(items);
   return items.length > 1 ? (
     <NavBarActionGroup label={label}>{buttons}</NavBarActionGroup>
   ) : (
@@ -64,7 +77,8 @@ export function NavigationActions({ label, items }: PageActions) {
   );
 }
 
-export function ApplicationBar({ label, items, more }: PageActions) {
+export function ApplicationBar({ label, items, toolbar, more }: PageActions) {
+  const commands = toolbar ? [...toolbar.items, ...items] : items;
   const [expanded, setExpanded] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -105,16 +119,18 @@ export function ApplicationBar({ label, items, more }: PageActions) {
       data-expanded={expanded}
     >
       <div className="application-commands">
-        {items.map((action) => (
+        {commands.map((action) => (
           <Button
             key={action.label}
             aria-label={action.label}
             title={action.label}
             aria-busy={action.busy}
             disabled={action.disabled}
+            type={action.form ? "submit" : "button"}
+            form={action.form}
             onClick={() => {
               setExpanded(false);
-              action.onClick();
+              action.onClick?.();
             }}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24">

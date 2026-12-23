@@ -151,10 +151,10 @@
 :host [data-system-style="dark"] .ios-cell--action:active:not(:disabled) {
   background: var(--ios-row-active);
 }
-:host [data-system-style="dark"] .ios-cell:has(.appearance-choice input:checked) {
+:host [data-system-style="dark"] .ios-cell:has(.ios-radio-choice input:checked) {
   background: color-mix(in srgb, var(--ios-blue) 16%, transparent);
 }
-:host [data-system-style="dark"] .appearance-check {
+:host [data-system-style="dark"] .ios-radio-check {
   color: var(--ios-blue);
   font-weight: 700;
 }
@@ -285,7 +285,7 @@
   background: #1c1c1e;
   color: #f5f5f7;
 }
-:host [data-system-style="dark"] :is(input[type="search"], .map-search-field) {
+:host [data-system-style="dark"] :is(input[type="search"], [data-search-field]) {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   background: var(--dark-control-fill);

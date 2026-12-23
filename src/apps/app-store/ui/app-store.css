@@ -12,28 +12,13 @@
   background: var(--ios-bar);
   backdrop-filter: blur(var(--ios-bar-blur));
 }
-:host .store-search svg {
-  position: absolute;
-  left: 29px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 18px;
-  stroke: var(--ios-secondary-ink);
-  stroke-width: 2;
-  stroke-linecap: round;
-  fill: none;
-  pointer-events: none;
+:host .store-search .ios-search {
+  margin: 0;
 }
 :host .store-search input {
-  width: 100%;
-  min-height: var(--control-size);
   border: 0;
-  border-radius: var(--ios-control-radius);
   background: var(--ios-muted-fill);
-  color: var(--ios-ink);
-  font: inherit;
   font-size: 16px;
-  padding: 0 12px 0 38px;
 }
 :host .store-search input:focus-visible {
   outline: var(--ios-focus-width) solid var(--ios-blue);

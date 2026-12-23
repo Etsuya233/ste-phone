@@ -10,7 +10,7 @@ import {
 } from "../public.ts";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { RadioCell } from "../../../frontend/foundation/radio-cell.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 
 interface Choice<T> {
@@ -60,26 +60,13 @@ function AppearanceChoices<T extends string>({
   return (
     <GroupedList title={title} description={description}>
       {choices.map((choice) => (
-        <ListCell
+        <RadioCell
           key={choice.value}
-          title={
-            <label className="appearance-choice">
-              <input
-                type="radio"
-                aria-label={choice.label}
-                name={groupId}
-                checked={selected === choice.value}
-                onChange={() => onSelect(choice.value)}
-              />
-              <span className="ios-cell-copy">
-                <span>{choice.label}</span>
-                <span className="ios-cell-subtitle">{choice.detail}</span>
-              </span>
-              <span className="appearance-check" aria-hidden="true">
-                ✓
-              </span>
-            </label>
-          }
+          title={choice.label}
+          subtitle={choice.detail}
+          name={groupId}
+          checked={selected === choice.value}
+          onSelect={() => onSelect(choice.value)}
         />
       ))}
     </GroupedList>

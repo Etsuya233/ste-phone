@@ -1,6 +1,5 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { PersonIdentity, ProfileFields } from "./wechat-profile.tsx";
@@ -9,7 +8,7 @@ import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 
 export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
   return (
-    <Page navBar={<NavBar title="切换帐号" back={{ label: "微信", onClick: navigation.pop }} />}>
+    <AppPage title="切换帐号" back={{ label: "微信", onClick: navigation.pop }}>
       <p className="wechat-notice">
         选择当前使用的人物。切换会停止正在生成的回复，保存期间请等待。
       </p>
@@ -23,6 +22,8 @@ export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
           <button
             type="button"
             className="wechat-row"
+            data-list-item
+            data-pressable
             key={person.id}
             disabled={
               state.barrierSaving ||
@@ -54,7 +55,7 @@ export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
       {!state.loading && !state.people.length && (
         <p className="wechat-notice">当前资料中没有可选人物。</p>
       )}
-    </Page>
+    </AppPage>
   );
 }
 
@@ -82,33 +83,26 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
   ) : (
     <p className="wechat-notice">当前人物资料不可用。</p>
   );
-  const navBar = (
-    <NavBar
+  return (
+    <AppPage
+      className="wechat-person-page"
       title={self ? "个人资料" : "人物资料"}
       back={{ label: self ? "我" : "微信", onClick: navigation.pop }}
-    />
-  );
-  return self ? (
-    <Page className="wechat-person-page" navBar={navBar}>
-      {content}
-    </Page>
-  ) : (
-    <Page
-      className="wechat-person-page"
-      navBar={navBar}
       footer={
-        <Toolbar variant="action" className="wechat-action">
-          <Button
-            variant="filled"
-            disabled={!person}
-            onClick={() => navigation.push({ page: "chat", id })}
-          >
-            发消息
-          </Button>
-        </Toolbar>
+        !self && (
+          <Toolbar variant="action" className="wechat-action">
+            <Button
+              variant="filled"
+              disabled={!person}
+              onClick={() => navigation.push({ page: "chat", id })}
+            >
+              发消息
+            </Button>
+          </Toolbar>
+        )
       }
     >
       {content}
-    </Page>
+    </AppPage>
   );
 }

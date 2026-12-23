@@ -151,15 +151,13 @@
 :host .diary-directory {
   padding: 14px 16px;
 }
+:host .diary-directory .ios-search {
+  margin: 0;
+}
 :host .diary-directory input {
-  width: 100%;
-  min-height: 44px;
-  border: 1px solid var(--diary-sheet-line);
+  border-color: var(--diary-sheet-line);
   border-radius: 14px;
-  background: var(--ios-row-surface);
-  padding: 0 14px;
   color: var(--diary-ink);
-  font: inherit;
 }
 :host .diary-directory ul {
   padding: 0;
@@ -173,7 +171,7 @@
 :host .diary-directory li + li {
   border-top: var(--ios-hairline) solid var(--diary-sheet-line);
 }
-:host .diary-directory button {
+:host .diary-directory li button {
   display: flex;
   align-items: center;
   width: 100%;
@@ -186,20 +184,20 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-:host .diary-directory button:active {
+:host .diary-directory li button:active {
   background: var(--ios-row-active);
 }
-:host .diary-directory button > span:nth-child(2) {
+:host .diary-directory li button > span:nth-child(2) {
   flex: 1;
   min-width: 0;
 }
-:host .diary-directory button > span:last-child,
+:host .diary-directory li button > span:last-child,
 :host .diary-directory small {
   display: block;
   color: var(--diary-ink-soft);
   font-size: 13px;
 }
-:host .diary-directory button::after {
+:host .diary-directory li button::after {
   content: "";
   width: 7px;
   height: 7px;

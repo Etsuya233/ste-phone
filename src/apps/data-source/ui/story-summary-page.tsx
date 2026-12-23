@@ -1,7 +1,6 @@
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import type { DataPageProps } from "./data-source-app.tsx";
 import { DataNotices } from "./data-source-status.tsx";
 import { useDataRead } from "./use-data-read.ts";
@@ -20,9 +19,10 @@ export function StorySummaryPage({ source, state, navigation }: DataPageProps) {
   const open = (table: string, id: string) =>
     navigation.push({ page: "detail", table, id, back: "剧情前情" });
   return (
-    <Page
+    <AppPage
       className="data-page"
-      navBar={<NavBar title="剧情前情" back={{ label: "资料", onClick: navigation.pop }} />}
+      title="剧情前情"
+      back={{ label: "资料", onClick: navigation.pop }}
     >
       <DataNotices state={state} status={result} />
       {story && !story.recapAvailable && (
@@ -62,6 +62,6 @@ export function StorySummaryPage({ source, state, navigation }: DataPageProps) {
       {story && !story.recap && !story.summaries.length && !story.chronicles.length && (
         <p className="data-empty">还没有剧情总结或未总结纪要。</p>
       )}
-    </Page>
+    </AppPage>
   );
 }

@@ -24,6 +24,17 @@
 :host .ios-page-large-title {
   display: none;
 }
+:host .ios-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px var(--ios-space-large);
+}
+:host .ios-page-heading > .ios-page-large-title {
+  margin: 0;
+}
 :host .ios-page--nav {
   --page-top: calc(var(--status-height) + var(--nav-height));
 }

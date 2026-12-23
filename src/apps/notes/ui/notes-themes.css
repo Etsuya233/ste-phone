@@ -1,0 +1,123 @@
+/* Let system controls inherit the theme palette while keeping the notebook's own surfaces local. */
+:host :is([data-system-style="metro"], [data-system-style="material3"]) .notes-app {
+  --notes-paper: var(--ios-surface);
+  --notes-paper-deep: var(--ios-muted-fill);
+  --notes-card: var(--ios-row-surface);
+  --notes-ink: var(--ios-ink);
+  --notes-ink-soft: var(--ios-secondary-ink);
+  --notes-ink-faint: var(--ios-secondary-ink);
+  --notes-line: var(--ios-line);
+  --notes-accent: var(--ios-blue);
+  --notes-accent-deep: var(--ios-blue);
+  --notes-accent-ink: var(--ios-blue);
+  --notes-accent-soft: var(--ios-muted-fill);
+  --notes-tool-bg: var(--ios-muted-fill);
+  --notes-tool-ring: var(--ios-line);
+  --notes-writing-bg: var(--ios-row-surface);
+  --notes-writing-border: var(--ios-blue);
+  --notes-pressed: var(--ios-muted-fill);
+  --notes-card-shadow: none;
+  --notes-glow-top: transparent;
+  --notes-glow-bottom: transparent;
+}
+:host [data-system-style="metro"] .notes-app {
+  --notes-accent: var(--metro-accent);
+  --notes-pressed: var(--metro-focus-bg);
+}
+:host
+  [data-system-style="metro"]
+  .notes-app
+  :is(
+    .notes-role-row,
+    .notes-entry,
+    .notes-role-pill,
+    .notes-entry-tag,
+    .notes-editor-surface,
+    .notes-editor-image,
+    .notes-edit-tool,
+    .notes-writing,
+    .notes-writing-mark,
+    .notes-writing-text,
+    .notes-writing textarea,
+    .notes-notice
+  ) {
+  border-radius: 0;
+  box-shadow: none;
+}
+:host [data-system-style="metro"] .notes-app .notes-avatar {
+  border-radius: 0;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  box-shadow: none;
+  font-weight: 400;
+}
+:host [data-system-style="metro"] .notes-app .notes-role-pill {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--metro-ink);
+  font-weight: 400;
+}
+:host [data-system-style="metro"] .notes-app .notes-entry-list,
+:host [data-system-style="metro"] .notes-app .notes-role-list {
+  gap: 0;
+}
+:host [data-system-style="metro"] .notes-app :is(.notes-role-row, .notes-entry) {
+  padding: 12px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--metro-line);
+}
+:host [data-system-style="metro"] .notes-app :is(.notes-role-row, .notes-entry):active {
+  background: var(--metro-focus-bg);
+}
+:host
+  [data-system-style="metro"]
+  .notes-app
+  :is(.notes-entry-chevron, .notes-role-row .notes-role-chevron) {
+  display: none;
+}
+:host [data-system-style="metro"] .notes-app .notes-entry::before {
+  display: none;
+}
+:host [data-system-style="metro"] .notes-app :is(.notes-entry-title, .notes-role-name) {
+  font-size: 23px;
+  font-weight: 350;
+}
+:host [data-system-style="metro"] .notes-app .notes-entry-summary {
+  font-size: 15px;
+}
+:host [data-system-style="metro"] .notes-app .notes-entry-meta {
+  color: var(--metro-accent-ink);
+  font-size: 13px;
+}
+:host [data-system-style="metro"] .notes-app .notes-editor-surface {
+  border: 0;
+}
+:host [data-system-style="metro"] .notes-app .notes-writing-primary {
+  color: var(--metro-on-accent);
+  box-shadow: none;
+}
+:host [data-system-style="material3"] .notes-app {
+  --notes-card: var(--md-surface-container);
+  --notes-accent-soft: var(--md-primary-container);
+  --notes-accent-ink: var(--md-on-primary-container);
+  --notes-pressed: var(--md-surface-container-highest);
+}
+:host [data-system-style="material3"] .notes-app .notes-avatar {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  box-shadow: none;
+}
+:host [data-system-style="material3"] .notes-app :is(.notes-entry, .notes-role-row) {
+  border: 0;
+  padding: 16px;
+}
+:host [data-system-style="material3"] .notes-app .notes-entry::before {
+  display: none;
+}
+:host [data-system-style="material3"] .notes-app :is(.notes-footer-create, .notes-writing-primary) {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: none;
+}

@@ -7,18 +7,6 @@
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
 }
 
-:host .notes-masthead {
-  padding: 18px 18px 12px;
-}
-
-:host .notes-masthead-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 12px;
-}
-
 :host .notes-role-pill {
   display: inline-flex;
   align-items: center;
@@ -59,45 +47,14 @@
   background: var(--notes-pressed);
 }
 
-:host .notes-search {
-  position: relative;
+:host .ios-search.notes-search {
   margin: 0 18px 14px;
 }
-
-:host .notes-search-icon {
-  position: absolute;
-  top: 50%;
-  left: 13px;
-  width: 18px;
-  height: 18px;
-  color: var(--notes-ink-faint);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
 :host .notes-search input {
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 14px 8px 38px;
-  border: 1px solid var(--notes-line);
   border-radius: 999px;
-  background: var(--notes-card);
-  box-shadow: inset 0 1px 2px #6b53170a;
-  color: var(--notes-ink);
-  font: inherit;
   font-size: 15px;
+  min-height: 42px;
 }
-
-:host .notes-search input::placeholder {
-  color: var(--notes-ink-faint);
-}
-
-:host .notes-search input:focus-visible {
-  border-color: #e3c46a;
-  outline: 2px solid var(--ios-blue);
-  outline-offset: 1px;
-}
-
 :host .notes-entry-list {
   display: flex;
   flex-direction: column;
@@ -196,14 +153,7 @@
   color: var(--notes-ink-faint);
 }
 
-:host .notes-empty {
-  display: grid;
-  justify-items: center;
-  padding: 42px 32px 64px;
-  text-align: center;
-}
-
-:host .notes-empty-mark {
+:host .notes-page .ios-empty-mark {
   display: grid;
   width: 64px;
   height: 64px;
@@ -215,24 +165,9 @@
   color: var(--notes-accent-deep);
 }
 
-:host .notes-empty-mark .notes-icon {
+:host .notes-page .ios-empty-mark .notes-icon {
   width: 28px;
   height: 28px;
-}
-
-:host .notes-empty h2 {
-  margin: 16px 0 6px;
-  color: var(--notes-ink);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-:host .notes-empty p {
-  max-width: 240px;
-  margin: 0;
-  color: var(--notes-ink-soft);
-  font-size: 13px;
-  line-height: 1.6;
 }
 
 :host .notes-list-footer {
@@ -290,11 +225,7 @@
 }
 
 @media (max-width: 340px) {
-  :host .notes-masthead {
-    padding-inline: 14px;
-  }
-
-  :host .notes-search {
+  :host .ios-search.notes-search {
     margin-inline: 14px;
   }
 

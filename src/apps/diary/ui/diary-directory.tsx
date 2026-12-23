@@ -1,3 +1,4 @@
+import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { useState, useMemo } from "react";
 import { diaryAuthorLabels, diaryBookTitle, readDiaryBooks } from "../diary-books.ts";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
@@ -19,13 +20,7 @@ export function DiaryDirectory({ state, navigation }: DiaryPageProps) {
   return (
     <DiaryPage state={state} title="日记目录" backLabel="书架" onBack={navigation.pop}>
       <div className="diary-directory">
-        <input
-          type="search"
-          placeholder="搜索作者"
-          aria-label="搜索作者"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <SearchField label="搜索作者" value={query} onChange={setQuery} />
         {matches.length ? (
           <ul>
             {matches.map((book) => (

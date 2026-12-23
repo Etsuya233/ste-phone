@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
+import type { PageActions } from "../../../frontend/foundation/application-bar.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import type { CampusService } from "../campus-service.ts";
 
 export type CampusRoute =
@@ -31,25 +31,27 @@ export function CampusPage({
   state,
   title,
   back,
-  right,
+  actions,
   footer,
   children,
 }: Pick<CampusPageProps, "service" | "state"> & {
   title: string;
   back: () => void;
-  right?: ReactNode;
+  actions?: PageActions;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Page
+    <AppPage
       className="campus-page"
-      navBar={<NavBar title={title} back={{ label: "返回", onClick: back }} right={right} />}
+      title={title}
+      back={{ label: "返回", onClick: back }}
+      actions={actions}
       footer={footer}
     >
       <CampusFeedback service={service} state={state} />
       {children}
-    </Page>
+    </AppPage>
   );
 }
 

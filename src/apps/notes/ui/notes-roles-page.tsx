@@ -1,7 +1,6 @@
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import type { NotesService, NotesSnapshot } from "../notes-service.ts";
 import { noteRoleKey, type NotesRole } from "../notes.ts";
 import { NotesChevronIcon } from "./notes-icons.tsx";
@@ -65,21 +64,14 @@ export function NotesRolesPage({
   }
 
   return (
-    <Page
+    <AppPage
       className="notes-page notes-roles-page"
-      navBar={
-        <NavBar
-          back={
-            snapshot.saving
-              ? undefined
-              : { label: onSelected ? "备忘录" : "主屏幕", onClick: onBack }
-          }
-        />
+      title="选择角色"
+      largeTitle="选择角色"
+      back={
+        snapshot.saving ? undefined : { label: onSelected ? "备忘录" : "主屏幕", onClick: onBack }
       }
     >
-      <header className="notes-roles-intro">
-        <h1 className="notes-display">选择角色</h1>
-      </header>
       {saveError ? (
         <p className="notes-notice notes-notice--error" role="alert">
           {saveError}
@@ -109,7 +101,7 @@ export function NotesRolesPage({
           {result.roles.map((role) => {
             const key = noteRoleKey(role);
             return (
-              <li key={key}>
+              <li key={key} data-list-item>
                 <NotesRoleRow
                   role={role}
                   noteCount={
@@ -129,7 +121,7 @@ export function NotesRolesPage({
           暂无可选角色
         </p>
       ) : null}
-    </Page>
+    </AppPage>
   );
 }
 
@@ -152,6 +144,7 @@ function NotesRoleRow({
     <button
       type="button"
       className="notes-role-row"
+      data-pressable
       disabled={disabled}
       aria-current={current ? "true" : undefined}
       onClick={onChoose}

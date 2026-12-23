@@ -104,12 +104,6 @@
   color: var(--ios-secondary-ink);
   font-size: 11px;
 }
-:host .logs-empty {
-  padding: 48px 24px;
-  color: var(--ios-secondary-ink);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
 :host .logs-detail {
   margin: var(--ios-space-large);
   padding: var(--ios-space-medium);
@@ -149,4 +143,30 @@
 }
 :host .logs-storage-error p {
   margin: 0 0 var(--ios-space-small);
+}
+
+:host
+  [data-system-style="metro"]
+  :is(.logs-page .ios-page-content, .logs-filters, .logs-list, .logs-detail) {
+  background: var(--metro-canvas);
+}
+:host [data-system-style="metro"] .logs-detail {
+  border-radius: 0;
+  padding: 0;
+}
+:host [data-system-style="metro"] .logs-level-dot {
+  border-radius: 0;
+  height: 18px;
+  width: 4px;
+  margin-top: 2px;
+}
+:host [data-system-style="metro"] .logs-summary {
+  font-size: 18px;
+  font-weight: 350;
+}
+:host [data-system-style="metro"] .logs-meta {
+  font-size: 12px;
+}
+:host [data-system-style="metro"] .logs-row:active {
+  background: var(--metro-focus-bg);
 }

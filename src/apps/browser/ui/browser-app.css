@@ -379,3 +379,14 @@
     animation: none;
   }
 }
+
+:host [data-system-style="metro"] .browser-page {
+  --browser-radius: 0px;
+  --browser-action-radius: 0px;
+  --browser-shadow: none;
+  --browser-glow-top: transparent;
+  --browser-glow-bottom: transparent;
+}
+:host [data-system-style="metro"] .browser-library-page :is(.browser-model-chip, .browser-work) {
+  border-radius: 0;
+}
