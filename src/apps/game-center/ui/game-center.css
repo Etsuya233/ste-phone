@@ -1,5 +1,8 @@
 :host .gc {
   --gc-paper: #f4f5fb;
+  --gc-card: #ffffff;
+  --gc-card-active: #e9e8ff;
+  --gc-pill-bg: #eeedff;
   --gc-ink: #191d39;
   --gc-accent: #504dd3;
   --gc-note: #656b84;
@@ -7,9 +10,26 @@
   --games-muted: var(--gc-note);
   --ios-blue: var(--gc-accent);
   --ios-surface: var(--gc-paper);
+  --ios-page-bg: initial;
   background: var(--gc-paper);
   color: var(--gc-ink);
   container: center-screen / size;
+}
+:host [data-color-scheme="dark"] .gc {
+  --gc-paper: #101220;
+  --gc-card: #1b1e33;
+  --gc-card-active: #272b48;
+  --gc-pill-bg: #292754;
+  --gc-ink: #eef0ff;
+  --gc-accent: #9592ff;
+  --gc-note: #9fa6c4;
+  --ios-ink: var(--gc-ink);
+  --ios-secondary-ink: var(--gc-note);
+  --ios-row-surface: var(--gc-card);
+  --ios-row-active: var(--gc-card-active);
+  --ios-line: #2d314d;
+  --ios-bar: #101220e0;
+  --ios-footer-surface: #131628eb;
 }
 :host .gc-content {
   display: grid;
@@ -35,7 +55,7 @@
   color: var(--ios-red);
 }
 :host .gc-launch {
-  background: white;
+  background: var(--gc-card);
   border-radius: 18px;
   display: flex;
   align-items: center;
@@ -49,7 +69,7 @@
   width: 100%;
 }
 :host .gc-launch:active {
-  background: #e9e8ff;
+  background: var(--gc-card-active);
 }
 :host .gc-launch .ios-icon--app {
   width: 56px;
@@ -70,7 +90,7 @@
   color: var(--gc-note);
 }
 :host .gc-launch b {
-  background: #eeedff;
+  background: var(--gc-pill-bg);
   color: var(--gc-accent);
   border-radius: 22px;
   padding: 8px 14px;

@@ -151,6 +151,22 @@ test("damaged historical or current settings and unsupported versions fail befor
     { ...defaultSettings, appearance: { deviceModel: "unknown", systemStyle: "classic" } },
     { ...defaultSettings, appearance: { deviceModel: "iphone-17", systemStyle: "unknown" } },
     { ...defaultSettings, appearance: { ...defaultSettings.appearance, displayMode: "unknown" } },
+    {
+      ...defaultSettings,
+      appearance: { ...defaultSettings.appearance, colorSchemes: { classic: "dark" } },
+    },
+    {
+      ...defaultSettings,
+      appearance: { ...defaultSettings.appearance, colorSchemes: { material3: "sepia" } },
+    },
+    {
+      ...defaultSettings,
+      appearance: { ...defaultSettings.appearance, accentColors: { material3: "cobalt" } },
+    },
+    {
+      ...defaultSettings,
+      appearance: { ...defaultSettings.appearance, accentColors: { classic: "mint" } },
+    },
     { ...defaultSettings, appearance: null },
     { ...defaultSettings, performance: { systemAnimations: "off", appLimit: 1 } },
     { ...defaultSettings, performance: { systemAnimations: false } },

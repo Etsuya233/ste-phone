@@ -67,6 +67,7 @@
   --ios-red: var(--aero-ruby);
   --ios-on-accent: #fff;
   --ios-surface: #eaf7ff;
+  --ios-page-bg: linear-gradient(180deg, #dff3ff 0%, #effaff 42%, #e4f8f4 100%);
   --ios-row-surface: #f8fdff;
   --ios-row-active: #cdeeff;
   --ios-line: var(--aero-divider);
@@ -134,10 +135,6 @@
 
   color: var(--ios-ink);
   font-family: var(--ios-font);
-}
-
-:host [data-system-style="aero"] .ios-page:not(.ios-page--wallpaper) {
-  background: linear-gradient(180deg, #dff3ff 0%, #effaff 42%, #e4f8f4 100%);
 }
 
 /* StatusBar keeps device-specific geometry intact on both iPhone 6s and iPhone 17. */

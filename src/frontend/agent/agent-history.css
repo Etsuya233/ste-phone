@@ -1,5 +1,5 @@
 :host .agent-overview {
-  background: #f3f3f9;
+  background: var(--ios-surface);
 }
 :host .agent-overview .game-settings {
   padding: var(--ios-group-gap) var(--ios-space-large);
@@ -17,6 +17,14 @@
   --ios-muted-fill: #f1f2f7;
   background: var(--ios-row-surface);
   color: var(--agent-ink);
+}
+:host [data-color-scheme="dark"] .agent-history {
+  --agent-ink: #ececf6;
+  --agent-note: #a0a2b8;
+  --agent-tint: #a29dff;
+  --agent-fill: #27254a;
+  --ios-line: #323244;
+  --ios-muted-fill: #242433;
 }
 :host .agent-history .ios-nav-side--right .ios-icon {
   width: 22px;
@@ -185,8 +193,8 @@
 :host .agent-error {
   padding: var(--ios-space-medium);
   font-size: 14px;
-  background: var(--ios-stop-fill);
-  color: #aa342f;
+  background: var(--ios-error-surface);
+  color: var(--ios-error-ink);
   border-radius: 12px;
 }
 :host .agent-history .agent-latest {

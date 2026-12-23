@@ -118,6 +118,11 @@
   border: 0;
   border-radius: var(--md-shape-small);
   background-color: transparent;
+  color: var(--ios-ink);
+}
+:host [data-system-style="material3"] .ios-select-field select option {
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
 }
 :host [data-system-style="material3"] .ios-text-field + .ios-text-field {
   border: 0;

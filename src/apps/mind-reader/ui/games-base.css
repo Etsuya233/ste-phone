@@ -12,10 +12,27 @@
   --games-gold: #ffd887;
   --ios-blue: var(--games-accent);
   --ios-surface: var(--games-paper);
+  --ios-page-bg: initial;
   --ios-footer-surface: #f6f1fff0;
   color: var(--games-indigo);
   background: var(--games-paper);
   overflow-wrap: anywhere;
+}
+:host [data-color-scheme="dark"] .games:not(.reader) {
+  --games-indigo: #efeaff;
+  --games-accent: #9b88ff;
+  --games-muted: #a9a2c9;
+  --games-tint: #252042;
+  --games-paper: #141122;
+  --games-rule: #322c4d;
+  --ios-ink: var(--games-indigo);
+  --ios-secondary-ink: var(--games-muted);
+  --ios-surface: var(--games-paper);
+  --ios-row-surface: #1e1933;
+  --ios-row-active: #2a2446;
+  --ios-line: var(--games-rule);
+  --ios-bar: #141122e6;
+  --ios-footer-surface: #141122eb;
 }
 :host .games h3 {
   font-size: var(--ios-body-size);

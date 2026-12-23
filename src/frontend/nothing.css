@@ -27,6 +27,8 @@
   --ios-red: var(--nothing-red-ink);
   --ios-on-accent: var(--nothing-bg);
   --ios-surface: var(--nothing-bg);
+  --ios-page-bg: radial-gradient(#ffffff0c 1px, transparent 1px) 0 0 / 10px 10px, var(--nothing-bg);
+  --ios-field-surface: #1c1c20;
   --ios-row-surface: var(--nothing-surface);
   --ios-row-active: var(--nothing-active);
   --ios-muted-fill: var(--nothing-elevated);
@@ -97,13 +99,6 @@
     linear-gradient(168deg, #131317 0%, #0a0a0d 50%, #070709 100%);
   color: var(--ios-ink);
   font-family: var(--ios-font);
-}
-
-/* Matte obsidian canvas with subtle 10px micro-dot matrix texture on standard pages. */
-:host [data-system-style="nothing"] .ios-page:not(.ios-page--wallpaper) {
-  background-color: var(--nothing-bg);
-  background-image: radial-gradient(#ffffff0c 1px, transparent 1px);
-  background-size: 10px 10px;
 }
 
 /* Default wallpaper dot-matrix overlay; custom uploaded image wallpapers stay untouched. */

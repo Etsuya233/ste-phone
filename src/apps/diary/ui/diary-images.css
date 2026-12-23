@@ -24,13 +24,18 @@
   max-width: 300px;
   margin: 8px auto 0;
   padding: 10px 10px 6px;
-  border: 1px solid #e6d4bc;
+  border: 1px solid var(--diary-card-border);
   border-radius: 3px;
-  background: linear-gradient(160deg, #fffdf7 0%, #fbf3e5 65%, #f7ecdb 100%);
-  box-shadow:
-    0 10px 22px #5d3f281f,
-    0 2px 5px #5d3f2812;
+  background: linear-gradient(160deg, var(--diary-card-bg) 0%, var(--diary-paper-deep) 100%);
+  box-shadow: var(--diary-shadow);
   transform: rotate(-0.45deg);
+}
+:host [data-color-scheme="dark"] .diary-photo::before {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, #ffffff18 5px 10px),
+    linear-gradient(180deg, #3c3229, #312922);
+  border-left-color: #ffffff1f;
+  border-right-color: #00000040;
 }
 :host .diary-photo::before {
   content: "";
@@ -53,7 +58,7 @@
   width: 100%;
   padding: 0;
   border: 0;
-  background: #f1e8d9;
+  background: var(--diary-paper-deep);
 }
 :host button.diary-photo-open {
   cursor: pointer;
@@ -105,7 +110,11 @@
   gap: 5px;
   min-height: 180px;
   padding: 20px 14px;
-  background: repeating-linear-gradient(135deg, #f4ead9 0 10px, #efe3d1 10px 20px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--diary-paper-deep) 0 10px,
+    var(--diary-card-bg) 10px 20px
+  );
   text-align: center;
 }
 :host .diary-photo-missing-title {
@@ -132,9 +141,9 @@
   min-height: 168px;
   margin: 8px auto 0;
   padding: 22px 18px;
-  border: 1.5px dashed #d8c3a6;
+  border: 1.5px dashed var(--diary-sheet-line);
   border-radius: 12px;
-  background: #fdf8efb8;
+  background: var(--diary-card-glass);
 }
 :host .diary-photo-empty--working {
   animation: diary-photo-breathe 1.8s ease-in-out infinite;
@@ -185,7 +194,7 @@
   cursor: default;
 }
 :host .diary-image-action--danger {
-  color: #a43f30;
+  color: var(--diary-error-ink);
 }
 :host .diary-image-action--danger:disabled {
   color: var(--diary-ink-faint);
@@ -211,7 +220,7 @@
   margin: 14px 20px 0;
   padding: 9px 12px;
   border-radius: 10px;
-  background: #f4e6d4;
+  background: var(--diary-paper-deep);
   color: var(--diary-ink-soft);
   font-size: 12px;
   line-height: 1.7;
@@ -233,7 +242,7 @@
 :host .diary-image-empty {
   margin: 20px 18px 0;
   padding: 22px 18px;
-  border: 1.5px dashed #dcc7ab;
+  border: 1.5px dashed var(--diary-sheet-line);
   border-radius: 12px;
   color: var(--diary-ink-soft);
   font-family: var(--diary-hand);
@@ -272,7 +281,7 @@
 :host .diary-image-editor .diary-image-current-hint {
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f6e7d3;
+  background: var(--diary-paper-deep);
 }
 
 @container (max-width: 340px) {

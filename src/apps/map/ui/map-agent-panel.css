@@ -226,14 +226,14 @@
 :host .map-proposal {
   padding: 9px 11px;
   margin-bottom: 8px;
-  border: 1px solid #ead3a8;
-  background: #fffaf0;
+  border: 1px solid color-mix(in srgb, var(--ios-warning-ink) 32%, transparent);
+  background: var(--ios-warning-surface);
   border-radius: 10px;
   font-size: 12px;
 }
 
 :host .map-proposal > strong {
-  color: #946012;
+  color: var(--ios-warning-ink);
 }
 /* 半屏已有地图上的预览标记，保留操作与助手的实际答复。 */
 :host .map-agent[data-size="half"] .map-proposal {

@@ -1,5 +1,11 @@
 import { readSessionSettings } from "./model-connections.ts";
-import { isDisplayMode, isSystemStyle } from "./public.ts";
+import {
+  isColorScheme,
+  isDisplayMode,
+  isSystemStyle,
+  isValidAccentForStyle,
+  systemThemeCatalog,
+} from "./public.ts";
 import type { MigrationPlan } from "../../core/storage/migrations.ts";
 import type { PhoneSettings } from "./ports/settings-storage.ts";
 import {
@@ -211,6 +217,31 @@ export function validateAppearance(value: unknown): void {
   }
   if (!isSystemStyle(appearance.systemStyle)) {
     throw new Error("不支持的系统风格");
+  }
+  if (appearance.colorSchemes !== undefined) {
+    const schemes = settingsRecord(appearance.colorSchemes);
+    for (const [style, scheme] of Object.entries(schemes)) {
+      if (scheme === undefined) {
+        continue;
+      }
+      if (!isSystemStyle(style) || !systemThemeCatalog[style].supportsColorScheme) {
+        throw new Error("不支持的明暗外观设置");
+      }
+      if (!isColorScheme(scheme)) {
+        throw new Error("不支持的明暗模式");
+      }
+    }
+  }
+  if (appearance.accentColors !== undefined) {
+    const accents = settingsRecord(appearance.accentColors);
+    for (const [style, accent] of Object.entries(accents)) {
+      if (accent === undefined) {
+        continue;
+      }
+      if (!isSystemStyle(style) || !isValidAccentForStyle(style, accent)) {
+        throw new Error("不支持的主题色");
+      }
+    }
   }
 }
 

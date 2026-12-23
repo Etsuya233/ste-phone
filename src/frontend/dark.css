@@ -22,6 +22,7 @@
   --ios-start-fill: #0d2b18;
   --ios-stop-fill: #351415;
   --ios-surface: #000000;
+  --ios-field-surface: var(--dark-control-fill);
   --ios-row-surface: #1c1c1e;
   --ios-row-active: #2c2c2e;
   --ios-muted-fill: #2c2c2e;
@@ -75,10 +76,6 @@
   color: var(--ios-ink);
 }
 
-/* Pure OLED black canvas on app pages while preserving wallpaper pages. */
-:host [data-system-style="dark"] .ios-page:not(.ios-page--wallpaper) {
-  background: #000000;
-}
 :host [data-system-style="dark"] .ios-safe-area {
   background: var(--ios-footer-surface);
 }

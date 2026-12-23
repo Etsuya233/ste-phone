@@ -1,6 +1,7 @@
 :host .wechat-media-page,
 :host .wechat-payment-page {
-  background: #ededed;
+  --ios-page-bg: initial;
+  background: var(--ios-surface);
 }
 
 :host .wechat-media-form {
@@ -15,7 +16,7 @@
   min-height: 172px;
   padding: 12px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--wechat-card-surface);
 }
 
 :host .wechat-media-preview {
@@ -25,7 +26,7 @@
   padding: 0;
   border: 0;
   border-radius: 5px;
-  background: #f4f4f5;
+  background: var(--wechat-sub-surface);
   overflow: hidden;
 }
 
@@ -72,11 +73,11 @@
   gap: 6px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--wechat-card-surface);
 }
 
 :host .wechat-form-field > span {
-  color: #8a8a8f;
+  color: var(--ios-secondary-ink);
   font-size: 12px;
   line-height: 1.4;
 }
@@ -86,10 +87,10 @@
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid #e4e4e6;
+  border: 1px solid var(--wechat-field-border);
   border-radius: 6px;
-  background: #fafafa;
-  color: #191919;
+  background: var(--wechat-field-bg);
+  color: var(--wechat-ink);
   font: inherit;
   font-size: 15px;
   line-height: 1.45;
@@ -98,21 +99,21 @@
 
 :host .wechat-form-field textarea:focus,
 :host .wechat-form-field input:focus {
-  border-color: #b9e8c8;
+  border-color: color-mix(in srgb, var(--wechat-green) 50%, var(--wechat-field-border));
   outline: 0;
-  background: #fff;
-  box-shadow: 0 0 0 2px #07c16026;
+  background: var(--wechat-card-surface);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wechat-green) 20%, transparent);
 }
 
 :host .wechat-media-caption {
   padding: 12px 14px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--wechat-card-surface);
 }
 
 :host .wechat-media-caption h2 {
   margin: 0 0 5px;
-  color: #8a8a8f;
+  color: var(--ios-secondary-ink);
   font-size: 12px;
   font-weight: 400;
   line-height: 1.4;
@@ -136,15 +137,15 @@
   flex: 1 1 132px;
   min-height: 40px;
   padding-inline: 10px;
-  border: 1px solid #dcdcde;
+  border: 1px solid var(--wechat-field-border);
   border-radius: 6px;
-  background: #fff;
-  color: #07a34f;
+  background: var(--wechat-card-surface);
+  color: var(--wechat-green-ink);
   font-size: 14px;
 }
 
 :host .wechat-media-tools .ios-button:active:not(:disabled) {
-  background: #f2f2f3;
+  background: var(--ios-row-active);
 }
 
 :host .wechat-media-submit,
@@ -152,7 +153,7 @@
   width: 100%;
   min-height: 46px;
   border-radius: 6px;
-  background: #07c160;
+  background: var(--wechat-green);
   color: #fff;
   font-size: 16px;
   font-weight: 500;
@@ -161,7 +162,7 @@
 :host .wechat-form-error {
   margin: 0;
   padding: 0 2px;
-  color: #b34034;
+  color: var(--ios-error-ink);
   font-size: 13px;
   line-height: 1.5;
 }

@@ -1,9 +1,18 @@
 import { useId, useState, useSyncExternalStore } from "react";
-import type { AppearanceSettings, DeviceModel, DisplayMode, SystemStyle } from "../public.ts";
+import {
+  systemThemeCatalog,
+  type AppearanceSettings,
+  type ColorScheme,
+  type DeviceModel,
+  type DisplayMode,
+  type SystemStyle,
+  type ThemeAccentPreset,
+} from "../public.ts";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 
 interface Choice<T> {
   value: T;
@@ -23,12 +32,16 @@ const deviceChoices: Choice<DeviceModel>[] = [
 const systemChoices: Choice<SystemStyle>[] = [
   { value: "classic", label: "经典 iOS", detail: "简洁的平面控件与导航" },
   { value: "ios26", label: "iOS 26", detail: "圆润分组与玻璃质感" },
-  { value: "material3", label: "Material 3", detail: "薄荷色界面、胶囊控件与圆角面板" },
+  { value: "material3", label: "Material 3", detail: "柔和色阶、胶囊控件，支持浅深与主题色" },
   { value: "ios6", label: "iOS 6", detail: "拟物竖纹底板、立体光泽控件与玻璃托架" },
   { value: "aero", label: "Frutiger Aero", detail: "通透琉璃玻璃、水漾光泽与晶莹控件" },
   { value: "dark", label: "深空暗黑", detail: "OLED 纯黑层次、暗色磨砂与护眼对比" },
-  { value: "metro", label: "Metro", detail: "纯黑零圆角磁贴、大字排版与高饱和钴蓝" },
+  { value: "metro", label: "Metro", detail: "零圆角磁贴与大字排版，支持浅深与主题色" },
   { value: "nothing", label: "Nothing", detail: "哑光石墨点阵、单色圆形图标与机械红点缀" },
+];
+const colorSchemeOptions: readonly { value: ColorScheme; label: string }[] = [
+  { value: "light", label: "浅色" },
+  { value: "dark", label: "深色" },
 ];
 
 function AppearanceChoices<T extends string>({
@@ -74,6 +87,50 @@ function AppearanceChoices<T extends string>({
   );
 }
 
+function AccentColorPicker({
+  presets,
+  selected,
+  onSelect,
+}: {
+  presets: readonly ThemeAccentPreset[];
+  selected: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const groupId = useId();
+  return (
+    <fieldset className="appearance-accents">
+      <legend className="appearance-accents-legend">主题色</legend>
+      <div className="appearance-accent-grid">
+        {presets.map((preset) => (
+          <label key={preset.id} className="appearance-accent-option">
+            <input
+              type="radio"
+              name={groupId}
+              value={preset.id}
+              aria-label={preset.label}
+              checked={selected === preset.id}
+              onChange={() => onSelect(preset.id)}
+            />
+            <span className="appearance-accent-card">
+              <span
+                className="appearance-accent-swatch"
+                style={{
+                  backgroundColor: preset.swatch,
+                  color: preset.swatchInk ?? "#ffffff",
+                }}
+                aria-hidden="true"
+              >
+                <span className="appearance-accent-mark">✓</span>
+              </span>
+              <span className="appearance-accent-name">{preset.label}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function AppearancePage({
   appearance,
   onBack,
@@ -83,6 +140,9 @@ export function AppearancePage({
 }) {
   const saved = useSyncExternalStore(appearance.subscribe, appearance.getSnapshot);
   const [error, setError] = useState("");
+  const currentSpec = systemThemeCatalog[saved.systemStyle];
+  const hasThemeOptions = currentSpec.supportsColorScheme || Boolean(currentSpec.accents?.length);
+
   function saveSelection(save: () => void) {
     try {
       save();
@@ -121,6 +181,28 @@ export function AppearancePage({
         selected={saved.systemStyle}
         onSelect={(style) => saveSelection(() => appearance.setSystemStyle(style))}
       />
+      {hasThemeOptions ? (
+        <GroupedList
+          title="主题个性化"
+          description="每种风格的明暗与主题色会分别记住，切换风格不会丢失。"
+        >
+          {currentSpec.supportsColorScheme ? (
+            <SegmentedControl
+              label="外观明暗"
+              value={saved.colorScheme}
+              options={colorSchemeOptions}
+              onValueChange={(scheme) => saveSelection(() => appearance.setColorScheme(scheme))}
+            />
+          ) : null}
+          {currentSpec.accents?.length ? (
+            <AccentColorPicker
+              presets={currentSpec.accents}
+              selected={saved.accentColor}
+              onSelect={(accent) => saveSelection(() => appearance.setAccentColor(accent))}
+            />
+          ) : null}
+        </GroupedList>
+      ) : null}
     </Page>
   );
 }

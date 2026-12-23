@@ -14,6 +14,13 @@
   --diary-accent-deep: #8e4a35;
   --diary-accent-soft: #f0d8c8;
   --diary-sheet-line: #e0cfb7;
+  --diary-card-bg: #fffdf8;
+  --diary-card-glass: #fffaf2cc;
+  --diary-card-border: #e5d2b8;
+  --diary-error-ink: #a43f30;
+  --diary-error-bg: #f7e0d8;
+  --diary-glow-top: #f3e0c7aa;
+  --diary-glow-bottom: #f7e7d2;
   --diary-shadow: 0 12px 28px #5d3f280f, 0 2px 6px #5d3f280a;
   --diary-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", "Source Han Serif SC", serif;
   --diary-hand: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", Georgia, serif;
@@ -22,6 +29,7 @@
   --diary-tone-line: #c4a88e;
   --ios-font: var(--diary-serif);
   --ios-surface: var(--diary-paper);
+  --ios-page-bg: initial;
   --ios-bar: #f8f0e4e6;
   --ios-line: var(--diary-sheet-line);
   --ios-row-surface: #fffbf4;
@@ -38,6 +46,42 @@
   position: relative;
   height: 100%;
 }
+:host [data-color-scheme="dark"] .diary-app {
+  --diary-paper: #171310;
+  --diary-paper-deep: #211b16;
+  --diary-ink: #efe4d6;
+  --diary-ink-soft: #baa795;
+  --diary-ink-faint: #8f7e6e;
+  --diary-accent: #d88366;
+  --diary-accent-deep: #e89e84;
+  --diary-accent-soft: #3a241d;
+  --diary-sheet-line: #3a3028;
+  --diary-card-bg: #241e19;
+  --diary-card-glass: #241e19e0;
+  --diary-card-border: #3d3229;
+  --diary-error-ink: #ff9f94;
+  --diary-error-bg: #3b1c19;
+  --diary-glow-top: #d883661a;
+  --diary-glow-bottom: #7c563a18;
+  --diary-shadow: 0 12px 28px #0000004d, 0 2px 6px #00000033;
+  --diary-tone-bg: #2c241e;
+  --diary-tone-ink: #d9b59a;
+  --diary-tone-line: #8f6e56;
+  --ios-surface: var(--diary-paper);
+  --ios-bar: #191512e8;
+  --ios-line: var(--diary-sheet-line);
+  --ios-row-surface: #241e19;
+  --ios-row-active: #302821;
+  --ios-ink: var(--diary-ink);
+  --ios-secondary-ink: var(--diary-ink-soft);
+  --ios-blue: var(--diary-accent);
+  --ios-on-accent: #1d120e;
+  --ios-accessory-ink: #726152;
+  --ios-muted-fill: #2a231d;
+  --ios-muted-ink: #b29f8d;
+  --ios-footer-surface: #1b1613e8;
+  --ios-alert-surface: #26201bf5;
+}
 
 :host .diary-app .ios-button--filled {
   border-radius: 999px;
@@ -50,8 +94,9 @@
 :host .diary-page.diary-home .ios-page-content,
 :host .diary-page:not(.diary-home) {
   background:
-    radial-gradient(120% 70% at 100% 0%, #f3e0c7aa 0%, transparent 55%),
-    radial-gradient(90% 60% at 0% 100%, #f7e7d2 0%, transparent 60%), var(--diary-paper);
+    radial-gradient(120% 70% at 100% 0%, var(--diary-glow-top) 0%, transparent 55%),
+    radial-gradient(90% 60% at 0% 100%, var(--diary-glow-bottom) 0%, transparent 60%),
+    var(--diary-paper);
 }
 :host .diary-playback {
   display: block;
@@ -90,12 +135,12 @@
   margin: 0 0 8px;
 }
 :host .diary-error {
-  color: #a43f30;
+  color: var(--diary-error-ink);
 }
 :host .diary-notices .diary-error {
   padding: 9px 12px;
   border-radius: 10px;
-  background: #f7e0d8;
+  background: var(--diary-error-bg);
 }
 :host .diary-message {
   margin: 0;

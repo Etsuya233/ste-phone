@@ -94,7 +94,7 @@
 }
 :host [data-system-style="dark"] .ios-tab-bar > .ios-button[aria-current="page"] {
   color: var(--ios-blue);
-  background: rgba(10, 132, 255, 0.14);
+  background: color-mix(in srgb, var(--ios-blue) 16%, transparent);
 }
 @media (hover: hover) {
   :host
@@ -152,7 +152,7 @@
   background: var(--ios-row-active);
 }
 :host [data-system-style="dark"] .ios-cell:has(.appearance-choice input:checked) {
-  background: rgba(10, 132, 255, 0.14);
+  background: color-mix(in srgb, var(--ios-blue) 16%, transparent);
 }
 :host [data-system-style="dark"] .appearance-check {
   color: var(--ios-blue);
@@ -184,7 +184,7 @@
 :host [data-system-style="dark"] .ios-button--filled:disabled {
   opacity: 1;
   background: var(--dark-control-fill);
-  color: #636366;
+  color: #8e8e93;
 }
 :host [data-system-style="dark"] .ios-button--danger {
   color: var(--ios-red);

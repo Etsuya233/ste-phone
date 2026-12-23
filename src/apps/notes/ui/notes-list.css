@@ -184,7 +184,7 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--notes-accent-soft);
-  color: #7b5600;
+  color: var(--notes-accent-ink);
   font-size: 10px;
   letter-spacing: 0;
 }
@@ -274,7 +274,7 @@
 
 :host .notes-footer-ai {
   background: var(--notes-accent-soft);
-  color: #755200;
+  color: var(--notes-accent-ink);
 }
 
 :host .notes-footer-create {

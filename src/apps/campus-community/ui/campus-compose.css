@@ -53,7 +53,7 @@
 }
 
 :host .campus-compose-tile--missing {
-  background: #fff1f0;
+  background: var(--ios-error-surface);
 }
 
 :host .campus-compose-index,

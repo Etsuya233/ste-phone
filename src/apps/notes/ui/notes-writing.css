@@ -1,8 +1,8 @@
 :host .notes-writing {
   padding: 16px;
-  border: 1px solid #ead9a2;
+  border: 1px solid var(--notes-writing-border);
   border-radius: 20px;
-  background: linear-gradient(145deg, #fffef9, #fff8e3);
+  background: var(--notes-writing-bg);
   box-shadow: var(--notes-card-shadow);
 }
 
@@ -43,7 +43,7 @@
   resize: vertical;
   border: 1px solid var(--notes-line);
   border-radius: 14px;
-  background: #fffdf7;
+  background: var(--notes-card);
   color: var(--notes-ink);
   font: inherit;
   line-height: 1.55;
@@ -56,7 +56,7 @@
 
 :host .notes-writing > [role="alert"] {
   margin: 8px 0 0;
-  color: #a83f2c;
+  color: var(--ios-error-ink);
   font-size: 13px;
 }
 
@@ -67,7 +67,7 @@
   overflow: auto;
   border: 1px solid var(--notes-line);
   border-radius: 14px;
-  background: #fffdf7;
+  background: var(--notes-card);
   color: var(--notes-ink);
   line-height: 1.72;
   overflow-wrap: anywhere;

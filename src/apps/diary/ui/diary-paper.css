@@ -24,6 +24,32 @@
   --diary-tone-line: #b98d70;
 }
 
+:host [data-color-scheme="dark"] .diary-tone--0 {
+  --diary-tone-bg: #36221d;
+  --diary-tone-ink: #e5a18c;
+  --diary-tone-line: #9d6250;
+}
+:host [data-color-scheme="dark"] .diary-tone--1 {
+  --diary-tone-bg: #232d21;
+  --diary-tone-ink: #a5c498;
+  --diary-tone-line: #657c5b;
+}
+:host [data-color-scheme="dark"] .diary-tone--2 {
+  --diary-tone-bg: #332a1b;
+  --diary-tone-ink: #dfbe84;
+  --diary-tone-line: #957947;
+}
+:host [data-color-scheme="dark"] .diary-tone--3 {
+  --diary-tone-bg: #292433;
+  --diary-tone-ink: #c1b3d9;
+  --diary-tone-line: #7d6d94;
+}
+:host [data-color-scheme="dark"] .diary-tone--4 {
+  --diary-tone-bg: #32261f;
+  --diary-tone-ink: #d9b096;
+  --diary-tone-line: #916d56;
+}
+
 :host .diary-avatar {
   display: inline-flex;
   align-items: center;
@@ -54,8 +80,8 @@
   font-size: 27px;
 }
 :host .diary-avatar--blank {
-  background: #f1e7d8;
-  color: #b5a18b;
+  background: var(--diary-paper-deep);
+  color: var(--diary-ink-faint);
   font-family: var(--ios-font);
 }
 
@@ -63,7 +89,7 @@
   position: relative;
   margin: 20px 16px 0;
   padding: 26px 22px 28px 30px;
-  border: 1px solid #e8d7c0;
+  border: 1px solid var(--diary-card-border);
   border-radius: 3px 14px 14px 3px;
   background:
     linear-gradient(90deg, transparent 0 25px, #c98e7726 25px 26px, transparent 26px),
@@ -72,6 +98,13 @@
   box-shadow:
     0 16px 32px #7a4f2a1a,
     0 2px 5px #7a4f2a10;
+}
+:host [data-color-scheme="dark"] .diary-sheet {
+  background:
+    linear-gradient(90deg, transparent 0 25px, #d8836629 25px 26px, transparent 26px),
+    repeating-linear-gradient(180deg, transparent 0 30px, #ffffff0a 30px 31px),
+    linear-gradient(155deg, #26201a 0%, #211c17 60%, #1d1814 100%);
+  box-shadow: var(--diary-shadow);
 }
 :host .diary-sheet-tape {
   position: absolute;
@@ -88,10 +121,17 @@
   box-shadow: 0 2px 6px #7a4f2a14;
   opacity: 0.9;
 }
+:host [data-color-scheme="dark"] .diary-sheet-tape {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, #ffffff16 5px 10px),
+    linear-gradient(180deg, var(--diary-tone-bg), #382e26);
+  border-left-color: #ffffff1f;
+  border-right-color: #00000040;
+}
 :host .diary-sheet-heading {
   padding-bottom: 14px;
   margin-bottom: 18px;
-  border-bottom: 1px solid #d9c3a9;
+  border-bottom: 1px solid var(--diary-sheet-line);
 }
 :host .diary-sheet-day {
   margin: 0;
@@ -171,9 +211,9 @@
   align-items: center;
   gap: 10px;
   padding: 6px 10px 6px 6px;
-  border: 1px solid #e6d5be;
+  border: 1px solid var(--diary-card-border);
   border-radius: 999px;
-  background: #fffaf1cc;
+  background: var(--diary-card-glass);
   color: var(--diary-ink);
   box-shadow: 0 3px 10px #7a4f2a10;
 }
@@ -233,7 +273,7 @@
 :host .diary-missing {
   margin: 24px 16px;
   padding: 28px 20px;
-  border: 1px dashed #dcc7ab;
+  border: 1px dashed var(--diary-sheet-line);
   border-radius: 16px;
   color: var(--diary-ink-soft);
   text-align: center;

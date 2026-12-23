@@ -1,9 +1,11 @@
 import type {
+  ColorScheme,
+  DeviceModel,
+  DisplayMode,
   GameAgentOptions,
   MindReaderChatMode,
-  AppearanceSnapshot,
-  DisplayMode,
   PerformanceSnapshot,
+  SystemStyle,
   WechatSendMode,
 } from "../public.ts";
 import type { ModelConnection } from "../model-connections.ts";
@@ -15,10 +17,17 @@ import type {
   SteVoiceSpeechConnection,
 } from "../../../core/speech/public.ts";
 export type Wallpaper = { kind: "gradient" } | { kind: "image"; path: string };
+export interface StoredAppearance {
+  readonly displayMode?: DisplayMode;
+  readonly deviceModel: DeviceModel;
+  readonly systemStyle: SystemStyle;
+  readonly colorSchemes?: Partial<Record<SystemStyle, ColorScheme>>;
+  readonly accentColors?: Partial<Record<SystemStyle, string>>;
+}
 export interface PhoneSettings {
   version: 9;
-  // 早期 v9 设置未保存显示模式，读取外观时按自动显示。
-  appearance: Omit<AppearanceSnapshot, "displayMode"> & { readonly displayMode?: DisplayMode };
+  // 早期 v9 设置未保存显示模式、明暗极性与主题色，读取外观时回退各风格默认值。
+  appearance: StoredAppearance;
   performance: PerformanceSnapshot;
   wechatHistoryMessageLimit: number;
   wechatSendMode: WechatSendMode;

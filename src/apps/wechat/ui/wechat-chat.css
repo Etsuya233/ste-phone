@@ -1,10 +1,21 @@
 :host .wechat-chat {
   --ios-footer-surface: #f7f7f7;
   --wechat-chat-surface: #ededed;
+  --ios-page-bg: initial;
   --wechat-bubble: #fff;
+  --wechat-bubble-ink: #191919;
   --wechat-bubble-mine: #95ec69;
+  --wechat-bubble-mine-ink: #191919;
   --wechat-avatar-size: 40px;
   background: var(--wechat-chat-surface);
+}
+:host [data-color-scheme="dark"] .wechat-chat {
+  --ios-footer-surface: #17171a;
+  --wechat-chat-surface: #111114;
+  --wechat-bubble: #28282d;
+  --wechat-bubble-ink: #f1f1f4;
+  --wechat-bubble-mine: #2a7d4f;
+  --wechat-bubble-mine-ink: #f4fff8;
 }
 
 :host .wechat-chat > .ios-page-content {
@@ -107,7 +118,7 @@
   padding-block: 9px;
   border-radius: 6px;
   background: var(--wechat-bubble);
-  color: #191919;
+  color: var(--wechat-bubble-ink);
   line-height: 1.5;
   -webkit-user-select: text;
   user-select: text;
@@ -118,6 +129,7 @@
 
 :host .wechat-message--mine .wechat-message-bubble--text > p {
   background: var(--wechat-bubble-mine);
+  color: var(--wechat-bubble-mine-ink);
 }
 
 :host .wechat-message-bubble--text > p::after {
@@ -153,7 +165,7 @@
 :host .wechat-message-time {
   align-self: center;
   margin: 2px 0 -2px;
-  color: #717177;
+  color: var(--ios-secondary-ink);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -163,8 +175,8 @@
   margin: 0;
   padding: 2px 8px;
   border-radius: 4px;
-  background: #d8d8d8;
-  color: #77777c;
+  background: var(--ios-muted-fill);
+  color: var(--ios-secondary-ink);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -206,7 +218,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #5f5f64;
+  color: var(--ios-secondary-ink);
   box-shadow: none;
   font-size: 20px;
   line-height: 1;
@@ -244,8 +256,8 @@
   margin: 0 12px 14px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #fbe9e7;
-  color: #8d3128;
+  background: var(--ios-error-surface);
+  color: var(--ios-error-ink);
 }
 
 :host .wechat-reply p {
@@ -256,8 +268,8 @@
   min-height: 32px;
   padding-inline: 10px;
   border-radius: 5px;
-  background: #fff;
-  color: #b34034;
+  background: var(--wechat-card-surface);
+  color: var(--ios-error-ink);
   font-size: 13px;
 }
 
@@ -294,9 +306,9 @@
   min-width: 0;
   min-height: 30px;
   padding: var(--ios-space-tiny) 10px;
-  border: 1px solid #c8c7cc66;
+  border: 1px solid color-mix(in srgb, var(--ios-line) 70%, transparent);
   border-radius: 999px;
-  background: #ffffffb3;
+  background: color-mix(in srgb, var(--wechat-card-surface) 84%, transparent);
   color: var(--ios-muted-ink);
   line-height: 1.2;
   white-space: nowrap;
@@ -339,21 +351,21 @@
 
 :host .wechat-memory-barrier--effective .wechat-memory-rule {
   border-top-style: solid;
-  border-top-color: #07c16066;
+  border-top-color: color-mix(in srgb, var(--wechat-green) 42%, transparent);
 }
 
 :host .wechat-memory-barrier--effective .wechat-memory-pill {
-  border-color: #07c16033;
-  background: #fff;
-  color: #079f4e;
+  border-color: color-mix(in srgb, var(--wechat-green) 32%, transparent);
+  background: var(--wechat-card-surface);
+  color: var(--wechat-green-ink);
 }
 
 :host .wechat-memory-barrier--effective .wechat-memory-status {
-  color: #079f4e;
+  color: var(--wechat-green-ink);
 }
 
 :host .wechat-memory-barrier--effective .wechat-memory-dot {
-  background: #07c160;
+  background: var(--wechat-green);
 }
 
 :host [data-system-style="ios26"] .wechat-chat {

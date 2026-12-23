@@ -82,13 +82,13 @@
 }
 
 :host .browser-author:has(input:checked) {
-  border-color: #a9c9ff;
-  background: linear-gradient(#f7faff, #eef5ff);
+  border-color: var(--browser-selected-border);
+  background: var(--browser-selected-bg);
   box-shadow: 0 8px 20px #0a6cff14;
 }
 
 :host .browser-author:active {
-  background: #f4f8ff;
+  background: var(--ios-row-active);
 }
 
 :host .browser-author-avatar {
@@ -98,9 +98,9 @@
   flex: 0 0 auto;
   border-radius: 14px;
   place-items: center;
-  background: linear-gradient(#cfe2ff, #9dc4ff);
-  box-shadow: inset 0 1px 0 #fff8;
-  color: #0b4fa8;
+  background: var(--browser-tint);
+  box-shadow: inset 0 1px 0 #ffffff24;
+  color: var(--browser-accent-deep);
   font-size: 16px;
   font-weight: 700;
 }

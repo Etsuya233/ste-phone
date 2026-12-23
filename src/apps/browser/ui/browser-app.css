@@ -16,6 +16,12 @@
 :host .browser-page {
   --browser-paper: #f5f7fb;
   --browser-card: #ffffff;
+  --browser-card-translucent: #ffffffe6;
+  --browser-chrome-bg: linear-gradient(#f8faff, #f1f5fc);
+  --browser-selected-bg: linear-gradient(#f7faff, #eef5ff);
+  --browser-selected-border: #a9c9ff;
+  --browser-glow-top: #dbe9ff8f;
+  --browser-glow-bottom: #e7eeff73;
   --browser-ink: #101828;
   --browser-soft: #5f6878;
   --browser-faint: #77808f;
@@ -32,6 +38,7 @@
   --browser-radius: 16px;
   --browser-action-radius: 12px;
   --ios-surface: var(--browser-paper);
+  --ios-page-bg: initial;
   --ios-bar: #f5f7fbd9;
   --ios-line: var(--browser-line);
   --ios-row-surface: var(--browser-card);
@@ -42,6 +49,41 @@
   --ios-muted-fill: #eef1f6;
   --ios-muted-ink: var(--browser-soft);
   --ios-footer-surface: #f8faffd9;
+}
+:host [data-color-scheme="dark"] .browser-page {
+  --browser-paper: #0e131b;
+  --browser-card: #171e2b;
+  --browser-card-translucent: #171e2be6;
+  --browser-chrome-bg: linear-gradient(#1c2536, #161d2a);
+  --browser-selected-bg: linear-gradient(#1a2b46, #16243b);
+  --browser-selected-border: #3d6eb5;
+  --browser-glow-top: #2f70d926;
+  --browser-glow-bottom: #1e42801f;
+  --browser-ink: #eef2f8;
+  --browser-soft: #9aa7bc;
+  --browser-faint: #7e8ca4;
+  --browser-line: #283347;
+  --browser-line-strong: #374661;
+  --browser-tint: #182942;
+  --browser-accent: #4d97ff;
+  --browser-accent-deep: #80b5ff;
+  --browser-amber: #f3c46b;
+  --browser-amber-soft: #332710;
+  --browser-green: #58cf8c;
+  --browser-green-soft: #133122;
+  --browser-shadow: 0 14px 34px #00000052, 0 1px 2px #00000038;
+  --ios-surface: var(--browser-paper);
+  --ios-bar: #0e131be0;
+  --ios-line: var(--browser-line);
+  --ios-row-surface: var(--browser-card);
+  --ios-row-active: #202a3c;
+  --ios-ink: var(--browser-ink);
+  --ios-secondary-ink: var(--browser-soft);
+  --ios-blue: var(--browser-accent);
+  --ios-on-accent: #ffffff;
+  --ios-muted-fill: #1f2736;
+  --ios-muted-ink: var(--browser-soft);
+  --ios-footer-surface: #111722e8;
 }
 
 :host [data-system-style="ios26"] .browser-page {
@@ -54,8 +96,9 @@
 
 :host .browser-page {
   background:
-    radial-gradient(120% 58% at 100% 0%, #dbe9ff8f 0%, transparent 58%),
-    radial-gradient(86% 48% at 0% 100%, #e7eeff73 0%, transparent 62%), var(--browser-paper);
+    radial-gradient(120% 58% at 100% 0%, var(--browser-glow-top) 0%, transparent 58%),
+    radial-gradient(86% 48% at 0% 100%, var(--browser-glow-bottom) 0%, transparent 62%),
+    var(--browser-paper);
   overflow-x: hidden;
 }
 
@@ -97,10 +140,10 @@
   gap: 8px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #f0c9c2;
+  border: 1px solid color-mix(in srgb, var(--ios-error-ink) 32%, transparent);
   border-radius: 14px;
-  background: #fff4f2;
-  color: #9d3326;
+  background: var(--ios-error-surface);
+  color: var(--ios-error-ink);
   font-size: 12px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -109,7 +152,7 @@
 :host .browser-stopped {
   margin: 0;
   padding: 9px 12px;
-  border: 1px solid #f0d8a8;
+  border: 1px solid color-mix(in srgb, var(--browser-amber) 35%, transparent);
   border-radius: 12px;
   background: var(--browser-amber-soft);
   color: var(--browser-amber);
@@ -153,7 +196,7 @@
 
 :host .browser-status--generating {
   color: var(--browser-accent-deep);
-  background: #e8f1ff;
+  background: var(--browser-tint);
 }
 
 :host .browser-status--saving,
@@ -240,7 +283,7 @@
   margin-bottom: 4px;
   border: 1.5px solid var(--browser-line-strong);
   border-radius: 14px;
-  background: linear-gradient(#ffffff, #f2f6fd);
+  background: var(--browser-chrome-bg);
   box-shadow: var(--browser-shadow);
 }
 

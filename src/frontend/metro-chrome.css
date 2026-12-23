@@ -1,17 +1,17 @@
 /* Windows Phone 8 Metro navigation bars, toolbars, and flat application/tab bars. */
 
-/* NavBar: pure black, 2px cyan accent rule, left-aligned light title, sharp outlined buttons. */
+/* NavBar: flat canvas, 2px accent rule, left-aligned light title, sharp outlined buttons. */
 :host [data-system-style="metro"] .ios-nav,
 :host [data-system-style="metro"] .ios-nav:has(.ios-nav-actions) {
   padding-inline: 10px;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
   gap: 10px;
-  background: #000;
+  background: var(--ios-bar);
   backdrop-filter: none;
   border-bottom: 2px solid var(--metro-accent);
 }
 :host [data-system-style="metro"] .ios-nav h1 {
-  color: #fff;
+  color: var(--ios-ink);
   font-size: 22px;
   font-weight: 300;
   letter-spacing: -0.01em;
@@ -21,10 +21,10 @@
   min-height: 32px;
   min-width: 34px;
   padding: 0 10px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   font-size: 13px;
   font-weight: 600;
 }
@@ -46,7 +46,7 @@
 :host [data-system-style="metro"] .ios-nav .ios-button--filled {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 :host [data-system-style="metro"] .ios-nav .ios-button--danger {
   border-color: var(--metro-red);
@@ -59,14 +59,14 @@
 :host [data-system-style="metro"] .ios-nav .ios-button:active:not(:disabled) {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
   opacity: 1;
 }
 
-/* Metro Application Bar: flat #121212 footer, transparent TabBar, top 3px cyan active bar. */
+/* Metro Application Bar: flat footer, transparent TabBar, top 3px accent active bar. */
 :host [data-system-style="metro"] .ios-footer:not(.ios-footer--floating) {
   border-top: 2px solid var(--metro-line);
-  background: #121212;
+  background: var(--ios-footer-surface);
   backdrop-filter: none;
 }
 :host [data-system-style="metro"] .ios-footer--floating {
@@ -81,13 +81,13 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #9a9a9a;
+  color: var(--metro-secondary);
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.02em;
 }
 :host [data-system-style="metro"] .ios-tab-bar > .ios-button[aria-current="page"] {
-  color: var(--metro-accent);
+  color: var(--metro-accent-ink);
   font-weight: 600;
 }
 :host [data-system-style="metro"] .ios-tab-bar > .ios-button[aria-current="page"]::before {
@@ -99,7 +99,7 @@
   background: var(--metro-accent);
 }
 :host [data-system-style="metro"] .ios-tab-bar > .ios-button:active:not(:disabled) {
-  background: #1c1c1c;
+  background: var(--metro-hover);
   opacity: 1;
 }
 :host [data-system-style="metro"] .ios-toolbar .ios-button,
@@ -113,10 +113,10 @@
   > .ios-button:not(.ios-button--filled, .ios-button--danger) {
   min-height: 36px;
   padding-inline: 12px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   font-size: 13px;
   font-weight: 600;
 }
@@ -129,6 +129,6 @@
 :host [data-system-style="metro"] .ios-text-field-controls > .ios-button:active:not(:disabled) {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
   opacity: 1;
 }

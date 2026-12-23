@@ -1,17 +1,17 @@
 /* Windows Phone 8 Metro overlays (Alert, ActionSheet), focus, forced-colors, and motion. */
 
-/* Alert: flat #1a1a1a sharp modal with 3px cyan top stripe and stark 2px rectangular buttons. */
+/* Alert: flat sharp modal with 3px accent top stripe and stark 2px rectangular buttons. */
 :host [data-system-style="metro"] .ios-alert-overlay {
   grid-template-columns: minmax(0, 1fr);
   background: var(--ios-alert-scrim);
 }
 :host [data-system-style="metro"] .ios-alert {
-  border: 2px solid #2e2e2e;
+  border: 2px solid var(--metro-line);
   border-top: 3px solid var(--metro-accent);
   border-radius: 0;
   background: var(--metro-sheet);
   backdrop-filter: none;
-  color: #fff;
+  color: var(--metro-ink);
   text-align: start;
 }
 :host [data-system-style="metro"] .ios-alert-body {
@@ -19,17 +19,17 @@
 }
 :host [data-system-style="metro"] .ios-alert-title {
   margin-bottom: 10px;
-  color: #fff;
+  color: var(--metro-ink);
   font-size: 22px;
   font-weight: 300;
   letter-spacing: -0.01em;
 }
 :host [data-system-style="metro"] .ios-alert-message {
-  color: #cfcfcf;
+  color: var(--metro-muted);
   font-size: 14px;
 }
 :host [data-system-style="metro"] .ios-alert-spinner {
-  border: 2px solid #333;
+  border: 2px solid var(--metro-line);
   border-top-color: var(--metro-accent);
   border-radius: 0;
 }
@@ -40,20 +40,20 @@
 }
 :host [data-system-style="metro"] .ios-alert-action {
   min-height: 40px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   font-size: 14px;
   font-weight: 600;
 }
 :host [data-system-style="metro"] .ios-alert-action + .ios-alert-action {
-  border-inline-start: 2px solid #fff;
+  border-inline-start: 2px solid var(--metro-frame);
 }
 :host [data-system-style="metro"] .ios-alert-actions .ios-alert-action--primary {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 :host [data-system-style="metro"] .ios-alert-actions .ios-alert-action[data-destructive] {
   border-color: var(--metro-red);
@@ -66,7 +66,7 @@
   .ios-alert-action:not([aria-disabled="true"]):active {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
   opacity: 1;
 }
 :host
@@ -84,7 +84,7 @@
   background: var(--metro-red-dark);
 }
 
-/* ActionSheet: full-width flat #1a1a1a Metro bottom sheet with crisp 0px action tiles. */
+/* ActionSheet: full-width flat Metro bottom sheet with crisp 0px action tiles. */
 :host [data-system-style="metro"] .ios-action-sheet-layer {
   padding: 0;
   background: var(--ios-alert-scrim);
@@ -111,10 +111,10 @@
 :host [data-system-style="metro"] .ios-action-sheet-action:last-child {
   min-height: 44px;
   padding: 10px 14px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   text-align: start;
   font-size: 15px;
   font-weight: 600;
@@ -123,7 +123,7 @@
   [data-system-style="metro"]
   .ios-action-sheet-actions
   > .ios-action-sheet-action:not(:first-child) {
-  border-top: 2px solid #fff;
+  border-top: 2px solid var(--metro-frame);
 }
 :host
   [data-system-style="metro"]
@@ -139,12 +139,12 @@
   .ios-action-sheet-action.ios-action-sheet-action--cancel {
   border-color: var(--metro-border);
   background: var(--metro-surface);
-  color: #fff;
+  color: var(--metro-ink);
 }
 :host [data-system-style="metro"] .ios-action-sheet .ios-action-sheet-action:active:not(:disabled) {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
   opacity: 1;
 }
 :host
@@ -156,13 +156,13 @@
 }
 :host [data-system-style="metro"] .ios-action-sheet-description,
 :host [data-system-style="metro"] .ios-action-sheet-details {
-  border: 1px solid #333;
+  border: 1px solid var(--metro-line);
   border-radius: 0;
   background: var(--metro-surface);
-  color: #cfcfcf;
+  color: var(--metro-muted);
 }
 
-/* High-contrast Metro focus outlines across dark surfaces, bars, controls, and overlays. */
+/* High-contrast Metro focus outlines across surfaces, bars, controls, and overlays. */
 :host
   [data-system-style="metro"]
   :is(
@@ -195,7 +195,7 @@
 }
 :host [data-system-style="metro"] .ios-button--filled:focus-visible,
 :host [data-system-style="metro"] .ios-alert-action--primary:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--metro-frame);
   outline-offset: 2px;
 }
 :host [data-system-style="metro"] .ios-text-field input[aria-invalid="true"]:focus-visible {

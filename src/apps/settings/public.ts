@@ -76,25 +76,47 @@ export function isDisplayMode(value: unknown): value is DisplayMode {
   return displayModes.some((mode) => mode === value);
 }
 
-export const systemStyles = [
-  "classic",
-  "ios26",
-  "material3",
-  "ios6",
-  "aero",
-  "dark",
-  "metro",
-  "nothing",
-] as const;
-export type SystemStyle = (typeof systemStyles)[number];
+import {
+  colorSchemes,
+  isAccentSupported,
+  isColorScheme,
+  isSystemStyle,
+  isValidAccentForStyle,
+  material3AccentPresets,
+  metroAccentPresets,
+  resolveThemeAccent,
+  resolveThemeColorScheme,
+  systemStyles,
+  systemThemeCatalog,
+  type ColorScheme,
+  type SystemStyle,
+  type SystemThemeSpec,
+  type ThemeAccentPreset,
+} from "./theme-catalog.ts";
 
-export function isSystemStyle(value: unknown): value is SystemStyle {
-  return systemStyles.some((style) => style === value);
-}
+export {
+  colorSchemes,
+  isAccentSupported,
+  isColorScheme,
+  isSystemStyle,
+  isValidAccentForStyle,
+  material3AccentPresets,
+  metroAccentPresets,
+  resolveThemeAccent,
+  resolveThemeColorScheme,
+  systemStyles,
+  systemThemeCatalog,
+  type ColorScheme,
+  type SystemStyle,
+  type SystemThemeSpec,
+  type ThemeAccentPreset,
+};
 export interface AppearanceSnapshot {
   readonly displayMode: DisplayMode;
   readonly deviceModel: DeviceModel;
   readonly systemStyle: SystemStyle;
+  readonly colorScheme: ColorScheme;
+  readonly accentColor: string | null;
 }
 export interface AppearanceSettings {
   getSnapshot(): AppearanceSnapshot;
@@ -102,6 +124,8 @@ export interface AppearanceSettings {
   setDisplayMode(value: DisplayMode): void;
   setDeviceModel(value: DeviceModel): void;
   setSystemStyle(value: SystemStyle): void;
+  setColorScheme(value: ColorScheme, style?: SystemStyle): void;
+  setAccentColor(value: string, style?: SystemStyle): void;
 }
 
 export interface PerformanceSnapshot {

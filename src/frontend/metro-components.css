@@ -1,12 +1,12 @@
 /* Windows Phone 8 Metro grouped lists, buttons, toggle switches, segments, and inputs. */
 
-/* GroupedList & ListCell: cyan headers, crisp dark rows, solid cyan press flood. */
+/* GroupedList & ListCell: accent headers, crisp flat rows, solid accent press flood. */
 :host [data-system-style="metro"] .ios-group {
   margin: 20px 12px;
 }
 :host [data-system-style="metro"] .ios-group-title {
   margin: 0 0 8px;
-  color: var(--metro-accent);
+  color: var(--metro-accent-ink);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -14,44 +14,44 @@
 }
 :host [data-system-style="metro"] .ios-group-description {
   margin: 8px 0 0;
-  color: var(--metro-secondary);
+  color: var(--ios-secondary-ink);
   font-size: 12px;
 }
 :host [data-system-style="metro"] .ios-group-rows {
-  border: 1px solid var(--metro-line);
+  border: 1px solid var(--ios-line);
   border-radius: 0;
-  background: var(--metro-surface);
+  background: var(--ios-row-surface);
 }
 :host [data-system-style="metro"] .ios-cell {
   min-height: 50px;
   padding: 12px 14px;
   border-radius: 0;
-  color: #fff;
+  color: var(--ios-ink);
   font-weight: 400;
 }
 :host [data-system-style="metro"] .ios-cell + .ios-cell {
-  border-top: 1px solid var(--metro-line);
+  border-top: 1px solid var(--ios-line);
 }
 :host [data-system-style="metro"] .ios-cell-subtitle,
 :host [data-system-style="metro"] .ios-cell-value {
-  color: var(--metro-secondary);
+  color: var(--ios-secondary-ink);
 }
 :host [data-system-style="metro"] .ios-cell--action:active:not(:disabled) {
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 :host
   [data-system-style="metro"]
   .ios-cell--action:active:not(:disabled)
   :is(.ios-cell-subtitle, .ios-cell-value, .ios-cell-chevron) {
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 :host [data-system-style="metro"] .ios-cell:has(.appearance-choice input:checked) {
   border-left: 4px solid var(--metro-accent);
   background: var(--metro-surface-alt);
 }
 :host [data-system-style="metro"] .appearance-check {
-  color: var(--metro-accent);
+  color: var(--metro-accent-ink);
   font-weight: 700;
 }
 
@@ -64,7 +64,7 @@
   border: 2px solid var(--metro-accent);
   border-radius: 0;
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 :host [data-system-style="metro"] .ios-button--filled:active:not(:disabled) {
   border-color: var(--metro-accent-dark);
@@ -88,41 +88,44 @@
 :host [data-system-style="metro"] .ios-button--start {
   border-color: var(--metro-green);
   background: var(--ios-start-fill);
-  color: #fff;
+  color: var(--ios-start-ink);
 }
 :host [data-system-style="metro"] .ios-button--start:active:not(:disabled) {
   background: var(--metro-green);
+  color: #fff;
   opacity: 1;
 }
 :host [data-system-style="metro"] .ios-button--stop {
   border-color: var(--metro-red);
   background: var(--ios-stop-fill);
-  color: #fff;
+  color: var(--metro-ink);
 }
 :host [data-system-style="metro"] .ios-button--stop:active:not(:disabled) {
   background: var(--metro-red);
+  color: #fff;
   opacity: 1;
 }
 :host [data-system-style="metro"] .ios-button--reset {
   border-color: var(--metro-border);
   background: var(--metro-surface-alt);
-  color: #fff;
+  color: var(--metro-ink);
 }
 :host [data-system-style="metro"] .ios-button--reset:active:not(:disabled) {
   border-color: var(--metro-accent);
   background: var(--metro-accent);
+  color: var(--metro-on-accent);
   opacity: 1;
 }
 
-/* Iconic Windows Phone 8 toggle switch: 56x24 white-framed track, 2px black gutter, 14x24 thumb. */
+/* Iconic Windows Phone 8 toggle switch: 56x24 framed track, 2px gutter, 14x24 thumb. */
 :host [data-system-style="metro"] .ios-switch-track {
   position: relative;
   width: 56px;
   height: 24px;
   padding: 2px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000 content-box;
+  background: var(--metro-canvas) content-box;
 }
 :host [data-system-style="metro"] .ios-switch-track::after {
   position: absolute;
@@ -131,62 +134,62 @@
   width: 14px;
   height: 24px;
   border-radius: 0;
-  background: #fff;
+  background: var(--metro-frame);
   box-shadow: none;
   transform: translateX(0);
 }
 :host [data-system-style="metro"] .ios-switch input:checked + .ios-switch-track {
-  border-color: #fff;
+  border-color: var(--metro-frame);
   background: var(--metro-accent) content-box;
 }
 :host [data-system-style="metro"] .ios-switch input:checked + .ios-switch-track::after {
   transform: translateX(42px);
 }
 
-/* SegmentedControl: stark 2px white frame with solid cyan active segment. */
+/* SegmentedControl: stark 2px frame with solid accent active segment. */
 :host [data-system-style="metro"] .ios-segmented {
   padding: 12px 14px;
 }
 :host [data-system-style="metro"] .ios-segmented legend {
   margin-bottom: 8px;
-  color: var(--metro-accent);
+  color: var(--metro-accent-ink);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.03em;
 }
 :host [data-system-style="metro"] .ios-segmented-options {
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
-  background: #000;
+  background: var(--metro-canvas);
 }
 :host [data-system-style="metro"] .ios-segment + .ios-segment {
-  border-left: 2px solid #fff;
+  border-left: 2px solid var(--metro-frame);
 }
 :host [data-system-style="metro"] .ios-segment span,
 :host [data-system-style="metro"] .ios-segment:first-child span,
 :host [data-system-style="metro"] .ios-segment:last-child span {
   min-height: 38px;
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   font-size: 13px;
   font-weight: 600;
 }
 :host [data-system-style="metro"] .ios-segment input:checked + span {
   background: var(--metro-accent);
-  color: #fff;
+  color: var(--metro-on-accent);
 }
 
-/* TextField, SelectField & search inputs: 2px high-contrast 0px boxes snapping to cyan on focus. */
+/* TextField, SelectField & search inputs: 2px high-contrast 0px boxes snapping to accent on focus. */
 :host [data-system-style="metro"] .ios-text-field {
   padding: 10px 14px;
 }
 :host [data-system-style="metro"] .ios-text-field + .ios-text-field {
-  border-top: 1px solid var(--metro-line);
+  border-top: 1px solid var(--ios-line);
 }
 :host [data-system-style="metro"] .ios-text-field-label {
   margin-bottom: 6px;
-  color: var(--metro-secondary);
+  color: var(--ios-secondary-ink);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -196,13 +199,17 @@
   padding: 6px 10px;
   border: 2px solid var(--metro-border);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
   font-size: 15px;
+}
+:host [data-system-style="metro"] .ios-select-field select option {
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
 }
 :host [data-system-style="metro"] :is(.ios-text-field input, .ios-select-field select):focus {
   border-color: var(--metro-accent);
-  background: #0b161d;
+  background: var(--metro-focus-bg);
 }
 :host [data-system-style="metro"] .ios-text-field input[aria-invalid="true"] {
   border-color: var(--metro-red);
@@ -211,19 +218,19 @@
 :host [data-system-style="metro"] :is(input[type="search"], .map-search-field) {
   border: 2px solid var(--metro-border);
   border-radius: 0;
-  background: #000;
-  color: #fff;
+  background: var(--metro-canvas);
+  color: var(--metro-ink);
 }
 :host
   [data-system-style="metro"]
   :is(input[type="search"]:focus, .map-search-field:has(input:focus)) {
   border-color: var(--metro-accent);
-  background: #0b161d;
+  background: var(--metro-focus-bg);
 }
 
 @media (hover: hover) {
   :host [data-system-style="metro"] .ios-cell--action:hover:not(:disabled, :active) {
-    background: #1c1c1c;
+    background: var(--metro-hover);
   }
   :host
     [data-system-style="metro"]
@@ -232,6 +239,6 @@
       :active,
       .ios-button--filled
     ) {
-    background: #1a1a1a;
+    background: var(--metro-hover);
   }
 }

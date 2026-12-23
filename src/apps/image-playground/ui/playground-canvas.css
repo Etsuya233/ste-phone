@@ -33,7 +33,7 @@
   margin: 0;
   padding: 7px 7px 8px;
   background: var(--playground-paper);
-  border: 1px solid #e8e1d4;
+  border: 1px solid var(--playground-polaroid-border);
   box-shadow:
     0 4px 10px #3b2b5412,
     0 1px 2px #3b2b540d;
@@ -103,8 +103,8 @@
   width: min(56%, 180px);
   aspect-ratio: 1;
   margin: 0 auto 12px;
-  border: 1px solid #e4dcec;
-  background: linear-gradient(115deg, #ece6f6, #fbf9fd 38%, #ddcff0 52%, #fbf9fd 66%, #ece6f6);
+  border: 1px solid var(--playground-line);
+  background: var(--playground-shimmer);
   background-size: 220% 100%;
   box-shadow:
     0 4px 12px #3b2b5412,
@@ -156,7 +156,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.55;
-  color: #9c3b4a;
+  color: var(--ios-error-ink);
   overflow-wrap: anywhere;
 }
 
@@ -167,8 +167,8 @@
   justify-content: center;
   min-height: 214px;
   padding: 26px 22px;
-  background: #fffdf880;
-  border: 1px dashed #cbbfdd;
+  background: var(--playground-empty-bg);
+  border: 1px dashed var(--playground-empty-border);
   text-align: center;
 }
 :host .playground-empty-tag {

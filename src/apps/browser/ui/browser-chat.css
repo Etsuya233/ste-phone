@@ -10,7 +10,7 @@
   overflow: hidden;
   border: 1px solid var(--browser-line);
   border-radius: var(--browser-radius);
-  background: #ffffffd9;
+  background: var(--browser-card-translucent);
   box-shadow: 0 6px 16px #20304d0a;
 }
 
@@ -144,7 +144,7 @@
   border: 1px solid var(--browser-line);
   border-radius: 18px;
   place-items: center;
-  background: linear-gradient(#fff, #eef5ff);
+  background: var(--browser-selected-bg);
   box-shadow: var(--browser-shadow);
   color: var(--browser-accent);
 }

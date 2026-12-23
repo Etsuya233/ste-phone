@@ -129,12 +129,16 @@
 }
 :host .read-aloud-player--wechat {
   --read-aloud-bg: transparent;
-  --read-aloud-ink: #343438;
-  --read-aloud-soft: #8a8a8f;
-  --read-aloud-line: #dedede;
+  --read-aloud-ink: var(--ios-ink);
+  --read-aloud-soft: var(--ios-secondary-ink);
+  --read-aloud-line: var(--wechat-feed-line, var(--ios-line));
   --read-aloud-accent: #07c160;
   --read-aloud-track: #07c1601f;
-  --read-aloud-danger: #e35a4f;
+  --read-aloud-danger: var(--ios-red);
+}
+:host [data-color-scheme="dark"] .read-aloud-player--wechat {
+  --read-aloud-accent: #27c86b;
+  --read-aloud-track: #27c86b2b;
 }
 :host [data-system-style="ios26"] .ios-toolbar .read-aloud-player--diary {
   border: 0;

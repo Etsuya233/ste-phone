@@ -2,6 +2,7 @@
 
 /* Map Material color roles to Foundation's shared tokens; device sizes stay with the shell. */
 :host [data-system-style="material3"] {
+  color-scheme: light;
   --md-primary: #006c4c;
   --md-on-primary: #fff;
   --md-primary-container: #a2f2cc;
@@ -17,6 +18,7 @@
   --md-outline: #707a73;
   --md-outline-variant: #becac1;
   --md-error: #ba1a1a;
+  --md-error-container: #ffdad6;
   --md-focus-primary: #004b35;
   --md-focus-container: #b7e1ce;
   --md-on-focus-container: #073526;
@@ -27,6 +29,11 @@
   --md-shape-full: 999px;
   --md-shape-large: 16px;
   --md-shape-extra-large: 28px;
+  --md-wallpaper:
+    radial-gradient(ellipse at 95% 15%, #689b7c, transparent 60%),
+    radial-gradient(ellipse at 0% 100%, #175747, transparent 70%),
+    linear-gradient(155deg, #204a3a, #0c3027);
+
   --ios-font: Roboto, Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
   --ios-ink: var(--md-on-surface);
   --ios-blue: var(--md-primary);
@@ -36,6 +43,7 @@
   --ios-surface: var(--md-surface);
   --ios-row-surface: var(--md-surface-container);
   --ios-row-active: var(--md-surface-container-highest);
+  --ios-field-surface: var(--md-surface-container-high);
   --ios-muted-fill: var(--md-surface-container-high);
   --ios-muted-ink: var(--md-on-surface-variant);
   --ios-secondary-ink: var(--md-on-surface-variant);
@@ -43,7 +51,7 @@
   --ios-line: var(--md-outline-variant);
   --ios-start-ink: var(--md-primary);
   --ios-start-fill: var(--md-primary-container);
-  --ios-stop-fill: #ffdad6;
+  --ios-stop-fill: var(--md-error-container);
   --ios-bar: var(--md-surface);
   --ios-footer-surface: var(--md-surface-container);
   --ios-alert-surface: var(--md-surface-container-high);
@@ -61,17 +69,323 @@
   --ios-switch-height: 32px;
   --ios-switch-shadow: none;
   --nav-height: 64px;
-  --ios-wallpaper:
-    radial-gradient(ellipse at 95% 15%, #689b7c, transparent 60%),
-    radial-gradient(ellipse at 0% 100%, #175747, transparent 70%),
-    linear-gradient(155deg, #204a3a, #0c3027);
+  --ios-wallpaper: var(--md-wallpaper);
   color: var(--ios-ink);
   font-family: var(--ios-font);
+}
+
+/* Material 3 Dark base (Mint default). */
+:host [data-system-style="material3"][data-color-scheme="dark"] {
+  color-scheme: dark;
+  --md-primary: #72dbad;
+  --md-on-primary: #003826;
+  --md-primary-container: #005138;
+  --md-on-primary-container: #a2f2cc;
+  --md-secondary-container: #354b41;
+  --md-on-secondary-container: #cce9db;
+  --md-surface: #0f1512;
+  --md-surface-container: #1b211d;
+  --md-surface-container-high: #252c27;
+  --md-surface-container-highest: #303732;
+  --md-on-surface: #dfe4df;
+  --md-on-surface-variant: #bfc9c2;
+  --md-outline: #89938c;
+  --md-outline-variant: #404943;
+  --md-error: #ffb4ab;
+  --md-error-container: #5c1317;
+  --md-focus-primary: #94f0c5;
+  --md-focus-container: #1e4635;
+  --md-on-focus-container: #d2f8e6;
+  --ios-alert-scrim: rgba(0, 0, 0, 0.62);
+  --ios-app-icon-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(84, 178, 136, 0.32), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(20, 108, 84, 0.34), transparent 68%),
+    linear-gradient(160deg, #0d2119, #07120e);
+}
+
+/* Accent: Ocean (海盐蓝) */
+:host [data-system-style="material3"][data-accent="ocean"] {
+  --md-primary: #0061a4;
+  --md-on-primary: #fff;
+  --md-primary-container: #d1e4ff;
+  --md-on-primary-container: #001d36;
+  --md-secondary-container: #d7e3f7;
+  --md-on-secondary-container: #101c2b;
+  --md-surface: #f6f9fe;
+  --md-surface-container: #ebf0f8;
+  --md-surface-container-high: #e4ebf5;
+  --md-surface-container-highest: #dde5f1;
+  --md-on-surface: #181c22;
+  --md-on-surface-variant: #42474e;
+  --md-outline: #73777f;
+  --md-outline-variant: #c3c7cf;
+  --md-focus-primary: #00497d;
+  --md-focus-container: #bcd5f5;
+  --md-on-focus-container: #092c50;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, #6a9fd6, transparent 58%),
+    radial-gradient(ellipse at 4% 96%, #184e84, transparent 70%),
+    linear-gradient(155deg, #1b3d63, #0b213b);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"][data-accent="ocean"] {
+  --md-primary: #9ecaff;
+  --md-on-primary: #003258;
+  --md-primary-container: #00497d;
+  --md-on-primary-container: #d1e4ff;
+  --md-secondary-container: #3b4858;
+  --md-on-secondary-container: #d7e3f7;
+  --md-surface: #10141a;
+  --md-surface-container: #1c2027;
+  --md-surface-container-high: #262b33;
+  --md-surface-container-highest: #31363f;
+  --md-on-surface: #e1e2e8;
+  --md-on-surface-variant: #c2c7cf;
+  --md-outline: #8c9199;
+  --md-outline-variant: #42474e;
+  --md-focus-primary: #bedbff;
+  --md-focus-container: #1e3b5c;
+  --md-on-focus-container: #d8e8ff;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(88, 152, 232, 0.34), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(28, 82, 148, 0.34), transparent 68%),
+    linear-gradient(160deg, #0d1b2d, #070e18);
+}
+
+/* Accent: Violet (紫藤紫) */
+:host [data-system-style="material3"][data-accent="violet"] {
+  --md-primary: #6750a4;
+  --md-on-primary: #fff;
+  --md-primary-container: #eaddff;
+  --md-on-primary-container: #21005d;
+  --md-secondary-container: #e8def8;
+  --md-on-secondary-container: #1d192b;
+  --md-surface: #faf7ff;
+  --md-surface-container: #f1ecf8;
+  --md-surface-container-high: #ebe5f4;
+  --md-surface-container-highest: #e4ddf0;
+  --md-on-surface: #1c1b20;
+  --md-on-surface-variant: #49454f;
+  --md-outline: #79747e;
+  --md-outline-variant: #cac4d0;
+  --md-focus-primary: #4f378b;
+  --md-focus-container: #d8c9f5;
+  --md-on-focus-container: #2d1761;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, #9b84d4, transparent 58%),
+    radial-gradient(ellipse at 4% 96%, #4a2e88, transparent 70%),
+    linear-gradient(155deg, #3c2966, #1b1133);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"][data-accent="violet"] {
+  --md-primary: #d0bcff;
+  --md-on-primary: #381e72;
+  --md-primary-container: #4f378b;
+  --md-on-primary-container: #eaddff;
+  --md-secondary-container: #4a4458;
+  --md-on-secondary-container: #e8def8;
+  --md-surface: #141218;
+  --md-surface-container: #211f26;
+  --md-surface-container-high: #2b2930;
+  --md-surface-container-highest: #36343b;
+  --md-on-surface: #e6e0e9;
+  --md-on-surface-variant: #cac4d0;
+  --md-outline: #938f99;
+  --md-outline-variant: #49454f;
+  --md-focus-primary: #e0d1ff;
+  --md-focus-container: #413169;
+  --md-on-focus-container: #efe5ff;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(160, 128, 240, 0.34), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(92, 54, 168, 0.34), transparent 68%),
+    linear-gradient(160deg, #1b132b, #0c0914);
+}
+
+/* Accent: Terracotta (暖陶橘) */
+:host [data-system-style="material3"][data-accent="terracotta"] {
+  --md-primary: #9a4522;
+  --md-on-primary: #fff;
+  --md-primary-container: #ffdbcd;
+  --md-on-primary-container: #360f00;
+  --md-secondary-container: #f8ddd2;
+  --md-on-secondary-container: #2c160e;
+  --md-surface: #fff8f6;
+  --md-surface-container: #f7ece8;
+  --md-surface-container-high: #f1e5e0;
+  --md-surface-container-highest: #ebded8;
+  --md-on-surface: #221a17;
+  --md-on-surface-variant: #52443e;
+  --md-outline: #85736c;
+  --md-outline-variant: #d7c2ba;
+  --md-focus-primary: #7a3316;
+  --md-focus-container: #f4c8b6;
+  --md-on-focus-container: #451806;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, #cf8465, transparent 58%),
+    radial-gradient(ellipse at 4% 96%, #7d361a, transparent 70%),
+    linear-gradient(155deg, #5e2c18, #2b130a);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"][data-accent="terracotta"] {
+  --md-primary: #ffb597;
+  --md-on-primary: #591d04;
+  --md-primary-container: #7b2f0e;
+  --md-on-primary-container: #ffdbcd;
+  --md-secondary-container: #5c4035;
+  --md-on-secondary-container: #ffdbcd;
+  --md-surface: #1a120f;
+  --md-surface-container: #261e1b;
+  --md-surface-container-high: #312824;
+  --md-surface-container-highest: #3d332f;
+  --md-on-surface: #f0dfd9;
+  --md-on-surface-variant: #d7c2ba;
+  --md-outline: #9f8d85;
+  --md-outline-variant: #52443e;
+  --md-focus-primary: #ffcab4;
+  --md-focus-container: #5c2c18;
+  --md-on-focus-container: #ffe3d8;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(224, 128, 86, 0.32), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(140, 56, 26, 0.34), transparent 68%),
+    linear-gradient(160deg, #27150e, #120906);
+}
+
+/* Accent: Rose (樱花粉) */
+:host [data-system-style="material3"][data-accent="rose"] {
+  --md-primary: #984061;
+  --md-on-primary: #fff;
+  --md-primary-container: #ffd9e2;
+  --md-on-primary-container: #3e001d;
+  --md-secondary-container: #f7dbe2;
+  --md-on-secondary-container: #2b151c;
+  --md-surface: #fff8f8;
+  --md-surface-container: #f8ecf0;
+  --md-surface-container-high: #f2e5e9;
+  --md-surface-container-highest: #ecdfe4;
+  --md-on-surface: #21191c;
+  --md-on-surface-variant: #514347;
+  --md-outline: #837377;
+  --md-outline-variant: #d5c2c6;
+  --md-focus-primary: #7a2e4b;
+  --md-focus-container: #f3c4d1;
+  --md-on-focus-container: #470d25;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, #cf7f9c, transparent 58%),
+    radial-gradient(ellipse at 4% 96%, #7c2b4a, transparent 70%),
+    linear-gradient(155deg, #5e223a, #290e19);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"][data-accent="rose"] {
+  --md-primary: #ffb0c8;
+  --md-on-primary: #5e1133;
+  --md-primary-container: #7b2949;
+  --md-on-primary-container: #ffd9e2;
+  --md-secondary-container: #5a3f47;
+  --md-on-secondary-container: #ffd9e2;
+  --md-surface: #191114;
+  --md-surface-container: #261d20;
+  --md-surface-container-high: #31282b;
+  --md-surface-container-highest: #3c3235;
+  --md-on-surface: #efdfe2;
+  --md-on-surface-variant: #d5c2c6;
+  --md-outline: #9e8c91;
+  --md-outline-variant: #514347;
+  --md-focus-primary: #ffc6d7;
+  --md-focus-container: #5b263b;
+  --md-on-focus-container: #ffe2ea;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(224, 118, 154, 0.32), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(138, 46, 82, 0.34), transparent 68%),
+    linear-gradient(160deg, #27111a, #12080c);
+}
+
+/* Accent: Sage (鼠尾草) */
+:host [data-system-style="material3"][data-accent="sage"] {
+  --md-primary: #4c662b;
+  --md-on-primary: #fff;
+  --md-primary-container: #cdeda3;
+  --md-on-primary-container: #102000;
+  --md-secondary-container: #dce7c8;
+  --md-on-secondary-container: #151e0b;
+  --md-surface: #f8faf0;
+  --md-surface-container: #edf1e4;
+  --md-surface-container-high: #e7ebde;
+  --md-surface-container-highest: #e0e5d7;
+  --md-on-surface: #1a1d16;
+  --md-on-surface-variant: #44483d;
+  --md-outline: #75796c;
+  --md-outline-variant: #c5c8ba;
+  --md-focus-primary: #374d1b;
+  --md-focus-container: #c3dc9f;
+  --md-on-focus-container: #1b2c06;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, #88a468, transparent 58%),
+    radial-gradient(ellipse at 4% 96%, #3c541f, transparent 70%),
+    linear-gradient(155deg, #2f421a, #16210c);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"][data-accent="sage"] {
+  --md-primary: #b1d18a;
+  --md-on-primary: #1f3701;
+  --md-primary-container: #354e16;
+  --md-on-primary-container: #cdeda3;
+  --md-secondary-container: #404a33;
+  --md-on-secondary-container: #dce7c8;
+  --md-surface: #12140e;
+  --md-surface-container: #1e201a;
+  --md-surface-container-high: #282b24;
+  --md-surface-container-highest: #33362e;
+  --md-on-surface: #e2e3d8;
+  --md-on-surface-variant: #c5c8ba;
+  --md-outline: #8e9285;
+  --md-outline-variant: #44483d;
+  --md-focus-primary: #c4e0a0;
+  --md-focus-container: #2d4017;
+  --md-on-focus-container: #daf2bc;
+  --md-wallpaper:
+    radial-gradient(ellipse at 92% 16%, rgba(146, 186, 102, 0.3), transparent 58%),
+    radial-gradient(ellipse at 6% 94%, rgba(72, 104, 38, 0.34), transparent 68%),
+    linear-gradient(160deg, #18210f, #0b0f07);
+}
+
+/* StatusBar & responsive software home chrome for Material 3 dark mode. */
+:host [data-system-style="material3"][data-color-scheme="dark"] .status-bar {
+  color: var(--md-on-surface);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"] .status-bar.status-bar--light {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+:host
+  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home {
+  background: var(--md-surface-container);
+  border-top: 1px solid var(--md-outline-variant);
+  backdrop-filter: none;
+}
+:host
+  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
+  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
+  .software-home-button
+  span {
+  border-color: var(--md-on-surface-variant);
+}
+:host
+  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
+  .software-home
+  .software-lock,
+:host
+  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
+  .phone-close {
+  color: var(--md-on-surface);
+}
+:host [data-system-style="material3"][data-color-scheme="dark"] .ios-safe-area {
+  background: var(--ios-footer-surface);
 }
 
 /* Wallpaper uploads and each device's status and Home insets continue to come from the shell. */
 :host [data-system-style="material3"] .home-screen {
   --floating-gap: 8px;
+}
+:host [data-system-style="material3"] .home-screen .ios-safe-area {
+  background: transparent;
 }
 :host [data-system-style="material3"] .home-screen .ios-footer {
   inset-inline: 12px;

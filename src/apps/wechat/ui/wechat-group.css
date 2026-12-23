@@ -14,9 +14,10 @@
   box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;
+  background: var(--wechat-field-bg);
   color: inherit;
   font: inherit;
-  border: 1px solid #ddd;
+  border: 1px solid var(--wechat-field-border);
   border-radius: 8px;
 }
 
@@ -29,7 +30,7 @@
   min-width: 0;
   display: grid;
   gap: 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--wechat-field-border);
   border-radius: 8px;
 }
 
@@ -58,7 +59,7 @@
   text-overflow: ellipsis;
   font-size: 12px;
   margin: 0 0 4px;
-  color: #68686e;
+  color: var(--ios-secondary-ink);
 }
 
 :host .wechat-message--mine .wechat-message-sender {
@@ -71,7 +72,7 @@
   overflow-wrap: anywhere;
   border: 0;
   background: transparent;
-  color: #68686e;
+  color: var(--ios-secondary-ink);
   font: inherit;
   font-size: 12px;
   text-align: center;

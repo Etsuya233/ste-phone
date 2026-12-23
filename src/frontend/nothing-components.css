@@ -10,7 +10,7 @@
   backdrop-filter: blur(16px);
 }
 :host [data-system-style="nothing"] .ios-nav h1 {
-  color: var(--nothing-ink);
+  color: var(--ios-ink);
   font-family: var(--nothing-mono);
   font-size: 14px;
   font-weight: 600;
@@ -80,11 +80,12 @@
   overflow: hidden;
   border: 1px solid #29292f;
   border-radius: 20px;
-  background: var(--nothing-surface);
+  background: var(--ios-row-surface);
 }
 :host [data-system-style="nothing"] .ios-cell {
   min-height: 52px;
   padding-block: 13px;
+  color: var(--ios-ink);
 }
 :host [data-system-style="nothing"] .ios-cell + .ios-cell {
   border-top-color: var(--nothing-line-subtle);
@@ -126,7 +127,7 @@
   .ios-button--plain:where(:not(.ios-button--danger)) {
   border: 1px solid #303038;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--nothing-ink);
+  color: var(--ios-ink);
 }
 :host [data-system-style="nothing"] .ios-button--filled {
   border: 1px solid var(--nothing-ink);

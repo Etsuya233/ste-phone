@@ -140,6 +140,8 @@ export function PhoneApp({
         className={`phone-panel ${fullscreen ? "phone-panel--responsive" : ""}`}
         data-device={selectedAppearance.deviceModel}
         data-system-style={selectedAppearance.systemStyle}
+        data-color-scheme={selectedAppearance.colorScheme}
+        data-accent={selectedAppearance.accentColor ?? undefined}
         data-system-animations={systemMotionEnabled ? "on" : "off"}
         aria-label="小手机"
         style={

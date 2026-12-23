@@ -12,6 +12,9 @@
   background: var(--ios-row-surface);
   overflow: hidden;
 }
+:host [data-color-scheme="dark"] .map-app {
+  --map-ground: #181c20;
+}
 :host .map-app button:where(:not(.ios-button)) {
   font: inherit;
   cursor: pointer;
@@ -50,7 +53,7 @@
   white-space: nowrap;
 }
 :host .map-revision {
-  color: #6d6d72;
+  color: var(--ios-secondary-ink);
   font-size: 11px;
   min-width: 38px;
   text-align: right;
@@ -248,8 +251,8 @@
   left: 12px;
   bottom: calc(var(--map-agent-height) + 12px);
   padding: 5px 9px;
-  background: #fff7e6;
-  color: #946012;
+  background: var(--ios-warning-surface);
+  color: var(--ios-warning-ink);
   border-radius: 8px;
   font-size: 11px;
   pointer-events: none;
@@ -259,7 +262,7 @@
   z-index: 800;
   left: 12px;
   bottom: calc(var(--map-agent-height) + 10px);
-  color: #7d8a86;
+  color: var(--ios-secondary-ink);
   font-size: 10px;
   pointer-events: none;
 }

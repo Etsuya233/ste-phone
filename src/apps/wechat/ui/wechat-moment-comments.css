@@ -88,8 +88,8 @@
   margin: 8px 0;
   padding: 6px 10px;
   border-radius: 5px;
-  background: #eef7f0;
-  color: #248a3d;
+  background: var(--ios-start-fill);
+  color: var(--ios-start-ink);
   font-size: 12px;
 }
 :host .wechat-moment-comments .wechat-moment-comment {
@@ -153,7 +153,8 @@
   font-size: 15px;
 }
 :host .wechat-moment-comment-form .ios-button--filled:enabled {
-  background: #008545;
+  background: var(--wechat-green);
+  color: #ffffff;
 }
 :host [data-system-style="ios26"] .wechat-moment-comment-bar {
   padding: 8px 10px;

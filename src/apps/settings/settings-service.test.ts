@@ -436,6 +436,8 @@ test("appearance choices combine independently, persist and keep snapshots stabl
     displayMode: "device",
     deviceModel: "iphone-17",
     systemStyle: "classic",
+    colorScheme: "light",
+    accentColor: null,
   });
   service.appearance.setSystemStyle("ios26");
   service.appearance.setDeviceModel("iphone-6s");
@@ -443,6 +445,8 @@ test("appearance choices combine independently, persist and keep snapshots stabl
     displayMode: "device",
     deviceModel: "iphone-6s",
     systemStyle: "ios26",
+    colorScheme: "light",
+    accentColor: null,
   });
   service.appearance.setDisplayMode("fullscreen");
   service.appearance.setSystemStyle("material3");
@@ -450,6 +454,17 @@ test("appearance choices combine independently, persist and keep snapshots stabl
     displayMode: "fullscreen",
     deviceModel: "iphone-6s",
     systemStyle: "material3",
+    colorScheme: "light",
+    accentColor: "mint",
+  });
+  service.appearance.setColorScheme("dark");
+  service.appearance.setAccentColor("violet");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "fullscreen",
+    deviceModel: "iphone-6s",
+    systemStyle: "material3",
+    colorScheme: "dark",
+    accentColor: "violet",
   });
   service.appearance.setDisplayMode("auto");
   service.appearance.setDeviceModel("iphone-17");
@@ -457,32 +472,90 @@ test("appearance choices combine independently, persist and keep snapshots stabl
     displayMode: "auto",
     deviceModel: "iphone-17",
     systemStyle: "material3",
+    colorScheme: "dark",
+    accentColor: "violet",
   });
   service.appearance.setSystemStyle("ios6");
   assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
     displayMode: "auto",
     deviceModel: "iphone-17",
     systemStyle: "ios6",
+    colorScheme: "light",
+    accentColor: null,
   });
   service.appearance.setSystemStyle("aero");
   assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
     displayMode: "auto",
     deviceModel: "iphone-17",
     systemStyle: "aero",
+    colorScheme: "light",
+    accentColor: null,
   });
-  for (const style of ["dark", "metro", "nothing"] as const) {
-    service.appearance.setSystemStyle(style);
-    assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
-      displayMode: "auto",
-      deviceModel: "iphone-17",
-      systemStyle: style,
-    });
-  }
+  service.appearance.setSystemStyle("dark");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "dark",
+    colorScheme: "dark",
+    accentColor: null,
+  });
+  service.appearance.setSystemStyle("metro");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "metro",
+    colorScheme: "dark",
+    accentColor: "cobalt",
+  });
+  service.appearance.setColorScheme("light");
+  service.appearance.setAccentColor("magenta");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "metro",
+    colorScheme: "light",
+    accentColor: "magenta",
+  });
+  // Switching back to Material 3 preserves its own independent scheme & accent.
+  service.appearance.setSystemStyle("material3");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "material3",
+    colorScheme: "dark",
+    accentColor: "violet",
+  });
+  service.appearance.setSystemStyle("nothing");
+  assert.deepEqual(new PhoneSettingsService(storage).appearance.getSnapshot(), {
+    displayMode: "auto",
+    deviceModel: "iphone-17",
+    systemStyle: "nothing",
+    colorScheme: "dark",
+    accentColor: null,
+  });
 
   assert.deepEqual(
     new PhoneSettingsService(storage).appearance.getSnapshot(),
     service.appearance.getSnapshot(),
   );
+});
+
+test("appearance rejects unsupported color schemes or accents without mutating state", () => {
+  let saves = 0;
+  const service = new PhoneSettingsService({
+    ...library,
+    read: () => undefined,
+    save: () => {
+      saves++;
+    },
+  });
+  assert.throws(() => service.appearance.setColorScheme("dark"), /不支持的明暗外观设置/);
+  assert.throws(() => service.appearance.setAccentColor("mint"), /不支持的主题色/);
+  service.appearance.setSystemStyle("material3");
+  assert.throws(() => service.appearance.setAccentColor("cobalt"), /不支持的主题色/);
+  service.appearance.setSystemStyle("metro");
+  assert.throws(() => service.appearance.setAccentColor("mint"), /不支持的主题色/);
+  assert.equal(saves, 2);
 });
 
 test("failed appearance saves retain the applied choices and do not notify subscribers", () => {
@@ -512,6 +585,8 @@ test("v6 settings preserve their content and migrate to the classic phone appear
     displayMode: "auto",
     deviceModel: "iphone-6s",
     systemStyle: "classic",
+    colorScheme: "light",
+    accentColor: null,
   });
   assert.equal(service.getState().wechatHistoryMessageLimit, 42);
   assert.equal(service.getState().blur, true);

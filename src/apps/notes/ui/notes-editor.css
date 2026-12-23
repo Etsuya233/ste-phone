@@ -71,8 +71,8 @@
   padding: 7px;
   border: 1px solid var(--notes-line);
   border-radius: 17px;
-  background: #fffdf8;
-  box-shadow: 0 8px 22px #6b53170d;
+  background: var(--notes-card);
+  box-shadow: var(--notes-card-shadow);
   white-space: normal;
 }
 
@@ -161,13 +161,13 @@
 }
 
 :host .notes-edit-tool {
-  background: #fff8e5;
-  box-shadow: inset 0 0 0 1px #ecdaa6;
+  background: var(--notes-tool-bg);
+  box-shadow: inset 0 0 0 1px var(--notes-tool-ring);
 }
 
 :host .notes-edit-tool[aria-expanded="true"] {
   background: var(--notes-accent-soft);
-  box-shadow: inset 0 0 0 1px #e6c96f;
+  box-shadow: inset 0 0 0 1px var(--notes-accent);
 }
 
 :host .notes-edit-tool:active:not(:disabled) {

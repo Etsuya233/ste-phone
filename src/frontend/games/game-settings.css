@@ -8,7 +8,7 @@
   border: 0;
   border-radius: 16px;
   overflow: hidden;
-  background: white;
+  background: var(--ios-row-surface);
 }
 :host .game-settings .ios-group-rows .ios-cell,
 :host .game-settings .ios-group-rows .ios-switch {

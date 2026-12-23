@@ -13,6 +13,7 @@
   --ios-red: #b61d17;
   --ios-on-accent: #fff;
   --ios-surface: #cbd2d8;
+  --ios-page-bg: repeating-linear-gradient(90deg, #cfd6e2 0 5px, #c5cddb 5px 7px);
   --ios-row-surface: #fdfdfd;
   --ios-row-active: #0575ee;
   --ios-line: #c2cad4;
@@ -64,10 +65,6 @@
   font-family: var(--ios-font);
 }
 
-/* Classic iOS 6 vertical pinstripe canvas on app pages, preserving wallpaper pages. */
-:host [data-system-style="ios6"] .ios-page:not(.ios-page--wallpaper) {
-  background: repeating-linear-gradient(90deg, #cfd6e2 0 5px, #c5cddb 5px 7px);
-}
 :host [data-system-style="ios6"] .ios-safe-area {
   background: #c5cddb;
 }

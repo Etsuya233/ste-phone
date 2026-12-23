@@ -9,10 +9,22 @@
   --playground-accent: #7156b4;
   --playground-accent-deep: #563d94;
   --playground-line: #d8d0e6;
+  --playground-polaroid-border: #e8e1d4;
+  --playground-empty-bg: #fffdf880;
+  --playground-empty-border: #cbbfdd;
+  --playground-shimmer: linear-gradient(
+    115deg,
+    #ece6f6,
+    #fbf9fd 38%,
+    #ddcff0 52%,
+    #fbf9fd 66%,
+    #ece6f6
+  );
   --playground-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", "Source Han Serif SC", serif;
   --playground-hand: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", Georgia, serif;
   --ios-font: var(--playground-serif);
   --ios-surface: var(--playground-canvas);
+  --ios-page-bg: initial;
   --ios-bar: #f7f4faeb;
   --ios-footer-surface: #fbf9fdf2;
   --ios-ink: var(--playground-ink);
@@ -29,6 +41,40 @@
   font-family: var(--playground-serif);
   position: relative;
   height: 100%;
+}
+:host [data-color-scheme="dark"] .image-playground {
+  --playground-canvas: #14111b;
+  --playground-paper: #201b2b;
+  --playground-ink: #f0ebf9;
+  --playground-ink-soft: #b2a7c8;
+  --playground-accent: #a68de8;
+  --playground-accent-deep: #c4b0f7;
+  --playground-line: #362e49;
+  --playground-polaroid-border: #3c3450;
+  --playground-empty-bg: #1e1929b8;
+  --playground-empty-border: #483d61;
+  --playground-shimmer: linear-gradient(
+    115deg,
+    #241e33,
+    #312945 38%,
+    #3f3459 52%,
+    #312945 66%,
+    #241e33
+  );
+  --ios-surface: var(--playground-canvas);
+  --ios-bar: #16131ee6;
+  --ios-footer-surface: #181421ed;
+  --ios-ink: var(--playground-ink);
+  --ios-secondary-ink: var(--playground-ink-soft);
+  --ios-line: var(--playground-line);
+  --ios-row-surface: var(--playground-paper);
+  --ios-row-active: #2c253b;
+  --ios-muted-fill: #272134;
+  --ios-muted-ink: var(--playground-ink-soft);
+  --ios-blue: var(--playground-accent);
+  --ios-on-accent: #181126;
+  --ios-accessory-ink: #6e6385;
+  --ios-alert-surface: #231e30f5;
 }
 
 /* 画布背景是一张冷白桌布：轻微紫色晕染加细点阵，保持扁平，不做玻璃拟态。 */
@@ -49,7 +95,7 @@
   color: var(--playground-accent-deep);
 }
 :host [data-system-style]:not([data-system-style="ios26"]) .playground-page .ios-footer {
-  border-top: var(--ios-hairline) solid #e4ddefcc;
+  border-top: var(--ios-hairline) solid var(--playground-line);
 }
 
 :host .playground-stage {
@@ -99,7 +145,7 @@
   width: 100%;
   aspect-ratio: 1;
   padding: 3px;
-  border: 1px solid #e6dfee;
+  border: 1px solid var(--playground-line);
   background: var(--playground-paper);
   box-shadow: 0 2px 5px #3b2b5410;
 }
@@ -131,7 +177,7 @@
   overflow-wrap: anywhere;
 }
 :host .playground-recents-error {
-  color: #9c3b4a;
+  color: var(--ios-error-ink);
 }
 
 :host .playground-composer {

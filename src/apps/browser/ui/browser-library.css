@@ -27,14 +27,14 @@
   padding: 9px 12px;
   border: 1px solid var(--browser-line);
   border-radius: var(--browser-radius);
-  background: #ffffffe6;
+  background: var(--browser-card-translucent);
   box-shadow: 0 6px 18px #20304d0d;
   color: var(--browser-ink);
   text-align: left;
 }
 
 :host .browser-model-chip:active {
-  background: #f7faff;
+  background: var(--ios-row-active);
 }
 
 :host .browser-model-chip-mark {
@@ -44,7 +44,7 @@
   flex: 0 0 auto;
   border-radius: 11px;
   place-items: center;
-  background: linear-gradient(#e7f0ff, #d5e6ff);
+  background: var(--browser-tint);
   color: var(--browser-accent);
 }
 
@@ -85,9 +85,9 @@
   align-items: center;
   gap: 8px 10px;
   padding: 10px 12px;
-  border: 1px solid #cfe0ff;
+  border: 1px solid var(--browser-selected-border);
   border-radius: var(--browser-radius);
-  background: linear-gradient(#f4f8ff, #edf4ff);
+  background: var(--browser-selected-bg);
 }
 
 :host .browser-activity-dot {
@@ -109,7 +109,7 @@
 
 :host .browser-activity-copy p {
   margin: 0;
-  color: #24508f;
+  color: var(--browser-accent-deep);
   font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -157,7 +157,7 @@
 }
 
 :host .browser-work:active {
-  background: #f8faff;
+  background: var(--ios-row-active);
 }
 
 :host .browser-work-chrome {
@@ -167,7 +167,7 @@
   gap: 8px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--browser-line);
-  background: linear-gradient(#f8faff, #f1f5fc);
+  background: var(--browser-chrome-bg);
 }
 
 :host .browser-work-lights {

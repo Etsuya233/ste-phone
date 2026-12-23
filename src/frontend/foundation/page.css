@@ -12,7 +12,7 @@
   inset-inline: 0;
 }
 :host .ios-page {
-  background: var(--ios-surface);
+  background: var(--ios-page-bg, var(--ios-surface));
   position: absolute;
   inset: 0;
   --page-top: var(--status-height);

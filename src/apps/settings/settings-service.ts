@@ -1,16 +1,20 @@
 import { gamePreferences } from "./game-preferences.ts";
 import { validateSpeechConnection, type SpeechConnection } from "../../core/speech/public.ts";
-import type {
-  AppearanceSettings,
-  AppearanceSnapshot,
-  PerformanceSettings,
-  WallpaperReader,
-  WallpaperSnapshot,
-  ModelConnectionsReader,
-  ModelPreference,
-  ModelConnectionsSnapshot,
-  HomeScreenSettings,
-  WechatPreferences,
+import {
+  resolveThemeAccent,
+  resolveThemeColorScheme,
+  type AppearanceSettings,
+  type AppearanceSnapshot,
+  type ColorScheme,
+  type HomeScreenSettings,
+  type ModelConnectionsReader,
+  type ModelConnectionsSnapshot,
+  type ModelPreference,
+  type PerformanceSettings,
+  type SystemStyle,
+  type WallpaperReader,
+  type WallpaperSnapshot,
+  type WechatPreferences,
 } from "./public.ts";
 import { appCatalog, defaultHomeLayout } from "../../core/launcher/catalog.ts";
 import type { HomeLayout } from "../../core/launcher/catalog.ts";
@@ -28,6 +32,7 @@ import {
 import type {
   PhoneSettings,
   SettingsStorage,
+  StoredAppearance,
   Wallpaper,
   WallpaperImage,
 } from "./ports/settings-storage.ts";
@@ -64,6 +69,24 @@ export class PhoneSettingsService {
     setDisplayMode: (displayMode) => this.saveAppearance({ displayMode }),
     setDeviceModel: (deviceModel) => this.saveAppearance({ deviceModel }),
     setSystemStyle: (systemStyle) => this.saveAppearance({ systemStyle }),
+    setColorScheme: (colorScheme: ColorScheme, style?: SystemStyle) => {
+      const targetStyle = style ?? this.state.appearance.systemStyle;
+      this.saveAppearance({
+        colorSchemes: {
+          ...this.state.appearance.colorSchemes,
+          [targetStyle]: colorScheme,
+        },
+      });
+    },
+    setAccentColor: (accentColor: string, style?: SystemStyle) => {
+      const targetStyle = style ?? this.state.appearance.systemStyle;
+      this.saveAppearance({
+        accentColors: {
+          ...this.state.appearance.accentColors,
+          [targetStyle]: accentColor,
+        },
+      });
+    },
   };
   readonly performance: PerformanceSettings = {
     getSnapshot: () => this.state.performance,
@@ -290,20 +313,36 @@ export class PhoneSettingsService {
     }
     return validateModelConnection(connection);
   }
-  private saveAppearance(change: Partial<AppearanceSnapshot>) {
-    const appearance = { ...this.state.appearance, ...change };
+  private saveAppearance(change: Partial<StoredAppearance>) {
+    const appearance: StoredAppearance = { ...this.state.appearance, ...change };
     validateAppearance(appearance);
     this.save({ ...this.state, appearance });
   }
   private updateSnapshots() {
     // 外观订阅不随壁纸或模型编辑产生新快照。
-    const { displayMode = "auto", deviceModel, systemStyle } = this.state.appearance;
+    const {
+      displayMode = "auto",
+      deviceModel,
+      systemStyle,
+      colorSchemes,
+      accentColors,
+    } = this.state.appearance;
+    const colorScheme = resolveThemeColorScheme(systemStyle, colorSchemes);
+    const accentColor = resolveThemeAccent(systemStyle, accentColors);
     if (
       this.appearanceSnapshot?.displayMode !== displayMode ||
       this.appearanceSnapshot.deviceModel !== deviceModel ||
-      this.appearanceSnapshot.systemStyle !== systemStyle
+      this.appearanceSnapshot.systemStyle !== systemStyle ||
+      this.appearanceSnapshot.colorScheme !== colorScheme ||
+      this.appearanceSnapshot.accentColor !== accentColor
     ) {
-      this.appearanceSnapshot = Object.freeze({ displayMode, deviceModel, systemStyle });
+      this.appearanceSnapshot = Object.freeze({
+        displayMode,
+        deviceModel,
+        systemStyle,
+        colorScheme,
+        accentColor,
+      });
     }
     this.homeSnapshot = Object.freeze({
       grid: Object.freeze([...this.state.homeLayout.grid]),

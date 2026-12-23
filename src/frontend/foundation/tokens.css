@@ -8,6 +8,13 @@
   --ios-blue: #007aff;
   --home-remove-disc: #d6edf780;
   --ios-surface: #fafafa;
+  --ios-field-surface: #ffffff;
+  --ios-error-surface: #fff2f0;
+  --ios-error-ink: #a8332a;
+  --ios-warning-surface: #fff7e6;
+  --ios-warning-ink: #8a5600;
+  --ios-info-surface: #eef5ff;
+  --ios-info-ink: #1e4f99;
   --ios-alert-surface: #f8f8f8ed;
   --ios-alert-scrim: #0006;
   --ios-alert-width: 270px;
@@ -111,6 +118,17 @@
   --safe-bottom: 0px;
   font: 17px/1.4 var(--ios-font);
   color: var(--ios-ink);
+}
+/* Dark color-scheme defaults for semantic tokens shared across dark styles. */
+:host [data-color-scheme="dark"] {
+  color-scheme: dark;
+  --ios-field-surface: #262629;
+  --ios-error-surface: #361719;
+  --ios-error-ink: #ff9c94;
+  --ios-warning-surface: #33260f;
+  --ios-warning-ink: #f6c46d;
+  --ios-info-surface: #15253d;
+  --ios-info-ink: #8cc2ff;
 }
 /* ST 的全局文字阴影会覆盖 :host 的重置，再通过继承进入 Shadow DOM。
    在内部根容器切断继承，主屏等局部样式仍可声明自己的阴影。 */

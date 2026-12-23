@@ -2,44 +2,55 @@
 @import "./metro-components.css";
 @import "./metro-overlays.css";
 
-/* Windows Phone 8 Metro appearance: 0px radius, zero shadow, zero blur, pure flat contrast. */
+/* Windows Phone 8 Metro appearance: 0px radius, zero shadow, zero blur, pure flat contrast.
+   Supports both Dark (default) and Light schemes plus 8 classic WP8 accent presets. */
 :host [data-system-style="metro"] {
   color-scheme: dark;
   --metro-accent: #1ba1e2;
   --metro-accent-dark: #147cb0;
+  --metro-accent-ink: var(--metro-accent);
+  --metro-on-accent: #fff;
   --metro-green: #339933;
   --metro-red: #e51400;
   --metro-red-dark: #b51000;
   --metro-canvas: #000;
   --metro-surface: #111;
   --metro-surface-alt: #161616;
+  --metro-hover: #1c1c1c;
   --metro-sheet: #1a1a1a;
+  --metro-bar-bg: #121212;
   --metro-line: #262626;
   --metro-border: #767676;
+  --metro-frame: #fff;
   --metro-ink: #fff;
   --metro-secondary: #a6a6a6;
+  --metro-muted: #c2c2c2;
+  --metro-focus-bg: color-mix(in srgb, var(--metro-accent) 14%, var(--metro-canvas));
+  --metro-dock-bg: #0c0c0c;
+  --metro-wallpaper-base: #000;
 
   --ios-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", Inter, sans-serif;
   --ios-ink: var(--metro-ink);
-  --ios-blue: var(--metro-accent);
+  --ios-blue: var(--metro-accent-ink);
   --ios-green: var(--metro-green);
   --ios-red: var(--metro-red);
-  --ios-on-accent: #fff;
+  --ios-on-accent: var(--metro-on-accent);
   --ios-surface: var(--metro-canvas);
   --ios-row-surface: var(--metro-surface);
   --ios-row-active: var(--metro-accent);
+  --ios-field-surface: var(--metro-canvas);
   --ios-line: var(--metro-line);
   --ios-secondary-ink: var(--metro-secondary);
   --ios-accessory-ink: #8c8c8c;
-  --ios-muted-ink: #c2c2c2;
+  --ios-muted-ink: var(--metro-muted);
   --ios-muted-fill: var(--metro-surface-alt);
   --ios-start-ink: #fff;
   --ios-start-fill: #0d260d;
   --ios-stop-fill: #2d0905;
-  --ios-bar: #000;
+  --ios-bar: var(--metro-canvas);
   --ios-bar-blur: 0px;
   --ios-footer-blur: 0px;
-  --ios-footer-surface: #121212;
+  --ios-footer-surface: var(--metro-bar-bg);
   --ios-alert-surface: var(--metro-sheet);
   --ios-alert-scrim: #000000cc;
   --ios-alert-width: 300px;
@@ -59,7 +70,7 @@
   --ios-switch-height: 24px;
   --ios-switch-thumb: 14px;
   --ios-switch-border: 2px;
-  --ios-switch-off: #000;
+  --ios-switch-off: var(--metro-canvas);
   --ios-switch-shadow: none;
   --ios-focus-width: 2px;
   --ios-focus-offset: 2px;
@@ -69,53 +80,118 @@
     linear-gradient(
       122deg,
       transparent 0 47.4%,
-      rgba(27, 161, 226, 0.65) 47.4% 48.1%,
+      color-mix(in srgb, var(--metro-accent) 68%, transparent) 47.4% 48.1%,
       transparent 48.1% 100%
     ),
     linear-gradient(
       122deg,
       transparent 0 48.1%,
-      rgba(27, 161, 226, 0.16) 48.1% 69%,
+      color-mix(in srgb, var(--metro-accent) 20%, transparent) 48.1% 69%,
       transparent 69% 100%
     ),
     linear-gradient(
       152deg,
       transparent 0 58%,
-      rgba(0, 130, 153, 0.18) 58% 82%,
+      color-mix(in srgb, var(--metro-accent-dark) 26%, transparent) 58% 82%,
       transparent 82% 100%
     ),
     linear-gradient(
       34deg,
-      rgba(16, 72, 112, 0.24) 0 26%,
-      rgba(0, 104, 128, 0.12) 26% 42%,
+      color-mix(in srgb, var(--metro-accent-dark) 30%, transparent) 0 26%,
+      color-mix(in srgb, var(--metro-accent) 14%, transparent) 26% 42%,
       transparent 42% 100%
     ),
-    #000;
+    var(--metro-wallpaper-base);
 
   color: var(--ios-ink);
   font-family: var(--ios-font);
 }
 
-:host [data-system-style="metro"] .ios-page:not(.ios-page--wallpaper) {
-  background: #000;
+/* Metro Light scheme (classic Windows Phone 8 crisp white background). */
+:host [data-system-style="metro"][data-color-scheme="light"] {
+  color-scheme: light;
+  --metro-accent-ink: color-mix(in srgb, var(--metro-accent) 76%, #000);
+  --metro-canvas: #ffffff;
+  --metro-surface: #f4f4f4;
+  --metro-surface-alt: #e8e8e8;
+  --metro-hover: #ebebeb;
+  --metro-sheet: #f5f5f5;
+  --metro-bar-bg: #eeeeee;
+  --metro-line: #d4d4d4;
+  --metro-border: #666666;
+  --metro-frame: #000000;
+  --metro-ink: #000000;
+  --metro-secondary: #595959;
+  --metro-muted: #4a4a4a;
+  --metro-dock-bg: #121212;
+  --metro-wallpaper-base: #101418;
+  --ios-accessory-ink: #6e6e6e;
+  --ios-start-ink: #155c15;
+  --ios-start-fill: #e3f5e3;
+  --ios-stop-fill: #fde6e4;
+  --ios-alert-scrim: #0000007a;
 }
+
+/* Accent presets (classic WP8 palette). */
+:host [data-system-style="metro"][data-accent="emerald"] {
+  --metro-accent: #339933;
+  --metro-accent-dark: #247024;
+  --metro-on-accent: #fff;
+}
+:host [data-system-style="metro"][data-accent="magenta"] {
+  --metro-accent: #d80073;
+  --metro-accent-dark: #a60058;
+  --metro-on-accent: #fff;
+}
+:host [data-system-style="metro"][data-accent="violet"] {
+  --metro-accent: #8b3dff;
+  --metro-accent-dark: #6824cc;
+  --metro-on-accent: #fff;
+}
+:host [data-system-style="metro"][data-accent="crimson"] {
+  --metro-accent: #e51400;
+  --metro-accent-dark: #b51000;
+  --metro-on-accent: #fff;
+}
+:host [data-system-style="metro"][data-accent="orange"] {
+  --metro-accent: #fa6800;
+  --metro-accent-dark: #c95300;
+  --metro-on-accent: #fff;
+}
+:host [data-system-style="metro"][data-accent="amber"] {
+  --metro-accent: #f0a30a;
+  --metro-accent-dark: #c48200;
+  --metro-on-accent: #111;
+}
+:host [data-system-style="metro"][data-color-scheme="light"][data-accent="amber"] {
+  --metro-accent-ink: #9c6500;
+}
+:host [data-system-style="metro"][data-accent="teal"] {
+  --metro-accent: #00aba9;
+  --metro-accent-dark: #007f7d;
+  --metro-on-accent: #fff;
+}
+
 :host [data-system-style="metro"] .ios-safe-area {
-  background: #000;
+  background: var(--metro-canvas);
 }
 :host [data-system-style="metro"] .ios-icon--page-dot {
   border-radius: 0;
 }
 
-/* Status bar: stark white indicators with sharp zero-radius geometry; keep iPhone 17 layout. */
+/* Status bar: stark high-contrast indicators with sharp zero-radius geometry. */
 :host [data-system-style="metro"] .status-bar {
-  color: #fff;
+  color: var(--metro-ink);
   font-weight: 600;
   letter-spacing: 0.02em;
+}
+:host [data-system-style="metro"] .status-bar.status-bar--light {
+  color: #fff;
 }
 :host
   .phone-panel[data-system-style="metro"][data-device="iphone-6s"]
   .status-bar:not(.status-bar--light) {
-  background: #000;
+  background: var(--metro-canvas);
 }
 :host [data-system-style="metro"] .status-signal i,
 :host [data-system-style="metro"] .status-battery,
@@ -123,16 +199,16 @@
   border-radius: 0;
 }
 :host .phone-panel[data-system-style="metro"][data-device="iphone-17"] .phone-close {
-  color: #fff;
+  color: var(--metro-ink);
 }
 
-/* Responsive iPhone 6s software bar: pitch-black with crisp rule; keep locked/asleep transparent. */
+/* Responsive iPhone 6s software bar: flat rule; keep locked/asleep transparent. */
 :host
   .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
   .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
   .software-home {
-  background: #000;
-  border-top: 1px solid #2b2b2b;
+  background: var(--metro-canvas);
+  border-top: 1px solid var(--metro-line);
   backdrop-filter: none;
 }
 :host .phone-panel--responsive[data-system-style="metro"] .phone-close,
@@ -140,7 +216,7 @@
   .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
   .software-home
   .software-lock {
-  color: #fff;
+  color: var(--metro-ink);
 }
 :host
   .phone-panel--responsive[data-system-style="metro"][data-device="iphone-6s"]
@@ -148,7 +224,7 @@
   span {
   width: 20px;
   height: 20px;
-  border: 2px solid #fff;
+  border: 2px solid var(--metro-frame);
   border-radius: 0;
 }
 :host
@@ -161,10 +237,10 @@
 }
 :host .phone-panel[data-system-style="metro"][data-device="iphone-17"] .software-home-button span {
   border-radius: 0;
-  background: #fff;
+  background: var(--metro-frame);
 }
 
-/* Home screen: sharp square Live Tiles, flat crimson edit badge, and flush cyan-ruled Dock. */
+/* Home screen: sharp square Live Tiles, flat crimson edit badge, and flush accent-ruled Dock. */
 :host [data-system-style="metro"] .ios-icon--app {
   border-radius: 0;
   box-shadow: var(--ios-app-icon-shadow);
@@ -206,7 +282,7 @@
   inset-inline: 0;
   border-radius: 0;
   border-top: 2px solid var(--metro-accent);
-  background-color: #0c0c0c;
+  background-color: var(--metro-dock-bg);
   backdrop-filter: none;
   transition:
     background-color 240ms ease,
@@ -217,7 +293,7 @@
   border-top-color: transparent;
 }
 
-/* Lock screen: iconic asymmetric bottom-left WP8 typography with 4px cobalt accent bar. */
+/* Lock screen: iconic asymmetric bottom-left WP8 typography with 4px accent bar. */
 :host [data-system-style="metro"] .lock-screen-shade {
   background: linear-gradient(to bottom, #00000040 0%, transparent 38%, #000000b8 100%);
 }
@@ -263,7 +339,7 @@
   color: #d8d8d8;
 }
 
-/* Expose: stark black backdrop and sharp 0px cyan-framed switcher cards. */
+/* Expose: stark backdrop and sharp 0px accent-framed switcher cards. */
 :host [data-system-style="metro"] .expose-shade {
   background: #000000e6;
 }

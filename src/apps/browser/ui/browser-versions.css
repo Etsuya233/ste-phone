@@ -15,7 +15,7 @@
 :host .browser-versions-note {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #f0d8a8;
+  border: 1px solid color-mix(in srgb, var(--browser-amber) 35%, transparent);
   border-radius: 14px;
   background: var(--browser-amber-soft);
   color: var(--browser-amber);
@@ -54,8 +54,8 @@
 }
 
 :host .browser-version[aria-pressed="true"] {
-  border-color: #a9c9ff;
-  background: linear-gradient(#f7faff, #eef5ff);
+  border-color: var(--browser-selected-border);
+  background: var(--browser-selected-bg);
   box-shadow: 0 8px 20px #0a6cff14;
 }
 
@@ -114,9 +114,9 @@
   gap: 8px;
   margin-top: 6px;
   padding: 12px;
-  border: 1px solid #a9c9ff;
+  border: 1px solid var(--browser-selected-border);
   border-radius: var(--browser-radius);
-  background: #f5f9ff;
+  background: var(--browser-selected-bg);
 }
 
 :host .browser-version-restore p {

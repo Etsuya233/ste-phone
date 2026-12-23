@@ -32,3 +32,100 @@
   margin: var(--ios-space-large);
   color: var(--ios-red);
 }
+:host .appearance-accents {
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 0;
+  border-top: var(--ios-hairline) solid var(--ios-line);
+}
+:host .appearance-accents:first-child {
+  border-top: 0;
+}
+:host .appearance-accents-legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--ios-secondary-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+:host .appearance-accent-grid {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+:host .appearance-accent-option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+:host .appearance-accent-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:host .appearance-accent-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 1.5px solid transparent;
+  border-radius: var(--ios-control-radius);
+  background: var(--ios-muted-fill);
+  color: var(--ios-ink);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+:host .appearance-accent-option input:checked + .appearance-accent-card {
+  border-color: var(--ios-blue);
+  background: color-mix(in srgb, var(--ios-blue) 14%, var(--ios-row-surface));
+}
+:host .appearance-accent-option input:focus-visible + .appearance-accent-card {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: var(--ios-focus-offset);
+}
+:host .appearance-accent-swatch {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16);
+}
+:host .appearance-accent-mark {
+  color: currentColor;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  visibility: hidden;
+}
+:host .appearance-accent-option input:checked + .appearance-accent-card .appearance-accent-mark {
+  visibility: visible;
+}
+:host .appearance-accent-name {
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+:host [data-system-style="metro"] .appearance-accent-swatch {
+  border-radius: 0;
+}
+:host [data-system-style="metro"] .appearance-accents-legend {
+  color: var(--metro-accent-ink);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+:host [data-system-style="material3"] .appearance-accents {
+  border-top: 0;
+}
+:host [data-system-style="material3"] .appearance-accent-card {
+  border-radius: 14px;
+}
