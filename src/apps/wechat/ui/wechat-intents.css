@@ -13,47 +13,6 @@
   color: var(--ios-red);
   overflow-wrap: anywhere;
 }
-:host .wechat-intent-choice {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--ios-space-medium);
-  min-width: 0;
-  min-height: var(--control-size);
-  cursor: pointer;
-}
-:host .wechat-intent-choice input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: inherit;
-}
-:host .wechat-intent-choice span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-:host .wechat-intent-choice > span:first-of-type {
-  flex: 1;
-}
-:host .wechat-intent-check {
-  flex-shrink: 0;
-  color: var(--ios-blue);
-  opacity: 0;
-}
-:host .wechat-intent-choice input:checked ~ .wechat-intent-check {
-  opacity: 1;
-}
-:host .wechat-intent-choice:has(input:focus-visible) {
-  outline: var(--ios-focus-width) solid var(--ios-blue);
-  outline-offset: var(--ios-focus-offset);
-}
-:host .wechat-intent-choice:has(input:disabled) {
-  opacity: var(--ios-disabled-opacity);
-  cursor: default;
-}
 :host .wechat-intent-choice-id {
   display: block;
   font-size: var(--ios-caption-size);

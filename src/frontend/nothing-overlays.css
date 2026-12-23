@@ -168,7 +168,8 @@
 :host
   [data-system-style="nothing"]
   :is(
-    .ios-text-field input:focus-visible,
+    .ios-text-field :is(input, textarea):focus-visible,
+    .ios-composer-input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
     [data-search-field]:has(input:focus-visible)
@@ -177,7 +178,10 @@
   outline: 2px solid var(--nothing-ink);
   outline-offset: 1px;
 }
-:host [data-system-style="nothing"] .ios-text-field input[aria-invalid="true"]:focus-visible {
+:host
+  [data-system-style="nothing"]
+  .ios-text-field
+  :is(input, textarea)[aria-invalid="true"]:focus-visible {
   border-color: var(--nothing-red-ink);
   outline-color: var(--nothing-red-ink);
 }
@@ -215,7 +219,8 @@
     [data-system-style="nothing"]
     :is(
       button:focus-visible,
-      .ios-text-field input:focus-visible,
+      .ios-text-field :is(input, textarea):focus-visible,
+      .ios-composer-input:focus-visible,
       .ios-select-field select:focus-visible,
       input[type="search"]:focus-visible,
       [data-search-field]:has(input:focus-visible),

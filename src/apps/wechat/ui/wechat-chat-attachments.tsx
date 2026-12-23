@@ -1,3 +1,4 @@
+import { Button } from "../../../frontend/foundation/button.tsx";
 import { WechatImageIcon, WechatRedPacketIcon, WechatTransferIcon } from "./wechat-chat-icons.tsx";
 
 /** 与微信附件面板一致的入口，图标使用纯装饰，按钮文字承担可访问名称。 */
@@ -12,15 +13,15 @@ export function WechatChatAttachments({
 }) {
   return (
     <section className="wechat-attachment-panel" aria-label="添加附件">
-      <button type="button" disabled={disabled} onClick={onImage}>
+      <Button data-pressable disabled={disabled} onClick={onImage}>
         <span className="wechat-attachment-icon wechat-attachment-icon--image" aria-hidden="true">
           <WechatImageIcon />
         </span>
         <span>图片</span>
-      </button>
+      </Button>
       {payments ? (
         <>
-          <button type="button" disabled={disabled} onClick={payments.onRedPacket}>
+          <Button data-pressable disabled={disabled} onClick={payments.onRedPacket}>
             <span
               className="wechat-attachment-icon wechat-attachment-icon--redPacket"
               aria-hidden="true"
@@ -28,8 +29,8 @@ export function WechatChatAttachments({
               <WechatRedPacketIcon />
             </span>
             <span>红包</span>
-          </button>
-          <button type="button" disabled={disabled} onClick={payments.onTransfer}>
+          </Button>
+          <Button data-pressable disabled={disabled} onClick={payments.onTransfer}>
             <span
               className="wechat-attachment-icon wechat-attachment-icon--transfer"
               aria-hidden="true"
@@ -37,7 +38,7 @@ export function WechatChatAttachments({
               <WechatTransferIcon />
             </span>
             <span>转账</span>
-          </button>
+          </Button>
         </>
       ) : null}
     </section>

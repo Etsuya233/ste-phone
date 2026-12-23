@@ -1,3 +1,4 @@
+import { Checkbox } from "../../../frontend/foundation/checkbox.tsx";
 import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useState, type ReactNode } from "react";
@@ -134,7 +135,7 @@ export function MomentPersonList({
         }
       >
         {visible.map((person) => {
-          const checked = selected?.includes(person.id);
+          const checked = !!selected?.includes(person.id);
           const identity = (
             <>
               <PersonAvatar path={person.avatar?.imagePath} name={person.name} />
@@ -145,15 +146,18 @@ export function MomentPersonList({
             </>
           );
           return selected ? (
-            <label className="wechat-moment-participant" key={person.id}>
-              {identity}
-              <input
-                type="checkbox"
-                checked={checked}
-                disabled={disabled || (!checked && selected.length >= 5)}
-                onChange={() => onChoose(person.id)}
-              />
-            </label>
+            <ListCell
+              key={person.id}
+              title={
+                <Checkbox
+                  checked={checked}
+                  disabled={disabled || (!checked && selected.length >= 5)}
+                  onCheckedChange={() => onChoose(person.id)}
+                >
+                  {identity}
+                </Checkbox>
+              }
+            />
           ) : (
             <ListCell
               key={person.id}

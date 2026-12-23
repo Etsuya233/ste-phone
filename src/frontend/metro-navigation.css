@@ -210,3 +210,13 @@
     translate: 0 0;
   }
 }
+
+:host .pivot-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  translate: var(--pivot-neighbor-x, 100%);
+}
+:host .pivot-preview-body {
+  overflow: hidden;
+}

@@ -134,17 +134,7 @@
   gap: 8px;
 }
 :host .wechat-moment-comment-form textarea {
-  flex: 1;
-  min-width: 0;
-  resize: none;
-  padding: 10px 12px;
-  border: 1px solid var(--wechat-feed-line);
-  border-radius: 6px;
-  background: var(--ios-row-surface);
-  color: var(--ios-ink);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1.4;
+  max-height: 96px;
 }
 :host .wechat-moment-comment-form .ios-button {
   flex-shrink: 0;

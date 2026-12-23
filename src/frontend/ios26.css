@@ -157,10 +157,10 @@
 :host [data-system-style="ios26"] .ios-text-field {
   padding-block: 10px;
 }
-:host [data-system-style="ios26"] .ios-text-field input {
+:host [data-system-style="ios26"] .ios-text-field :is(input, textarea) {
   background: transparent;
 }
-:host [data-system-style="ios26"] .ios-text-field input::placeholder {
+:host [data-system-style="ios26"] .ios-text-field :is(input, textarea)::placeholder {
   color: var(--ios-secondary-ink);
 }
 :host [data-system-style="ios26"] .ios-segmented-options {

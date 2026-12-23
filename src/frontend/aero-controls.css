@@ -65,7 +65,9 @@
   color: #215b7d;
   font-weight: 600;
 }
-:host [data-system-style="aero"] :is(.ios-text-field input, .ios-select-field select) {
+:host
+  [data-system-style="aero"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select) {
   padding-inline: 10px;
   border: 1px solid var(--aero-card-border);
   border-radius: 9px;

@@ -34,6 +34,10 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 页面声明操作时，普通按钮传 `onClick`，跨栏提交表单传 `form` 对应表单 id，校验和保存由表单的 `onSubmit` 统一处理。常规主题用 `actions.items` 放顶栏按钮，`actions.toolbar.items` 放底栏按钮，`render` 将底栏按钮与计数等内容组合。Metro 把两组操作合并到同一条操作栏。标题旁的角色切换等内容放在 `titleAccessory`。受控搜索用 `SearchField`，清空后焦点回到输入框。空列表、无搜索结果和可重试错误用 `EmptyState`。列表行的头像放在 `ListCell.leading`，单选行用 `RadioCell`，编辑等独立操作放在 `accessory`。
 
+横向栏目需要跟手预览时，给 `AppPage` 传入按栏目名渲染内容的子函数。公共层按栏目记住滚动位置，Pivot 仅在拖动期间额外挂载一个不可交互的相邻页。页面将搜索、草稿等状态放在栏目外，避免切换时丢失。预览中不应触发写入、抢焦点或标记已读。
+
+表单单行输入使用 `TextField`，金额等前缀放在 `leading`。多行输入使用 `TextAreaField`，提供可见标签或 `aria-label`。随内容增高的聊天和评论输入使用 `ComposerInput`，通过 CSS 限制最大高度。多选使用受控的 `Checkbox`，标签包含可点击内容，避免再嵌套按钮。
+
 系统主题样式只处理公共组件、系统外壳和通用标记。应用专属的主题样式留在 `src/apps/<应用>/ui`，通过 `:host [data-system-style="metro"]` 等选择器限定到应用自己的类名。例如备忘录维护纸张、卡片和角色入口的外观，公共层负责标题排版和操作位置。自绘列表项用 `data-list-item` 参与进场动画，按压目标用 `data-pressable`，组合搜索控件可用 `data-search-field` 让主题绘制外框。
 
 `frontend/system/presentation.ts` 按系统风格选择标题、栏目、操作位置、按压反馈和栈转场。新增布局时在 Foundation 组合组件，保留同一个 Page、滚动容器和业务子树。不要在业务应用判断主题或用主题重建页面。新增转场在 CSS 中通过 `data-transition` 定义 push、pop、drag、reset，同时提供回弹中再次拖动时从变换矩阵读取进度的方法。当前层动画结束驱动导航收尾，子元素动画不得替代它。按压和转场统一遵循系统动画开关及减少动态效果偏好。

@@ -68,43 +68,6 @@
   stroke-linejoin: round;
 }
 
-:host .wechat-form-field {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: var(--wechat-card-surface);
-}
-
-:host .wechat-form-field > span {
-  color: var(--ios-secondary-ink);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-:host .wechat-form-field textarea,
-:host .wechat-form-field input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--wechat-field-border);
-  border-radius: 6px;
-  background: var(--wechat-field-bg);
-  color: var(--wechat-ink);
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.45;
-  resize: vertical;
-}
-
-:host .wechat-form-field textarea:focus,
-:host .wechat-form-field input:focus {
-  border-color: color-mix(in srgb, var(--wechat-green) 50%, var(--wechat-field-border));
-  outline: 0;
-  background: var(--wechat-card-surface);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wechat-green) 20%, transparent);
-}
-
 :host .wechat-media-caption {
   padding: 12px 14px;
   border-radius: 8px;
@@ -168,7 +131,6 @@
 }
 
 :host [data-system-style="ios26"] .wechat-media-frame,
-:host [data-system-style="ios26"] .wechat-form-field,
 :host [data-system-style="ios26"] .wechat-media-caption {
   border-radius: 18px;
 }

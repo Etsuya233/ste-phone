@@ -107,7 +107,9 @@
 :host [data-system-style="material3"] .ios-text-field-label {
   padding-inline: 8px;
 }
-:host [data-system-style="material3"] :is(.ios-text-field input, .ios-select-field select) {
+:host
+  [data-system-style="material3"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select) {
   padding-inline: 8px;
   border: 0;
   border-radius: var(--md-shape-small);
@@ -264,7 +266,8 @@
     .ios-cell--action:focus-visible,
     .ios-alert-action:focus-visible,
     .ios-action-sheet-action:focus-visible,
-    .ios-text-field input:focus-visible,
+    .ios-text-field :is(input, textarea):focus-visible,
+    .ios-composer-input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
     [data-search-field]:has(input:focus-visible),
@@ -281,7 +284,8 @@
     .ios-cell--action:focus-visible,
     .ios-alert-action:focus-visible,
     .ios-action-sheet-action:focus-visible,
-    .ios-text-field input:focus-visible,
+    .ios-text-field :is(input, textarea):focus-visible,
+    .ios-composer-input:focus-visible,
     .ios-select-field select:focus-visible,
     input[type="search"]:focus-visible,
     [data-search-field]:has(input:focus-visible),
@@ -318,7 +322,8 @@
     [data-system-style="material3"]
     :is(
       button:focus-visible,
-      .ios-text-field input:focus-visible,
+      .ios-text-field :is(input, textarea):focus-visible,
+      .ios-composer-input:focus-visible,
       .ios-select-field select:focus-visible,
       input[type="search"]:focus-visible,
       [data-search-field]:has(input:focus-visible),

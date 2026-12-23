@@ -1,6 +1,7 @@
-import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import { useState } from "react";
+import { MomentFeed } from "./wechat-moments.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { PersonIdentity, ProfileFields } from "./wechat-profile.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -60,6 +61,7 @@ export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
 }
 
 export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: string }) {
+  const [section, setSection] = useState("资料");
   const person = state.people.find((item) => item.id === id);
   const self = state.data.account?.id === id;
   const guidance = state.data.replyGuidance?.[state.scopeId!]?.[id];
@@ -88,21 +90,74 @@ export function WechatPerson({ state, navigation, id }: WechatPageProps & { id: 
       className="wechat-person-page"
       title={self ? "个人资料" : "人物资料"}
       back={{ label: self ? "我" : "微信", onClick: navigation.pop }}
-      footer={
-        !self && (
-          <Toolbar variant="action" className="wechat-action">
-            <Button
-              variant="filled"
-              disabled={!person}
-              onClick={() => navigation.push({ page: "chat", id })}
-            >
-              发消息
-            </Button>
-          </Toolbar>
-        )
+      tabs={{
+        appName: person?.name ?? "微信",
+        label: "人物栏目",
+        value: section,
+        onSelect: setSection,
+        items: personTabs,
+      }}
+      actions={
+        self
+          ? undefined
+          : {
+              label: "联系人操作",
+              items: [
+                {
+                  label: "发消息",
+                  icon: "send",
+                  disabled: !person,
+                  onClick: () => navigation.push({ page: "chat", id }),
+                },
+              ],
+            }
       }
     >
-      {content}
+      {(tab) =>
+        tab === "资料" ? content : <PersonMoments state={state} navigation={navigation} id={id} />
+      }
     </AppPage>
+  );
+}
+
+const personTabs = [
+  {
+    name: "资料",
+    icon: (
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </svg>
+    ),
+  },
+  {
+    name: "动态",
+    icon: (
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="m3 17 6-6 5 5 3-3 4 4" />
+        <circle cx="16" cy="9" r="1" />
+      </svg>
+    ),
+  },
+];
+
+function PersonMoments({
+  state,
+  navigation,
+  id,
+}: Pick<WechatPageProps, "state" | "navigation"> & { id: string }) {
+  // 人物 ID 仅在当前资料空间内唯一，不能跨空间拼接同名或同 ID 的动态。
+  const scopeId = state.scopeId;
+  if (!scopeId || scopeId !== state.momentsScopeId) {
+    return <EmptyState title="当前资料空间不可用" />;
+  }
+  const moments = state.data.moments?.[scopeId]?.filter(
+    (moment) => moment.author.id === id && moment.author.scopeId === scopeId,
+  );
+  return moments?.length ? (
+    <MomentFeed profile moments={moments} state={state} scopeId={scopeId} navigation={navigation} />
+  ) : (
+    <EmptyState title="还没有动态" />
   );
 }

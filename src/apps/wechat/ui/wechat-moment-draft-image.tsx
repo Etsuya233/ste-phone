@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentImage } from "../wechat-moments.ts";
@@ -40,31 +41,27 @@ export function MomentDraftImage({
       ) : (
         <div className="wechat-moment-draft-empty">还没有实图，保存发布后会显示描述占位。</div>
       )}
-      <label className="wechat-moment-label">
-        描述
-        <textarea
-          rows={3}
-          value={item.description}
-          disabled={disabled}
-          placeholder="这张图里有什么…"
-          onChange={(event) => onChange({ ...item, description: event.target.value })}
-        />
-      </label>
-      <label className="wechat-moment-label">
-        绘图提示词
-        <textarea
-          rows={4}
-          value={item.prompt ?? ""}
-          disabled={disabled}
-          placeholder="人物、场景、构图、光线与画面风格…"
-          onChange={(event) =>
-            onChange({
-              ...item,
-              prompt: event.target.value.trim() ? event.target.value : undefined,
-            })
-          }
-        />
-      </label>
+      <TextAreaField
+        label="描述"
+        rows={3}
+        value={item.description}
+        disabled={disabled}
+        placeholder="这张图里有什么…"
+        onChange={(event) => onChange({ ...item, description: event.target.value })}
+      />
+      <TextAreaField
+        label="绘图提示词"
+        rows={4}
+        value={item.prompt ?? ""}
+        disabled={disabled}
+        placeholder="人物、场景、构图、光线与画面风格…"
+        onChange={(event) =>
+          onChange({
+            ...item,
+            prompt: event.target.value.trim() ? event.target.value : undefined,
+          })
+        }
+      />
       <div className="wechat-moment-image-tools">
         <Button disabled={disabled} onClick={onRefine}>
           AI 完善提示词

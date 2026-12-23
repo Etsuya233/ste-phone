@@ -1,0 +1,49 @@
+:host .ios-checkbox {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--ios-space-medium);
+  min-height: var(--control-size);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:host .ios-checkbox:has(input:disabled) {
+  cursor: default;
+  opacity: var(--ios-disabled-opacity);
+}
+:host .ios-checkbox input {
+  flex: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  margin: 0 0 0 auto;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid var(--ios-secondary-ink);
+  border-radius: min(6px, var(--ios-control-radius));
+  cursor: inherit;
+}
+:host .ios-checkbox input:checked {
+  background: var(--ios-blue);
+  border-color: var(--ios-blue);
+}
+:host .ios-checkbox input:checked::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  border: solid var(--ios-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+:host .ios-checkbox input:focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: var(--ios-focus-offset);
+}
+@media (forced-colors: active) {
+  :host .ios-checkbox input {
+    appearance: auto;
+  }
+  :host .ios-checkbox input:checked::after {
+    content: none;
+  }
+}

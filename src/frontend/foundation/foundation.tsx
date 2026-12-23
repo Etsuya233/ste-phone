@@ -1,3 +1,6 @@
+export { Checkbox } from "./checkbox.tsx";
+export { TextAreaField } from "./text-area-field.tsx";
+export { ComposerInput } from "./composer-input.tsx";
 export { Button } from "./button.tsx";
 export { Text } from "./text.tsx";
 export { SearchField } from "./search-field.tsx";

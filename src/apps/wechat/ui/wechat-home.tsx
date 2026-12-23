@@ -1,4 +1,4 @@
-import { SearchField } from "../../../frontend/foundation/search-field.tsx";
+import { WechatContacts } from "./wechat-contacts.tsx";
 import { WechatSendPreferences } from "./wechat-send-preferences.tsx";
 import { useState } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
@@ -26,6 +26,7 @@ export function WechatHome({
 }: WechatPageProps & { onHome(): void; active: boolean }) {
   const now = useWechatClock(active);
   const [tab, setTab] = useState("微信");
+  const [query, setQuery] = useState("");
   const account = state.data.account;
   const self = account ? state.people.find((person) => person.id === account.id) : undefined;
   const conversations = visibleConversations(state.data);
@@ -65,48 +66,57 @@ export function WechatHome({
         onSelect: setTab,
       }}
     >
-      {state.loading && <p className="wechat-notice">正在读取人物…</p>}
-      {state.error && (
-        <p role="alert" className="wechat-notice">
-          {state.error}
-        </p>
-      )}
-      {tab === "发现" ? (
-        <WechatDiscover state={state} navigation={navigation} />
-      ) : !account ? (
-        <div className="wechat-welcome">
-          <h2>选择你的帐号</h2>
-          <p>以人物的视角，聊聊故事里的日常。</p>
-          <Button onClick={() => navigation.push({ page: "accounts" })}>选择帐号</Button>
-        </div>
-      ) : (
+      {(section) => (
         <>
-          {tab === "微信" && (
-            <WechatConversations
-              account={account}
-              conversations={conversations}
-              people={state.people}
-              now={now}
-              onOpen={(id, group) => navigation.push({ page: group ? "group-chat" : "chat", id })}
-            />
+          {state.loading && <p className="wechat-notice">正在读取人物…</p>}
+          {state.error && (
+            <p role="alert" className="wechat-notice">
+              {state.error}
+            </p>
           )}
-          {tab === "通讯录" && (
-            <WechatContacts
-              people={state.people.filter((person) => person.id !== account.id)}
-              onOpen={(id) => navigation.push({ page: "person", id })}
-            />
-          )}
-          {tab === "我" && (
-            <WechatMe
-              preferences={preferences}
-              name={self?.name ?? account.name}
-              path={self?.avatar?.imagePath}
-              profileText={self?.profileText ?? ""}
-              onOpenProfile={() => navigation.push({ page: "person", id: account.id })}
-              onSwitchAccount={() => navigation.push({ page: "accounts" })}
-              onOpenStickers={() => navigation.push({ page: "stickers" })}
-              onOpenSettings={() => navigation.push({ page: "settings" })}
-            />
+          {section === "发现" ? (
+            <WechatDiscover state={state} navigation={navigation} />
+          ) : !account ? (
+            <div className="wechat-welcome">
+              <h2>选择你的帐号</h2>
+              <p>以人物的视角，聊聊故事里的日常。</p>
+              <Button onClick={() => navigation.push({ page: "accounts" })}>选择帐号</Button>
+            </div>
+          ) : (
+            <>
+              {section === "微信" && (
+                <WechatConversations
+                  account={account}
+                  conversations={conversations}
+                  people={state.people}
+                  now={now}
+                  onOpen={(id, group) =>
+                    navigation.push({ page: group ? "group-chat" : "chat", id })
+                  }
+                />
+              )}
+              {section === "通讯录" && (
+                <WechatContacts
+                  people={state.people}
+                  accountId={account.id}
+                  query={query}
+                  onQuery={setQuery}
+                  onOpen={(id) => navigation.push({ page: "person", id })}
+                />
+              )}
+              {section === "我" && (
+                <WechatMe
+                  preferences={preferences}
+                  name={self?.name ?? account.name}
+                  path={self?.avatar?.imagePath}
+                  profileText={self?.profileText ?? ""}
+                  onOpenProfile={() => navigation.push({ page: "person", id: account.id })}
+                  onSwitchAccount={() => navigation.push({ page: "accounts" })}
+                  onOpenStickers={() => navigation.push({ page: "stickers" })}
+                  onOpenSettings={() => navigation.push({ page: "settings" })}
+                />
+              )}
+            </>
           )}
         </>
       )}
@@ -185,45 +195,6 @@ function WechatConversations({
         <p className="wechat-notice">还没有聊天，去通讯录找个人说说话。</p>
       )}
     </div>
-  );
-}
-
-function WechatContacts({
-  people,
-  onOpen,
-}: {
-  people: readonly CharacterProfile[];
-  onOpen(id: string): void;
-}) {
-  const [query, setQuery] = useState("");
-  const keyword = query.trim().toLocaleLowerCase();
-  const visible = people
-    .filter((person) => person.name.toLocaleLowerCase().includes(keyword))
-    .toSorted((left, right) => left.name.localeCompare(right.name, "zh-Hans-CN"));
-  return (
-    <>
-      <SearchField className="wechat-search" label="搜索联系人" value={query} onChange={setQuery} />
-      <div className="wechat-rows">
-        {visible.map((person) => (
-          <button
-            type="button"
-            className="wechat-row"
-            data-list-item
-            data-pressable
-            key={person.id}
-            onClick={() => onOpen(person.id)}
-          >
-            <PersonAvatar path={person.avatar?.imagePath} name={person.name} />
-            <span>
-              <strong>{person.name}</strong>
-            </span>
-          </button>
-        ))}
-        {!visible.length && (
-          <p className="wechat-notice">{keyword ? "没有匹配的联系人。" : "还没有其他人物。"}</p>
-        )}
-      </div>
-    </>
   );
 }
 

@@ -3,11 +3,17 @@ import type { ComponentPropsWithRef, ReactNode } from "react";
 
 export function TextField({
   label,
+  leading,
   accessory,
   error,
   id,
   ...props
-}: ComponentPropsWithRef<"input"> & { label: string; accessory?: ReactNode; error?: string }) {
+}: ComponentPropsWithRef<"input"> & {
+  label: string;
+  leading?: ReactNode;
+  accessory?: ReactNode;
+  error?: string;
+}) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return (
@@ -16,6 +22,7 @@ export function TextField({
         {label}
       </label>
       <div className="ios-text-field-controls">
+        {leading}
         <input
           id={inputId}
           {...props}

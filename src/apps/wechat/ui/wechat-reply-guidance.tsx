@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { useEffect, useState } from "react";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -78,9 +79,9 @@ export function WechatReplyGuidance({
           title={person ? `${person.name}的回复风格` : "人物不可用"}
           description="下次 AI 回复时生效。清空并保存可重置。"
         >
-          <textarea
+          <TextAreaField
             aria-label="回复指导"
-            className="wechat-guidance-input"
+
             rows={8}
             value={draft}
             disabled={!person || saving || save.status === "saved"}

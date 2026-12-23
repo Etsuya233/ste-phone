@@ -29,7 +29,7 @@ async function checkWechatProfile(page: Page) {
     await profile.evaluate((root) => {
       const content = root.querySelector<HTMLElement>(".ios-page-content")!;
       content.scrollTop = content.scrollHeight;
-      const bottom = root.querySelector(".ios-safe-area")!.getBoundingClientRect().top;
+      const bottom = root.querySelector(":scope > .ios-footer")!.getBoundingClientRect().top;
       return (
         content.offsetTop === 0 &&
         content.offsetHeight === root.clientHeight &&

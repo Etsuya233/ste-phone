@@ -54,54 +54,23 @@
 }
 
 :host .wechat-payment-amount {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
   width: 100%;
-  max-width: 260px;
-  padding: 2px 4px 8px;
-  border-bottom: 1px solid var(--wechat-field-border);
+  max-width: 300px;
 }
-
-:host .wechat-payment-amount > span {
-  color: var(--wechat-ink);
+:host .wechat-payment-amount .ios-text-field-controls > span {
   font-size: 28px;
   font-weight: 500;
 }
-
-:host .wechat-payment-amount input {
-  flex: 1;
+:host .wechat-payment-amount .ios-text-field input {
   min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--wechat-ink);
-  font: inherit;
-  font-size: 38px;
-  font-weight: 600;
+  font-size: clamp(26px, 8cqw, 36px);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
-
-:host .wechat-payment-amount input::placeholder {
-  color: var(--ios-accessory-ink);
-}
-
-:host .wechat-payment-amount-hint {
-  margin: 0;
-  color: var(--ios-secondary-ink);
-  font-size: 12px;
-}
-
 :host .wechat-payment-fields {
   border-radius: 10px;
   background: var(--wechat-card-surface);
   overflow: hidden;
-}
-
-:host .wechat-payment-fields .wechat-form-field {
-  border-radius: 0;
 }
 
 :host .wechat-payment-detail {
@@ -202,10 +171,6 @@
 @container (max-width: 340px) {
   :host .wechat-payment-hero {
     padding: 18px 12px 16px;
-  }
-
-  :host .wechat-payment-amount input {
-    font-size: 34px;
   }
 
   :host .wechat-payment-card {

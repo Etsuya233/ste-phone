@@ -24,7 +24,7 @@
   gap: var(--ios-space-small);
   min-width: 0;
 }
-:host .ios-text-field input {
+:host .ios-text-field :is(input, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -38,18 +38,53 @@
   font-size: var(--ios-body-size);
   appearance: none;
 }
-:host .ios-text-field input::placeholder {
+:host .ios-text-field :is(input, textarea)::placeholder {
   color: var(--ios-secondary-ink);
   opacity: 1;
 }
-:host .ios-text-field input:focus-visible {
+:host .ios-text-field :is(input, textarea):focus-visible {
   outline: var(--ios-focus-width) solid var(--ios-blue);
   outline-offset: calc(-1 * var(--ios-focus-width));
 }
 :host .ios-text-field-controls > .ios-button {
   flex-shrink: 0;
 }
-:host .ios-text-field input[aria-invalid="true"]:focus-visible {
+:host .ios-text-field :is(input, textarea)[aria-invalid="true"]:focus-visible {
   outline-color: var(--ios-red);
   border-radius: 5px;
+}
+
+:host .ios-text-field textarea {
+  padding: var(--ios-space-small);
+  resize: vertical;
+  border-radius: var(--ios-control-radius);
+  line-height: 1.5;
+}
+:host .ios-composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--control-size);
+  max-height: 100px;
+  padding: 9px 10px;
+  resize: none;
+  overflow-y: hidden;
+  border: var(--ios-hairline) solid var(--ios-line);
+  border-radius: var(--ios-control-radius);
+  color: var(--ios-ink);
+  background: var(--ios-row-surface);
+  font: 16px/1.4 var(--ios-font);
+}
+:host .ios-composer-input::placeholder {
+  color: var(--ios-secondary-ink);
+  opacity: 1;
+}
+@supports (field-sizing: content) {
+  :host .ios-composer-input {
+    field-sizing: content;
+    overflow-y: auto;
+  }
+}
+:host .ios-composer-input:focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: calc(-1 * var(--ios-focus-width));
 }

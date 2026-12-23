@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { SafeArea } from "./safe-area.tsx";
 
 // 用布局尺寸避开机身缩放。只改变滚动层的留白，底栏本身始终按内容排版。
@@ -28,6 +28,7 @@ function observeFooter(footer: HTMLElement) {
 
 export function Page({
   children,
+  contentRef,
   navBar,
   largeTitle,
   titleAccessory,
@@ -39,6 +40,7 @@ export function Page({
   inert = false,
 }: {
   children: ReactNode;
+  contentRef?: Ref<HTMLDivElement>;
   navBar?: ReactNode;
   largeTitle?: string;
   titleAccessory?: ReactNode;
@@ -56,7 +58,7 @@ export function Page({
       className={`ios-page ios-page--${appearance} ios-page--${layout} ${navBar ? "ios-page--nav" : ""} ${largeTitle ? "ios-page--large-title" : ""} ${className}`}
     >
       {navBar}
-      <div className="ios-page-content">
+      <div className="ios-page-content" ref={contentRef}>
         {titleAccessory ? (
           <div className="ios-page-heading">
             {heading}

@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -99,8 +100,7 @@ export function WechatMomentParticipants({
         <p className="wechat-notice">没有可参与互动的其他人物。</p>
       )}
       <GroupedList title="评论指引（选填）">
-        <textarea
-          className="wechat-moment-direction"
+        <TextAreaField
           rows={3}
           aria-label="本次指引"
           value={userDirection}

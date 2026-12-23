@@ -87,6 +87,12 @@
 :host button.wechat-moment-author {
   color: var(--wechat-link-ink);
 }
+:host
+  .wechat-person-page
+  .wechat-moment
+  :is(.wechat-moment-content--compact, .wechat-moment-meta-row, .wechat-moment-comment-panel) {
+  margin-left: 0;
+}
 :host .wechat-moment-content--compact {
   margin-left: 48px;
 }
@@ -229,46 +235,10 @@
   font-size: 13px;
   color: var(--wechat-link-ink);
 }
-:host .wechat-moment-person,
-:host .wechat-moment-participant {
+:host .wechat-moment-person {
   display: flex;
   align-items: center;
   gap: var(--ios-space-small);
-}
-:host .wechat-moment-participant {
-  padding: 12px 16px;
-  cursor: pointer;
-}
-:host .wechat-moment-participant + .wechat-moment-participant {
-  border-top: var(--ios-hairline) solid var(--ios-line);
-}
-:host .wechat-moment-participant:has(input:disabled) {
-  opacity: var(--ios-disabled-opacity);
-  cursor: default;
-}
-:host .wechat-moment-participant > input {
-  appearance: none;
-  flex-shrink: 0;
-  margin: 0 0 0 auto;
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ios-secondary-ink);
-  cursor: inherit;
-  display: grid;
-  place-items: center;
-}
-:host .wechat-moment-participant > input:checked {
-  background: var(--ios-blue);
-  border-color: var(--ios-blue);
-}
-:host .wechat-moment-participant > input:checked::after {
-  content: "";
-  width: 6px;
-  height: 11px;
-  border: solid var(--ios-on-accent);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-1px) rotate(45deg);
 }
 :host .wechat-moment-person-copy {
   min-width: 0;

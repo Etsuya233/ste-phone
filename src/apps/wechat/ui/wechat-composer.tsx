@@ -1,5 +1,5 @@
-import type { RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { ComposerInput } from "../../../frontend/foundation/composer-input.tsx";
+import { useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { WechatChatAttachments } from "./wechat-chat-attachments.tsx";
 import { WechatAddIcon, WechatSmileIcon } from "./wechat-chat-icons.tsx";
@@ -36,7 +36,6 @@ export function WechatComposer(props: ComposerProps) {
   const [panel, setPanel] = useState<ComposerPanel>("none");
   const hasText = !!value.trim();
   const canSubmit = !disabled && (hasText || emptyAction !== null);
-  useDraftHeight(textarea, value);
   const toggle = (next: Exclude<ComposerPanel, "none">) => {
     textarea.current?.blur();
     setPanel((current) => (current === next ? "none" : next));
@@ -73,10 +72,9 @@ export function WechatComposer(props: ComposerProps) {
           <WechatAddIcon />
         </Button>
         <div className="wechat-composer-field" data-toolbar-group>
-          <textarea
+          <ComposerInput
             ref={textarea}
             aria-label="消息"
-            rows={1}
             value={value}
             placeholder="发消息"
             onChange={(event) => props.onChange(event.target.value)}
@@ -147,39 +145,4 @@ export function WechatComposer(props: ComposerProps) {
       )}
     </div>
   );
-}
-
-function useDraftHeight(textarea: RefObject<HTMLTextAreaElement | null>, value: string) {
-  useLayoutEffect(() => {
-    if (!CSS.supports("field-sizing", "content")) {
-      resizeDraft(textarea.current!);
-    }
-  }, [value, textarea]);
-  useLayoutEffect(() => {
-    if (CSS.supports("field-sizing", "content")) {
-      return;
-    }
-    const element = textarea.current!;
-    let width: number | undefined;
-    const observer = new ResizeObserver(([entry]) => {
-      // 跨过窄屏断点时，同一份草稿也会重新换行；忽略自身增高引起的回调。
-      const newWidth = entry!.borderBoxSize[0]!.inlineSize;
-      if (newWidth !== width) {
-        width = newWidth;
-        if (width > 0) {
-          resizeDraft(element);
-        }
-      }
-    });
-    observer.observe(element, { box: "border-box" });
-    return () => observer.disconnect();
-  }, [textarea]);
-}
-
-// 高度上下限由 CSS 控制，scrollHeight 不包含边框。
-function resizeDraft(element: HTMLTextAreaElement) {
-  element.style.height = "auto";
-  const border = element.offsetHeight - element.clientHeight;
-  element.style.height = `${element.scrollHeight + border}px`;
-  element.style.overflowY = element.scrollHeight > element.clientHeight ? "auto" : "hidden";
 }

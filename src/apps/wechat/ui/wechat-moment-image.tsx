@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { MomentPhoto, PhotoViewer } from "./wechat-moment-photos.tsx";
 import { galleryImageKey } from "../../gallery/public.ts";
 import { useEffect, useRef, useState } from "react";
@@ -128,16 +129,14 @@ export function WechatMomentImage(
             <div className="wechat-moment-editor">
               <MomentImagePreview image={image} navigation={navigation} />
               {reason ? <p className="wechat-notice">{reason}</p> : null}
-              <label className="wechat-moment-label">
-                绘图提示词
-                <textarea
-                  rows={9}
-                  value={prompt}
-                  onChange={(event) => setPrompt(event.target.value)}
-                  disabled={busy}
-                  placeholder="描述人物、场景、构图、光线与画面风格…"
-                />
-              </label>
+              <TextAreaField
+                label="绘图提示词"
+                rows={9}
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                disabled={busy}
+                placeholder="描述人物、场景、构图、光线与画面风格…"
+              />
               <div className="wechat-moment-image-tools">
                 <Button
                   disabled={locked || !changed || !prompt.trim()}

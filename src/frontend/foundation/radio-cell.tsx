@@ -8,6 +8,7 @@ export function RadioCell({
   label = title,
   name,
   checked,
+  disabled,
   onSelect,
   accessory,
 }: {
@@ -16,6 +17,7 @@ export function RadioCell({
   label?: string;
   name: string;
   checked: boolean;
+  disabled?: boolean;
   onSelect: () => void;
   accessory?: ReactNode;
 }) {
@@ -28,6 +30,7 @@ export function RadioCell({
             name={name}
             aria-label={label}
             checked={checked}
+            disabled={disabled}
             onChange={onSelect}
           />
           <span className="ios-cell-copy">

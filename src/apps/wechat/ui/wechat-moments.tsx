@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { PageList } from "../../../frontend/foundation/page-list.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { WechatPageProps } from "./wechat-page.tsx";
 import { momentWritingReason } from "./wechat-moment-content.tsx";
+import type { WechatMoment } from "../wechat-moments.ts";
 import { MomentCard } from "./wechat-moment-card.tsx";
 
 export function WechatMoments({
@@ -34,28 +34,25 @@ export function WechatMoments({
       },
     });
   }
-  function open(id: string) {
-    navigation.push({ page: "moment-detail", scopeId, id });
-  }
   return (
     <>
-      <Page
+      <AppPage
+        className="wechat-moments-page"
         inert={menuOpen}
-        navBar={
-          <NavBar
-            title="朋友圈"
-            back={{ label: "发现", onClick: navigation.pop }}
-            right={
-              <Button
-                className="wechat-moment-primary"
-                disabled={!!reason}
-                onClick={() => setMenuOpen(true)}
-              >
-                发布
-              </Button>
-            }
-          />
-        }
+        title="朋友圈"
+        back={{ label: "发现", onClick: navigation.pop }}
+        actions={{
+          label: "朋友圈操作",
+          items: [
+            {
+              label: "发布",
+              icon: "write",
+              className: "wechat-moment-primary",
+              disabled: !!reason,
+              onClick: () => setMenuOpen(true),
+            },
+          ],
+        }}
       >
         {reason ? <p className="wechat-notice">{reason}</p> : null}
         {!moments.length && !state.loading && !state.error && (
@@ -73,26 +70,9 @@ export function WechatMoments({
           </div>
         )}
         <div ref={feed} className="wechat-moments-feed">
-          <PageList items={moments.toReversed()} estimate={255} label="朋友圈动态">
-            {(moment) => (
-              <MomentCard
-                moment={moment}
-                state={state}
-                navigation={navigation}
-                onOpen={() => open(moment.id)}
-                onComment={() =>
-                  navigation.push({
-                    page: "moment-detail",
-                    scopeId,
-                    id: moment.id,
-                    showComments: true,
-                  })
-                }
-              />
-            )}
-          </PageList>
+          <MomentFeed moments={moments} state={state} navigation={navigation} scopeId={scopeId} />
         </div>
-      </Page>
+      </AppPage>
       {menuOpen && (
         <ActionSheet
           label="发布动态"
@@ -109,5 +89,34 @@ export function WechatMoments({
         />
       )}
     </>
+  );
+}
+
+export function MomentFeed({
+  moments,
+  state,
+  navigation,
+  scopeId,
+  profile = false,
+}: Pick<WechatPageProps, "state" | "navigation"> & {
+  moments: readonly WechatMoment[];
+  scopeId: string;
+  profile?: boolean;
+}) {
+  return (
+    <PageList items={moments.toReversed()} estimate={255} label="朋友圈动态">
+      {(moment) => (
+        <MomentCard
+          moment={moment}
+          state={state}
+          navigation={navigation}
+          showAuthor={!profile}
+          onOpen={() => navigation.push({ page: "moment-detail", scopeId, id: moment.id })}
+          onComment={() =>
+            navigation.push({ page: "moment-detail", scopeId, id: moment.id, showComments: true })
+          }
+        />
+      )}
+    </PageList>
   );
 }

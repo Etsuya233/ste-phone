@@ -8,12 +8,14 @@ import { MomentAuthor, MomentCommentView, MomentContentView } from "./wechat-mom
 /** 信息流卡片只消费已保存动态；正文、媒体和时间对齐作者名下，评论面板收在操作行之后。 */
 export function MomentCard({
   moment,
+  showAuthor,
   state,
   navigation,
   onOpen,
   onComment,
 }: {
   moment: WechatMoment;
+  showAuthor: boolean;
   state: WechatSnapshot;
   navigation: WechatPageProps["navigation"];
   onOpen(): void;
@@ -22,7 +24,7 @@ export function MomentCard({
   const comments = moment.comments.slice(-3);
   return (
     <article className="wechat-moment">
-      <MomentAuthor author={moment.author} state={state} navigation={navigation} />
+      {showAuthor && <MomentAuthor author={moment.author} state={state} navigation={navigation} />}
       <MomentContentView moment={moment} navigation={navigation} onOpen={onOpen} />
       <div className="wechat-moment-meta-row">
         {/* 纯图片动态点图看原图，时间仍可进入详情编辑配图。 */}

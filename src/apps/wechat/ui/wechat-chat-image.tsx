@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { useEffect, useState } from "react";
 import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import { galleryImageKey, galleryImageReference } from "../../gallery/public.ts";
@@ -140,27 +141,23 @@ export function WechatChatImage(props: ImagePageProps) {
                 <p>{form.description}</p>
               </section>
             ) : (
-              <label className="wechat-form-field">
-                <span>图片描述</span>
-                <textarea
-                  rows={2}
-                  value={form.description}
-                  onChange={(e) => form.setDescription(e.target.value)}
-                  disabled={!!form.action}
-                  placeholder="简单写写图片里有什么"
-                />
-              </label>
-            )}
-            <label className="wechat-form-field">
-              <span>绘图 Prompt</span>
-              <textarea
-                rows={4}
-                value={form.prompt}
-                onChange={(e) => form.setPrompt(e.target.value)}
+              <TextAreaField
+                label="图片描述"
+                rows={2}
+                value={form.description}
+                onChange={(e) => form.setDescription(e.target.value)}
                 disabled={!!form.action}
-                placeholder="人物、场景、光线和构图"
+                placeholder="简单写写图片里有什么"
               />
-            </label>
+            )}
+            <TextAreaField
+              label="绘图 Prompt"
+              rows={4}
+              value={form.prompt}
+              onChange={(e) => form.setPrompt(e.target.value)}
+              disabled={!!form.action}
+              placeholder="人物、场景、光线和构图"
+            />
             <div className="wechat-media-tools">
               <Button
                 disabled={form.locked}

@@ -184,7 +184,9 @@
   color: #4c566c;
   font-weight: 700;
 }
-:host [data-system-style="ios6"] :is(.ios-text-field input, .ios-select-field select) {
+:host
+  [data-system-style="ios6"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select) {
   min-height: 38px;
   padding: 6px 10px;
   border: 1px solid #9fa8b5;

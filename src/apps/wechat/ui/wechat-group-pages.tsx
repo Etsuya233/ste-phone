@@ -1,3 +1,11 @@
+import {
+  Checkbox,
+  TextField,
+  RadioCell,
+  GroupedList,
+  ListCell,
+} from "../../../frontend/foundation/foundation.tsx";
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { useEffect, useState } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { WechatChatTimeline, type WechatChatProps } from "./wechat-chat.tsx";
@@ -99,37 +107,42 @@ function GroupDetailsForm({
         ],
       }}
     >
-      <div className="wechat-group-fields">
-        <label>
-          群名
-          <input value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
-        </label>
-        <label>
-          群说明
-          <textarea
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            disabled={busy}
+      <GroupedList>
+        <TextField
+          label="群名"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          disabled={busy}
+        />
+        <TextAreaField
+          label="群说明"
+          rows={3}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          disabled={busy}
+        />
+      </GroupedList>
+      <GroupedList title={`群成员（${members.length}）`}>
+        {candidates.map((person) => (
+          <GroupPersonOption
+            key={person.id}
+            person={person}
+            checked={members.includes(person.id)}
+            disabled={busy || person.id === accountId}
+            self={person.id === accountId}
+            onChange={(checked) =>
+              setMembers((current) =>
+                checked ? [...current, person.id] : current.filter((id) => id !== person.id),
+              )
+            }
           />
-        </label>
-        <fieldset disabled={busy}>
-          <legend>群成员（{members.length}）</legend>
-          {candidates.map((person) => (
-            <GroupPersonOption
-              key={person.id}
-              person={person}
-              checked={members.includes(person.id)}
-              disabled={person.id === accountId}
-              onChange={(checked) =>
-                setMembers((current) =>
-                  checked ? [...current, person.id] : current.filter((id) => id !== person.id),
-                )
-              }
-            />
-          ))}
-        </fieldset>
-        {error ? <p role="alert">{error}</p> : null}
-      </div>
+        ))}
+      </GroupedList>
+      {error && (
+        <p className="wechat-notice" role="alert">
+          {error}
+        </p>
+      )}
     </AppPage>
   );
 }
@@ -200,50 +213,55 @@ export function WechatGroupRound({
         ],
       }}
     >
-      <div className="wechat-group-fields">
-        <fieldset disabled={busy}>
-          <legend>发言方式</legend>
-          <label>
-            <input
-              type="radio"
-              name={id}
-              checked={!specified}
-              onChange={() => setSpecified(false)}
+      <GroupedList title="发言方式">
+        <RadioCell
+          name={id}
+          title="自动参与"
+          checked={!specified}
+          disabled={busy}
+          onSelect={() => setSpecified(false)}
+        />
+        <RadioCell
+          name={id}
+          title="指定人物"
+          checked={specified}
+          disabled={busy}
+          onSelect={() => setSpecified(true)}
+        />
+      </GroupedList>
+      {specified && (
+        <GroupedList title="发言人物">
+          {candidates.map((person) => (
+            <GroupPersonOption
+              key={person.id}
+              person={person}
+              disabled={busy}
+              checked={members.includes(person.id)}
+              onChange={(checked) =>
+                setMembers((current) =>
+                  checked
+                    ? [...current, person.id]
+                    : current.filter((member) => member !== person.id),
+                )
+              }
             />
-            自动参与
-          </label>
-          <label>
-            <input type="radio" name={id} checked={specified} onChange={() => setSpecified(true)} />
-            指定人物
-          </label>
-          {specified
-            ? candidates.map((person) => (
-                <GroupPersonOption
-                  key={person.id}
-                  person={person}
-                  checked={members.includes(person.id)}
-                  onChange={(checked) =>
-                    setMembers((current) =>
-                      checked
-                        ? [...current, person.id]
-                        : current.filter((member) => member !== person.id),
-                    )
-                  }
-                />
-              ))
-            : null}
-        </fieldset>
-        <label>
-          本轮指引
-          <textarea
-            value={guidance}
-            disabled={busy}
-            onChange={(event) => setGuidance(event.target.value)}
-          />
-        </label>
-        <p>发送会提交当前草稿与队列，并按本页设置生成回复。</p>
-        {error ? <p role="alert">{error}</p> : null}
-      </div>
+          ))}
+        </GroupedList>
+      )}
+      <GroupedList description="发送会提交当前草稿与队列，并按本页设置生成回复。">
+        <TextAreaField
+          label="本轮指引"
+          rows={3}
+          value={guidance}
+          disabled={busy}
+          onChange={(event) => setGuidance(event.target.value)}
+        />
+      </GroupedList>
+      {error && (
+        <p className="wechat-notice" role="alert">
+          {error}
+        </p>
+      )}
     </AppPage>
   );
 }
@@ -251,25 +269,27 @@ export function WechatGroupRound({
 function GroupPersonOption({
   person,
   checked,
+  self,
   disabled,
   onChange,
 }: {
   person: { name: string; avatar?: { imagePath: string } };
   checked: boolean;
-  disabled?: boolean;
+  self?: boolean;
+  disabled: boolean;
   onChange(checked: boolean): void;
 }) {
   return (
-    <label className="wechat-group-person">
-      <input
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      <PersonAvatar name={person.name} path={person.avatar?.imagePath} />
-      {person.name}
-      {disabled ? "（当前帐号）" : ""}
-    </label>
+    <ListCell
+      title={
+        <Checkbox checked={checked} disabled={disabled} onCheckedChange={onChange}>
+          <PersonAvatar name={person.name} path={person.avatar?.imagePath} />
+          <span>
+            {person.name}
+            {self ? "（当前帐号）" : ""}
+          </span>
+        </Checkbox>
+      }
+    />
   );
 }

@@ -1,0 +1,321 @@
+:host [data-system-style="metro"] .wechat-app {
+  --wechat-green: var(--metro-accent);
+  --wechat-green-ink: var(--metro-accent-ink);
+  --wechat-feed-line: var(--metro-line);
+  --wechat-link-ink: var(--metro-accent-ink);
+  --wechat-card-surface: var(--metro-surface);
+  --wechat-panel-surface: var(--metro-bar-bg);
+  --wechat-comment-surface: var(--metro-surface-alt);
+  --wechat-field-bg: var(--metro-canvas);
+  --wechat-field-border: var(--metro-border);
+  --wechat-ink: var(--metro-ink);
+  --wechat-muted: var(--metro-secondary);
+}
+:host
+  [data-system-style="metro"]
+  .wechat-app
+  :is(
+    .wechat-avatar,
+    .wechat-mention-avatar,
+    .wechat-message-sticker,
+    .wechat-message-recall,
+    .wechat-moment-placeholder,
+    .wechat-moment-more,
+    .wechat-media-frame,
+    .wechat-rich-bubble
+  ) {
+  border-radius: 0;
+  box-shadow: none;
+}
+:host [data-system-style="metro"] .wechat-row {
+  border: 0;
+  padding: 10px 16px;
+}
+:host [data-system-style="metro"] .wechat-row:active {
+  background: var(--metro-focus-bg);
+}
+:host [data-system-style="metro"] .wechat-row--conversation + .wechat-row--conversation::before {
+  display: none;
+}
+:host [data-system-style="metro"] .wechat-conversation-heading strong {
+  font-size: 22px;
+  font-weight: 350;
+  line-height: 1.25;
+}
+:host [data-system-style="metro"] .wechat-row--conversation small {
+  font-size: 15px;
+}
+:host [data-system-style="metro"] .wechat-contact-tools .wechat-search {
+  margin: 8px 12px 8px 16px;
+}
+:host [data-system-style="metro"] .wechat-contact-tools .ios-button {
+  color: var(--metro-accent-ink);
+}
+:host [data-system-style="metro"] .wechat-contact-index .ios-button {
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  font-size: 22px;
+  font-weight: 350;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-contact-index .ios-button:disabled {
+  background: var(--metro-surface-alt);
+  color: var(--metro-secondary);
+  opacity: 1;
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-group {
+  margin: 12px 16px;
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-group-title {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  font: 350 27px/1 var(--ios-font);
+  text-transform: lowercase;
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-cell {
+  padding: 8px 0;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-group-rows {
+  background: transparent;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-cell-title {
+  font: 350 21px/1.3 var(--ios-font);
+}
+:host [data-system-style="metro"] .wechat-contacts .ios-cell-chevron {
+  display: none;
+}
+:host [data-system-style="metro"] .wechat-contacts .wechat-avatar {
+  width: 40px;
+  height: 40px;
+}
+:host [data-system-style="metro"] .wechat-identity .wechat-avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 32px;
+}
+:host [data-system-style="metro"] .wechat-identity h2 {
+  font: 350 28px/1.2 var(--ios-font);
+}
+:host [data-system-style="metro"] .wechat-person-page .wechat-identity {
+  padding-inline: 0;
+}
+
+:host [data-system-style="metro"] .wechat-chat {
+  --nav-height: 58px;
+  --ios-footer-surface: var(--metro-bar-bg);
+  --wechat-chat-surface: var(--metro-canvas);
+  --wechat-bubble: color-mix(in srgb, var(--metro-accent) 20%, var(--metro-surface-alt));
+  --wechat-bubble-ink: var(--metro-ink);
+  --wechat-bubble-mine: var(--metro-accent);
+  --wechat-bubble-mine-ink: var(--metro-on-accent);
+  --wechat-avatar-size: 34px;
+}
+:host [data-system-style="metro"] .wechat-chat > .ios-nav {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+  padding-inline: 8px;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-chat .ios-nav h1 {
+  text-align: left;
+  font: 350 clamp(23px, 7.7cqw, 32px)/1.2 var(--ios-font);
+}
+:host [data-system-style="metro"] .wechat-chat .ios-nav-side--right .ios-button {
+  padding: 0;
+  width: 44px;
+  letter-spacing: 2px;
+  font-size: 20px;
+  color: var(--metro-ink);
+}
+:host [data-system-style="metro"] .wechat-messages {
+  --wechat-timeline-gap: 12px;
+  --wechat-timeline-inset: 14px;
+}
+:host [data-system-style="metro"] .wechat-message-time {
+  color: var(--metro-accent-ink);
+  font-size: 13px;
+  margin-block: 4px;
+}
+:host [data-system-style="metro"] .wechat-message-sender {
+  font-size: 13px;
+}
+:host [data-system-style="metro"] .wechat-message-bubble--text > p {
+  border-radius: 0;
+  box-shadow: none;
+  line-height: 1.42;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-message-bubble--text > p::after {
+  top: 0;
+  border-top: 0;
+  border-bottom: 9px solid transparent;
+}
+:host
+  [data-system-style="metro"]
+  .wechat-chat
+  .wechat-message:not(.wechat-message--mine)
+  .wechat-message-bubble--text
+  > p::after {
+  left: -7px;
+  border-right-width: 8px;
+}
+:host
+  [data-system-style="metro"]
+  .wechat-chat
+  .wechat-message--mine
+  .wechat-message-bubble--text
+  > p::after {
+  right: -7px;
+  border-left-width: 8px;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer {
+  gap: 4px;
+  padding: 7px 8px;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-icon {
+  width: 40px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--metro-ink);
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-icon[aria-expanded="true"] {
+  color: var(--metro-accent-ink);
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-actions .ios-button {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  font-weight: 400;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer--delayed .wechat-send {
+  background: transparent;
+  color: var(--metro-ink);
+  border: 2px solid;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-actions .wechat-stop {
+  background: var(--metro-red);
+  color: white;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-actions .ios-button:disabled {
+  background: transparent;
+  color: var(--metro-secondary);
+  border: 2px solid var(--metro-border);
+  opacity: 1;
+}
+:host [data-system-style="metro"] .wechat-attachment-panel {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  padding: 6px 12px 12px;
+  gap: 6px;
+}
+:host [data-system-style="metro"] .wechat-attachment-panel > .ios-button {
+  border: 0;
+  border-radius: 0;
+  background: var(--metro-surface-alt);
+  color: var(--metro-ink);
+  font-weight: 400;
+  font-size: 14px;
+  gap: 0;
+  padding: 6px;
+}
+:host [data-system-style="metro"] .wechat-attachment-panel .wechat-attachment-icon {
+  width: 46px;
+  height: 46px;
+  color: var(--metro-accent-ink);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:host [data-system-style="metro"] .wechat-attachment-panel > .ios-button:active {
+  background: var(--metro-focus-bg);
+}
+
+:host [data-system-style="metro"] .wechat-moment {
+  padding: 16px;
+  background: var(--metro-canvas);
+}
+:host [data-system-style="metro"] .wechat-moment-author strong {
+  font-size: 22px;
+  font-weight: 350;
+}
+:host [data-system-style="metro"] .wechat-moment-content--compact {
+  margin-left: 0;
+}
+:host [data-system-style="metro"] .wechat-moment-media--single {
+  max-width: 100%;
+}
+:host [data-system-style="metro"] .wechat-moment-text {
+  font-size: 17px;
+  line-height: 1.5;
+}
+:host [data-system-style="metro"] .wechat-moment-media {
+  gap: 4px;
+}
+:host
+  [data-system-style="metro"]
+  .wechat-app
+  .ios-action-sheet-actions
+  .ios-action-sheet-action:not(.ios-action-sheet-action--destructive) {
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  font: 350 21px/1.3 var(--ios-font);
+}
+:host
+  [data-system-style="metro"]
+  .wechat-app
+  .ios-action-sheet-actions
+  .ios-action-sheet-action:enabled:active {
+  color: var(--metro-accent-ink);
+}
+
+:host
+  [data-system-style="metro"]
+  .wechat-app
+  .wechat-moment
+  :is(.wechat-moment-meta-row, .wechat-moment-comment-panel) {
+  margin-left: 0;
+}
+:host [data-system-style="metro"] .wechat-chat .ios-nav-side--right .ios-button {
+  border: 0;
+  background: transparent;
+}
+:host [data-system-style="metro"] .wechat-app .wechat-person-page .wechat-identity {
+  background: transparent;
+}
+:host [data-system-style="metro"] .wechat-app .wechat-person-page .ios-group-rows {
+  background: transparent;
+  border: 0;
+}
+:host [data-system-style="metro"] .wechat-person-page .wechat-identity + .ios-cell {
+  padding-inline: 0;
+}
+:host [data-system-style="metro"] .wechat-app .wechat-identity h2 {
+  font-weight: 350;
+}
+:host [data-system-style="metro"] .wechat-person-page .ios-nav h1 {
+  text-transform: none;
+}
+:host [data-system-style="metro"] .wechat-chat .wechat-composer-actions .ios-button:enabled:active {
+  background: var(--metro-ink);
+  color: var(--metro-canvas);
+}
+:host
+  [data-system-style="metro"]
+  .wechat-app
+  .wechat-moment-comment-form
+  .ios-button--filled:enabled {
+  background: var(--metro-accent);
+  color: var(--metro-on-accent);
+  border-radius: 0;
+}

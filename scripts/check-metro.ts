@@ -23,8 +23,26 @@ async function checkPivot(page: Page) {
   await page.keyboard.press("Escape");
   await bar.locator('.application-more[aria-expanded="false"]').waitFor();
   assert(await toggle.evaluate((button) => button.matches(":focus")));
-  await swipe(page, 275, 35);
-  await page.locator(".wechat-search input").waitFor();
+  // 横滑预览必须展示相邻页，且不能被键盘或读屏焦点选中。
+  await page.mouse.move(275, 250);
+  await page.mouse.down();
+  await page.mouse.move(139, 250, { steps: 6 });
+  await page.locator(".pivot-preview[inert] .wechat-search input").waitFor();
+  assert.equal(await page.getByRole("searchbox", { name: "搜索联系人" }).count(), 0);
+  await page.mouse.move(35, 250, { steps: 4 });
+  await page.mouse.up();
+  await page.locator(".pivot-preview").waitFor({ state: "detached" });
+  const search = page.getByRole("searchbox", { name: "搜索联系人" });
+  await search.waitFor();
+  await page.getByRole("button", { name: "联系人字母索引" }).tap();
+  await page.getByRole("button", { name: "X", exact: true }).tap();
+  await page.locator('.wechat-contacts [data-initial="X"]:focus').waitFor();
+  await search.fill("小蓝");
+  await current.press("ArrowRight");
+  await current.filter({ hasText: "发现" }).waitFor();
+  await current.press("ArrowLeft");
+  await search.waitFor();
+  assert.equal(await search.inputValue(), "小蓝");
   assert.equal(await current.innerText(), "通讯录");
   await current.press("ArrowLeft");
   await current.filter({ hasText: "聊天" }).waitFor();
@@ -38,6 +56,25 @@ async function checkPivot(page: Page) {
   await composer.waitFor({ state: "detached" });
   await page.locator(".wechat-row--conversation").first().tap();
   assert.equal(await composer.inputValue(), "留在聊天里的草稿");
+}
+
+async function checkWechatFields(page: Page, open: OpenPreview) {
+  await open(page, "wechat=1&phone-context-test=demo");
+  await page.getByRole("button", { name: "发起群聊" }).tap();
+  const form = page.locator(".ios-page:has(> .ios-page-content .ios-checkbox)");
+  await form.getByRole("textbox", { name: "群名" }).fill("读书会");
+  await form.getByRole("textbox", { name: "群说明" }).fill("第一行\n第二行");
+  const account = form.getByRole("checkbox", { name: /当前帐号/ });
+  assert(await account.isChecked());
+  assert(await account.isDisabled());
+  const create = form.getByRole("button", { name: "创建", exact: true });
+  assert(await create.isDisabled());
+  const member = form.locator(".ios-checkbox input:enabled").first();
+  await member.check();
+  assert(await create.isEnabled());
+  await member.uncheck();
+  assert(await create.isDisabled());
+  assert.equal(await form.getByRole("textbox", { name: "群说明" }).inputValue(), "第一行\n第二行");
 }
 
 async function checkStandardPages(page: Page, open: OpenPreview) {
@@ -161,6 +198,7 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await button("性能").tap();
   await page.getByRole("switch", { name: "系统动画" }).check();
   await page.locator('[data-system-animations="on"]').waitFor();
+  await checkWechatFields(page, open);
   await checkStandardPages(page, open);
   await checkStart(page, open);
   await open(page, "wechat=1&wechat-test=long");

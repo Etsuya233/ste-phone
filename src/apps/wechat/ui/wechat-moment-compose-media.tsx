@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { useMomentCompose } from "./use-wechat-moment-compose.ts";
 import { MomentDraftImage } from "./wechat-moment-draft-image.tsx";
@@ -34,18 +35,16 @@ export function MomentComposeMedia({
         />
       ) : (
         <>
-          <label className="wechat-moment-label">
-            视频描述
-            <textarea
-              rows={4}
-              value={item.description}
-              disabled={editor.imageBusy}
-              placeholder="画面里发生了什么…"
-              onChange={(event) =>
-                editor.updateMedia(index, { ...item, description: event.target.value })
-              }
-            />
-          </label>
+          <TextAreaField
+            label="视频描述"
+            rows={4}
+            value={item.description}
+            disabled={editor.imageBusy}
+            placeholder="画面里发生了什么…"
+            onChange={(event) =>
+              editor.updateMedia(index, { ...item, description: event.target.value })
+            }
+          />
           <div className="wechat-moment-image-footer">
             <Button
               disabled={editor.imageBusy || index === 0}

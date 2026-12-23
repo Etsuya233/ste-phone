@@ -212,7 +212,9 @@
   font-weight: 600;
   letter-spacing: 0.03em;
 }
-:host [data-system-style="metro"] :is(.ios-text-field input, .ios-select-field select) {
+:host
+  [data-system-style="metro"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select) {
   min-height: 40px;
   padding: 6px 10px;
   border: 2px solid var(--metro-border);
@@ -225,11 +227,13 @@
   background: var(--metro-canvas);
   color: var(--metro-ink);
 }
-:host [data-system-style="metro"] :is(.ios-text-field input, .ios-select-field select):focus {
+:host
+  [data-system-style="metro"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select):focus {
   border-color: var(--metro-accent);
   background: var(--metro-focus-bg);
 }
-:host [data-system-style="metro"] .ios-text-field input[aria-invalid="true"] {
+:host [data-system-style="metro"] .ios-text-field :is(input, textarea)[aria-invalid="true"] {
   border-color: var(--metro-red);
   border-radius: 0;
 }
@@ -259,4 +263,20 @@
     ) {
     background: var(--metro-hover);
   }
+}
+
+:host [data-system-style="metro"] .ios-checkbox input {
+  border: 2px solid var(--metro-frame);
+  border-radius: 0;
+  background: var(--metro-canvas);
+}
+:host [data-system-style="metro"] .ios-checkbox input:checked {
+  background: var(--metro-accent);
+  border-color: var(--metro-accent);
+}
+:host [data-system-style="metro"] .ios-checkbox input:checked::after {
+  border-color: var(--metro-on-accent);
+}
+:host [data-system-style="metro"] .ios-checkbox:active input:enabled {
+  border-color: var(--metro-accent);
 }

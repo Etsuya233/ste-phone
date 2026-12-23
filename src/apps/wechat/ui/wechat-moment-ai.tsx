@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { useEffect, useState } from "react";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
@@ -104,16 +105,14 @@ export function WechatMomentAiAuthor(
               更换
             </Button>
           </div>
-          <label className="wechat-moment-label">
-            本次指引（选填）
-            <textarea
-              rows={4}
-              value={userDirection}
-              disabled={!!reason}
-              placeholder="例如分享逛街日常，语气轻松，附两张图片的描述"
-              onChange={(event) => setUserDirection(event.target.value)}
-            />
-          </label>
+          <TextAreaField
+            label="本次指引（选填）"
+            rows={4}
+            value={userDirection}
+            disabled={!!reason}
+            placeholder="例如分享逛街日常，语气轻松，附两张图片的描述"
+            onChange={(event) => setUserDirection(event.target.value)}
+          />
           <p className="wechat-notice">
             {step.page === "rewrite"
               ? "预览新稿后再决定是否替换原稿。"

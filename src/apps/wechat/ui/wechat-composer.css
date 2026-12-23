@@ -34,42 +34,6 @@
   color: var(--wechat-green-ink);
 }
 
-:host .wechat-composer textarea {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: var(--control-size);
-  min-height: var(--control-size);
-  max-height: 100px;
-  padding: 9px 10px;
-  resize: none;
-  border: 1px solid var(--wechat-field-border);
-  border-radius: 6px;
-  background: var(--wechat-card-surface);
-  color: var(--wechat-ink);
-  font: inherit;
-  font-size: 16px;
-  line-height: 1.4;
-  overflow-y: hidden;
-}
-
-@supports (field-sizing: content) {
-  :host .wechat-composer textarea {
-    field-sizing: content;
-    height: auto;
-    overflow-y: auto;
-  }
-}
-
-:host .wechat-composer textarea::placeholder {
-  color: var(--wechat-muted);
-}
-
-:host .wechat-composer textarea:focus {
-  border-color: color-mix(in srgb, var(--wechat-green) 50%, var(--wechat-field-border));
-  outline: 0;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wechat-green) 20%, transparent);
-}
-
 :host .wechat-composer .wechat-composer-icon {
   display: grid;
   flex: 0 0 auto;

@@ -31,3 +31,11 @@
 :host .ios-radio-choice:active {
   background: var(--ios-row-active);
 }
+
+:host .ios-radio-choice:has(input:disabled) {
+  opacity: var(--ios-disabled-opacity);
+  cursor: default;
+}
+:host .ios-radio-choice input:disabled {
+  cursor: default;
+}

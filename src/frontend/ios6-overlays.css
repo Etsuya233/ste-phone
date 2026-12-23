@@ -182,7 +182,8 @@
     [data-system-style="ios6"]
     :is(
       button:focus-visible,
-      .ios-text-field input:focus-visible,
+      .ios-text-field :is(input, textarea):focus-visible,
+      .ios-composer-input:focus-visible,
       .ios-select-field select:focus-visible,
       input[type="search"]:focus-visible,
       .ios-segment input:focus-visible + span,

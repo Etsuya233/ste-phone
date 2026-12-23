@@ -1,3 +1,4 @@
+import { TextField } from "../../../frontend/foundation/text-field.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
@@ -96,9 +97,10 @@ export function WechatChatPaymentCompose({
             {person && <PersonAvatar path={person.avatar?.imagePath} name={person.name} />}
             <span>发给 {person?.name ?? "对方"}</span>
           </p>
-          <label className="wechat-payment-amount">
-            <span aria-hidden="true">¥</span>
-            <input
+          <div className="wechat-payment-amount">
+            <TextField
+              label="金额（元）"
+              leading={<span aria-hidden="true">¥</span>}
               aria-label={`${title}金额（元）`}
               type="text"
               inputMode="decimal"
@@ -107,19 +109,16 @@ export function WechatChatPaymentCompose({
               placeholder="0.00"
               onChange={(event) => setAmount(event.target.value)}
             />
-          </label>
-          <p className="wechat-payment-amount-hint">金额（元）</p>
+          </div>
         </div>
         <div className="wechat-payment-fields">
-          <label className="wechat-form-field">
-            <span>{isPacket ? "祝福语" : "备注"}</span>
-            <input
-              value={note}
-              disabled={phase !== "editing"}
-              placeholder={isPacket ? "恭喜发财，大吉大利" : "添加转账备注"}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
+          <TextField
+            label={isPacket ? "祝福语" : "备注"}
+            value={note}
+            disabled={phase !== "editing"}
+            placeholder={isPacket ? "恭喜发财，大吉大利" : "添加转账备注"}
+            onChange={(event) => setNote(event.target.value)}
+          />
         </div>
         {error && (
           <p className="wechat-form-error" role="alert">

@@ -1,4 +1,4 @@
-import { useContext, type ComponentProps } from "react";
+import { useContext, useCallback, useRef, type ComponentProps, type ReactNode } from "react";
 import { SystemPresentation } from "../system/presentation.ts";
 import {
   actionButtons,
@@ -11,18 +11,26 @@ import { Page } from "./page.tsx";
 import { Pivot } from "./pivot.tsx";
 import { TabBar, type Tabs } from "./toolbar.tsx";
 
-type AppPageProps<T extends string> = Omit<ComponentProps<typeof Page>, "navBar" | "footer"> & {
+type AppPageProps<T extends string> = Omit<
+  ComponentProps<typeof Page>,
+  "navBar" | "footer" | "children" | "contentRef"
+> & {
   title: string;
   back: ComponentProps<typeof NavBar>["back"];
   actions?: PageActions;
 } & (
-    | { tabs: Tabs<T> & { appName: string }; footer?: never }
-    | { tabs?: never; footer?: ComponentProps<typeof Page>["footer"] }
+    | {
+        tabs: Tabs<T> & { appName: string };
+        footer?: never;
+        children: ReactNode | ((value: T) => ReactNode);
+      }
+    | { tabs?: never; children: ReactNode; footer?: ComponentProps<typeof Page>["footer"] }
   );
 
 // A theme may move tools and tabs, but the Page, its scroll layer and the app body stay mounted.
 export function AppPage<T extends string>({
   title,
+  children,
   back,
   tabs,
   actions,
@@ -31,6 +39,21 @@ export function AppPage<T extends string>({
   ...props
 }: AppPageProps<T>) {
   const style = useContext(SystemPresentation);
+  // Only opt-in panels share scroll history. Virtual lists manage their own anchors.
+  const positions = useRef(new Map<T, number>());
+  const panel = typeof children === "function" ? tabs!.value : undefined;
+  const restore = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element || panel === undefined) {
+        return;
+      }
+      element.scrollTop = positions.current.get(panel) ?? 0;
+      const remember = () => positions.current.set(panel, element.scrollTop);
+      element.addEventListener("scroll", remember);
+      return () => element.removeEventListener("scroll", remember);
+    },
+    [panel],
+  );
   const pivot = style.tabs === "pivot" && tabs;
   const appBar = style.actions === "application" && actions;
   const heading =
@@ -47,6 +70,7 @@ export function AppPage<T extends string>({
     <Page
       {...props}
       largeTitle={heading}
+      contentRef={panel === undefined ? undefined : restore}
       navBar={
         <>
           <NavBar
@@ -58,7 +82,28 @@ export function AppPage<T extends string>({
               ) : undefined
             }
           />
-          {pivot && <Pivot {...pivot} />}
+          {pivot && (
+            <Pivot
+              {...pivot}
+              preview={
+                typeof children === "function"
+                  ? (name) => (
+                      <div
+                        key={name}
+                        className="ios-page-content pivot-preview-body"
+                        ref={(node) => {
+                          if (node) {
+                            node.scrollTop = positions.current.get(name) ?? 0;
+                          }
+                        }}
+                      >
+                        {children(name)}
+                      </div>
+                    )
+                  : undefined
+              }
+            />
+          )}
         </>
       }
       footer={
@@ -71,6 +116,8 @@ export function AppPage<T extends string>({
           bottom
         )
       }
-    />
+    >
+      {typeof children === "function" ? children(tabs!.value) : children}
+    </Page>
   );
 }

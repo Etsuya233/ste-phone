@@ -287,7 +287,13 @@
 }
 :host
   [data-system-style="nothing"]
-  :is(.ios-text-field input, .ios-select-field select, input[type="search"], [data-search-field]) {
+  :is(
+    .ios-text-field :is(input, textarea),
+    .ios-composer-input,
+    .ios-select-field select,
+    input[type="search"],
+    [data-search-field]
+  ) {
   padding-inline: 12px;
   border: 1px solid #303038;
   border-radius: 14px;

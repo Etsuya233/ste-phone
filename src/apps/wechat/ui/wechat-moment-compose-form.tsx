@@ -1,3 +1,4 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { MomentDraft, MomentDraftIssue } from "../wechat-moments.ts";
 import type { WechatSnapshot } from "../wechat.ts";
@@ -50,16 +51,14 @@ export function MomentComposeForm({
           {editor.imageError}
         </p>
       ) : null}
-      <label className="wechat-moment-label">
-        正文
-        <textarea
-          rows={4}
-          placeholder="分享此刻的日常…"
-          value={editor.draft.text}
-          disabled={locked}
-          onChange={(event) => editor.setDraft({ ...editor.draft, text: event.target.value })}
-        />
-      </label>
+      <TextAreaField
+        label="正文"
+        rows={4}
+        placeholder="分享此刻的日常…"
+        value={editor.draft.text}
+        disabled={locked}
+        onChange={(event) => editor.setDraft({ ...editor.draft, text: event.target.value })}
+      />
       {missingImages > 0 && (
         <p className="wechat-notice">
           {missingImages} 张图片仅有描述。点按可生成或选图，也可只发布描述。
