@@ -1,9 +1,6 @@
+import { Alert, AppPage, Button } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useRef } from "react";
 import type { WechatIntent, WechatIntentService } from "../public.ts";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { WechatIntentFields } from "./wechat-intent-fields.tsx";
 import { useWechatIntentEditor } from "./use-wechat-intent-editor.ts";
 
@@ -46,20 +43,22 @@ export function WechatIntentEditor({
   };
   return (
     <>
-      <Page
+      <AppPage
         className="wechat-intent-page"
         inert={editor.confirmation !== null}
-        navBar={
-          <NavBar
-            title={preset ? "编辑 Intent" : "新建 Intent"}
-            back={{ label: "App Intent", onClick: leave }}
-            right={
-              <Button disabled={editor.busy} onClick={() => void editor.save()}>
-                {editor.busy ? "保存中…" : "保存"}
-              </Button>
-            }
-          />
-        }
+        title={preset ? "编辑 Intent" : "新建 Intent"}
+        back={{ label: "App Intent", onClick: leave }}
+        actions={{
+          label: "Intent 编辑操作",
+          items: [
+            {
+              label: editor.busy ? "保存中…" : "保存",
+              icon: "save",
+              disabled: editor.busy,
+              onClick: () => void editor.save(),
+            },
+          ],
+        }}
       >
         {editor.error ? (
           <p ref={errorElement} tabIndex={-1} className="wechat-intent-error" role="alert">
@@ -91,7 +90,7 @@ export function WechatIntentEditor({
             </Button>
           </div>
         ) : null}
-      </Page>
+      </AppPage>
       {editor.confirmation ? (
         <Alert
           title={editor.confirmation === "discard" ? "舍弃未保存的修改？" : "删除这个 Intent？"}

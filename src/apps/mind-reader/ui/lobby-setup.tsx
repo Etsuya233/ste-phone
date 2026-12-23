@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { Button, TextField } from "../../../frontend/foundation/foundation.tsx";
+import { useLayoutEffect, useRef, useState } from "react";
 import { categories, type Category, type GamePerson } from "../game-records.ts";
 import { GameAvatar, SealedLetter } from "./game-art.tsx";
 
@@ -147,7 +148,6 @@ export function SecretLetter({
   onChange: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const id = useId();
   const hasSecret = Boolean(value.trim());
   if (!open) {
     return (
@@ -169,25 +169,29 @@ export function SecretLetter({
     );
   }
   return (
-    <div className="games-secret">
-      <div className="games-secret-head">
-        <label htmlFor={id} className="games-secret-title">
-          <SealedLetter opened className="games-secret-art" />
-          封存心底答案
-        </label>
-        <button type="button" className="games-secret-done" onClick={() => setOpen(false)}>
-          封好
-        </button>
-      </div>
-      <input
-        id={id}
+    <form
+      className="games-secret"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setOpen(false);
+      }}
+    >
+      <TextField
+        label="封存心底答案"
+        leading={<SealedLetter opened className="games-secret-art" />}
         autoFocus
+        autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="写下你心里的秘密…"
+        placeholder="写下你的秘密…"
         aria-label="封存答案"
+        accessory={
+          <Button className="games-secret-done" type="submit">
+            封好
+          </Button>
+        }
       />
       <small>本局结束后揭晓，搭档不会看到。</small>
-    </div>
+    </form>
   );
 }

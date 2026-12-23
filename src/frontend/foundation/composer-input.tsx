@@ -4,13 +4,43 @@ import { useLayoutEffect, type ComponentPropsWithoutRef, type RefObject } from "
 export function ComposerInput({
   ref,
   value,
+  submitOnEnter = false,
+  onKeyDown,
   ...props
 }: Omit<ComponentPropsWithoutRef<"textarea">, "rows" | "className" | "value"> & {
   ref: RefObject<HTMLTextAreaElement | null>;
   value: string;
+  /** 表单内有一个 type="submit" 按钮时启用，Shift+Enter 仍然换行。 */
+  submitOnEnter?: boolean;
 }) {
   useDraftHeight(ref, value);
-  return <textarea ref={ref} value={value} rows={1} className="ios-composer-input" {...props} />;
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      rows={1}
+      className="ios-composer-input"
+      enterKeyHint={submitOnEnter ? "send" : undefined}
+      {...props}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (
+          !submitOnEnter ||
+          event.defaultPrevented ||
+          event.key !== "Enter" ||
+          event.shiftKey ||
+          event.nativeEvent.isComposing
+        ) {
+          return;
+        }
+        event.preventDefault();
+        // 走发送按钮的原生点击，保留其禁用状态和表单校验。
+        event.currentTarget
+          .form!.querySelector<HTMLButtonElement>('button[type="submit"]')!
+          .click();
+      }}
+    />
+  );
 }
 
 function useDraftHeight(textarea: RefObject<HTMLTextAreaElement | null>, value: string) {

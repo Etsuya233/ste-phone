@@ -3,41 +3,16 @@
 }
 /* 沿用 Page 的全屏滚动和内边距，让内容能经过半透明导航栏与悬浮标签栏下方。 */
 :host .campus-page {
-  --campus-ink: #0f1419;
-  --campus-muted: #536471;
-  --campus-accent: #1d9bf0;
-  --campus-paper: #ffffff;
-  --campus-panel: #f7f9f9;
-  --campus-line: #eff3f4;
-  --campus-input-border: #cfd9de;
-  --campus-note: #e8f5fd;
+  --campus-ink: var(--ios-ink);
+  --campus-muted: var(--ios-secondary-ink);
+  --campus-accent: var(--ios-blue);
+  --campus-paper: var(--ios-row-surface);
+  --campus-panel: var(--ios-muted-fill);
+  --campus-line: var(--ios-line);
+  --campus-note: color-mix(in srgb, var(--campus-accent) 12%, var(--campus-paper));
   --campus-like: #f91880;
-  --ios-blue: var(--campus-accent);
-  --ios-surface: var(--campus-paper);
-  --ios-page-bg: initial;
-  --ios-footer-surface: #fffffff5;
+  --ios-page-bg: var(--campus-paper);
   color: var(--campus-ink);
-}
-:host [data-color-scheme="dark"] .campus-page {
-  --campus-ink: #e7e9ea;
-  --campus-muted: #8b98a5;
-  --campus-accent: #1d9bf0;
-  --campus-paper: #000000;
-  --campus-panel: #16181c;
-  --campus-line: #2f3336;
-  --campus-input-border: #3d4349;
-  --campus-note: #0c2336;
-  --campus-like: #f91880;
-  --ios-surface: var(--campus-paper);
-  --ios-row-surface: var(--campus-panel);
-  --ios-row-active: #1f2228;
-  --ios-line: var(--campus-line);
-  --ios-ink: var(--campus-ink);
-  --ios-secondary-ink: var(--campus-muted);
-  --ios-muted-fill: var(--campus-panel);
-  --ios-bar: #000000d9;
-  --ios-footer-surface: #000000eb;
-  --ios-on-accent: #ffffff;
 }
 
 :host .campus-row {
@@ -50,37 +25,25 @@
 :host .campus-profile,
 :host .campus-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 16px;
-}
-
-:host .campus-form label {
-  display: grid;
-  gap: 5px;
-  font-size: 14px;
-  font-weight: 650;
 }
 
 :host .campus-page .ios-search {
   margin: 0;
 }
-:host .campus-form :is(input:not([type="checkbox"], [type="search"]), textarea, select),
-:host .campus-reply input {
+:host .campus-page .campus-form :is(.ios-text-field, .ios-segmented, .ios-select-field) {
   min-width: 0;
-  width: 100%;
-  min-height: var(--control-size);
-  padding: 9px 10px;
-  border: 1px solid var(--campus-input-border);
-  border-radius: 8px;
-  color: var(--campus-ink);
-  background: var(--campus-paper);
-  font: 16px/1.4 var(--ios-font);
+  padding: 0;
 }
 
-:host .campus-form textarea {
-  resize: vertical;
+:host .campus-page .campus-form .ios-text-field {
+  --ios-row-surface: var(--campus-panel);
 }
-
+:host .campus-page .campus-form .ios-text-field + .ios-text-field {
+  border: 0;
+}
 :host .campus-form h2,
 :host .campus-section h2 {
   margin: 0;
@@ -100,7 +63,7 @@
 :host .campus-hint {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: min(8px, var(--ios-control-radius));
   background: var(--campus-panel);
   font-size: 12px;
   color: var(--campus-muted);
@@ -216,14 +179,14 @@
 :host .campus-nav-publish {
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--ios-control-radius);
   font-size: 14px;
   font-weight: 650;
 }
 
 :host .campus-feedback {
   position: sticky;
-  top: 0;
+  top: var(--page-top);
   z-index: 1;
   display: grid;
   gap: 6px;
@@ -259,7 +222,7 @@
 :host .campus-form .campus-feedback {
   position: static;
   border: 1px solid var(--campus-line);
-  border-radius: 10px;
+  border-radius: min(10px, var(--ios-control-radius));
 }
 
 :host .campus-image-preview {
@@ -272,14 +235,8 @@
 
 :host .campus-image-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-}
-
-:host .campus-image-fields label {
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 650;
 }
 
 :host figure.campus-profile {
@@ -288,4 +245,8 @@
 
 :host .campus-actions {
   flex-wrap: wrap;
+}
+
+:host [data-system-style="metro"] :is(.campus-badge, .campus-avatar) {
+  border-radius: 0;
 }

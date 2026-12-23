@@ -15,22 +15,20 @@
 :host [data-color-scheme="dark"] .map-app {
   --map-ground: #181c20;
 }
-:host .map-app button:where(:not(.ios-button)) {
+:host .map-app button:where(:not(.ios-button, .ios-search button)) {
   font: inherit;
   cursor: pointer;
   border: 0;
   color: var(--ios-blue);
   background: transparent;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: min(12px, var(--ios-alert-radius));
 }
 :host .map-app button:disabled {
   opacity: var(--ios-disabled-opacity);
   cursor: default;
 }
-:host .map-app button:focus-visible,
-:host .map-app input:focus-visible,
-:host .map-app textarea:focus-visible {
+:host .map-app button:where(:not(.ios-button)):focus-visible {
   outline: 2px solid var(--ios-blue);
   outline-offset: 2px;
 }
@@ -83,12 +81,6 @@
 :host [data-system-style="ios26"] .map-agent:not([data-size="full"]) .map-agent-composer {
   background: transparent;
 }
-:host [data-system-style="ios26"] .map-search-field {
-  height: 40px;
-  border-radius: var(--ios-control-radius);
-  background: var(--ios-glass-surface);
-  box-shadow: var(--ios-glass-shadow);
-}
 :host .map-search {
   flex: 1;
   min-width: 0;
@@ -99,50 +91,19 @@
 :host .map-search-field {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 9px;
-  border-radius: 10px;
-  background: var(--ios-muted-fill);
-  color: var(--ios-secondary-ink);
 }
-:host .map-search-icon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
+:host .map-search-field .ios-search {
+  margin: 0;
 }
-:host .map-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ios-ink);
-  font: 15px var(--ios-font);
+:host .map-search-field .ios-search input {
+  min-height: 36px;
+  padding-block: 4px;
+  font-size: 15px;
 }
-:host .map-search input::placeholder {
-  color: var(--ios-secondary-ink);
-  opacity: 1;
-}
-:host .map-search input:focus-visible {
-  outline: none;
-}
-:host .map-search-field:has(input:focus-visible) {
-  outline: 2px solid var(--ios-blue);
-  outline-offset: 1px;
-}
-:host .map-app .map-search-clear {
-  flex: none;
-  padding: 0 2px;
-  color: var(--ios-secondary-ink);
-  font-size: 16px;
-  line-height: 1;
+:host [data-system-style="ios26"] .map-search-field .ios-search input {
+  min-height: 40px;
+  background: var(--ios-glass-surface);
+  box-shadow: var(--ios-glass-shadow);
 }
 :host .map-app .map-search-cancel {
   flex: none;
@@ -159,7 +120,7 @@
   right: 10px;
   max-height: 210px;
   overflow-y: auto;
-  border-radius: 12px;
+  border-radius: var(--ios-alert-radius);
   background: var(--ios-row-surface);
   box-shadow: 0 5px 20px #344b6420;
 }
@@ -175,6 +136,13 @@
 }
 :host .map-search-results button:last-child {
   border-bottom: 0;
+}
+:host .map-search-results button:is(:hover, :focus-visible) {
+  background: var(--ios-row-active);
+}
+:host .map-search-results strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 :host .map-search-results span {
   font-size: 11px;
@@ -196,7 +164,7 @@
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
-  border-radius: 12px;
+  border-radius: min(12px, var(--ios-alert-radius));
   background: var(--ios-row-surface);
   box-shadow: 0 2px 12px #344b6420;
 }
@@ -227,12 +195,12 @@
   align-items: center;
   text-align: center;
   pointer-events: none;
-  color: #667c7b;
+  color: var(--ios-secondary-ink);
 }
 :host .map-empty > span {
   font-size: 54px;
   line-height: 1;
-  color: #7d9b91;
+  color: var(--ios-blue);
 }
 :host .map-empty h2 {
   font-size: 18px;
@@ -253,7 +221,7 @@
   padding: 5px 9px;
   background: var(--ios-warning-surface);
   color: var(--ios-warning-ink);
-  border-radius: 8px;
+  border-radius: min(12px, var(--ios-alert-radius));
   font-size: 11px;
   pointer-events: none;
 }
@@ -276,7 +244,7 @@
   gap: 4px;
   max-width: calc(100% - 70px);
   overflow-x: auto;
-  border-radius: 9px;
+  border-radius: min(12px, var(--ios-alert-radius));
   padding: 3px 6px;
   background: var(--ios-alert-surface);
   white-space: nowrap;

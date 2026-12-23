@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -129,10 +130,10 @@ export function RecordList(props: RecordListProps) {
   return (
     <>
       {list.error && (
-        <p className="data-error data-notices" role="alert">
+        <Notice tone="error">
           {list.error}
           {list.page && "，当前列表为上次读取结果。"}
-        </p>
+        </Notice>
       )}
       {!groups.size && list.page && !loading && !list.error && (
         <EmptyState title={query ? "没有匹配的资料" : "这个分类还没有资料"} />

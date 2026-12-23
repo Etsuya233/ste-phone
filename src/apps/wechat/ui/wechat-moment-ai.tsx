@@ -1,8 +1,5 @@
-import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
+import { AppPage, Button, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { readProfileSummary } from "../profile-fields.ts";
 import type { MomentDraft } from "../wechat-moments.ts";
@@ -137,18 +134,13 @@ function MomentDraftReview({
   onReplace(): void;
 }) {
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="预览新稿"
-          back={{ label: "原稿", onClick: onKeep }}
-          right={
-            <Button variant="filled" onClick={onReplace}>
-              使用新稿
-            </Button>
-          }
-        />
-      }
+    <AppPage
+      title="预览新稿"
+      back={{ label: "原稿", onClick: onKeep }}
+      actions={{
+        label: "新稿操作",
+        items: [{ label: "使用新稿", icon: "done", variant: "filled", onClick: onReplace }],
+      }}
     >
       <div className="wechat-moment-editor">
         <p className="wechat-notice">返回保留原稿。使用新稿会替换正文和配图，仍需手动发布。</p>
@@ -163,7 +155,7 @@ function MomentDraftReview({
           </div>
         ))}
       </div>
-    </Page>
+    </AppPage>
   );
 }
 

@@ -1,31 +1,33 @@
+import {
+  AppPage,
+  EmptyState,
+  GroupedList,
+  Notice,
+  Switch,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useRef } from "react";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { Switch } from "../../../frontend/foundation/switch.tsx";
 import type { WechatPageProps } from "./wechat-page.tsx";
 
 export function WechatStickers({ stickers, stickerState, navigation }: WechatPageProps) {
   const input = useRef<HTMLInputElement>(null);
   const { packs, importing, error } = stickerState;
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="表情包"
-          back={{ label: "返回", onClick: navigation.pop }}
-          right={
-            <Button
-              aria-label="导入表情包"
-              disabled={importing}
-              onClick={() => input.current!.click()}
-            >
-              {importing ? "导入中…" : "＋"}
-            </Button>
-          }
-        />
-      }
+    <AppPage
+      title="表情包"
+      back={{ label: "返回", onClick: navigation.pop }}
+      actions={{
+        label: "表情包操作",
+        items: [
+          {
+            label: "导入表情包",
+            icon: "add",
+            busy: importing,
+            disabled: importing,
+            navContent: importing ? "导入中…" : "＋",
+            onClick: () => input.current?.click(),
+          },
+        ],
+      }}
     >
       <input
         ref={input}
@@ -46,17 +48,11 @@ export function WechatStickers({ stickers, stickerState, navigation }: WechatPag
         导入 st-emote 导出的 ZIP。关闭表情包后，聊天中的表情显示原始标记；用户和 AI
         共用已开启的表情包。
       </p>
-      {error && (
-        <p className="wechat-notice" role="alert">
-          {error}
-        </p>
+      {error && <Notice tone="error">{error}</Notice>}
+      {importing && <Notice>正在导入表情包…</Notice>}
+      {!packs.length && !importing && (
+        <EmptyState title="还没有表情包">选择「导入表情包」添加 ZIP 文件。</EmptyState>
       )}
-      {importing && (
-        <p className="wechat-notice" role="status">
-          正在导入表情包…
-        </p>
-      )}
-      {!packs.length && <p className="wechat-notice">还没有表情包，点击右上角 ＋ 导入。</p>}
       {packs.map((pack) => (
         <GroupedList key={pack.name}>
           <div className="wechat-pack-heading">
@@ -84,6 +80,6 @@ export function WechatStickers({ stickers, stickerState, navigation }: WechatPag
           </div>
         </GroupedList>
       ))}
-    </Page>
+    </AppPage>
   );
 }

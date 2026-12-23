@@ -1,6 +1,14 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
-import { useState } from "react";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
+import { ComposerInput } from "../../../frontend/foundation/composer-input.tsx";
+import { Checkbox } from "../../../frontend/foundation/checkbox.tsx";
+import { TextField } from "../../../frontend/foundation/text-field.tsx";
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
+import { SelectField } from "../../../frontend/foundation/select-field.tsx";
+import { RangeField } from "../../../frontend/foundation/range-field.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
+import { useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
@@ -22,13 +30,9 @@ export function FoundationApp({ onHome, active }: { onHome: () => void; active: 
         ) : route === "composer" ? (
           <ComposerDemo onBack={navigation.pop} />
         ) : (
-          <Page
-            navBar={
-              <NavBar
-                title={route === "detail" ? "导航详情" : "下一层"}
-                back={{ label: "返回", onClick: navigation.pop }}
-              />
-            }
+          <AppPage
+            title={route === "detail" ? "导航详情" : "下一层"}
+            back={{ label: "返回", onClick: navigation.pop }}
           >
             <GroupedList title="页面保留" description="返回后，上一页的滚动位置和控件状态保持。">
               <ListCell title="当前层级" value={route === "detail" ? "第二层" : "第三层"} />
@@ -38,7 +42,7 @@ export function FoundationApp({ onHome, active }: { onHome: () => void; active: 
                 <ListCell title="返回详情" onClick={navigation.pop} />
               )}
             </GroupedList>
-          </Page>
+          </AppPage>
         )
       }
     </NavigationStack>
@@ -105,6 +109,7 @@ function FoundationRoot({
         />
         <Switch label="显示底栏" checked={showFooter} onCheckedChange={setShowFooter} />
       </GroupedList>
+      <FieldDemo />
       <GroupedList title="开关" description="开关使用原生复选框，支持 Tab 与空格。">
         <Switch label="接收消息提醒" checked={enabled} onCheckedChange={setEnabled} />
         <Switch label="禁用的开启状态" checked disabled onCheckedChange={() => {}} />
@@ -146,20 +151,64 @@ function FoundationRoot({
         />
         <ListCell title="禁用点击行" disabled onClick={() => {}} />
       </GroupedList>
-      {Array.from({ length: 5 }, (_, index) => (
-        <GroupedList key={index} title={`滚动示例 ${index + 1}`}>
-          <ListCell
-            title={`项目 ${index + 1}`}
-            subtitle="检查滚动时顶栏与底栏的位置。"
-            value="静态内容"
-          />
-        </GroupedList>
-      ))}
       <GroupedList title="内容末尾" description="最后一行和返回操作应能完整显示。">
         <ListCell title="进入导航详情" subtitle="返回检查此处滚动位置" onClick={onDetail} />
         <ListCell title="返回主屏幕" onClick={onHome} />
       </GroupedList>
     </Page>
+  );
+}
+
+function FieldDemo() {
+  const [title, setTitle] = useState("午间休息");
+  const [sound, setSound] = useState("轻铃");
+  const [volume, setVolume] = useState(50);
+  const [vibrate, setVibrate] = useState(true);
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <GroupedList title="表单" description="仅预览提醒效果，离开应用后清空。">
+        <TextField
+          label="提醒名称"
+          value={title}
+          required
+          error={title.trim() ? undefined : "请填写提醒名称"}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        <TextAreaField
+          label="备注"
+          value={note}
+          rows={2}
+          showCount
+          maxLength={80}
+          onChange={(event) => setNote(event.target.value)}
+        />
+        <SelectField label="铃声" value={sound} onChange={(event) => setSound(event.target.value)}>
+          <option>轻铃</option>
+          <option>波纹</option>
+          <option>木琴</option>
+        </SelectField>
+        <RangeField
+          label="音量"
+          min={0}
+          max={100}
+          step={5}
+          value={volume}
+          valueText={volume + "%"}
+          onValueChange={setVolume}
+        />
+        <Checkbox checked={vibrate} onCheckedChange={setVibrate}>
+          振动
+        </Checkbox>
+      </GroupedList>
+      {title.trim() && (
+        <Notice tone={volume === 0 && !vibrate ? "warning" : "info"}>
+          {title.trim()} · {volume ? sound + " " + volume + "%" : "静音"} ·{" "}
+          {vibrate ? "振动" : "无振动"}
+          {note.trim() && "\n" + note.trim()}
+        </Notice>
+      )}
+    </>
   );
 }
 
@@ -190,6 +239,7 @@ function ButtonDemo() {
 }
 
 function ComposerDemo({ onBack }: { onBack: () => void }) {
+  const input = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState<string[]>([]);
   return (
@@ -208,7 +258,9 @@ function ComposerDemo({ onBack }: { onBack: () => void }) {
             }
           }}
         >
-          <input
+          <ComposerInput
+            ref={input}
+            submitOnEnter
             aria-label="示例文本"
             placeholder="输入示例文本"
             value={draft}

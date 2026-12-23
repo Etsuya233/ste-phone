@@ -1,12 +1,23 @@
+import {
+  Button,
+  EmptyState,
+  GroupedList,
+  RadioCell,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
 import { isDiaryRunning } from "../diary.ts";
-import { diaryProfileDetails } from "../diary-books.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import {
+  diaryProfileDetails,
+  sameDiaryAuthor,
+  diaryAuthorKey,
+  diaryAuthorLabels,
+} from "../diary-books.ts";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 import { DiaryAvatar } from "./diary-paper.tsx";
 
 export function DiaryAuthorsPage({ diary, state, navigation }: DiaryPageProps) {
   const [error, setError] = useState<string | null>(null);
+  const labels = diaryAuthorLabels(state.authors);
   const busy = state.preparing || isDiaryRunning(state.generation);
 
   useEffect(() => {
@@ -39,52 +50,43 @@ export function DiaryAuthorsPage({ diary, state, navigation }: DiaryPageProps) {
       }
     >
       <div className="diary-authors">
-        <header className="diary-authors-heading">
-          <p className="diary-eyebrow">执笔的人</p>
-          <h2>选一位人物</h2>
-          <p>之后的日记会以 TA 的第一人称，记下这个世界的日常。</p>
-        </header>
+        <p className="diary-authors-intro">选一位人物，用 TA 的第一人称写下这个世界的日常。</p>
 
-        <div className="diary-author-list" role="radiogroup" aria-label="日记作者">
-          {state.authors.map((author) => {
-            const selected =
-              state.data.author?.sourceId === author.sourceId &&
-              state.data.author.scopeId === author.scopeId &&
-              state.data.author.id === author.id;
-            return (
-              <label
-                key={author.id}
-                className={`diary-author-option${selected ? " diary-author-option--selected" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="diary-author"
-                  value={author.id}
-                  checked={selected}
-                  disabled={busy}
-                  onChange={() => void selectAuthor(author.id)}
-                />
-                <DiaryAvatar path={author.avatar?.imagePath} name={author.name} size="medium" />
-                <span className="diary-author-copy">
-                  <span className="diary-author-name">
-                    {author.name}
-                    {selected ? <span className="diary-author-current">正在执笔</span> : null}
-                  </span>
-                  <span className="diary-author-profile">
-                    {diaryProfileDetails(author).join(" · ") || author.id}
-                  </span>
-                </span>
-                <span className="diary-author-mark" aria-hidden="true">
-                  {selected ? "✓" : ""}
-                </span>
-              </label>
-            );
-          })}
-        </div>
+        {state.authors.length ? (
+          <div className="diary-author-list" role="radiogroup" aria-label="日记作者">
+            <GroupedList>
+              {state.authors.map((author) => {
+                const selected = sameDiaryAuthor(state.data.author, author);
+                return (
+                  <RadioCell
+                    key={author.id}
+                    title={author.name}
+                    label={labels.get(diaryAuthorKey(author))}
+                    subtitle={diaryProfileDetails(author).join(" · ") || author.id}
+                    leading={
+                      <DiaryAvatar
+                        path={author.avatar?.imagePath}
+                        name={author.name}
+                        size="medium"
+                      />
+                    }
+                    accessory={
+                      selected ? <span className="diary-author-current">正在执笔</span> : undefined
+                    }
+                    name="diary-author"
+                    checked={selected}
+                    disabled={busy}
+                    onSelect={() => void selectAuthor(author.id)}
+                  />
+                );
+              })}
+            </GroupedList>
+          </div>
+        ) : null}
 
         {state.preparing ? <p className="diary-message">正在读取人物…</p> : null}
         {!state.authors.length && !state.preparing ? (
-          <p className="diary-message">当前资料中没有可选人物。</p>
+          <EmptyState title="当前资料中没有可选人物。" />
         ) : null}
         <p className="diary-authors-note">切换作者只影响下一次落笔，旧日记会保留当时的署名。</p>
       </div>

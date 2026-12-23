@@ -1,8 +1,6 @@
+import { ActionSheet, Alert, Button } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CampusReplyDrafts } from "../campus-reply-drafts.ts";
-import { ActionSheet } from "../../../frontend/foundation/action-sheet.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { createCampusId, type CampusPost } from "../campus-domain.ts";
 import { campusPostCounts, formatCampusCount } from "../campus-display.ts";
 import { CampusComments } from "./campus-comments.tsx";
@@ -37,7 +35,7 @@ function CampusDiscussion(
   const [menu, setMenu] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
   const comments = useRef<HTMLElement>(null);
-  const replyInput = useRef<HTMLInputElement>(null);
+  const replyInput = useRef<HTMLTextAreaElement>(null);
   const current = state.data.activeAccountId;
   const { drafts } = props;
   const draft = useSyncExternalStore(drafts.subscribe, () => drafts.read(current, post.id));

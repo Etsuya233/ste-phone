@@ -17,67 +17,38 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-:host .database-heading p {
-  grid-column: 1/-1;
-  overflow-wrap: anywhere;
-}
-:host .database-tabs .ios-segmented {
+:host .database-app .database-page .ios-segmented {
+  margin-inline: var(--ios-space-large);
   padding: 0;
-}
-:host .database-tabs legend {
-  position: absolute;
-  clip-path: inset(50%);
 }
 :host .database-page .ios-group {
   margin-block: 16px;
 }
-:host .database-heading p,
-:host .database-notices p {
+:host .database-heading p {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
   margin: var(--ios-space-small) 0;
   font-size: var(--ios-caption-size);
   color: var(--ios-secondary-ink);
 }
-:host .database-tabs,
-:host .database-notices,
 :host .database-search,
 :host .database-query,
 :host .database-results {
   margin: var(--ios-space-medium) var(--ios-space-large);
   min-width: 0;
 }
-:host .database-notices .database-error,
-:host .database-query-error {
-  color: var(--ios-red);
-  overflow-wrap: anywhere;
+:host .database-page .database-query .ios-text-field {
+  padding: 0;
 }
-:host .database-query-error {
-  margin: var(--ios-space-large);
-}
-:host .database-query label {
-  display: block;
-  margin-bottom: var(--ios-space-small);
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-caption-size);
-}
-:host .database-query textarea {
-  display: block;
-  width: 100%;
+:host .database-query .ios-text-field textarea.database-sql {
   min-height: 116px;
-  resize: vertical;
-  padding: var(--ios-space-medium);
-  border: var(--ios-hairline) solid var(--ios-line);
-  border-radius: var(--ios-control-radius);
-  background: var(--ios-row-surface);
-  color: var(--ios-ink);
+  margin-block: var(--ios-space-small);
   font:
     14px/1.5 ui-monospace,
     SFMono-Regular,
     Consolas,
     monospace;
   tab-size: 2;
-}
-:host .database-query textarea:focus {
-  outline: var(--ios-hairline) solid var(--ios-blue);
 }
 :host .database-query-actions {
   display: flex;
@@ -105,8 +76,16 @@
   max-width: 100%;
   overflow: auto;
   border: var(--ios-hairline) solid var(--ios-line);
-  border-radius: var(--ios-control-radius);
+  overscroll-behavior-inline: contain;
+  border-radius: min(var(--ios-control-radius), 12px);
+  user-select: text;
   background: var(--ios-row-surface);
+}
+:host .database-result-scroll:focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+}
+:host .database-result-scroll tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--ios-ink) 4%, transparent);
 }
 :host .database-result-scroll table {
   min-width: 100%;

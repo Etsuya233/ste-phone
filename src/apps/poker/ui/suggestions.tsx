@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Checkbox, SelectField } from "../../../frontend/foundation/foundation.tsx";
 import type { HandType, Play, PokerGame } from "../domain.ts";
 import { jokers, ordinaryCards } from "../rules/hands.ts";
 import { legalPlays } from "../rules/index.ts";
@@ -41,45 +42,41 @@ export function Suggestions({
         {declare ? (
           <p>{selection.cards.join(" ")} · 请确认替代牌面，选好后再点「出牌」。</p>
         ) : (
-          <label>
-            <input
-              type="checkbox"
-              checked={!!cards}
-              disabled={!selection.cards.length}
-              onChange={(e) => {
-                filter(e.target.checked);
-                open(undefined);
-              }}
-            />
+          <Checkbox
+            checked={!!cards}
+            disabled={!selection.cards.length}
+            onCheckedChange={(checked) => {
+              filter(checked);
+              open(undefined);
+            }}
+          >
             只看当前选牌
-          </label>
+          </Checkbox>
         )}
       </div>
       {kings.length !== 0 && (
         <div className="poker-options poker-wild">
           {kings.map((king) => (
-            <label key={king}>
-              {king}
-              <select
-                aria-label={king + "替代牌"}
-                value={wildcards[king] ?? ""}
-                onChange={(e) => {
-                  const next = { ...wildcards };
-                  if (e.target.value) {
-                    next[king] = e.target.value;
-                  } else {
-                    delete next[king];
-                  }
-                  change(next);
-                  open(undefined);
-                }}
-              >
-                <option value="">不限</option>
-                {ordinaryCards.map((card) => (
-                  <option key={card}>{card}</option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              key={king}
+              label={king + "替代牌"}
+              value={wildcards[king] ?? ""}
+              onChange={(e) => {
+                const next = { ...wildcards };
+                if (e.target.value) {
+                  next[king] = e.target.value;
+                } else {
+                  delete next[king];
+                }
+                change(next);
+                open(undefined);
+              }}
+            >
+              <option value="">不限</option>
+              {ordinaryCards.map((card) => (
+                <option key={card}>{card}</option>
+              ))}
+            </SelectField>
           ))}
         </div>
       )}

@@ -1,7 +1,6 @@
+import { Alert, Button, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
 import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import {
   CAMPUS_MAX_IMAGES,
   createCampusId,
@@ -138,16 +137,14 @@ export function CampusComposePage(props: CampusPageProps) {
                 </Button>
               </div>
             )}
-            <label>
-              正文
-              <textarea
-                rows={5}
-                value={text}
-                disabled={busy}
-                onChange={(event) => setText(event.target.value)}
-                placeholder="有什么新鲜事？"
-              />
-            </label>
+            <TextAreaField
+              label="正文"
+              rows={5}
+              value={text}
+              disabled={busy}
+              onChange={(event) => setText(event.target.value)}
+              placeholder="有什么新鲜事？"
+            />
             <div className="campus-compose-media" aria-label="配图">
               {images.map(({ key, value }, index) => {
                 const missing = !value.description.trim() && !value.image;

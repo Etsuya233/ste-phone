@@ -15,31 +15,16 @@
   backdrop-filter: blur(var(--ios-bar-blur));
   border-bottom: var(--ios-hairline) solid var(--ios-line);
 }
-:host .logs-filters .ios-segmented {
+:host .logs-page .logs-filters .ios-segmented {
   padding: 0;
 }
-:host .logs-filters .ios-segmented legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 :host .logs-app-filter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: var(--control-size);
-  padding: 0 16px;
-  border-radius: var(--ios-control-radius);
+  border-radius: min(var(--ios-control-radius), 12px);
   background: var(--ios-row-surface);
-  color: var(--ios-ink);
-  font-size: 14px;
-  text-align: left;
 }
-:host .logs-app-filter span:last-child {
-  color: var(--ios-secondary-ink);
+:host .logs-filters .logs-app-filter .ios-cell {
+  padding-inline: var(--ios-space-medium);
+  border-radius: inherit;
 }
 :host .logs-page .ios-nav .ios-button:not(.ios-nav-back) {
   white-space: nowrap;
@@ -77,10 +62,10 @@
   background: var(--ios-secondary-ink);
 }
 :host .logs-level-dot--warn {
-  background: #ff9500;
+  background: var(--ios-warning-ink);
 }
 :host .logs-level-dot--error {
-  background: var(--ios-red);
+  background: var(--ios-error-ink);
 }
 :host .logs-copy {
   display: grid;
@@ -95,19 +80,21 @@
   -webkit-line-clamp: 2;
 }
 :host .logs-row--error .logs-summary {
-  color: var(--ios-red);
+  color: var(--ios-error-ink);
 }
 :host .logs-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
   color: var(--ios-secondary-ink);
-  font-size: 11px;
+  font-size: var(--ios-caption-size);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 :host .logs-detail {
   margin: var(--ios-space-large);
   padding: var(--ios-space-medium);
-  border-radius: 8px;
+  border-radius: min(var(--ios-control-radius), 12px);
   background: var(--ios-row-surface);
 }
 :host .logs-detail h2 {
@@ -127,24 +114,9 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
-:host .logs-copy-status {
-  margin: 0;
-  padding: 0 var(--ios-space-large) var(--ios-space-large);
-  color: var(--ios-secondary-ink);
-  font-size: 12px;
-  text-align: center;
+:host .logs-storage-error .ios-button {
+  margin-inline: var(--ios-space-medium);
 }
-:host .logs-storage-error {
-  padding: var(--ios-space-medium) var(--ios-space-large);
-  background: var(--ios-row-surface);
-  color: var(--ios-red);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-:host .logs-storage-error p {
-  margin: 0 0 var(--ios-space-small);
-}
-
 :host
   [data-system-style="metro"]
   :is(.logs-page .ios-page-content, .logs-filters, .logs-list, .logs-detail) {

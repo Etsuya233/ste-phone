@@ -1,0 +1,31 @@
+:host .ios-notice {
+  margin: var(--ios-space-medium) var(--ios-space-large);
+  padding: 10px 12px;
+  color: var(--ios-ink);
+  background: color-mix(in srgb, var(--ios-blue) 10%, var(--ios-row-surface));
+  border-inline-start: 3px solid currentColor;
+  border-radius: min(var(--ios-control-radius), 12px);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+:host .ios-notice--info {
+  border-inline-start-color: var(--ios-blue);
+}
+:host .ios-notice--warning {
+  color: var(--ios-warning-ink);
+  background: var(--ios-warning-surface);
+}
+:host .ios-notice--error {
+  color: var(--ios-error-ink);
+  background: var(--ios-error-surface);
+}
+:host .ios-notice--success {
+  color: var(--ios-start-ink);
+  background: var(--ios-start-fill);
+}
+:host .ios-notice:focus-visible {
+  outline: var(--ios-focus-width) solid currentColor;
+  outline-offset: 2px;
+}

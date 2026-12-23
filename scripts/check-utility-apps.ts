@@ -39,8 +39,33 @@ export async function checkUtilityApps(
     assert.match(await output.innerText(), /已执行 1 次/);
     assert(await output.evaluate((node) => node.getBoundingClientRect().bottom <= innerHeight));
   }
+  const volume = page.getByRole("slider", { name: "音量" });
+  await volume.press("ArrowRight");
+  assert.equal(await volume.getAttribute("aria-valuetext"), "55%");
+  const note = page.getByRole("textbox", { name: "备注" });
+  await note.fill("一段备注");
+  assert(await note.getAttribute("aria-describedby"));
+  await page.getByText("4 / 80", { exact: true }).waitFor();
+  const title = page.getByRole("textbox", { name: "提醒名称" });
+  await title.clear();
+  assert.equal(await title.getAttribute("aria-invalid"), "true");
+  assert.equal(
+    await title.evaluate(
+      (node) =>
+        (node.getRootNode() as ShadowRoot).getElementById(node.getAttribute("aria-describedby")!)!
+          .textContent,
+    ),
+    "请填写提醒名称",
+  );
+  await title.fill("休息");
+  assert.equal(await title.getAttribute("aria-invalid"), null);
   await button("悬浮输入栏").click();
-  await page.getByRole("textbox", { name: "示例文本" }).fill("本地预览");
-  await button("发送").click();
+  const input = page.getByRole("textbox", { name: "示例文本" });
+  await input.fill("本地预览");
+  await input.press("Shift+Enter");
+  assert.equal(await input.inputValue(), "本地预览\n");
+  await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  assert.equal(await input.inputValue(), "本地预览\n");
+  await input.press("Enter");
   await page.getByText("本地预览", { exact: true }).waitFor();
 }

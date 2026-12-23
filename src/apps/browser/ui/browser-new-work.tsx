@@ -1,9 +1,16 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useId, useState } from "react";
-import { Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
+import {
+  Notice,
+  EmptyState,
+  Button,
+  AppPage,
+  GroupedList,
+  RadioCell,
+} from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserAuthor } from "../browser-authors.ts";
 import type { BrowserService } from "../browser-service.ts";
-import { BrowserCheckIcon, BrowserGlobeIcon } from "./browser-icons.tsx";
+import { BrowserGlobeIcon } from "./browser-icons.tsx";
 
 const profileKey =
   /^(?:name|personality|background|current_status|aliases|age|gender|occupation|appearance|relationship|summary|姓名|性格|背景|现状|别名|年龄|性别|职业|外貌|关系|简介)\s*[：:]\s*/i;
@@ -103,9 +110,9 @@ export function BrowserNewWork({
         </header>
 
         {error ? (
-          <p className="browser-alert" role="alert">
+          <Notice tone="error" className="browser-alert">
             {error}
-          </p>
+          </Notice>
         ) : null}
 
         {!result ? (
@@ -114,50 +121,41 @@ export function BrowserNewWork({
             正在读取人物资料…
           </div>
         ) : "error" in result ? (
-          <div className="browser-alert" role="alert">
-            <p>{result.error}</p>
-            <Button onClick={() => setAttempt((value) => value + 1)}>重试</Button>
-          </div>
+          <EmptyState title="无法读取人物资料" error retry={() => setAttempt((value) => value + 1)}>
+            {result.error}
+          </EmptyState>
         ) : authors.length ? (
-          <fieldset className="browser-author-field">
-            <legend className="browser-field-label">Memory 人物</legend>
-            <ul className="browser-authors">
-              {authors.map((candidate) => (
-                <li key={candidate.id}>
-                  <label className="browser-author">
-                    <input
-                      type="radio"
-                      name={groupName}
-                      value={candidate.id}
-                      checked={selected === candidate.id}
-                      onChange={() => {
-                        setSelected(candidate.id);
-                        setError("");
-                      }}
-                    />
+          <GroupedList title="Memory 人物">
+            {authors.map((candidate) => {
+              const summary = profileSummary(candidate.profileText) || "Memory 资料中的人物";
+              return (
+                <RadioCell
+                  key={candidate.id}
+                  name={groupName}
+                  title={candidate.name}
+                  label={`${candidate.name}，${summary}`}
+                  subtitle={summary}
+                  leading={
                     <span className="browser-author-avatar" aria-hidden="true">
                       {candidate.name.trim().slice(0, 1) || "?"}
                     </span>
-                    <span className="browser-author-copy">
-                      <span className="browser-author-name">{candidate.name}</span>
-                      <span className="browser-author-bio">
-                        {profileSummary(candidate.profileText) || "Memory 资料中的人物"}
-                      </span>
-                    </span>
-                    <span className="browser-author-mark" aria-hidden="true">
-                      <BrowserCheckIcon />
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
+                  }
+                  checked={selected === candidate.id}
+                  onSelect={() => {
+                    setSelected(candidate.id);
+                    setError("");
+                  }}
+                />
+              );
+            })}
+          </GroupedList>
         ) : (
-          <div className="browser-empty">
-            <BrowserGlobeIcon className="browser-empty-glyph" />
-            <h2>当前资料中没有人物</h2>
-            <p>先在 Memory 中添加人物，再回来创作网页。</p>
-          </div>
+          <EmptyState
+            title="当前资料中没有人物"
+            icon={<BrowserGlobeIcon className="browser-empty-glyph" />}
+          >
+            先在 Memory 中添加人物，再回来创作网页。
+          </EmptyState>
         )}
       </section>
     </AppPage>

@@ -1,11 +1,7 @@
+import { AppPage, GroupedList, ListCell } from "../../../frontend/foundation/foundation.tsx";
 import { useSyncExternalStore } from "react";
 import type { WechatIntent, WechatIntentService } from "../public.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { WechatIntentEditor } from "./wechat-intent-editor.tsx";
 import { WechatIntentPreview } from "./wechat-intent-preview.tsx";
 
@@ -49,22 +45,21 @@ export function WechatIntents({
           );
         }
         return (
-          <Page
+          <AppPage
             className="wechat-intent-page"
-            navBar={
-              <NavBar
-                title="App Intent"
-                back={{ label: "设置", onClick: onBack }}
-                right={
-                  <Button
-                    disabled={!snapshot.chatId || snapshot.saving}
-                    onClick={() => navigation.push({ page: "editor", preset: null })}
-                  >
-                    新增
-                  </Button>
-                }
-              />
-            }
+            title="App Intent"
+            back={{ label: "设置", onClick: onBack }}
+            actions={{
+              label: "Intent 列表操作",
+              items: [
+                {
+                  label: "新增",
+                  icon: "add",
+                  disabled: !snapshot.chatId || snapshot.saving,
+                  onClick: () => navigation.push({ page: "editor", preset: null }),
+                },
+              ],
+            }}
           >
             <p className="wechat-intent-note">
               配置微信消息的读取范围。保存后可在手机「设置 → ST 接入」中引用这个 App Intent。
@@ -95,7 +90,7 @@ export function WechatIntents({
                 还没有 App Intent，点击「新增」选择人物与读取范围。
               </p>
             ) : null}
-          </Page>
+          </AppPage>
         );
       }}
     </NavigationStack>

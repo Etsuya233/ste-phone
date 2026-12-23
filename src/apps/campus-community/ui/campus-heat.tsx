@@ -1,6 +1,5 @@
+import { Alert, Button, TextField } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusPost } from "../campus-domain.ts";
 import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
 
@@ -70,22 +69,18 @@ function CampusHeatForm({
             }}
           >
             <p className="campus-hint">帖子显示的总数会在背景热度上加上实际点赞和评论。</p>
-            <label>
-              背景点赞数
-              <input
-                inputMode="numeric"
-                value={likes}
-                onChange={(event) => setLikes(event.target.value)}
-              />
-            </label>
-            <label>
-              背景评论数
-              <input
-                inputMode="numeric"
-                value={comments}
-                onChange={(event) => setComments(event.target.value)}
-              />
-            </label>
+            <TextField
+              label="背景点赞数"
+              inputMode="numeric"
+              value={likes}
+              onChange={(event) => setLikes(event.target.value)}
+            />
+            <TextField
+              label="背景评论数"
+              inputMode="numeric"
+              value={comments}
+              onChange={(event) => setComments(event.target.value)}
+            />
             <Button
               type="submit"
               variant="filled"

@@ -1,7 +1,5 @@
-import { AppPage } from "../../../frontend/foundation/app-page.tsx";
+import { Alert, AppPage, Button, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import type { AppId } from "../../../core/launcher/catalog.ts";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import type { NotesService } from "../notes-service.ts";
 import type { NotesRole } from "../notes.ts";
 import { NotesSparkleIcon } from "./notes-icons.tsx";
@@ -39,7 +37,8 @@ export function NotesWriting({
           </span>
           <h2>写作指令</h2>
         </div>
-        <textarea
+        <TextAreaField
+          error={state.error ?? undefined}
           aria-label="写作指令"
           placeholder="想写些什么？"
           rows={3}
@@ -48,18 +47,14 @@ export function NotesWriting({
           disabled={disabled}
           onChange={(event) => setInstruction(event.target.value)}
         />
-        {state.error ? <p role="alert">{state.error}</p> : null}
+
         <div className="notes-actions">
           {state.error?.includes("默认模型连接") ? (
             <Button disabled={disabled} onClick={() => onOpen("settings")}>
               打开设置
             </Button>
           ) : null}
-          <Button
-            type="submit"
-            className="notes-writing-primary"
-            disabled={disabled || !instruction.trim()}
-          >
+          <Button type="submit" variant="filled" disabled={disabled || !instruction.trim()}>
             {state.error ? "重新生成" : "生成文字"}
           </Button>
         </div>
@@ -81,7 +76,7 @@ export function NotesWriting({
         ) : (
           <>
             <Button onClick={discard}>放弃</Button>
-            <Button className="notes-writing-primary" onClick={() => onAccept(state.text)}>
+            <Button variant="filled" onClick={() => onAccept(state.text)}>
               使用文字
             </Button>
           </>

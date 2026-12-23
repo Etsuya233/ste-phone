@@ -16,7 +16,7 @@
   margin: 0;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--browser-amber) 35%, transparent);
-  border-radius: 14px;
+  border-radius: var(--browser-radius);
   background: var(--browser-amber-soft);
   color: var(--browser-amber);
   font-size: 12px;
@@ -48,7 +48,7 @@
   border: 1px solid var(--browser-line);
   border-radius: var(--browser-radius);
   background: var(--browser-card);
-  box-shadow: 0 6px 16px #20304d0a;
+  box-shadow: var(--browser-shadow);
   color: inherit;
   text-align: left;
 }
@@ -56,7 +56,7 @@
 :host .browser-version[aria-pressed="true"] {
   border-color: var(--browser-selected-border);
   background: var(--browser-selected-bg);
-  box-shadow: 0 8px 20px #0a6cff14;
+  box-shadow: var(--browser-shadow);
 }
 
 :host .browser-version:disabled {
@@ -70,7 +70,7 @@
   align-items: center;
   justify-content: center;
   padding: 4px 7px;
-  border-radius: 8px;
+  border-radius: var(--browser-radius);
   background: var(--browser-tint);
   color: var(--browser-accent-deep);
   font-size: 10px;
@@ -157,7 +157,7 @@
   align-items: center;
   justify-content: space-between;
   padding-inline: 12px 4px;
-  border-radius: 14px;
+  border-radius: var(--browser-radius);
   background: var(--browser-tint);
   color: var(--browser-accent-deep);
   font-size: 13px;

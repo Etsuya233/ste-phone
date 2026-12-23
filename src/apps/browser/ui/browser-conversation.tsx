@@ -1,12 +1,20 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AgentRun,
   AgentStepText,
   AgentThinking,
   AgentToolCall,
 } from "../../../frontend/agent/agent-activity.tsx";
-import { ActionSheet, Button, NavBar, Page } from "../../../frontend/foundation/foundation.tsx";
+import {
+  ActionSheet,
+  Button,
+  NavBar,
+  Page,
+  ComposerInput,
+  EmptyState,
+  Notice,
+} from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserActivity, BrowserService, BrowserSnapshot } from "../browser-service.ts";
 import type { WebsiteWork } from "../browser.ts";
 import { BrowserCompassIcon } from "./browser-icons.tsx";
@@ -26,6 +34,7 @@ export function BrowserConversation({
   onBack: () => void;
 }) {
   const { connection } = useBrowserModel(models);
+  const input = useRef<HTMLTextAreaElement>(null);
   const instruction = snapshot.instructions.get(work.id) ?? "";
   const [error, setError] = useState("");
   const [clearing, setClearing] = useState(false);
@@ -68,9 +77,10 @@ export function BrowserConversation({
                 .catch((cause: Error) => setError(cause.message));
             }}
           >
-            <textarea
+            <ComposerInput
+              ref={input}
               aria-label="创作指令"
-              rows={2}
+
               placeholder={`告诉${work.author.name}要做什么网页`}
               value={instruction}
               readOnly={generating}
@@ -115,15 +125,9 @@ export function BrowserConversation({
             <p className="browser-chat-hint">正在保存作品，保存完成后可以继续创作。</p>
           ) : null}
 
-          {message ? (
-            <p className="browser-alert" role="alert">
-              {message}
-            </p>
-          ) : null}
+          {message ? <Notice tone="error">{message}</Notice> : null}
           {activity?.status === "stopped" ? (
-            <p className="browser-stopped" role="status">
-              已停止本次创作，现有内容没有改动。
-            </p>
+            <Notice>已停止本次创作，现有内容没有改动。</Notice>
           ) : null}
 
           {work.turns.length ? (
@@ -147,13 +151,9 @@ export function BrowserConversation({
               ))}
             </div>
           ) : !activity ? (
-            <div className="browser-chat-empty">
-              <span className="browser-chat-empty-mark" aria-hidden="true">
-                <BrowserCompassIcon />
-              </span>
-              <h2>和{work.author.name}一起做网页</h2>
-              <p>描述页面内容、风格或交互，也可以直接说要改哪里。</p>
-            </div>
+            <EmptyState icon={<BrowserCompassIcon />} title={`和${work.author.name}一起做网页`}>
+              描述页面内容、风格或交互，也可以直接说要改哪里。
+            </EmptyState>
           ) : null}
           {activity && activity.status !== "done" ? (
             <div className="browser-turn">

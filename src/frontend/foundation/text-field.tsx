@@ -27,7 +27,10 @@ export function TextField({
           id={inputId}
           {...props}
           aria-invalid={error ? true : props["aria-invalid"]}
-          aria-describedby={error ? inputId + "-error" : props["aria-describedby"]}
+          aria-describedby={
+            [props["aria-describedby"], error && inputId + "-error"].filter(Boolean).join(" ") ||
+            undefined
+          }
         />
         {accessory}
       </div>

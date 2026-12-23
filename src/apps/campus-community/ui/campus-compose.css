@@ -25,7 +25,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 8px;
+  border-radius: min(8px, var(--ios-control-radius));
   background: var(--campus-panel);
   color: var(--campus-muted);
   text-align: center;
@@ -61,7 +61,7 @@
   position: absolute;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: var(--ios-control-radius);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -90,7 +90,7 @@
   aspect-ratio: 1;
   padding: 0;
   border: 1px dashed var(--ios-line);
-  border-radius: 8px;
+  border-radius: min(8px, var(--ios-control-radius));
   background: var(--campus-paper);
   color: var(--campus-muted);
 }
@@ -107,10 +107,11 @@
 
 :host .campus-compose-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--campus-line);
-  border-radius: 12px;
+  border-radius: min(12px, var(--ios-control-radius));
   background: var(--campus-paper);
 }
 
@@ -126,7 +127,7 @@
   display: grid;
   gap: 5px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: min(12px, var(--ios-control-radius));
   background: var(--campus-panel);
 }
 
@@ -153,29 +154,6 @@
   line-height: 1.45;
 }
 
-:host .campus-mode-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--campus-panel);
-}
-
-:host .campus-mode-switch .ios-button {
-  min-height: 34px;
-  border-radius: 8px;
-  color: var(--campus-muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-:host .campus-mode-switch .ios-button[aria-pressed="true"] {
-  background: var(--campus-paper);
-  color: var(--campus-ink);
-  box-shadow: 0 1px 3px #0002;
-}
-
 :host .campus-candidate-heading {
   display: flex;
   align-items: center;
@@ -187,11 +165,13 @@
 
 :host .campus-candidate-groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
 :host .campus-candidate-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :host .campus-candidate-group h3 {
@@ -201,22 +181,12 @@
   font-weight: 600;
 }
 
-:host .campus-candidate {
-  display: grid;
-  grid-template-columns: 20px 28px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+:host .campus-candidate-group .ios-checkbox {
   padding: 8px 0;
-  border-top: 1px solid var(--campus-line);
+  border-top: var(--ios-hairline) solid var(--campus-line);
 }
-
-:host .campus-candidate input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--campus-accent);
-}
-
-:host .campus-candidate > span:last-child {
+:host .campus-candidate {
+  flex: 1;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -238,7 +208,7 @@
 
 :host .campus-generate-submit {
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: var(--ios-control-radius);
   font-size: 15px;
   font-weight: 650;
 }

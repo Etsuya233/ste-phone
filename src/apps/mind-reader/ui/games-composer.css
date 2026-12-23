@@ -107,7 +107,7 @@
   min-width: 44px;
   padding: 0 7px;
   border: 1px solid #ffffff24;
-  border-radius: 14px;
+  border-radius: min(14px, var(--ios-control-radius));
   background: #ffffff10;
   color: #d9c8f6;
   font: inherit;
@@ -131,34 +131,40 @@
   background: #ffdc9624;
   color: #ffeab8;
 }
-:host .games.reader.games-play-page .games-send input {
+:host .games.reader.games-play-page .games-send .ios-composer-input {
   flex: 1 1 0;
   width: 0;
   min-width: 0;
-  height: 42px;
   min-height: 42px;
-  padding: 0 13px;
+  max-height: 86px;
+  padding: 9px 13px;
+  color-scheme: light;
   border: 1px solid #ffe3a6;
-  border-radius: 14px;
+  border-radius: min(14px, var(--ios-control-radius));
   background: #fff7e9;
   color: #33205a;
   font: inherit;
   font-size: 16px;
+  line-height: 22px;
   box-shadow:
     inset 0 2px 4px #b98d4a1f,
     0 4px 12px #08021f4d;
 }
-:host .games.reader.games-play-page .games-composer[data-mode="answer"] .games-send input {
+:host
+  .games.reader.games-play-page
+  .games-composer[data-mode="answer"]
+  .games-send
+  .ios-composer-input {
   border-color: #ffd06d;
   background: #fffdf5;
   box-shadow:
     0 0 0 2px #ffd88740,
     inset 0 2px 4px #b98d4a1f;
 }
-:host .games.reader.games-play-page .games-send input::placeholder {
-  color: #9480ac;
+:host .games.reader.games-play-page .games-send .ios-composer-input::placeholder {
+  color: #76618c;
 }
-:host .games.reader.games-play-page .games-send input:focus-visible {
+:host .games.reader.games-play-page .games-send .ios-composer-input:focus-visible {
   outline: 2px solid var(--games-gold);
   outline-offset: 1px;
   border-color: #ffd27a;
@@ -170,7 +176,7 @@
   min-width: 56px;
   padding: 0 15px;
   border: 1px solid #ffe6ad;
-  border-radius: 14px;
+  border-radius: min(14px, var(--ios-control-radius));
   background: linear-gradient(135deg, #ffe8ab, #f6bd5c);
   color: #3b1d5e;
   font-size: 15px;

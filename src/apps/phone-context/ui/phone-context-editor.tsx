@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useEffect, useRef } from "react";
 import type { PhoneContextPreset, PhoneContextService } from "../public.ts";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -62,9 +63,9 @@ export function PhoneContextEditor({
         }
       >
         {editor.error ? (
-          <p ref={errorElement} tabIndex={-1} className="phone-context-error" role="alert">
+          <Notice ref={errorElement} tabIndex={-1} tone="error">
             {editor.error}
-          </p>
+          </Notice>
         ) : null}
         <PhoneContextFields
           draft={editor.draft}

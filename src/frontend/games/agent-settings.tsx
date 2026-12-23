@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import type { GameAgentOptions, GameModelPreference } from "../../apps/settings/public.ts";
-import { Button, GroupedList, ListCell } from "../foundation/foundation.tsx";
+import { Button, GroupedList, ListCell, TextField } from "../foundation/foundation.tsx";
 
 interface Setting {
   field: keyof GameAgentOptions;
@@ -56,8 +56,8 @@ function SettingRow({
       setError((cause as Error).message);
     }
   }
-  return (
-    <>
+  if (!open) {
+    return (
       <ListCell
         title={title}
         value={value === null ? automatic : value + unit}
@@ -66,30 +66,35 @@ function SettingRow({
           toggle();
         }}
       />
-      {open && (
-        <div className="games-limit">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              save(Number(new FormData(event.currentTarget).get("value")));
-            }}
-          >
-            <input
-              name="value"
-              aria-label={title}
-              type="number"
-              min={automatic ? 1 : 0}
-              step={field === "retrySeconds" ? "any" : 1}
-              required
-              inputMode={field === "retrySeconds" ? "decimal" : "numeric"}
-              defaultValue={value ?? ""}
-            />
-            <Button type="submit">保存</Button>
-            {automatic && <Button onClick={() => save(null)}>{automatic}</Button>}
-          </form>
-          {error && <p role="alert">{error}</p>}
-        </div>
-      )}
-    </>
+    );
+  }
+  return (
+    <form
+      className="games-limit"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save(Number(new FormData(event.currentTarget).get("value")));
+      }}
+    >
+      <TextField
+        label={title}
+        error={error}
+        autoFocus
+        name="value"
+        type="number"
+        min={automatic ? 1 : 0}
+        step={field === "retrySeconds" ? "any" : 1}
+        required
+        inputMode={field === "retrySeconds" ? "decimal" : "numeric"}
+        defaultValue={value ?? ""}
+      />
+      <div className="games-limit-actions">
+        <Button variant="filled" type="submit">
+          保存
+        </Button>
+        {automatic && <Button onClick={() => save(null)}>{automatic}</Button>}
+        <Button onClick={toggle}>取消</Button>
+      </div>
+    </form>
   );
 }

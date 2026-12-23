@@ -1,3 +1,4 @@
+import { ComposerInput } from "../../../frontend/foundation/foundation.tsx";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PokerGame, TableEvent } from "../domain.ts";
 import { CardChips } from "./playing-card.tsx";
@@ -56,6 +57,7 @@ export function TableLedger({
   submit: () => void;
 }) {
   const { players, table, human, mode } = game;
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const [following, setFollowing] = useState(!focusSeq);
   const groups = useMemo(() => buildLedgerGroups(table.events, tab), [table.events, tab]);
@@ -229,16 +231,13 @@ export function TableLedger({
             setFollowing(true);
           }}
         >
-          <input
+          <ComposerInput
+            submitOnEnter
             value={draft}
             aria-label="发言"
             placeholder={mode === "paused" ? "暂停中…" : "聊一句…"}
             onChange={(e) => write(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.nativeEvent.isComposing) {
-                e.preventDefault();
-              }
-            }}
+            ref={inputRef}
           />
           <button
             type="submit"

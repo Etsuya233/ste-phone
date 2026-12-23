@@ -140,16 +140,11 @@
     0 10px 24px #08021f59,
     inset 0 1px 0 #fff;
 }
-:host .games-secret-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+:host .games.reader .games-secret .ios-text-field {
+  padding: 0;
 }
-:host .games-secret-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+:host .games.reader .games-secret .ios-text-field-label {
+  text-shadow: none;
   font-family: var(--games-serif);
   font-size: 13.5px;
   font-weight: 700;
@@ -160,21 +155,26 @@
   height: auto;
   flex: none;
 }
-:host .games-secret-done {
-  min-height: 26px;
+:host .games.reader .games-secret .ios-button.games-secret-done {
+  min-height: 38px;
+  text-shadow: none;
+  box-shadow: none;
   padding: 0 11px;
   border: 1px solid #d4a664;
-  border-radius: 999px;
+  border-radius: min(14px, var(--ios-control-radius));
   background: #fff9ec;
   color: #7c4b1e;
   font: inherit;
   font-size: 12px;
   font-weight: 650;
 }
-:host .games-secret input {
+:host .games.reader .games-secret .ios-text-field input {
   width: 100%;
   min-width: 0;
-  min-height: 30px;
+  min-height: 38px;
+  scroll-margin-bottom: 40px;
+  color-scheme: light;
+  box-shadow: none;
   padding: 2px 0;
   border: 0;
   border-bottom: 1px dashed #d6b27a;
@@ -185,10 +185,10 @@
   font-size: 16px;
   line-height: 1.35;
 }
-:host .games-secret input::placeholder {
-  color: #b08d6e;
+:host .games.reader .games-secret .ios-text-field input::placeholder {
+  color: #795337;
 }
-:host .games-secret input:focus-visible {
+:host .games.reader .games-secret .ios-text-field input:focus-visible {
   outline: 2px solid #c5914d;
   outline-offset: 2px;
   border-radius: 4px;
@@ -196,5 +196,5 @@
 }
 :host .games-secret small {
   font-size: 11px;
-  color: #9a7756;
+  color: #795337;
 }

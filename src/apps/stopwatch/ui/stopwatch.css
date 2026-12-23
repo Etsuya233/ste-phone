@@ -7,6 +7,50 @@
   flex: 0 0 clamp(90px, 34%, 245px);
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: var(--ios-space-medium);
+  container-type: inline-size;
+}
+:host .stopwatch-face .ios-text--display {
+  font-size: min(var(--ios-display-size), 20cqw);
+}
+:host .stopwatch-scale {
+  width: 100%;
+  max-width: 340px;
+  stroke: var(--ios-secondary-ink);
+  stroke-opacity: 0.55;
+}
+:host .stopwatch-scale .elapsed {
+  stroke: var(--ios-blue);
+  stroke-width: 2;
+  stroke-opacity: 1;
+}
+:host [data-system-style="metro"] .stopwatch-controls {
+  gap: var(--ios-space-medium);
+}
+:host [data-system-style="metro"] .stopwatch-controls .ios-button {
+  flex: 1;
+  height: 52px;
+}
+:host .stopwatch-laps [data-rank="最快"]::after {
+  background: var(--ios-start-fill);
+  color: var(--ios-start-ink);
+}
+:host .stopwatch-laps [data-rank="最慢"]::after {
+  background: var(--ios-error-surface);
+  color: var(--ios-error-ink);
+}
+:host .stopwatch-laps [data-rank]::after {
+  content: attr(data-rank);
+  padding: 2px 6px;
+  border-radius: min(8px, var(--ios-control-radius));
+  order: 1;
+  margin-inline-start: var(--ios-space-small);
+  font-size: var(--ios-caption-size);
+}
+:host .stopwatch-laps li span:last-child {
+  order: 2;
+  margin-inline-start: auto;
 }
 :host .stopwatch-controls {
   display: flex;

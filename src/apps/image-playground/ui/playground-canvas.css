@@ -171,34 +171,23 @@
   border: 1px dashed var(--playground-empty-border);
   text-align: center;
 }
-:host .playground-empty-tag {
-  margin: 0 0 6px;
-  font-family: var(--playground-hand);
-  font-size: 12px;
-  letter-spacing: 0.3em;
-  color: var(--playground-accent);
+:host .playground-page .playground-empty .ios-empty-state {
+  padding: 0;
 }
-:host .playground-empty h2 {
-  margin: 0 0 8px;
-  font-family: var(--playground-serif);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-:host .playground-empty-copy,
 :host .playground-empty-note {
   max-width: 30ch;
-  margin: 0;
+  margin: var(--ios-space-medium) 0 0;
   font-family: var(--playground-hand);
-  font-size: 13.5px;
+  font-size: var(--ios-caption-size);
   line-height: 1.6;
   color: var(--playground-ink-soft);
   overflow-wrap: anywhere;
 }
-:host .playground-empty-note {
-  margin-top: 10px;
-  font-size: 12px;
-  color: #8b819b;
+:host [data-system-style="metro"] .playground-empty {
+  align-items: start;
+  text-align: start;
+  padding: var(--ios-space-large);
+  min-height: 0;
 }
 @media (max-width: 340px) {
   :host .playground-polaroid-grid {

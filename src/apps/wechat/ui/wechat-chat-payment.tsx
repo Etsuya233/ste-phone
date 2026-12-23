@@ -1,8 +1,5 @@
-import { TextField } from "../../../frontend/foundation/text-field.tsx";
+import { AppPage, Button, TextField } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
 import {
   formatWechatAmount,
   parseWechatAmount,
@@ -64,21 +61,17 @@ export function WechatChatPaymentCompose({
   const disabled =
     phase !== "editing" || !canWriteWechatChat(state, id) || wechatChatWriteBusy(state);
   return (
-    <Page
+    <AppPage
       className="wechat-payment-page"
-      navBar={
-        <NavBar
-          title={title}
-          back={{
-            label: "聊天",
-            onClick: () => {
-              if (phase === "editing") {
-                navigation.pop();
-              }
-            },
-          }}
-        />
-      }
+      title={title}
+      back={{
+        label: "聊天",
+        onClick: () => {
+          if (phase === "editing") {
+            navigation.pop();
+          }
+        },
+      }}
     >
       <form
         className={`wechat-payment-compose wechat-payment-compose--${kind}`}
@@ -134,7 +127,7 @@ export function WechatChatPaymentCompose({
           {phase === "saving" ? "保存中…" : sendMode === "delayed" ? "加入队列" : title}
         </Button>
       </form>
-    </Page>
+    </AppPage>
   );
 }
 
@@ -169,9 +162,10 @@ export function WechatChatPayment({
     }
   }
   return (
-    <Page
+    <AppPage
       className="wechat-payment-page"
-      navBar={<NavBar title={title} back={{ label: "聊天", onClick: navigation.pop }} />}
+      title={title}
+      back={{ label: "聊天", onClick: navigation.pop }}
     >
       {payment && !message?.recalled ? (
         <div className="wechat-payment-detail">
@@ -219,6 +213,6 @@ export function WechatChatPayment({
       ) : (
         <p className="wechat-notice">这条消息已不可用。</p>
       )}
-    </Page>
+    </AppPage>
   );
 }

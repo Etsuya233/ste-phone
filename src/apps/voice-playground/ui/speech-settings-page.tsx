@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { useEffect, useRef, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
@@ -149,9 +150,9 @@ export function SpeechSettingsPage({
         </GroupedList>
         <div ref={fields}>
           {error && !(error instanceof SpeechFieldError) && (
-            <p className="voice-message" role="alert" tabIndex={-1}>
+            <Notice className="voice-message" tone="error" tabIndex={-1}>
               {error.message}
-            </p>
+            </Notice>
           )}
           <SpeechSettingsFields
             error={error instanceof SpeechFieldError ? error : undefined}
@@ -181,9 +182,9 @@ export function SpeechSettingsPage({
           ) : null}
         </GroupedList>
         {preview.status === "error" && (
-          <p className="voice-message" role="alert">
+          <Notice className="voice-message" tone="error">
             {preview.message}
-          </p>
+          </Notice>
         )}
         <ReadAloudCacheSettings cache={readAloudCache} active={active} />
       </AppPage>

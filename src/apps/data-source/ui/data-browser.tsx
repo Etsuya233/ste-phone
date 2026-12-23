@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState } from "react";
@@ -59,11 +60,7 @@ export function DataBrowser(props: BrowserProps) {
       }}
     >
       <DataNotices state={state} status={catalog} />
-      {refreshError && (
-        <p role="alert" className="data-notices data-error">
-          {refreshError}
-        </p>
-      )}
+      {refreshError && <Notice tone="error">{refreshError}</Notice>}
       {tables.length > 0 && (
         <SearchField
           label={table ? "搜索" + title : "搜索全部资料"}
@@ -72,7 +69,7 @@ export function DataBrowser(props: BrowserProps) {
           onChange={setSearch}
         />
       )}
-      {category?.error && <p className="data-notices data-error">{category.error}</p>}
+      {category?.error && <Notice tone="error">{category.error}</Notice>}
       {characterId && table && (
         <CharacterHeading source={source} state={state} id={characterId} table={table} />
       )}
@@ -105,7 +102,7 @@ function CharacterHeading({
 }: Pick<DataPageProps, "source" | "state"> & { id: string; table: string }) {
   const person = useDataRead(state, () => source.readCharacters(state.context, [id]));
   if (person.error || person.value?.length === 0) {
-    return <p className="data-notices data-error">{person.error ?? "人物已从当前资料中移除。"}</p>;
+    return <Notice tone="error">{person.error ?? "人物已从当前资料中移除。"}</Notice>;
   }
   return (
     person.value && (

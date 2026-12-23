@@ -1,3 +1,4 @@
+import { Button } from "../../../frontend/foundation/foundation.tsx";
 import { useState } from "react";
 import type { WechatStickerLibrary } from "../wechat-sticker-library.ts";
 import type { WechatStickerPack } from "../wechat-stickers.ts";
@@ -20,7 +21,7 @@ export function WechatStickerPanel({
   const current = enabled.find((pack) => pack.name === selected) ?? enabled[0];
   return (
     <section className="wechat-sticker-panel" aria-label="表情面板">
-      <div className="wechat-sticker-grid">
+      <div className="wechat-sticker-grid" key={current?.name}>
         {current ? (
           current.stickers
             .filter((sticker) => sticker.image && sticker.label.trim())
@@ -44,18 +45,15 @@ export function WechatStickerPanel({
       </div>
       <nav className="wechat-sticker-packs" aria-label="选择表情包">
         {enabled.map((pack) => (
-          <button
-            type="button"
+          <Button
             key={pack.name}
             aria-pressed={pack.name === current?.name}
             onClick={() => setSelected(pack.name)}
           >
             {pack.name}
-          </button>
+          </Button>
         ))}
-        <button type="button" onClick={onManage}>
-          管理
-        </button>
+        <Button onClick={onManage}>管理</Button>
       </nav>
     </section>
   );

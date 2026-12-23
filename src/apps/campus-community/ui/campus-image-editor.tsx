@@ -1,10 +1,10 @@
+import { Button, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useRef, useState } from "react";
 import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { ImageHub } from "../../../core/image-hub/public.ts";
 import { useGallery } from "../../../frontend/images/gallery-context.ts";
 import { fromHubImage, galleryImageReference, gallerySourceLabels } from "../../gallery/public.ts";
 import type { GalleryBrowseResult, GalleryImage } from "../../gallery/public.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { ImageGrid } from "../../../frontend/images/image-views.tsx";
 import type { CampusImage } from "../campus-domain.ts";
 
@@ -88,25 +88,21 @@ export function CampusImageEditor({
           alt={image.description}
         />
       ) : null}
-      <label>
-        图片描述
-        <textarea
-          value={image.description}
-          disabled={disabled || working}
-          rows={2}
-          onChange={(event) => onChange({ ...image, description: event.target.value })}
-        />
-      </label>
-      <label>
-        绘图提示词
-        <textarea
-          value={image.prompt ?? ""}
-          disabled={disabled || working}
-          rows={2}
-          placeholder="留空时使用图片描述"
-          onChange={(event) => onChange({ ...image, prompt: event.target.value })}
-        />
-      </label>
+      <TextAreaField
+        label="图片描述"
+        value={image.description}
+        disabled={disabled || working}
+        rows={2}
+        onChange={(event) => onChange({ ...image, description: event.target.value })}
+      />
+      <TextAreaField
+        label="绘图提示词"
+        value={image.prompt ?? ""}
+        disabled={disabled || working}
+        rows={2}
+        placeholder="留空时使用图片描述"
+        onChange={(event) => onChange({ ...image, prompt: event.target.value })}
+      />
       <div className="campus-row campus-actions">
         <Button disabled={disabled || working} onClick={() => void request("gallery")}>
           图库选图

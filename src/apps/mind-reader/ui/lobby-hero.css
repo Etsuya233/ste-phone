@@ -128,11 +128,17 @@
 }
 @container game-screen (max-height: 640px) {
   :host .games.reader .games-hero {
-    padding: 0 10px 2px;
+    display: grid;
+    grid-template-columns: minmax(72px, 30%) auto;
+    grid-template-rows: repeat(3, auto);
+    justify-content: center;
+    justify-items: center;
+    column-gap: 10px;
+    padding: 4px 0 2px;
   }
   :host .games.reader .games-hero-oracle {
-    width: 112px;
-    margin-bottom: 0;
+    width: min(100%, 98px);
+    grid-row: 1/-1;
   }
   :host .games.reader .games-hero h2 {
     font-size: 29px;

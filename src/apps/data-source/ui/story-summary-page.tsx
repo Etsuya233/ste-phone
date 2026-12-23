@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -26,7 +27,7 @@ export function StorySummaryPage({ source, state, navigation }: DataPageProps) {
     >
       <DataNotices state={state} status={result} />
       {story && !story.recapAvailable && (
-        <p className="data-notices">此空间未提供前情提要，按完整剧情总结回顾。</p>
+        <Notice>此空间未提供前情提要，按完整剧情总结回顾。</Notice>
       )}
       {story?.recap && (
         <GroupedList title="前情提要">

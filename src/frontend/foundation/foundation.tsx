@@ -1,3 +1,5 @@
+export { Notice } from "./notice.tsx";
+export { RangeField } from "./range-field.tsx";
 export { Checkbox } from "./checkbox.tsx";
 export { TextAreaField } from "./text-area-field.tsx";
 export { ComposerInput } from "./composer-input.tsx";

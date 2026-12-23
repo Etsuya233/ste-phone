@@ -1,3 +1,4 @@
+:host .notes-roles-page :is(.ios-search, .ios-notice),
 :host .notes-roles-page .notes-notice,
 :host .notes-roles-page .notes-message {
   margin: 0 18px 12px;
@@ -64,14 +65,15 @@
 :host .notes-role-current {
   flex: 0 0 auto;
   padding: 4px 9px;
-  border-radius: 999px;
+  border-radius: var(--ios-control-radius);
   background: var(--notes-accent-soft);
   color: var(--notes-accent-ink);
   font-size: 11px;
   font-weight: 650;
 }
 
-@media (max-width: 340px) {
+@container (max-width: 340px) {
+  :host .notes-roles-page :is(.ios-search, .ios-notice),
   :host .notes-roles-page .notes-notice,
   :host .notes-roles-page .notes-message {
     margin-inline: 14px;

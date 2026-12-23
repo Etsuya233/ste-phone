@@ -18,7 +18,7 @@ export function MindReader({ state, service, navigation }: GamePageProps) {
   const [confirm, setConfirm] = useState(false);
   const [composerMode, setComposerMode] = useState<ComposerMode>("chat");
   const [answerQuestion, setAnswerQuestion] = useState<number>();
-  const composerInputRef = useRef<HTMLInputElement>(null);
+  const composerInputRef = useRef<HTMLTextAreaElement>(null);
   const game = state.game!;
   const board = inspectGame(game);
   const currentQuestion = board.pending?.type === "question" ? board.questions : undefined;

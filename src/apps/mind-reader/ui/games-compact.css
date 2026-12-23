@@ -40,10 +40,14 @@
     padding: 2px 12px 5px;
   }
   :host .games.reader.games-play-page .games-whisper-trigger,
-  :host .games.reader.games-play-page .games-send input,
   :host .games.reader.games-play-page .games-send .ios-button {
     height: 38px;
     min-height: 38px;
+  }
+  :host .games.reader.games-play-page .games-send .ios-composer-input {
+    min-height: 38px;
+    max-height: 60px;
+    padding-block: 7px;
   }
   :host .games-clues {
     gap: 10px;

@@ -1,3 +1,6 @@
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
@@ -139,30 +142,23 @@ function DatabasePage({
                 {state.loadedAt && ` · ${new Date(state.loadedAt).toLocaleTimeString()} 更新`}
               </p>
             </div>
-            <div className="database-tabs">
-              <SegmentedControl
-                label="数据库工作区"
-                value={tab}
-                onValueChange={(tab) => {
-                  database.edit({ tab: tab as "objects" | "sql", selected: null });
-                }}
-                options={[
-                  { value: "objects", label: "数据库" },
-                  { value: "sql", label: "SQL 查询" },
-                ]}
-              />
-            </div>
+            <SegmentedControl
+              hideLabel
+              label="数据库工作区"
+              value={tab}
+              onValueChange={(tab) => {
+                database.edit({ tab: tab as "objects" | "sql", selected: null });
+              }}
+              options={[
+                { value: "objects", label: "数据库" },
+                { value: "sql", label: "SQL 查询" },
+              ]}
+            />
           </>
         )}
-        <div className="database-notices" aria-live="polite">
-          {state.context.message ? <p>{state.context.message}</p> : null}
-          {state.error ? (
-            <p role="alert" className="database-error">
-              {state.error}
-            </p>
-          ) : null}
-          {state.stale ? <p>来源已有更新；现有结果已过期，重新执行可读取当前已提交资料。</p> : null}
-        </div>
+        {state.context.message && <Notice>{state.context.message}</Notice>}
+        {state.error && <Notice tone="error">{state.error}</Notice>}
+        {state.stale && <Notice tone="warning">来源已更新，重新执行可读取最新提交的资料。</Notice>}
         {tab === "objects" ? (
           route.object ? (
             selected ? (
@@ -187,9 +183,7 @@ function DatabasePage({
                 </GroupedList>
               </>
             ) : (
-              <p className="database-empty">
-                该对象已从当前数据库移除或暂不可用，可返回数据库列表继续浏览。
-              </p>
+              <EmptyState title="该对象已从当前数据库移除或暂不可用，可返回数据库列表继续浏览。" />
             )
           ) : (
             <>
@@ -216,13 +210,15 @@ function DatabasePage({
                     }}
                   />
                 ))}
-                {matches?.length === 0 && <p className="database-empty">未找到匹配的数据表。</p>}
+                {matches?.length === 0 && <EmptyState title="未找到匹配的数据表。" />}
                 {!state.schema ? (
-                  <p className="database-empty">
-                    {state.status === "loading"
-                      ? "正在读取 Memory 表结构…"
-                      : "读取来源后查看数据库结构。"}
-                  </p>
+                  <EmptyState
+                    title={
+                      state.status === "loading"
+                        ? "正在读取 Memory 表结构…"
+                        : "读取来源后查看数据库结构。"
+                    }
+                  />
                 ) : null}
               </GroupedList>
               {state.schema ? (
@@ -237,16 +233,20 @@ function DatabasePage({
         ) : (
           <>
             <div className="database-query">
-              <label htmlFor="phone-sql-editor">SQL 编辑器</label>
-              <textarea
-                id="phone-sql-editor"
-                aria-label="SQL 编辑器"
+              <TextAreaField
+                label="SQL 编辑器"
+                rows={5}
+                className="database-sql"
+                error={editor.queryError ?? undefined}
+                aria-describedby="phone-sql-limits"
+                autoCapitalize="off"
+                autoCorrect="off"
                 spellCheck={false}
                 value={editor.sql}
                 onChange={(event) => database.edit({ sql: event.target.value })}
               />
               <div className="database-query-actions">
-                <span>单条只读 · 最多 200 行 · 750 ms</span>
+                <span id="phone-sql-limits">单条只读 · 最多 200 行 · 750 ms</span>
                 <Button
                   variant="filled"
                   disabled={
@@ -261,15 +261,10 @@ function DatabasePage({
                 </Button>
               </div>
             </div>
-            {editor.queryError ? (
-              <p role="alert" className="database-query-error">
-                {editor.queryError}
-              </p>
-            ) : null}
             {editor.result ? (
               <DatabaseResults result={editor.result} stale={editor.resultStale} />
             ) : (
-              <p className="database-empty">执行后在这里查看结果。</p>
+              <EmptyState title="执行后在这里查看结果。" />
             )}
           </>
         )}

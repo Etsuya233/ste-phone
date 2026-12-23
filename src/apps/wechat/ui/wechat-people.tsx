@@ -1,25 +1,38 @@
+import {
+  AppPage,
+  EmptyState,
+  GroupedList,
+  ListCell,
+  Notice,
+  SearchField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useState } from "react";
 import { MomentFeed } from "./wechat-moments.tsx";
-import { AppPage } from "../../../frontend/foundation/app-page.tsx";
-import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
 import { PersonIdentity, ProfileFields } from "./wechat-profile.tsx";
-import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 
 export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
+  const [query, setQuery] = useState("");
+  const names = new Map<string, number>();
+  for (const person of state.people) {
+    names.set(person.name, (names.get(person.name) ?? 0) + 1);
+  }
+  const keyword = query.trim().toLocaleLowerCase();
+  const matches = state.people.filter(
+    ({ name, id }) =>
+      name.toLocaleLowerCase().includes(keyword) || id.toLocaleLowerCase().includes(keyword),
+  );
   return (
     <AppPage title="切换帐号" back={{ label: "微信", onClick: navigation.pop }}>
       <p className="wechat-notice">
         选择当前使用的人物。切换会停止正在生成的回复，保存期间请等待。
       </p>
-      {state.error && (
-        <p className="wechat-notice" role="alert">
-          {state.error}
-        </p>
-      )}
+      {state.error && <Notice tone="error">{state.error}</Notice>}
+      {state.people.length ? (
+        <SearchField label="搜索帐号" value={query} onChange={setQuery} />
+      ) : null}
       <div className="wechat-rows">
-        {state.people.map((person) => (
+        {matches.map((person) => (
           <button
             type="button"
             className="wechat-row"
@@ -44,7 +57,10 @@ export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
             }
           >
             <PersonAvatar path={person.avatar?.imagePath} name={person.name} />
-            <strong>{person.name}</strong>
+            <span>
+              <strong>{person.name}</strong>
+              {names.get(person.name)! > 1 && <small>{person.id}</small>}
+            </span>
             {state.data.account?.id === person.id && (
               <span className="wechat-row-mark" aria-label="当前帐号">
                 ✓
@@ -53,8 +69,8 @@ export function WechatAccounts({ wechat, state, navigation }: WechatPageProps) {
           </button>
         ))}
       </div>
-      {!state.loading && !state.people.length && (
-        <p className="wechat-notice">当前资料中没有可选人物。</p>
+      {!state.loading && !matches.length && !state.error && (
+        <EmptyState title={keyword ? "没有匹配的帐号" : "当前资料中没有可选人物。"} />
       )}
     </AppPage>
   );

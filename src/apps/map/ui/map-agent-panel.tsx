@@ -1,3 +1,4 @@
+import { Button } from "../../../frontend/foundation/button.tsx";
 import { useEffect, useRef } from "react";
 import type { MapDocument, MapFeature, MapPoint, MapSnapshot } from "../map.ts";
 import type { MapService } from "../map-service.ts";
@@ -168,15 +169,15 @@ function MapAgentHeader({
       </div>
       <div className="map-agent-header-actions">
         {canStop ? (
-          <button type="button" className="map-agent-stop" onClick={onStop}>
+          <Button type="button" variant="danger" onClick={onStop}>
             停止
-          </button>
+          </Button>
         ) : null}
-        <button type="button" onClick={onToggleSize}>
+        <Button type="button" onClick={onToggleSize}>
           {size === "full" ? "半屏" : size === "collapsed" ? "展开" : "全屏"}
-        </button>
+        </Button>
         {busy ? null : (
-          <button
+          <Button
             type="button"
             className="map-agent-more"
             aria-label="更多操作"
@@ -184,7 +185,7 @@ function MapAgentHeader({
             onClick={onMenu}
           >
             ⋯
-          </button>
+          </Button>
         )}
       </div>
     </header>

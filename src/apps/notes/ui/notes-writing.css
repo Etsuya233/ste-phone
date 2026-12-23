@@ -36,30 +36,12 @@
   font-weight: 700;
 }
 
+:host .notes-app .notes-writing .ios-text-field {
+  padding: 0;
+}
 :host .notes-writing textarea {
-  width: 100%;
   min-height: 88px;
-  padding: 12px;
-  resize: vertical;
-  border: 1px solid var(--notes-line);
-  border-radius: 14px;
-  background: var(--notes-card);
-  color: var(--notes-ink);
-  font: inherit;
-  line-height: 1.55;
 }
-
-:host .notes-writing textarea:focus-visible {
-  outline: 2px solid var(--ios-blue);
-  outline-offset: 1px;
-}
-
-:host .notes-writing > [role="alert"] {
-  margin: 8px 0 0;
-  color: var(--ios-error-ink);
-  font-size: 13px;
-}
-
 :host .notes-writing-text {
   max-height: 34cqh;
   margin: 0;
@@ -85,18 +67,7 @@
 :host .notes-actions .ios-button {
   min-height: 40px;
   padding-inline: 14px;
-  border-radius: 999px;
 }
-
-:host .notes-writing-primary {
-  background: var(--notes-accent);
-  box-shadow:
-    inset 0 1px 0 #fff9,
-    0 4px 12px #b7830022;
-  color: #4b3500;
-  font-weight: 700;
-}
-
 :host .notes-ai-page .ios-page-content {
   padding-bottom: calc(var(--page-bottom) + 32px);
 }
@@ -105,7 +76,7 @@
   padding: 0 18px;
 }
 
-@media (max-width: 340px) {
+@container (max-width: 340px) {
   :host .notes-ai-body {
     padding-inline: 14px;
   }

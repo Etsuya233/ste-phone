@@ -24,7 +24,7 @@
   z-index: 800;
   display: grid;
   padding: 0;
-  border-radius: 12px;
+  border-radius: min(12px, var(--ios-alert-radius));
   background: var(--ios-row-surface);
   box-shadow: 0 2px 12px #344b6420;
   overflow: hidden;

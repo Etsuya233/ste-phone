@@ -1,6 +1,5 @@
-import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import { Button, ComposerInput, Toolbar } from "../../../frontend/foundation/foundation.tsx";
 import type { RefObject } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 
 export function CampusReplyForm({
   input,
@@ -12,7 +11,7 @@ export function CampusReplyForm({
   onCancel,
   onSend,
 }: {
-  input: RefObject<HTMLInputElement | null>;
+  input: RefObject<HTMLTextAreaElement | null>;
   replyName: string | null;
   busy: boolean;
   text: string;
@@ -45,7 +44,8 @@ export function CampusReplyForm({
         </div>
       ) : null}
       <div className="campus-row">
-        <input
+        <ComposerInput
+          submitOnEnter
           ref={input}
           aria-label="评论正文"
           placeholder="写一条评论…"

@@ -1,5 +1,7 @@
 /* Let system controls inherit the theme palette while keeping the notebook's own surfaces local. */
-:host :is([data-system-style="metro"], [data-system-style="material3"]) .notes-app {
+:host
+  :is([data-system-style="metro"], [data-system-style="material3"], [data-system-style="nothing"])
+  .notes-app {
   --notes-paper: var(--ios-surface);
   --notes-paper-deep: var(--ios-muted-fill);
   --notes-card: var(--ios-row-surface);
@@ -94,10 +96,6 @@
 :host [data-system-style="metro"] .notes-app .notes-editor-surface {
   border: 0;
 }
-:host [data-system-style="metro"] .notes-app .notes-writing-primary {
-  color: var(--metro-on-accent);
-  box-shadow: none;
-}
 :host [data-system-style="material3"] .notes-app {
   --notes-card: var(--md-surface-container);
   --notes-accent-soft: var(--md-primary-container);
@@ -116,7 +114,7 @@
 :host [data-system-style="material3"] .notes-app .notes-entry::before {
   display: none;
 }
-:host [data-system-style="material3"] .notes-app :is(.notes-footer-create, .notes-writing-primary) {
+:host [data-system-style="material3"] .notes-app .notes-footer-create {
   background: var(--md-primary);
   color: var(--md-on-primary);
   box-shadow: none;

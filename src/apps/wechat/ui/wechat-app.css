@@ -15,7 +15,6 @@
   --wechat-link-ink: #576b95;
   --wechat-feed-line: #e5e5e5;
   --wechat-comment-surface: #f7f7f7;
-  --wechat-search-fill: #e5e5ea;
   --wechat-group-avatar-bg: #e4e6ea;
   --wechat-avatar-bg: #d9e7df;
   --wechat-avatar-ink: #38674d;
@@ -35,7 +34,6 @@
   --wechat-link-ink: #7d96bd;
   --wechat-feed-line: #2a2a2e;
   --wechat-comment-surface: #1e1e22;
-  --wechat-search-fill: #242428;
   --wechat-group-avatar-bg: #2a2a2f;
   --wechat-avatar-bg: #1e3729;
   --wechat-avatar-ink: #84d9a6;
@@ -48,6 +46,18 @@
   --wechat-field-border: #36363d;
   --wechat-ink: #f0f0f3;
   --wechat-muted: #9898a0;
+}
+:host :is([data-system-style="material3"], [data-system-style="nothing"]) .wechat-app {
+  --wechat-feed-line: var(--ios-line);
+  --wechat-comment-surface: var(--ios-muted-fill);
+  --wechat-card-surface: var(--ios-row-surface);
+  --wechat-panel-surface: var(--ios-row-surface);
+  --wechat-sub-surface: var(--ios-muted-fill);
+  --wechat-field-bg: var(--ios-field-surface);
+  --wechat-field-border: var(--ios-line);
+  --wechat-ink: var(--ios-ink);
+  --wechat-muted: var(--ios-secondary-ink);
+  --wechat-link-ink: var(--ios-blue);
 }
 /* 微信页面采用纵向阅读；横向内容由各自内部容器管理，页面不开放横向滚动。 */
 :host .wechat-app .ios-page-content {
@@ -225,12 +235,6 @@
 :host .wechat-search {
   margin: 8px 12px;
   font-size: 15px;
-}
-:host .wechat-search input {
-  min-height: 36px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--wechat-search-fill);
 }
 :host .wechat-person-page .ios-group {
   margin-block: 16px;

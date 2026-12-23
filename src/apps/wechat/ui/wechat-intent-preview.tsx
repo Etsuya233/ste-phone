@@ -1,9 +1,7 @@
 import { useState } from "react";
 import type { WechatIntentResult } from "../wechat-intent.ts";
 import type { WechatIntent, WechatIntentService } from "../public.ts";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { AppPage } from "../../../frontend/foundation/foundation.tsx";
 
 function readPreview(
   service: WechatIntentService,
@@ -27,15 +25,20 @@ export function WechatIntentPreview({
 }) {
   const [preview, setPreview] = useState(() => readPreview(service, preset));
   return (
-    <Page
+    <AppPage
       className="wechat-intent-page"
-      navBar={
-        <NavBar
-          title="展开预览"
-          back={{ label: "Intent", onClick: onBack }}
-          right={<Button onClick={() => setPreview(readPreview(service, preset))}>刷新</Button>}
-        />
-      }
+      title="展开预览"
+      back={{ label: "Intent", onClick: onBack }}
+      actions={{
+        label: "Intent 预览操作",
+        items: [
+          {
+            label: "刷新",
+            icon: "refresh",
+            onClick: () => setPreview(readPreview(service, preset)),
+          },
+        ],
+      }}
     >
       <p className="wechat-intent-note">
         按当前编辑内容预览，未保存的修改不会影响已引用的 App
@@ -61,6 +64,6 @@ export function WechatIntentPreview({
           )}
         </>
       )}
-    </Page>
+    </AppPage>
   );
 }

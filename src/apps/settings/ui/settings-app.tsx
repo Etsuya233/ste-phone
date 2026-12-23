@@ -1,3 +1,5 @@
+import { SettingsHome } from "./settings-home.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { PhoneSettingsService, Wallpaper, WallpaperImage } from "../settings-service.ts";
@@ -6,8 +8,6 @@ import type { Navigation } from "../../../frontend/foundation/navigation-stack.t
 import { Page } from "../../../frontend/foundation/page.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { Switch } from "../../../frontend/foundation/switch.tsx";
@@ -24,7 +24,7 @@ import type { ChatContext } from "../../../core/chat/public.ts";
 import type { ChatBackupStorage } from "../chat-backup.ts";
 import { ChatDataPage } from "./chat-data-page.tsx";
 
-type SettingsRoute =
+export type SettingsRoute =
   | { page: "root" }
   | { page: "appearance" }
   | { page: "performance" }
@@ -60,25 +60,11 @@ export function SettingsApp({
     <NavigationStack<SettingsRoute> initialRoutes={[{ page: "root" }]} active={active}>
       {(route, navigation) =>
         route.page === "root" ? (
-          <AppPage title="设置" largeTitle="设置" back={{ label: "主屏幕", onClick: onHome }}>
-            <GroupedList>
-              <ListCell title="外观" onClick={() => navigation.push({ page: "appearance" })} />
-              <ListCell title="性能" onClick={() => navigation.push({ page: "performance" })} />
-              <ListCell title="壁纸" onClick={() => navigation.push({ page: "wallpapers" })} />
-              <ListCell title="模型连接" onClick={() => navigation.push({ page: "connections" })} />
-              <ListCell title="语音连接" onClick={() => navigation.push({ page: "speech" })} />
-              <ListCell
-                title="ST 接入"
-                onClick={() => navigation.push({ page: "phone-context" })}
-              />
-              {chatBackupStorage && (
-                <ListCell
-                  title="聊天数据"
-                  onClick={() => navigation.push({ page: "chat-data", storage: chatBackupStorage })}
-                />
-              )}
-            </GroupedList>
-          </AppPage>
+          <SettingsHome
+            navigation={navigation}
+            chatBackupStorage={chatBackupStorage}
+            onHome={onHome}
+          />
         ) : route.page === "chat-data" ? (
           <ChatDataPage chat={chat} storage={route.storage} onBack={navigation.pop} />
         ) : route.page === "phone-context" ? (
@@ -248,7 +234,7 @@ function WallpaperLibrary({
       />
       {error ? (
         <div className="wallpaper-error">
-          <p role="alert">{error}</p>
+          <Notice tone="error">{error}</Notice>
           {retryList && !uploading ? (
             <Button
               onClick={() => {
@@ -340,11 +326,7 @@ function WallpaperPreview({
       }
       footer={
         <Toolbar variant="panel" className="wallpaper-preview-controls">
-          {error ? (
-            <p className="wallpaper-save-error" role="alert">
-              {error}
-            </p>
-          ) : null}
+          {error ? <Notice tone="error">{error}</Notice> : null}
           <Switch label="模糊" checked={blur} onCheckedChange={setBlur} />
         </Toolbar>
       }

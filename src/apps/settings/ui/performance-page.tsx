@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useContext, useState, useSyncExternalStore } from "react";
 import { AppLimitPreview } from "../../../frontend/device/app-lifecycle.ts";
 import { Alert } from "../../../frontend/foundation/alert.tsx";
@@ -93,11 +94,7 @@ export function PerformancePage({
             />
           </form>
         </GroupedList>
-        {error ? (
-          <p className="performance-error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error ? <Notice tone="error">{error}</Notice> : null}
       </AppPage>
       {confirming && (
         <Alert

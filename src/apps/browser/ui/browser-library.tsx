@@ -1,8 +1,14 @@
 import { useState } from "react";
-import { Alert, Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
+import {
+  Notice,
+  EmptyState,
+  Alert,
+  Button,
+  AppPage,
+} from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserSnapshot } from "../browser-service.ts";
 import type { WebsiteWork } from "../browser.ts";
-import { BrowserCompassIcon, BrowserPlusIcon, BrowserSparkleIcon } from "./browser-icons.tsx";
+import { BrowserEmptyArt, BrowserPlusIcon, BrowserSparkleIcon } from "./browser-icons.tsx";
 import { useBrowserModel, type BrowserModels } from "./browser-models.tsx";
 import { browserWorkStatus, BrowserStatusPill } from "./browser-status.tsx";
 
@@ -109,49 +115,24 @@ export function BrowserLibrary({
           ) : null}
 
           {snapshot.error ? (
-            <p className="browser-alert" role="alert">
+            <Notice tone="error" className="browser-alert">
               {snapshot.error}
-            </p>
+            </Notice>
           ) : null}
 
           {snapshot.readError ? (
-            <div className="browser-empty">
-              <div className="browser-empty-art" aria-hidden="true">
-                <span className="browser-empty-lights">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <BrowserCompassIcon className="browser-empty-globe" />
-              </div>
-              <h2>作品暂时读不出来</h2>
-              <p>{snapshot.readError}</p>
-            </div>
+            <EmptyState error title="作品暂时读不出来" icon={<BrowserEmptyArt />}>
+              {snapshot.readError}
+            </EmptyState>
           ) : !snapshot.chatId ? (
-            <div className="browser-empty">
-              <div className="browser-empty-art" aria-hidden="true">
-                <span className="browser-empty-lights">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <BrowserCompassIcon className="browser-empty-globe" />
-              </div>
-              <h2>先打开一个聊天</h2>
-              <p>网页作品按 ST 聊天保存，打开聊天后就能开始创作。</p>
-            </div>
+            <EmptyState title="先打开一个聊天" icon={<BrowserEmptyArt />}>
+              网页作品按 ST 聊天保存，打开聊天后就能开始创作。
+            </EmptyState>
           ) : works.length === 0 ? (
             <div className="browser-empty">
-              <div className="browser-empty-art" aria-hidden="true">
-                <span className="browser-empty-lights">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                <BrowserCompassIcon className="browser-empty-globe" />
-              </div>
-              <h2>还没有网页作品</h2>
-              <p>选一位角色，从一句描述开始，做出能点、能玩的网页。</p>
+              <EmptyState title="还没有网页作品" icon={<BrowserEmptyArt />}>
+                选一位角色，从一句描述开始，做出能点、能玩的网页。
+              </EmptyState>
               <Button
                 variant="filled"
                 className="browser-empty-action"

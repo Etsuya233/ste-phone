@@ -10,7 +10,13 @@
 
 /* The warm paper palette comes from the app icon; amber carries actions so yellow stays decoration. */
 :host
-  :where([data-system-style]:not([data-system-style="metro"], [data-system-style="material3"]))
+  :where(
+    [data-system-style]:not(
+      [data-system-style="metro"],
+      [data-system-style="material3"],
+      [data-system-style="nothing"]
+    )
+  )
   .notes-app {
   --notes-paper: #fffdf8;
   --notes-paper-deep: #f6f0e2;
@@ -48,7 +54,11 @@
 }
 :host
   [data-color-scheme="dark"]:where(
-    :not([data-system-style="metro"], [data-system-style="material3"])
+    :not(
+      [data-system-style="metro"],
+      [data-system-style="material3"],
+      [data-system-style="nothing"]
+    )
   )
   .notes-app {
   --notes-paper: #151411;

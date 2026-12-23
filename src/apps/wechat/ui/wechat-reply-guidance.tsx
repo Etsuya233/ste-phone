@@ -1,10 +1,10 @@
-import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
+import {
+  Alert,
+  AppPage,
+  GroupedList,
+  TextAreaField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import type { WechatPageProps } from "./wechat-page.tsx";
 
 type SaveState = { status: "editing" | "saving" | "saved" } | { status: "error"; message: string };
@@ -57,23 +57,22 @@ export function WechatReplyGuidance({
 
   return (
     <>
-      <Page
+      <AppPage
         className="wechat-guidance-page"
         inert={discard}
-        navBar={
-          <NavBar
-            title="回复指导"
-            back={{ label: "资料", onClick: requestBack }}
-            right={
-              <Button
-                disabled={!person || !dirty || saving || save.status === "saved"}
-                onClick={() => void saveGuidance()}
-              >
-                {saving ? "保存中" : "保存"}
-              </Button>
-            }
-          />
-        }
+        title="回复指导"
+        back={{ label: "资料", onClick: requestBack }}
+        actions={{
+          label: "回复指导操作",
+          items: [
+            {
+              label: saving ? "保存中" : "保存",
+              icon: "save",
+              disabled: !person || !dirty || saving || save.status === "saved",
+              onClick: () => void saveGuidance(),
+            },
+          ],
+        }}
       >
         <GroupedList
           title={person ? `${person.name}的回复风格` : "人物不可用"}
@@ -81,7 +80,7 @@ export function WechatReplyGuidance({
         >
           <TextAreaField
             aria-label="回复指导"
-
+            error={save.status === "error" ? save.message : undefined}
             rows={8}
             value={draft}
             disabled={!person || saving || save.status === "saved"}
@@ -92,12 +91,7 @@ export function WechatReplyGuidance({
             }}
           />
         </GroupedList>
-        {save.status === "error" ? (
-          <p className="wechat-notice" role="alert">
-            {save.message}
-          </p>
-        ) : null}
-      </Page>
+      </AppPage>
       {discard && (
         <Alert
           active={active}

@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   NavigationStack,
   AppPage,
+  Notice,
   GroupedList,
   ListCell,
 } from "../../../frontend/foundation/foundation.tsx";
@@ -163,33 +164,27 @@ export function GameCenterApp(props: Props) {
               onSelect: setTab,
             }}
           >
-            <div className="gc-content" key={tab}>
-              {error && <p role="alert">{error}</p>}
-              {tab === "设置" ? (
-                <GameSettings {...props} />
-              ) : (
-                <>
-                  <h2>游戏库</h2>
-                  {entries.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className="gc-launch"
-                      data-list-item
-                      data-pressable
-                      onClick={() => launch(entry)}
-                    >
-                      <AppIcon app={entry.id} />
-                      <span>
-                        <strong>{appCatalog[entry.id].name}</strong>
-                        <small>{appCatalog[entry.id].description}</small>
-                      </span>
-                      <b>{installed.has(entry.id) ? "打开" : "获取并打开"}</b>
-                    </button>
-                  ))}
-                </>
-              )}
-            </div>
+            {(panel) => (
+              <div className="gc-content">
+                {error && <Notice tone="error">{error}</Notice>}
+                {panel === "设置" ? (
+                  <GameSettings {...props} />
+                ) : (
+                  <GroupedList title="游戏库">
+                    {entries.map((entry) => (
+                      <ListCell
+                        key={entry.id}
+                        leading={<AppIcon app={entry.id} />}
+                        title={appCatalog[entry.id].name}
+                        subtitle={appCatalog[entry.id].description}
+                        value={installed.has(entry.id) ? "打开" : "获取并打开"}
+                        onClick={() => launch(entry)}
+                      />
+                    ))}
+                  </GroupedList>
+                )}
+              </div>
+            )}
           </AppPage>
         );
       }}

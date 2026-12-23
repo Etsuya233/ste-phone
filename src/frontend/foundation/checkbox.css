@@ -1,3 +1,6 @@
+:host .ios-group-rows > .ios-checkbox {
+  padding-inline: var(--ios-space-large);
+}
 :host .ios-checkbox {
   display: flex;
   align-items: center;

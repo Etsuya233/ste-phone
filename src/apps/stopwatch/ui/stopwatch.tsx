@@ -1,8 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Text } from "../../../frontend/foundation/text.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 function formatTime(ms: number) {
   const ticks = Math.floor(ms / 10);
   const minutes = Math.floor(ticks / 6000);
@@ -12,12 +11,45 @@ function formatTime(ms: number) {
 
 // 每帧只更新总时间和当前段。已结束的分段在下一次计次前保持不变。
 const CompletedLaps = memo(function CompletedLaps({ laps }: { laps: number[] }) {
-  return laps.map((duration, index) => (
-    <li key={laps.length - index}>
-      <span>第 {laps.length - index} 次</span>
-      <span>{formatTime(duration)}</span>
-    </li>
-  ));
+  // 按屏幕可见的百分秒比较，并列分段共享标记。
+  const ticks = laps.map((duration) => Math.floor(duration / 10));
+  let fastest = Infinity,
+    slowest = 0;
+  for (const tick of ticks) {
+    fastest = Math.min(tick, fastest);
+    slowest = Math.max(tick, slowest);
+  }
+  return ticks.map((tick, index) => {
+    const rank =
+      fastest === slowest
+        ? undefined
+        : tick === fastest
+          ? "最快"
+          : tick === slowest
+            ? "最慢"
+            : undefined;
+    return (
+      <li key={laps.length - index} data-rank={rank}>
+        <span>第 {laps.length - index} 次</span>
+        <span>{formatTime(tick * 10)}</span>
+      </li>
+    );
+  });
+});
+
+// 刻度只随整秒变化，避免在每一帧重绘。
+const MinuteScale = memo(function MinuteScale({ second }: { second: number }) {
+  return (
+    <svg className="stopwatch-scale" aria-hidden="true" viewBox="0 0 302 16">
+      {Array.from({ length: 61 }, (_, i) => (
+        <path
+          key={i}
+          d={`M${1 + i * 5} 16 V${i % 5 === 0 ? 2 : 10}`}
+          className={i <= second ? "elapsed" : undefined}
+        />
+      ))}
+    </svg>
+  );
 });
 
 export function Stopwatch({
@@ -73,12 +105,10 @@ export function Stopwatch({
     startButton.current!.focus({ preventScroll: true });
   }
   return (
-    <Page
-      navBar={<NavBar title="秒表" back={{ label: "主屏幕", onClick: onExit }} />}
-      className="stopwatch-page"
-    >
+    <AppPage title="秒表" back={{ label: "主屏幕", onClick: onExit }} className="stopwatch-page">
       <div className="stopwatch-face" role="timer" aria-label="总用时">
         <Text role="display">{formatTime(elapsed)}</Text>
+        <MinuteScale second={Math.floor(elapsed / 1000) % 60} />
       </div>
       <div className="stopwatch-controls">
         <Button
@@ -101,6 +131,6 @@ export function Stopwatch({
           <CompletedLaps laps={laps} />
         </ol>
       )}
-    </Page>
+    </AppPage>
   );
 }

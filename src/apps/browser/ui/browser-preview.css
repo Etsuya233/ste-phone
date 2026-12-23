@@ -18,9 +18,9 @@
   padding: 6px 10px;
   overflow: hidden;
   border: 1px solid var(--browser-line);
-  border-radius: 12px;
+  border-radius: var(--browser-radius);
   background: var(--browser-card-translucent);
-  box-shadow: 0 4px 12px #20304d0a;
+  box-shadow: var(--browser-shadow);
 }
 
 :host .browser-preview-lights {
@@ -102,7 +102,7 @@
   }
 }
 
-:host .browser-preview-alert {
+:host .browser-preview .browser-alert {
   flex: 0 0 auto;
   max-height: 28%;
   overflow: auto;
@@ -147,32 +147,15 @@
   display: grid;
   flex: 1;
   min-height: 0;
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
   gap: 10px;
-  padding: 24px;
+  padding: var(--ios-space-medium);
   overflow: auto;
   border: 1px dashed var(--browser-line-strong);
   border-radius: var(--browser-radius);
   background: var(--browser-card-translucent);
   text-align: center;
-}
-
-:host .browser-preview-empty h2 {
-  margin: 0;
-  color: var(--browser-ink);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-}
-
-:host .browser-preview-empty p {
-  max-width: 280px;
-  margin: 0;
-  color: var(--browser-soft);
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
 }
 
 :host .browser-preview-wait {

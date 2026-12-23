@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Notice,
   Button,
   NavBar,
   NavBarActionGroup,
@@ -94,6 +95,7 @@ export function BrowserSource({
         </div>
 
         <SegmentedControl
+          hideLabel
           label="源码文件"
           options={sourceFiles}
           value={file}
@@ -101,9 +103,9 @@ export function BrowserSource({
         />
 
         {message ? (
-          <p className="browser-alert" role="alert">
+          <Notice tone="error" className="browser-alert">
             {message}
-          </p>
+          </Notice>
         ) : null}
 
         <div className="browser-code-shell">

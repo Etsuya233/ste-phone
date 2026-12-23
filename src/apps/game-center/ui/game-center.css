@@ -1,118 +1,21 @@
-:host .gc {
-  --gc-paper: #f4f5fb;
-  --gc-card: #ffffff;
-  --gc-card-active: #e9e8ff;
-  --gc-pill-bg: #eeedff;
-  --gc-ink: #191d39;
-  --gc-accent: #504dd3;
-  --gc-note: #656b84;
-  --games-accent: var(--gc-accent);
-  --games-muted: var(--gc-note);
-  --ios-blue: var(--gc-accent);
-  --ios-surface: var(--gc-paper);
-  --ios-page-bg: initial;
-  background: var(--gc-paper);
-  color: var(--gc-ink);
-  container: center-screen / size;
-}
-:host [data-color-scheme="dark"] .gc {
-  --gc-paper: #101220;
-  --gc-card: #1b1e33;
-  --gc-card-active: #272b48;
-  --gc-pill-bg: #292754;
-  --gc-ink: #eef0ff;
-  --gc-accent: #9592ff;
-  --gc-note: #9fa6c4;
-  --ios-ink: var(--gc-ink);
-  --ios-secondary-ink: var(--gc-note);
-  --ios-row-surface: var(--gc-card);
-  --ios-row-active: var(--gc-card-active);
-  --ios-line: #2d314d;
-  --ios-bar: #101220e0;
-  --ios-footer-surface: #131628eb;
-}
 :host .gc-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  padding: var(--ios-space-large);
   max-width: 560px;
-  margin: auto;
-  overflow-wrap: anywhere;
+  margin-inline: auto;
 }
-:host .gc-content > h2 {
-  margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 750;
+:host .gc-content > .ios-group .ios-cell {
+  padding-block: var(--ios-space-large);
 }
-:host .gc-content > p {
-  margin: 0;
+:host .gc-content .ios-icon--app {
+  width: clamp(44px, 15cqw, 56px);
+  height: auto;
+  aspect-ratio: 1;
+  flex: none;
+}
+:host .gc-content > .ios-group .ios-cell-value {
+  color: var(--ios-blue);
   font-size: var(--ios-caption-size);
-  line-height: 1.65;
-  color: var(--gc-note);
-}
-:host .gc-content p[role="alert"] {
-  color: var(--ios-red);
-}
-:host .gc-launch {
-  background: var(--gc-card);
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  text-align: left;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px;
-  color: inherit;
-  font-size: 15px;
-  border: 0;
-  width: 100%;
-}
-:host .gc-launch:active {
-  background: var(--gc-card-active);
-}
-:host .gc-launch .ios-icon--app {
-  width: 56px;
-  height: 56px;
-  border-radius: 14px;
-  flex: none;
-}
-:host .gc-content span:has(> strong) {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr);
-}
-:host .gc-content small {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--gc-note);
-}
-:host .gc-launch b {
-  background: var(--gc-pill-bg);
-  color: var(--gc-accent);
-  border-radius: 22px;
-  padding: 8px 14px;
-  flex: none;
-  font-size: 14px;
 }
 :host .gc .ios-nav .ios-nav-side--right .ios-icon {
   width: 20px;
   height: 20px;
-}
-@container center-screen (max-height:640px) {
-  :host .gc-content {
-    padding: 12px;
-    gap: 9px;
-  }
-  :host .gc-launch {
-    padding: 12px;
-    gap: 9px;
-  }
-}
-
-:host [data-system-style="metro"] .gc-launch,
-:host [data-system-style="metro"] .gc-launch :is(b, .ios-icon--app) {
-  border-radius: 0;
 }

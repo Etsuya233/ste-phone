@@ -1,3 +1,4 @@
+import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import type { ImageRecord } from "../../../core/image-hub/public.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import type { GenerationState } from "./use-playground.ts";
@@ -62,9 +63,7 @@ export function PlaygroundCanvas({
   }
   return (
     <section className="playground-empty">
-      <p className="playground-empty-tag">画布</p>
-      <h2>还没开始画</h2>
-      <p className="playground-empty-copy">在下方写下想看的画面，第一张相纸会摆在这里。</p>
+      <EmptyState title="还没开始画">在下方写下想看的画面，第一张相纸会摆在这里。</EmptyState>
       <p className="playground-empty-note">参考图由 Image Hub 自动匹配；离开后仍会生成并保存。</p>
     </section>
   );

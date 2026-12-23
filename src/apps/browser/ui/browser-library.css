@@ -28,7 +28,7 @@
   border: 1px solid var(--browser-line);
   border-radius: var(--browser-radius);
   background: var(--browser-card-translucent);
-  box-shadow: 0 6px 18px #20304d0d;
+  box-shadow: var(--browser-shadow);
   color: var(--browser-ink);
   text-align: left;
 }
@@ -42,7 +42,7 @@
   width: 32px;
   height: 32px;
   flex: 0 0 auto;
-  border-radius: 11px;
+  border-radius: var(--browser-radius);
   place-items: center;
   background: var(--browser-tint);
   color: var(--browser-accent);

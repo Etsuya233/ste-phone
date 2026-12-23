@@ -1,5 +1,13 @@
+:host .ios-field-count {
+  display: block;
+  margin-top: var(--ios-space-tiny);
+  color: var(--ios-secondary-ink);
+  text-align: end;
+  font-size: var(--ios-caption-size);
+  font-variant-numeric: tabular-nums;
+}
 :host .ios-field-error {
-  color: var(--ios-red);
+  color: var(--ios-error-ink);
   font-size: var(--ios-caption-size);
   margin: 0 0 var(--ios-space-small);
   overflow-wrap: anywhere;
@@ -51,13 +59,13 @@
 }
 :host .ios-text-field :is(input, textarea)[aria-invalid="true"]:focus-visible {
   outline-color: var(--ios-red);
-  border-radius: 5px;
+  border-radius: min(var(--ios-control-radius), 5px);
 }
 
 :host .ios-text-field textarea {
   padding: var(--ios-space-small);
   resize: vertical;
-  border-radius: var(--ios-control-radius);
+  border-radius: min(var(--ios-control-radius), 16px);
   line-height: 1.5;
 }
 :host .ios-composer-input {
@@ -69,7 +77,7 @@
   resize: none;
   overflow-y: hidden;
   border: var(--ios-hairline) solid var(--ios-line);
-  border-radius: var(--ios-control-radius);
+  border-radius: min(var(--ios-control-radius), 16px);
   color: var(--ios-ink);
   background: var(--ios-row-surface);
   font: 16px/1.4 var(--ios-font);

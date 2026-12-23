@@ -1,90 +1,19 @@
-:host .game-settings > .ios-group:has(.ios-group-rows) {
+:host .agent-overview .game-settings > .ios-group {
   margin: 0;
 }
-:host .game-settings > .ios-group + .ios-group {
+:host .agent-overview .game-settings > .ios-group + .ios-group {
   margin-top: var(--ios-group-gap);
 }
-:host .game-settings .ios-group-rows {
-  border: 0;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--ios-row-surface);
-}
-:host .game-settings .ios-group-rows .ios-cell,
-:host .game-settings .ios-group-rows .ios-switch {
-  min-height: calc(var(--control-size) + var(--ios-space-small));
-  font-size: var(--ios-body-size);
-  padding: 0 var(--ios-space-large);
-  color: var(--ios-ink);
-}
-:host .game-settings .ios-switch {
+:host .game-settings .ios-select-field + .ios-switch {
   border-top: var(--ios-hairline) solid var(--ios-line);
 }
-:host .game-settings .ios-cell-value,
-:host .game-api-choice {
-  color: var(--ios-secondary-ink);
-  font-size: var(--ios-body-size);
-}
-:host .game-settings .ios-cell:has(.game-api-choice) {
-  position: relative;
-}
-:host .game-api-choice {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--ios-space-medium);
-}
-:host .game-api-choice > span:first-child {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-:host .game-api-choice select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-:host .game-settings .ios-cell:has(.game-api-choice:focus-within) {
-  outline: var(--ios-focus-width) solid var(--ios-blue);
-  outline-offset: calc(-1 * var(--ios-focus-offset));
-}
-:host .game-settings p[role="alert"] {
-  color: var(--ios-red);
-  font-size: var(--ios-caption-size);
-  padding: var(--ios-space-small);
-}
 :host .games-limit {
-  padding: 0 var(--ios-space-large);
+  border-block: var(--ios-hairline) solid var(--ios-line);
 }
-:host .games-limit input {
-  min-width: 0;
-  width: 0;
-  height: var(--control-size);
-  background: var(--ios-surface);
-  border: 1px solid var(--ios-line);
-  border-radius: 10px;
-  padding: 6px 10px;
-  color: inherit;
-  font-size: 16px;
-}
-:host .games-limit p {
-  color: var(--games-muted, var(--ios-secondary-ink));
-  font-size: var(--ios-caption-size);
-  line-height: 1.5;
-}
-:host .games-limit p[role="alert"] {
-  color: var(--ios-red);
-  padding-bottom: 8px;
-}
-:host .games-limit form {
+:host .games-limit-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-block: 8px;
-}
-:host .games-limit input {
-  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--ios-space-small);
+  padding: var(--ios-space-small) var(--ios-space-large);
 }

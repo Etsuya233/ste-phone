@@ -1,7 +1,4 @@
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
+import { Alert, AppPage } from "../../../frontend/foundation/foundation.tsx";
 import { momentDraftIssue, type MomentDraft } from "../wechat-moments.ts";
 import { useMomentCompose, type MomentComposeProps } from "./use-wechat-moment-compose.ts";
 import { momentWritingReason } from "./wechat-moment-content.tsx";
@@ -21,22 +18,21 @@ export function WechatMomentCompose(
     <>
       <div className="wechat-moment-page" inert={editor.discard}>
         {editingMedia === null ? (
-          <Page
-            navBar={
-              <NavBar
-                title="发布动态"
-                back={{ label: "返回", onClick: editor.back }}
-                right={
-                  <Button
-                    className="wechat-moment-primary"
-                    disabled={locked || !!reason || !!issue}
-                    onClick={() => void editor.publish()}
-                  >
-                    {editor.status === "saving" ? "保存中" : "发布"}
-                  </Button>
-                }
-              />
-            }
+          <AppPage
+            title="发布动态"
+            back={{ label: "返回", onClick: editor.back }}
+            actions={{
+              label: "动态操作",
+              items: [
+                {
+                  label: editor.status === "saving" ? "保存中" : "发布",
+                  icon: "send",
+                  className: "wechat-moment-primary",
+                  disabled: locked || !!reason || !!issue,
+                  onClick: () => void editor.publish(),
+                },
+              ],
+            }}
           >
             <MomentComposeForm
               editor={editor}
@@ -46,19 +42,18 @@ export function WechatMomentCompose(
               issue={issue}
               onRewrite={props.onRewrite}
             />
-          </Page>
+          </AppPage>
         ) : (
-          <Page
-            navBar={
-              <NavBar
-                title={`${editor.draft.media[editingMedia]!.type === "image" ? "图片" : "视频"} ${editingMedia + 1}`}
-                back={{ label: "返回", onClick: editor.closeMedia }}
-                right={<Button onClick={editor.closeMedia}>完成</Button>}
-              />
-            }
+          <AppPage
+            title={`${editor.draft.media[editingMedia]!.type === "image" ? "图片" : "视频"} ${editingMedia + 1}`}
+            back={{ label: "返回", onClick: editor.closeMedia }}
+            actions={{
+              label: "媒体操作",
+              items: [{ label: "完成", icon: "done", onClick: editor.closeMedia }],
+            }}
           >
             <MomentComposeMedia editor={editor} index={editingMedia} />
-          </Page>
+          </AppPage>
         )}
       </div>
       {editor.discard ? (

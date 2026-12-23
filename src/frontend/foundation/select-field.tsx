@@ -7,14 +7,17 @@ export function SelectField({
   id,
   children,
   ...props
-}: ComponentPropsWithRef<"select"> & { label: string }) {
+}: ComponentPropsWithRef<"select"> &
+  ({ label: string } | { label?: never; "aria-label": string })) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
   return (
     <div className="ios-text-field ios-select-field">
-      <label className="ios-text-field-label" htmlFor={selectId}>
-        {label}
-      </label>
+      {label && (
+        <label className="ios-text-field-label" htmlFor={selectId}>
+          {label}
+        </label>
+      )}
       <select id={selectId} {...props}>
         {children}
       </select>

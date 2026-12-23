@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useState } from "react";
 import { GalleryPhoto } from "../../../frontend/images/gallery-photo.tsx";
 import type { ImageRecord } from "../../../core/image-hub/public.ts";
@@ -60,11 +61,7 @@ export function PlaygroundRecents({
           正在读取最近作品…
         </p>
       ) : null}
-      {recents.status === "error" ? (
-        <div className="playground-recents-error" role="alert">
-          <span>{recents.message}</span>
-        </div>
-      ) : null}
+      {recents.status === "error" ? <Notice tone="error">{recents.message}</Notice> : null}
       {recents.images.length > 0 ? (
         <ul className="playground-recents-strip" aria-label="最近作品">
           {recents.images.map((image) => (

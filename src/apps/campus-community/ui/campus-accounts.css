@@ -101,7 +101,7 @@
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--campus-line);
-  border-radius: 10px;
+  border-radius: min(10px, var(--ios-control-radius));
   background: var(--campus-panel);
 }
 
@@ -127,20 +127,9 @@
 }
 
 :host .campus-bulk-person {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--campus-line);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-
-:host .campus-bulk-person input {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--campus-accent);
-}
-
 :host .campus-bulk-person small {
   display: block;
   overflow-wrap: anywhere;

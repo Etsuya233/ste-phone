@@ -16,7 +16,7 @@
   overflow: hidden;
   background: var(--ios-row-surface);
   box-shadow: 0 -3px 18px #344b6412;
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--ios-alert-radius) var(--ios-alert-radius) 0 0;
   /* 高度直接落到目标值，避免过渡期间持续触发地图尺寸和标签布局。 */
 }
 
@@ -92,7 +92,7 @@
 }
 
 :host .map-agent-state[data-status="pending"]::before {
-  background: #d58b22;
+  background: var(--ios-warning-ink);
 }
 
 :host .map-agent-state[data-status="error"]::before {
@@ -100,7 +100,7 @@
 }
 
 :host .map-agent-state[data-status="detail"]::before {
-  background: #8a8a8e;
+  background: var(--ios-secondary-ink);
 }
 
 :host .map-agent-header-actions {
@@ -123,10 +123,6 @@
 :host .map-agent-header-actions button:active {
   background: var(--ios-muted-fill);
 }
-:host .map-app .map-agent-header-actions .map-agent-stop {
-  color: var(--ios-red);
-}
-
 :host .map-agent-body {
   flex: 1;
   min-height: 0;
@@ -164,7 +160,7 @@
   max-width: 88%;
   margin: 0 0 8px auto;
   padding: 8px 12px;
-  border-radius: 18px 18px 4px 18px;
+  border-radius: var(--ios-alert-radius);
   background: var(--ios-muted-fill);
   color: var(--ios-ink);
   font-size: 13px;
@@ -213,7 +209,7 @@
   margin-bottom: 8px;
   border: 1px solid color-mix(in srgb, var(--ios-warning-ink) 32%, transparent);
   background: var(--ios-warning-surface);
-  border-radius: 10px;
+  border-radius: var(--ios-alert-radius);
   font-size: 12px;
 }
 
@@ -245,10 +241,6 @@
   min-height: var(--control-size);
   min-width: var(--control-size);
   font-size: 14px;
-}
-:host .map-actions .map-primary {
-  color: var(--ios-on-accent);
-  background: var(--ios-blue);
 }
 :host .map-actions {
   display: flex;

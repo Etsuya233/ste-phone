@@ -37,8 +37,12 @@
   min-width: 44px;
   font-size: 15px;
 }
+:host [data-system-style="aero"] .gallery-viewer-controls {
+  color: var(--ios-ink);
+}
 :host .gallery-viewer-controls [aria-label] {
   font-size: 30px;
+  line-height: 1;
 }
 :host .gallery-viewer-track[data-zoomed] {
   overflow-x: hidden;

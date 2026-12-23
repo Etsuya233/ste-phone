@@ -1,6 +1,12 @@
+import {
+  Alert,
+  Button,
+  Checkbox,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useRef, useState } from "react";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { createCampusId, type CampusAccount } from "../campus-domain.ts";
 import { AccountAvatar } from "./campus-avatar.tsx";
 import { CampusAvatarPicker } from "./campus-avatar-picker.tsx";
@@ -144,16 +150,14 @@ export function CampusAccountEditor(props: CampusPageProps & { accountId?: strin
               <OwnershipField state={state} ownership={ownership} onChange={setOwnership} />
             ) : null}
             {person || newPerson ? (
-              <label>
-                路人人设
-                <textarea
-                  value={personProfile}
-                  onChange={(event) => setPersonProfile(event.target.value)}
-                  placeholder="年级、社团、兴趣或说话习惯"
-                  rows={3}
-                  required
-                />
-              </label>
+              <TextAreaField
+                label="路人人设"
+                value={personProfile}
+                onChange={(event) => setPersonProfile(event.target.value)}
+                placeholder="年级、社团、兴趣或说话习惯"
+                rows={3}
+                required
+              />
             ) : null}
             <AccountFields
               draft={draft}
@@ -176,16 +180,9 @@ export function CampusAccountEditor(props: CampusPageProps & { accountId?: strin
               </div>
             ) : null}
             {person ? (
-              <label>
-                <span>
-                  <input
-                    type="checkbox"
-                    checked={personDisabled}
-                    onChange={(event) => setPersonDisabled(event.target.checked)}
-                  />{" "}
-                  停止该路人的所有账号参与新互动
-                </span>
-              </label>
+              <Checkbox checked={personDisabled} onCheckedChange={setPersonDisabled}>
+                停止该路人的所有账号参与新互动
+              </Checkbox>
             ) : null}
             <Button type="submit" variant="filled" disabled={busy || !valid}>
               {account ? "保存资料" : "创建账号"}
@@ -231,29 +228,26 @@ function OwnershipField({
     nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   }
   return (
-    <label>
-      人物归属
-      <select
-        aria-label="人物归属"
-        value={ownership}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {state.authors.map(({ id, name }) => (
-          <option key={id} value={`memory:${id}`}>
-            {(nameCounts.get(name) ?? 0) > 1 ? `${name}（${id}）` : name}
+    <SelectField
+      label="人物归属"
+      value={ownership}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {state.authors.map(({ id, name }) => (
+        <option key={id} value={`memory:${id}`}>
+          {(nameCounts.get(name) ?? 0) > 1 ? `${name}（${id}）` : name}
+        </option>
+      ))}
+      {state.data.people
+        .filter(({ disabled }) => !disabled)
+        .map(({ id, profile }) => (
+          <option key={id} value={`person:${id}`}>
+            路人 · {profile}
           </option>
         ))}
-        {state.data.people
-          .filter(({ disabled }) => !disabled)
-          .map(({ id, profile }) => (
-            <option key={id} value={`person:${id}`}>
-              路人 · {profile}
-            </option>
-          ))}
-        <option value="new-person">创建路人</option>
-        <option value="public">媒体或公告账号</option>
-      </select>
-    </label>
+      <option value="new-person">创建路人</option>
+      <option value="public">媒体或公告账号</option>
+    </SelectField>
   );
 }
 
@@ -272,14 +266,12 @@ function AccountFields({
 }) {
   return (
     <>
-      <label>
-        昵称
-        <input
-          value={draft.nickname}
-          onChange={(event) => onChange({ ...draft, nickname: event.target.value })}
-          required
-        />
-      </label>
+      <TextField
+        label="昵称"
+        value={draft.nickname}
+        onChange={(event) => onChange({ ...draft, nickname: event.target.value })}
+        required
+      />
       <div className="campus-avatar-field">
         <span>头像</span>
         <div className="campus-row">
@@ -304,45 +296,33 @@ function AccountFields({
           ) : null}
         </div>
       </div>
-      <label>
-        公开简介
-        <textarea
-          value={draft.bio}
-          rows={2}
-          onChange={(event) => onChange({ ...draft, bio: event.target.value })}
-        />
-      </label>
-      <label>
-        发言风格
-        <textarea
-          value={draft.style}
-          rows={2}
-          onChange={(event) => onChange({ ...draft, style: event.target.value })}
-        />
-      </label>
+      <TextAreaField
+        label="公开简介"
+        value={draft.bio}
+        rows={2}
+        onChange={(event) => onChange({ ...draft, bio: event.target.value })}
+      />
+      <TextAreaField
+        label="发言风格"
+        value={draft.style}
+        rows={2}
+        onChange={(event) => onChange({ ...draft, style: event.target.value })}
+      />
       {!publicAccount ? (
-        <label>
-          <span>
-            <input
-              type="checkbox"
-              checked={draft.privateIdentity}
-              onChange={(event) => onChange({ ...draft, privateIdentity: event.target.checked })}
-            />{" "}
-            小号，隐藏人物归属
-          </span>
-        </label>
+        <Checkbox
+          checked={draft.privateIdentity}
+          onCheckedChange={(privateIdentity) => onChange({ ...draft, privateIdentity })}
+        >
+          小号，隐藏人物归属
+        </Checkbox>
       ) : null}
       {existing ? (
-        <label>
-          <span>
-            <input
-              type="checkbox"
-              checked={draft.disabled}
-              onChange={(event) => onChange({ ...draft, disabled: event.target.checked })}
-            />{" "}
-            停用账号，保留历史发言
-          </span>
-        </label>
+        <Checkbox
+          checked={draft.disabled}
+          onCheckedChange={(disabled) => onChange({ ...draft, disabled })}
+        >
+          停用账号，保留历史发言
+        </Checkbox>
       ) : null}
     </>
   );

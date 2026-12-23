@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
+import { Notice, EmptyState, Button, AppPage } from "../../../frontend/foundation/foundation.tsx";
 import type { BrowserService, BrowserSnapshot } from "../browser-service.ts";
 import type { WebsiteWork } from "../browser.ts";
 import { BrowserHistoryIcon } from "./browser-icons.tsx";
@@ -55,9 +55,9 @@ export function BrowserVersions({
           </p>
         ) : null}
         {error ? (
-          <p className="browser-alert" role="alert">
+          <Notice tone="error" className="browser-alert">
             {error}
-          </p>
+          </Notice>
         ) : null}
 
         {work.versions.length ? (
@@ -109,11 +109,12 @@ export function BrowserVersions({
               ))}
           </ul>
         ) : (
-          <div className="browser-empty">
-            <BrowserHistoryIcon className="browser-empty-glyph" />
-            <h2>还没有保存版本</h2>
-            <p>在预览页保存一次后，这里会按时间保留快照。</p>
-          </div>
+          <EmptyState
+            title="还没有保存版本"
+            icon={<BrowserHistoryIcon className="browser-empty-glyph" />}
+          >
+            在预览页保存一次后，这里会按时间保留快照。
+          </EmptyState>
         )}
       </section>
     </AppPage>

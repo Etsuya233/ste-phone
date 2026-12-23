@@ -1,3 +1,6 @@
+import { TextField } from "../../../frontend/foundation/text-field.tsx";
+import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState } from "react";
 import { useGallery } from "../../../frontend/images/gallery-context.ts";
@@ -103,11 +106,7 @@ export function CharacterEditor({
             disabled={saving}
             onChange={(value) => setDraft({ ...draft, avatar: value })}
           />
-          {error ? (
-            <p className="data-error" role="alert">
-              {error}
-            </p>
-          ) : null}
+          {error ? <Notice tone="error">{error}</Notice> : null}
           {fields.map(({ key: fieldKey, value }) => {
             const key = fieldKey as CharacterTextField;
             return (
@@ -214,11 +213,16 @@ function CharacterField({
   };
   return (
     <div className="data-character-field">
-      <label>
-        {fieldNames[field]}
-        {field === "name" ? <input {...input} required /> : <textarea {...input} rows={3} />}
-      </label>
-      {field === "name" && !value.trim() && <span className="data-error">请填写姓名</span>}
+      {field === "name" ? (
+        <TextField
+          label={fieldNames[field]}
+          {...input}
+          required
+          error={value.trim() ? undefined : "请填写姓名"}
+        />
+      ) : (
+        <TextAreaField label={fieldNames[field]} {...input} rows={3} />
+      )}
       {restoring ? (
         <div className="data-character-actions">
           <span>保存后使用当前来源值</span>
@@ -252,9 +256,9 @@ function CharacterGallery({
     <div inert={disabled}>
       {loading ? <p role="status">正在读取图库…</p> : null}
       {errors.map(({ source, message }) => (
-        <p key={source} role="alert" className="data-error">
+        <Notice tone="error" key={source}>
           {gallerySourceLabels[source]}：{message}
-        </p>
+        </Notice>
       ))}
       {ready && (images.length > 0 || errors.length === 0) ? (
         <ImageGrid

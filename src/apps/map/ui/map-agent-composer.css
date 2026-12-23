@@ -10,13 +10,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--ios-space-small);
 }
-:host .map-composer-field {
-  grid-column: 1 / -1;
-}
-:host .map-agent[data-size="half"] .map-agent-composer:has(.map-context) .map-model-name {
-  display: none;
-}
-
 :host .map-context {
   display: flex;
   justify-content: space-between;
@@ -36,73 +29,12 @@
   font-size: 13px;
 }
 
-:host .map-model-selector {
-  position: relative;
-  display: flex;
-  flex: 0 1 auto;
-  width: fit-content;
-  align-items: center;
-  min-height: var(--control-size);
+:host .map-composer-meta .ios-select-field {
+  flex: 1;
+  padding: 0;
   min-width: 0;
-  max-width: 100%;
+  font-size: var(--ios-caption-size);
 }
-
-:host .map-model-chip {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--ios-muted-fill);
-  color: var(--ios-secondary-ink);
-  font-size: 13px;
-}
-
-:host .map-model-chip > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-:host .map-model-chip svg {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-:host .map-model-selector select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-:host .map-model-selector[data-disabled="true"] {
-  opacity: var(--ios-disabled-opacity);
-}
-
-:host .map-model-selector[data-disabled="true"] select {
-  cursor: default;
-}
-
-:host .map-model-selector select:focus-visible {
-  outline: none;
-}
-
-:host .map-model-selector:has(select:focus-visible) .map-model-chip {
-  outline: 2px solid var(--ios-blue);
-  outline-offset: 1px;
-}
-
 :host .map-composer-meta {
   display: flex;
   align-items: center;
@@ -112,7 +44,10 @@
 }
 
 :host .map-composer-field {
-  position: relative;
+  grid-column: 1/-1;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ios-space-small);
 }
 
 :host .map-app .map-undo {
@@ -123,35 +58,17 @@
   font-size: 13px;
 }
 
-:host .map-agent textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 56px;
-  max-height: 110px;
-  padding: 9px 54px 9px 11px;
-  resize: none;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ios-muted-fill);
-  color: var(--ios-ink);
-  font: 14px/1.5 var(--ios-font);
+:host .map-agent[data-size="half"] .ios-composer-input {
+  max-height: 66px;
 }
-
 :host .map-app .map-send {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
+  flex: none;
   display: grid;
   place-items: center;
   width: var(--control-size);
   height: var(--control-size);
   padding: 0;
-  border-radius: 50%;
-  background: var(--ios-blue);
-  color: var(--ios-on-accent);
 }
-
 :host .map-send svg {
   width: 18px;
   height: 18px;

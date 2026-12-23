@@ -1,3 +1,4 @@
+import { Button } from "../../../frontend/foundation/button.tsx";
 import {
   AgentRun,
   AgentStepText,
@@ -105,12 +106,12 @@ function MapProposalCard({ service, state }: { service: MapService; state: MapSn
       <strong>修改预览</strong>
       <span className="map-caption">金色标出本次影响的要素，确认后保存。</span>
       <div className="map-actions">
-        <button className="map-primary" disabled={busy} onClick={() => void service.apply()}>
+        <Button variant="filled" disabled={busy} onClick={() => void service.apply()}>
           {state.status === "saving" ? "保存中…" : "应用修改"}
-        </button>
-        <button disabled={busy} onClick={() => service.discard()}>
+        </Button>
+        <Button disabled={busy} onClick={() => service.discard()}>
           放弃
-        </button>
+        </Button>
       </div>
     </div>
   );

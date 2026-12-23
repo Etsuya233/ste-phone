@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useId, useState, useSyncExternalStore } from "react";
 import {
   systemThemeCatalog,
@@ -141,11 +142,7 @@ export function AppearancePage({
   }
   return (
     <AppPage className="appearance-page" title="外观" back={{ label: "设置", onClick: onBack }}>
-      {error ? (
-        <p className="appearance-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       <AppearanceChoices
         title="系统风格"
         description="选择后立即应用，当前页面与应用内容保留。"
@@ -160,6 +157,7 @@ export function AppearancePage({
         >
           {currentSpec.supportsColorScheme ? (
             <SegmentedControl
+              hideLabel
               label="外观明暗"
               value={saved.colorScheme}
               options={colorSchemeOptions}

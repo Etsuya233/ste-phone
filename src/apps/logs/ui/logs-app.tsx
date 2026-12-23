@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useState, useSyncExternalStore } from "react";
@@ -133,19 +134,23 @@ function LogsRoot({
       >
         <div className="logs-filters">
           <SegmentedControl
+            hideLabel
             label="级别"
             value={level}
             onValueChange={(value) => onLevelChange(value as LevelFilter)}
             options={levelOptions}
           />
-          <Button className="logs-app-filter" onClick={onPickApp}>
-            <span>应用：{app === null ? "全部" : logAppName(app)}</span>
-            <span>{visible.length} 条 ›</span>
-          </Button>
+          <div className="logs-app-filter">
+            <ListCell
+              title={`应用：${app === null ? "全部" : logAppName(app)}`}
+              value={`${visible.length} 条`}
+              onClick={onPickApp}
+            />
+          </div>
         </div>
         {storageError ? (
-          <div className="logs-storage-error" role="status">
-            <p>{storageError}</p>
+          <div className="logs-storage-error">
+            <Notice tone="warning">{storageError}</Notice>
             {canRetry ? (
               <Button disabled={loading || clearing} onClick={() => void onRetry()}>
                 重试保存

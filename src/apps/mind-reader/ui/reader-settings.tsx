@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { GroupedList, AppPage, Switch } from "../../../frontend/foundation/foundation.tsx";
+import { GroupedList, AppPage, Notice, Switch } from "../../../frontend/foundation/foundation.tsx";
 import { AgentSettings } from "../../../frontend/games/agent-settings.tsx";
 import { ModelRow } from "../../../frontend/games/model-row.tsx";
 import type { GamePageProps } from "./game-page.tsx";
@@ -36,7 +36,7 @@ export function MindReaderSettings({ state, service, navigation }: GamePageProps
           />
           <Switch label="允许查询剧情资料" checked={storyTools} onCheckedChange={changeTools} />
         </GroupedList>
-        {error && <p role="alert">{error}</p>}
+        {error && <Notice tone="error">{error}</Notice>}
         <AgentSettings preferences={preferences} />
       </div>
     </AppPage>

@@ -1,6 +1,6 @@
 import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { type RefObject, useId, useState, useSyncExternalStore } from "react";
-import { Button, Toolbar } from "../../../frontend/foundation/foundation.tsx";
+import { Button, ComposerInput, Toolbar } from "../../../frontend/foundation/foundation.tsx";
 import type { GamePageProps } from "./game-page.tsx";
 
 export type ComposerMode = "chat" | "answer";
@@ -23,7 +23,7 @@ export function GameComposer({
   mode: ComposerMode;
   onModeChange: (mode: ComposerMode) => void;
   busy: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
 }) {
   const { preferences } = service;
   const chatMode = useSyncExternalStore(preferences.subscribe, preferences.mindReaderChatMode);
@@ -139,7 +139,8 @@ export function GameComposer({
             <span>{currentWhisper.short}</span>
           </button>
         )}
-        <input
+        <ComposerInput
+          submitOnEnter
           ref={inputRef}
           value={text}
           aria-label={modes[activeMode]}

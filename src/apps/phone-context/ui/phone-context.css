@@ -2,7 +2,6 @@
   overflow-x: hidden;
 }
 :host .phone-context-note,
-:host .phone-context-error,
 :host .phone-context-actions,
 :host .phone-context-output {
   margin: var(--ios-space-large);
@@ -12,10 +11,6 @@
   font-size: var(--ios-caption-size);
   overflow-wrap: anywhere;
 }
-:host .phone-context-error {
-  color: var(--ios-red);
-  overflow-wrap: anywhere;
-}
 :host .phone-context-actions {
   display: flex;
   flex-wrap: wrap;
@@ -23,7 +18,7 @@
 }
 :host .phone-context-output {
   padding: var(--ios-space-medium);
-  border-radius: var(--ios-control-radius);
+  border-radius: min(var(--ios-control-radius), 12px);
   background: var(--ios-row-surface);
   color: var(--ios-ink);
   font-size: var(--ios-caption-size);

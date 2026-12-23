@@ -1,7 +1,6 @@
+import { Alert, Button, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import { useState } from "react";
 import { useImagePromptDraft } from "./use-image-prompt-draft.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
 import { type DiaryEntry } from "../diary.ts";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
 
@@ -49,8 +48,8 @@ function ImagePromptEditor({
               重新生成会替换当前配图；旧图仍保留在图库，描述也会保留。
             </p>
           ) : null}
-          <label htmlFor={`diary-prompt-${entry.id}`}>想把怎样的画面留在这一页？</label>
-          <textarea
+          <TextAreaField
+            label="想把怎样的画面留在这一页？"
             id={`diary-prompt-${entry.id}`}
             rows={9}
             value={prompt}

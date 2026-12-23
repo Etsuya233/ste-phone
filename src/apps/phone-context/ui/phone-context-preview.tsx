@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useState } from "react";
 import type { PhoneContextPreset, PhoneContextService } from "../public.ts";
 import { Page } from "../../../frontend/foundation/page.tsx";
@@ -40,9 +41,7 @@ export function PhoneContextPreview({
         读取所引用 App Intent 的已保存内容。此处未保存的绑定修改仅用于预览。
       </p>
       {preview.error !== null ? (
-        <p className="phone-context-error" role="alert">
-          {preview.error}
-        </p>
+        <Notice tone="error">{preview.error}</Notice>
       ) : preview.text ? (
         <pre className="phone-context-output">{preview.text}</pre>
       ) : (

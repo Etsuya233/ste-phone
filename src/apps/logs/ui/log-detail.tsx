@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useEffect, useState } from "react";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
@@ -95,9 +96,7 @@ export function LogDetail({
         )}
       </section>
       {copyState ? (
-        <p className="logs-copy-status" role="status">
-          {copyState}
-        </p>
+        <Notice tone={copyState === "已复制" ? "success" : "error"}>{copyState}</Notice>
       ) : null}
     </AppPage>
   );

@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { RangeField, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
 import {
   speechVoices,
   synthesisSpeedRange,
@@ -34,25 +34,23 @@ export function VoiceControls({
         ))}
       </SelectField>
       {options.provider !== "elevenlabs" ? (
-        <label className="ios-text-field voice-text-field">
-          <span className="ios-text-field-label">朗读风格</span>
-          <textarea
-            rows={2}
-            maxLength={1000}
-            value={options.instructions ?? ""}
-            placeholder="例如：压低声音，放慢停顿"
-            onChange={(event) => onChange({ instructions: event.target.value })}
-          />
-        </label>
+        <TextAreaField
+          label="朗读风格"
+          rows={2}
+          maxLength={1000}
+          value={options.instructions ?? ""}
+          placeholder="例如：压低声音，放慢停顿"
+          onChange={(event) => onChange({ instructions: event.target.value })}
+        />
       ) : null}
       {speed ? (
-        <VoiceRange
+        <RangeField
           label="合成语速"
-          display={`${options.speed.toFixed(2)}×`}
+          valueText={`${options.speed.toFixed(2)}×`}
           {...speed}
           step={0.05}
           value={options.speed}
-          onChange={(value) => onChange({ speed: value })}
+          onValueChange={(value) => onChange({ speed: value })}
         />
       ) : null}
       <PlaybackControls options={options} onChange={onChange} />
@@ -69,23 +67,23 @@ export function PlaybackControls({
 }) {
   return (
     <>
-      <VoiceRange
+      <RangeField
         label="播放速度"
-        display={`${options.playbackRate.toFixed(2)}×`}
+        valueText={`${options.playbackRate.toFixed(2)}×`}
         min={0.5}
         max={2}
         step={0.05}
         value={options.playbackRate}
-        onChange={(value) => onChange({ playbackRate: value })}
+        onValueChange={(value) => onChange({ playbackRate: value })}
       />
-      <VoiceRange
+      <RangeField
         label="音量"
-        display={`${Math.round(options.volume * 100)}%`}
+        valueText={`${Math.round(options.volume * 100)}%`}
         min={0}
         max={1}
         step={0.01}
         value={options.volume}
-        onChange={(value) => onChange({ volume: value })}
+        onValueChange={(value) => onChange({ volume: value })}
       />
       <ListCell
         title={
@@ -97,37 +95,5 @@ export function PlaybackControls({
         }
       />
     </>
-  );
-}
-
-function VoiceRange({
-  label,
-  display,
-  onChange,
-  ...range
-}: {
-  label: string;
-  display: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="ios-text-field voice-range">
-      <div className="ios-text-field-label">
-        <label htmlFor={id}>{label}</label>
-        <output htmlFor={id}>{display}</output>
-      </div>
-      <input
-        {...range}
-        id={id}
-        type="range"
-        aria-valuetext={display}
-        onChange={(event) => onChange(event.target.valueAsNumber)}
-      />
-    </div>
   );
 }

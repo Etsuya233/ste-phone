@@ -38,7 +38,11 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 横向栏目需要跟手预览时，给 `AppPage` 传入按栏目名渲染内容的子函数。公共层按栏目记住滚动位置，Pivot 仅在拖动期间额外挂载一个不可交互的相邻页。页面将搜索、草稿等状态放在栏目外，避免切换时丢失。预览中不应触发写入、抢焦点或标记已读。
 
-表单单行输入使用 `TextField`，金额等前缀放在 `leading`。多行输入使用 `TextAreaField`，提供可见标签或 `aria-label`。随内容增高的聊天和评论输入使用 `ComposerInput`，通过 CSS 限制最大高度。多选使用受控的 `Checkbox`，标签包含可点击内容，避免再嵌套按钮。
+表单单行输入使用 `TextField`，金额等前缀放在 `leading`。多行输入使用 `TextAreaField`，提供可见标签或 `aria-label`。随内容增高的聊天和评论输入使用 `ComposerInput`，通过 CSS 限制最大高度。表单内有一个发送按钮时可开启 `submitOnEnter`，回车触发 `type="submit"` 按钮，保留输入法选词与 Shift+Enter 换行。多选使用受控的 `Checkbox`，标签包含可点击内容，避免再嵌套按钮。
+
+多行文本需要字数提示时，给 `TextAreaField` 传受控字符串、`showCount` 和实际的 `maxLength`。计数与原生输入限制一致，字段的 `error` 与已有说明共同关联到输入。有限选项用 `SelectField`，连续数值用 `RangeField`，带单位的读数传 `valueText`。分段控件的标题已由页面表达时，用 `hideLabel` 保留辅助名称。`SearchField` 的 ref、焦点和键盘事件指向实际输入框。
+
+页面内联反馈使用 `Notice`，支持 info、success、warning 和 error。错误会立即播报，其他状态使用礼貌播报。可操作的确认框仍由 `Alert` 承担。
 
 系统主题样式只处理公共组件、系统外壳和通用标记。应用专属的主题样式留在 `src/apps/<应用>/ui`，通过 `:host [data-system-style="metro"]` 等选择器限定到应用自己的类名。例如备忘录维护纸张、卡片和角色入口的外观，公共层负责标题排版和操作位置。自绘列表项用 `data-list-item` 参与进场动画，按压目标用 `data-pressable`，组合搜索控件可用 `data-search-field` 让主题绘制外框。
 

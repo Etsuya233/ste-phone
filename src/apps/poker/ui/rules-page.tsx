@@ -28,7 +28,6 @@ export function RulesPage({
   }
   return (
     <AppPage
-      lightStatusBar
       className="poker-rules-page"
       title="房规"
       back={{ label: "大厅", onClick: onBack }}

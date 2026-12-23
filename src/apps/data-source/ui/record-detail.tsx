@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { Fragment, useState } from "react";
@@ -61,11 +62,7 @@ export function RecordDetail(props: DetailProps) {
       }}
     >
       <DataNotices state={state} status={detail} />
-      {copyResult && (
-        <p className="data-message" role="status">
-          {copyResult}
-        </p>
-      )}
+      {copyResult && <Notice>{copyResult}</Notice>}
       {selected ? (
         <>
           <h2 className="data-title">

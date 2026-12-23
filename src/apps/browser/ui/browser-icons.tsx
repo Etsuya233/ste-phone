@@ -25,6 +25,19 @@ export function BrowserGlobeIcon({ className }: IconProps) {
   );
 }
 
+export function BrowserEmptyArt() {
+  return (
+    <span className="browser-empty-art">
+      <span className="browser-empty-lights">
+        <i />
+        <i />
+        <i />
+      </span>
+      <BrowserCompassIcon className="browser-empty-globe" />
+    </span>
+  );
+}
+
 export function BrowserCompassIcon({ className }: IconProps) {
   return (
     <BrowserIcon className={className}>
@@ -75,14 +88,6 @@ export function BrowserSparkleIcon({ className }: IconProps) {
     <BrowserIcon className={className}>
       <path d="M11 4.2c.6 3.7 1.9 5 5.6 5.6-3.7.6-5 1.9-5.6 5.6-.6-3.7-1.9-5-5.6-5.6 3.7-.6 5-1.9 5.6-5.6Z" />
       <path d="M17.9 13.4c.3 2 1 2.7 3 3-2 .3-2.7 1-3 3-.3-2-1-2.7-3-3 2-.3 2.7-1 3-3Z" />
-    </BrowserIcon>
-  );
-}
-
-export function BrowserCheckIcon({ className }: IconProps) {
-  return (
-    <BrowserIcon className={className}>
-      <path d="m5.5 12.3 4.2 4.2 8.8-9" />
     </BrowserIcon>
   );
 }

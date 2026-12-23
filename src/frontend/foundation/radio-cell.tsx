@@ -10,6 +10,7 @@ export function RadioCell({
   checked,
   disabled,
   onSelect,
+  leading,
   accessory,
 }: {
   title: string;
@@ -19,6 +20,7 @@ export function RadioCell({
   checked: boolean;
   disabled?: boolean;
   onSelect: () => void;
+  leading?: ReactNode;
   accessory?: ReactNode;
 }) {
   return (
@@ -33,6 +35,7 @@ export function RadioCell({
             disabled={disabled}
             onChange={onSelect}
           />
+          {leading}
           <span className="ios-cell-copy">
             <span>{title}</span>
             {subtitle && <span className="ios-cell-subtitle">{subtitle}</span>}

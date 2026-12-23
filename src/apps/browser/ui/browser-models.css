@@ -16,10 +16,10 @@
   width: 44px;
   height: 44px;
   flex: 0 0 auto;
-  border-radius: 15px;
+  border-radius: var(--browser-radius);
   place-items: center;
-  background: linear-gradient(#e7f0ff, #d5e6ff);
-  box-shadow: 0 6px 16px #0a6cff12;
+  background: var(--browser-tint);
+  box-shadow: var(--browser-shadow);
   color: var(--browser-accent);
 }
 

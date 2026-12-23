@@ -36,17 +36,13 @@
 :host .model-connection-add {
   font-size: var(--ios-chevron-size);
 }
-:host .model-connection-note,
-:host .model-connection-error {
+:host .model-connection-note {
   margin: var(--ios-space-medium) var(--ios-space-large);
   font-size: var(--ios-body-size);
   overflow-wrap: anywhere;
 }
 :host .model-connection-note {
   color: var(--ios-secondary-ink);
-}
-:host .model-connection-error {
-  color: var(--ios-red);
 }
 :host .model-connection-wide-action {
   display: block;

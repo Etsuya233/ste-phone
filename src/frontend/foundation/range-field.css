@@ -1,0 +1,33 @@
+:host .ios-range-field {
+  padding: var(--ios-space-small) var(--ios-space-large) 0;
+  min-width: 0;
+}
+:host .ios-range-field + .ios-range-field {
+  border-top: var(--ios-hairline) solid var(--ios-line);
+}
+:host .ios-range-field .ios-text-field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ios-space-medium);
+}
+:host .ios-range-field output {
+  color: var(--ios-ink);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ios-body-size);
+}
+:host .ios-range-field input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  height: var(--control-size);
+  accent-color: var(--ios-blue);
+  cursor: pointer;
+}
+:host .ios-range-field input:disabled {
+  cursor: default;
+}
+:host .ios-range-field input:focus-visible {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: -2px;
+}

@@ -1,8 +1,7 @@
+import { NavBar, Notice, Page } from "../../../frontend/foundation/foundation.tsx";
 import type { ReactNode } from "react";
 import type { DiaryService } from "../diary-service.ts";
 import type { DiarySnapshot } from "../diary.ts";
-import { Page } from "../../../frontend/foundation/page.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 
 export type DiaryRoute =
@@ -38,25 +37,15 @@ export function DiaryNotices({
   return (
     <div className="diary-notices" aria-live="polite">
       {state.automationError ? (
-        <p className="diary-error" role="alert">
+        <Notice tone="error">
           自动日记暂停了。{state.automationError.message} 可在写作设置中重试。
-        </p>
+        </Notice>
       ) : null}
-      {generationError ? (
-        <p className="diary-error" role="alert">
-          {generationError}
-        </p>
-      ) : null}
+      {generationError ? <Notice tone="error">{generationError}</Notice> : null}
       {state.preparationError ? (
-        <p className="diary-error" role="alert">
-          {state.preparationError.message}
-        </p>
+        <Notice tone="error">{state.preparationError.message}</Notice>
       ) : null}
-      {error ? (
-        <p className="diary-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       {!state.chatId ? <p>打开一个聊天，就能把日子收进这本日记。</p> : null}
     </div>
   );
@@ -87,6 +76,7 @@ export function DiaryPage({
 }) {
   return (
     <Page
+      largeTitle={title}
       inert={inert}
       className="diary-page"
       footer={footer}

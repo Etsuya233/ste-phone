@@ -1,6 +1,6 @@
 import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { useState } from "react";
-import { Alert, Button, Page } from "../../../frontend/foundation/foundation.tsx";
+import { Alert, Button, Page, SegmentedControl } from "../../../frontend/foundation/foundation.tsx";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import type { Person, PokerSnapshot, Rules } from "../domain.ts";
 import type { PokerService } from "../game-service.ts";
@@ -236,14 +236,16 @@ export function Lobby({
                 />
 
                 <div className="poker-table-bar">
-                  <div className="poker-count-switch" role="group" aria-label="牌桌人数">
-                    <button type="button" aria-pressed={count === 3} onClick={() => changeCount(3)}>
-                      三人局
-                    </button>
-                    <button type="button" aria-pressed={count === 4} onClick={() => changeCount(4)}>
-                      四人局
-                    </button>
-                  </div>
+                  <SegmentedControl
+                    label="牌桌人数"
+                    hideLabel
+                    value={count === 3 ? "3" : "4"}
+                    options={[
+                      { value: "3", label: "三人局" },
+                      { value: "4", label: "四人局" },
+                    ]}
+                    onValueChange={(size) => changeCount(size === "3" ? 3 : 4)}
+                  />
                   <button
                     type="button"
                     className="poker-bar-btn"

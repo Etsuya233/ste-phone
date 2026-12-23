@@ -294,11 +294,15 @@
     input[type="search"],
     [data-search-field]
   ) {
-  padding-inline: 12px;
   border: 1px solid #303038;
   border-radius: 14px;
   background: #1c1c20;
   color: var(--nothing-ink);
+}
+:host
+  [data-system-style="nothing"]
+  :is(.ios-text-field :is(input, textarea), .ios-composer-input, .ios-select-field select) {
+  padding-inline: 12px;
 }
 :host [data-system-style="nothing"] .ios-select-field select option {
   background: #1c1c20;

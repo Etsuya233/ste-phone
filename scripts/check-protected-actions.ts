@@ -28,6 +28,9 @@ export async function checkProtectedActions(page: Page, open: Open) {
   await page.getByRole("cell", { name: "42" }).waitFor();
 
   await open(page, "logs=1&logs-test=demo");
+  await click(/应用：全部/);
+  await click("设置");
+  await page.getByRole("button", { name: /应用：设置/ }).waitFor();
   await tab("错误");
   await click("清除全部");
   assert.match(await dialog.innerText(), /包括当前筛选之外的 [1-9]/);

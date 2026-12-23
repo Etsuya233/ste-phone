@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import type { DataSourceSnapshot } from "../public.ts";
@@ -61,16 +62,12 @@ export function DataNotices({
 }) {
   const error = status.error ?? state.error;
   return (
-    <div className="data-notices" aria-live="polite" aria-atomic="true">
-      {status.loading && <p>正在读取最新资料…</p>}
-      {state.context.message && <p>{state.context.message}</p>}
-      {error && (
-        <p role="alert" className="data-error">
-          {error}
-        </p>
-      )}
-      {status.stale && <p>当前显示上次成功读取的资料，等待更新。</p>}
-    </div>
+    <>
+      {status.loading && <Notice>正在读取最新资料…</Notice>}
+      {state.context.message && <Notice>{state.context.message}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+      {status.stale && <Notice tone="warning">当前显示上次成功读取的资料，等待更新。</Notice>}
+    </>
   );
 }
 

@@ -19,19 +19,6 @@
   max-width: 560px;
 }
 
-:host .poker-quick-chat input {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid #f6dca444;
-  border-radius: 999px;
-  background: var(--poker-paper);
-  color: var(--poker-night);
-  font: inherit;
-  font-size: 14px;
-}
-
 :host .poker-quick-chat button {
   min-height: 36px;
   padding: 0 14px;
@@ -184,7 +171,13 @@
   background: #04191a99;
 }
 
-:host .poker-watch-pick select {
+:host .poker-watch-pick .ios-select-field {
+  padding: 0;
+  max-width: min(34cqw, 220px);
+}
+:host .poker-watch-pick .ios-select-field select {
+  min-height: 28px;
+  color-scheme: dark;
   background: none;
   border: none;
   color: var(--poker-paper);
@@ -192,10 +185,6 @@
   font-size: 13px;
   font-weight: 600;
   padding: 4px 0;
-}
-
-:host .poker-watch-pick option {
-  color: var(--poker-ink);
 }
 
 :host .poker-mini-btn {

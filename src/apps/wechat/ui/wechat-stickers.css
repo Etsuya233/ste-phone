@@ -39,7 +39,7 @@
   gap: 4px;
   padding: 5px 4px;
   border: 0;
-  border-radius: 8px;
+  border-radius: min(8px, var(--ios-control-radius));
   background: transparent;
   color: var(--ios-ink);
   font: inherit;
@@ -74,7 +74,7 @@
   flex-shrink: 0;
   padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: min(6px, var(--ios-control-radius));
   background: transparent;
   color: var(--ios-ink);
   font: inherit;
@@ -82,4 +82,6 @@
 }
 :host .wechat-sticker-packs button[aria-pressed="true"] {
   background: var(--ios-muted-fill);
+  color: var(--wechat-green-ink);
+  font-weight: 600;
 }

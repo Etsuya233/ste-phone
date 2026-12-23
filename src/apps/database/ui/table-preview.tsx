@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
-import { NavBar } from "../../../frontend/foundation/nav-bar.tsx";
-import { Page } from "../../../frontend/foundation/page.tsx";
+import { AppPage } from "../../../frontend/foundation/app-page.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { quoteIdentifier, type QueryResult } from "../../data-source/public.ts";
 import type { DatabaseWorkspace } from "../database-workspace.ts";
 
@@ -47,14 +47,13 @@ export function TablePreview({
     }
   }
   return (
-    <Page
-      navBar={
-        <NavBar
-          title="数据预览"
-          back={{ label: "结构", onClick: onBack }}
-          right={<Button onClick={() => void copySql()}>复制 SQL</Button>}
-        />
-      }
+    <AppPage
+      title="数据预览"
+      back={{ label: "结构", onClick: onBack }}
+      actions={{
+        label: "预览操作",
+        items: [{ label: "复制 SQL", icon: "copy", onClick: () => void copySql() }],
+      }}
     >
       <div className="database-heading">
         <strong>{name}</strong>
@@ -65,13 +64,11 @@ export function TablePreview({
           正在查询…
         </p>
       ) : "error" in preview ? (
-        <p role="alert" className="database-query-error">
-          {preview.error}
-        </p>
+        <Notice tone="error">{preview.error}</Notice>
       ) : (
         <DatabaseResults result={preview.result} />
       )}
-    </Page>
+    </AppPage>
   );
 }
 
@@ -107,12 +104,19 @@ export function DatabaseResults({ result, stale }: { result: QueryResult; stale?
           {stale ? "来源已更新，请重新执行。" : "上次成功执行的结果"}
         </p>
       )}
-      <div className="database-result-scroll" tabIndex={0} aria-label="SQL 查询结果，可横向滚动">
+      <div
+        className="database-result-scroll"
+        role="region"
+        tabIndex={0}
+        aria-label="SQL 查询结果，可横向滚动"
+      >
         <table>
           <thead>
             <tr>
               {result.columns.map((column, index) => (
-                <th key={index}>{column}</th>
+                <th scope="col" key={index}>
+                  {column}
+                </th>
               ))}
             </tr>
           </thead>

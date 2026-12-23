@@ -1,5 +1,5 @@
-import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
-import { useId, useState, useSyncExternalStore, useLayoutEffect, useRef } from "react";
+import { Toolbar, Notice, TextAreaField } from "../../../frontend/foundation/foundation.tsx";
+import { useState, useSyncExternalStore, useLayoutEffect, useRef } from "react";
 import type { PhoneSettingsService } from "../../settings/public.ts";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -81,7 +81,7 @@ function VoiceSession({
   actions: PageActions;
 }) {
   const [overrides, setOverrides] = useState<Partial<VoiceOptions>>({});
-  const scriptId = useId();
+
   const { preview, generate, cancel } = session;
   const steVoice = useSyncExternalStore(transport.steVoice.subscribe, transport.steVoice.getStatus);
   const options =
@@ -126,20 +126,15 @@ function VoiceSession({
       }}
     >
       <GroupedList>
-        <div className="ios-text-field voice-text-field">
-          <div className="ios-text-field-label voice-script-label">
-            <label htmlFor={scriptId}>台词</label>
-            <output htmlFor={scriptId}>{text.length} / 4096</output>
-          </div>
-          <textarea
-            id={scriptId}
-            maxLength={4096}
-            rows={3}
-            value={text}
-            placeholder="输入想要配音的台词…"
-            onChange={(event) => onTextChange(event.target.value)}
-          />
-        </div>
+        <TextAreaField
+          label="台词"
+          showCount
+          maxLength={4096}
+          rows={3}
+          value={text}
+          placeholder="输入想要配音的台词…"
+          onChange={(event) => onTextChange(event.target.value)}
+        />
       </GroupedList>
       <VoiceResult session={session} active={active} text={text} options={options} />
       {options.provider === "ste-voice" ? <SteVoiceConnectionFields status={steVoice} /> : null}
@@ -195,15 +190,11 @@ function VoiceResult({
   }, [recording, preview.status, active]);
   return (
     <div ref={result} className="voice-result">
-      {pending ? (
-        <p className="voice-message" role="status">
-          正在生成语音…
-        </p>
-      ) : null}
+      {pending ? <Notice className="voice-message">正在生成语音…</Notice> : null}
       {preview.status === "error" ? (
-        <p className="voice-message" role="alert">
+        <Notice className="voice-message" tone="error">
           {preview.message}
-        </p>
+        </Notice>
       ) : null}
       {recording ? (
         <GroupedList>

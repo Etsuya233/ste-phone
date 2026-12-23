@@ -50,11 +50,6 @@
   border-bottom-color: #ffffff14;
   color: var(--games-ink);
 }
-:host .games.reader.games-lobby-page .ios-nav {
-  background: transparent;
-  backdrop-filter: none;
-  border-bottom-color: transparent;
-}
 :host .games.reader:is(.games-play-page, .games-clues-page) .ios-nav h1 {
   display: flex;
   align-items: center;

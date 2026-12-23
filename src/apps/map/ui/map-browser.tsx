@@ -1,7 +1,7 @@
 import { backAction, outsideBackLayer } from "../../../frontend/foundation/back-action.ts";
 import { useEffect, useRef, type RefObject } from "react";
 import type { MapDocument, MapFeature } from "../map.ts";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { Button, SearchField } from "../../../frontend/foundation/foundation.tsx";
 
 const featureKinds = { place: "地点", region: "区域", road: "道路" };
 
@@ -62,24 +62,17 @@ export function MapSearch({
       <div
         ref={backAction(open ? { onClick: onCancel } : undefined, "menu")}
         className="map-search-field"
-        data-search-field
-        onClick={() => inputRef.current?.focus()}
       >
-        <svg className="map-search-icon" viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="7" cy="7" r="4.4" />
-          <path d="m10.3 10.3 3.4 3.4" />
-        </svg>
-        <input
+        <SearchField
           ref={inputRef}
-          type="text"
-          aria-label="搜索地图"
+          label="搜索地图"
           placeholder={document.title}
           value={query}
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"
           onFocus={onOpen}
-          onChange={(event) => onQuery(event.target.value)}
+          onChange={onQuery}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
             if (next && !container.current?.contains(next)) {
@@ -102,16 +95,6 @@ export function MapSearch({
             }
           }}
         />
-        {query ? (
-          <button
-            type="button"
-            className="map-search-clear"
-            aria-label="清空搜索"
-            onClick={() => onQuery("")}
-          >
-            ×
-          </button>
-        ) : null}
       </div>
       {open ? (
         <Button className="map-search-cancel" onClick={onCancel}>
@@ -159,9 +142,9 @@ export function MapFeatureDetails({
           </span>
           <h2>{feature.name}</h2>
         </div>
-        <button aria-label="关闭详情" onClick={onClose}>
+        <Button aria-label="关闭详情" onClick={onClose}>
           ×
-        </button>
+        </Button>
       </header>
       <p>{feature.description}</p>
       {feature.cartography?.density ? (

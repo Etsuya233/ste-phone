@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useSyncExternalStore } from "react";
 import type { PhoneContextPreset, PhoneContextService } from "../public.ts";
 import { NavigationStack } from "../../../frontend/foundation/navigation-stack.tsx";
@@ -66,11 +67,7 @@ export function PhoneContextSettings({
             <p className="phone-context-note">
               将宏绑定到应用提供的 App Intent，再复制到 ST 提示词。展开时同步读取已保存内容。
             </p>
-            {snapshot.error ? (
-              <p className="phone-context-error" role="alert">
-                {snapshot.error}
-              </p>
-            ) : null}
+            {snapshot.error ? <Notice tone="error">{snapshot.error}</Notice> : null}
             <GroupedList
               title="当前聊天的宏绑定"
               description="宏绑定按 ST 聊天分别保存，读取条件在各应用内管理。"

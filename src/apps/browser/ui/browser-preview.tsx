@@ -1,6 +1,8 @@
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useRef, useState } from "react";
 import {
+  Notice,
+  EmptyState,
   Button,
   NavBar,
   NavBarActionGroup,
@@ -11,7 +13,7 @@ import type { WebsiteSource, WebsiteWork } from "../browser.ts";
 import {
   BrowserChatIcon,
   BrowserCodeIcon,
-  BrowserCompassIcon,
+  BrowserEmptyArt,
   BrowserGlobeIcon,
   BrowserHistoryIcon,
   BrowserStopIcon,
@@ -173,15 +175,15 @@ export function BrowserPreview({
           </div>
         ) : null}
         {stopped && !generating ? (
-          <p className="browser-stopped" role="status">
+          <Notice tone="warning" className="browser-stopped">
             已停止本次创作，现有内容没有改动。
-          </p>
+          </Notice>
         ) : null}
 
         {message ? (
-          <p className="browser-alert browser-preview-alert" role="alert">
+          <Notice tone="error" className="browser-alert">
             {message}
-          </p>
+          </Notice>
         ) : null}
 
         {hasSource ? (
@@ -194,16 +196,9 @@ export function BrowserPreview({
           </div>
         ) : (
           <div className="browser-preview-empty">
-            <div className="browser-empty-art" aria-hidden="true">
-              <span className="browser-empty-lights">
-                <i />
-                <i />
-                <i />
-              </span>
-              <BrowserCompassIcon className="browser-empty-globe" />
-            </div>
-            <h2>这页还是空白</h2>
-            <p>打开创作对话，让{work.author.name}写出第一版；也可以直接编辑源码。</p>
+            <EmptyState title="这页还是空白" icon={<BrowserEmptyArt />}>
+              打开创作对话，让{work.author.name}写出第一版；也可以直接编辑源码。
+            </EmptyState>
             {generating ? (
               <span className="browser-preview-wait">
                 <BrowserStopIcon />

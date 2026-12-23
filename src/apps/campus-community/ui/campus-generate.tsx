@@ -1,6 +1,11 @@
-import { SearchField } from "../../../frontend/foundation/search-field.tsx";
+import {
+  Button,
+  Checkbox,
+  SearchField,
+  SegmentedControl,
+  TextAreaField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
 import { campusPostCounts } from "../campus-display.ts";
 import { AccountAvatar, AccountName } from "./campus-avatar.tsx";
@@ -99,29 +104,28 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
             目标帖子已删除，无法生成互动。
           </p>
         ) : null}
-        <div className="campus-mode-switch" role="group" aria-label="选人方式">
-          <Button aria-pressed={!manual} onClick={() => setManual(false)}>
-            自动选人
-          </Button>
-          <Button aria-pressed={manual} onClick={() => setManual(true)}>
-            指定账号
-          </Button>
-        </div>
+        <SegmentedControl
+          label="选人方式"
+          value={manual ? "manual" : "auto"}
+          options={[
+            { value: "auto", label: "自动选人", disabled: busy },
+            { value: "manual", label: "指定账号", disabled: busy },
+          ]}
+          onValueChange={(mode) => setManual(mode === "manual")}
+        />
         <p className="campus-meta">
           {manual
             ? "只使用勾选范围内的账号；可以少用，不会自动加入其他人。"
             : "根据话题自动选择账号，也可以创建新的路人。"}
         </p>
-        <label>
-          本次要求（可选）
-          <textarea
-            value={instruction}
-            onChange={(event) => setInstruction(event.target.value)}
-            rows={3}
-            disabled={busy}
-            placeholder="想看到什么话题、语气或事件？"
-          />
-        </label>
+        <TextAreaField
+          label="本次要求（可选）"
+          value={instruction}
+          onChange={(event) => setInstruction(event.target.value)}
+          rows={3}
+          disabled={busy}
+          placeholder="想看到什么话题、语气或事件？"
+        />
         {manual ? (
           <>
             <div className="campus-candidate-heading">
@@ -149,15 +153,14 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
                   <section key={group.key} className="campus-candidate-group">
                     <h3>{group.label}</h3>
                     {group.accounts.map((account) => (
-                      <label key={account.id} className="campus-candidate">
-                        <input
-                          type="checkbox"
-                          checked={selected.includes(account.id)}
-                          disabled={busy}
-                          onChange={() => toggle(account.id)}
-                        />
+                      <Checkbox
+                        key={account.id}
+                        checked={selected.includes(account.id)}
+                        disabled={busy}
+                        onCheckedChange={() => toggle(account.id)}
+                      >
                         <AccountAvatar account={account} size="small" />
-                        <span>
+                        <span className="campus-candidate">
                           <strong>{account.nickname}</strong>
                           <small>
                             {ownerLabel(account)}
@@ -165,7 +168,7 @@ export function CampusGeneratePage(props: CampusPageProps & { postId: string | n
                             {account.id === state.data.activeAccountId ? " · 当前账号" : ""}
                           </small>
                         </span>
-                      </label>
+                      </Checkbox>
                     ))}
                   </section>
                 ) : null,

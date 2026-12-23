@@ -21,9 +21,9 @@
   right: 0;
   bottom: 0;
   padding: 2px 7px;
-  border-radius: 7px 0 0;
+  border-radius: min(7px, var(--ios-control-radius)) 0 0;
   background: var(--ios-blue);
-  color: #fff;
+  color: var(--ios-on-accent);
   font-size: 11px;
   line-height: 1.5;
   letter-spacing: 0.06em;
@@ -43,15 +43,11 @@
   font-size: var(--ios-caption-size);
   line-height: var(--ios-copy-line-height);
 }
-:host .image-message,
-:host .image-note {
+:host .image-message {
   margin: var(--ios-space-large);
   color: var(--ios-secondary-ink);
   line-height: var(--ios-copy-line-height);
   overflow-wrap: anywhere;
-}
-:host .image-message[role="alert"] {
-  color: var(--ios-red);
 }
 :host .image-detail {
   margin: var(--ios-space-large) 0;
@@ -65,35 +61,4 @@
   margin: var(--ios-space-large);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-:host .image-composer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ios-space-medium);
-  margin: var(--ios-space-large);
-}
-:host .image-composer label,
-:host .image-heading {
-  font-size: var(--ios-body-size);
-  font-weight: 500;
-}
-:host .image-composer textarea {
-  box-sizing: border-box;
-  width: 100%;
-  resize: vertical;
-  min-height: 120px;
-  border: var(--ios-hairline) solid var(--ios-line);
-  border-radius: var(--ios-control-radius);
-  padding: var(--ios-space-medium);
-  background: var(--ios-row-surface);
-  color: var(--ios-ink);
-  font: inherit;
-  line-height: var(--ios-copy-line-height);
-}
-:host .image-composer .image-note {
-  margin: 0;
-  font-size: var(--ios-caption-size);
-}
-:host .image-heading {
-  margin: var(--ios-space-large);
 }

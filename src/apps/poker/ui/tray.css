@@ -346,17 +346,24 @@
   }
 }
 
-:host .poker-compose input {
-  font: inherit;
-  font-size: 14px;
+:host .poker-board :is(.poker-quick-chat, .poker-compose) .ios-composer-input {
+  flex: 1 1 0;
+  min-height: 38px;
+  max-height: 60px;
+  padding: 7px 10px;
+  border: 1px solid #f6dca444;
+  border-radius: min(14px, var(--ios-control-radius));
+  color-scheme: light;
   color: var(--poker-night);
   background: var(--poker-paper);
-  min-width: 0;
-  flex: 1;
-  padding: 7px 12px;
-  border: none;
-  border-radius: 14px;
-  min-height: 38px;
+  font: 16px/22px var(--ios-font);
+}
+:host .poker-board :is(.poker-quick-chat, .poker-compose) .ios-composer-input::placeholder {
+  color: #516965;
+}
+:host .poker-board :is(.poker-quick-chat, .poker-compose) .ios-composer-input:focus-visible {
+  outline: 2px solid var(--poker-gold);
+  outline-offset: 1px;
 }
 
 :host .poker-compose button {
@@ -458,6 +465,10 @@
 
 /* 提示与观战手牌沿用样式 */
 :host .poker-options {
+  --ios-blue: var(--poker-gold);
+  --ios-on-accent: var(--poker-night);
+  --ios-secondary-ink: var(--poker-gold);
+  color-scheme: dark;
   padding: 10px 14px;
   display: flex;
   align-items: center;
@@ -467,7 +478,7 @@
   flex-wrap: wrap;
 }
 
-:host .poker-options :is(button, label) {
+:host .poker-options button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -480,10 +491,10 @@
   min-height: 34px;
 }
 
-:host .poker-options input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--poker-green);
+:host .poker-options .ios-checkbox {
+  width: 100%;
+  color: var(--poker-gold);
+  min-height: 34px;
 }
 
 :host .poker-wild {
@@ -492,13 +503,22 @@
   justify-content: flex-start;
 }
 
-:host .poker-wild select {
+:host .poker-wild .ios-select-field {
+  flex: 1;
+  padding: 0;
+  border: none;
+}
+:host .poker-wild .ios-select-field .ios-text-field-label {
+  color: var(--poker-gold);
+  text-shadow: none;
+}
+:host .poker-wild .ios-select-field select {
   font: inherit;
   background: var(--poker-green);
   color: var(--poker-paper);
   border: 1px solid #fff3;
   padding: 5px 9px;
-  border-radius: 10px;
+  border-radius: min(10px, var(--ios-control-radius));
 }
 
 :host .poker-picks {

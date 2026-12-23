@@ -1,4 +1,9 @@
-import { SearchField } from "../../../frontend/foundation/search-field.tsx";
+import {
+  EmptyState,
+  GroupedList,
+  ListCell,
+  SearchField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useState, useMemo } from "react";
 import { diaryAuthorLabels, diaryBookTitle, readDiaryBooks } from "../diary-books.ts";
 import { DiaryPage, type DiaryPageProps } from "./diary-page.tsx";
@@ -22,31 +27,26 @@ export function DiaryDirectory({ state, navigation }: DiaryPageProps) {
       <div className="diary-directory">
         <SearchField label="搜索作者" value={query} onChange={setQuery} />
         {matches.length ? (
-          <ul>
+          <GroupedList>
             {matches.map((book) => (
-              <li key={book.key}>
-                <button
-                  type="button"
-                  onClick={() => navigation.push({ page: "book", bookKey: book.key })}
-                >
+              <ListCell
+                key={book.key}
+                title={labels.get(book.key) ?? book.name}
+                leading={
                   <DiaryAvatar
                     path={book.author?.avatar?.imagePath}
                     name={book.author?.name ?? "众"}
                     size="medium"
                   />
-                  <span>
-                    {labels.get(book.key) ?? book.name}
-                    {book.unavailable && <small>资料不可用，仅可阅读</small>}
-                  </span>
-                  <span>{book.entries.length} 页</span>
-                </button>
-              </li>
+                }
+                subtitle={book.unavailable ? "资料不可用，仅可阅读" : undefined}
+                value={book.entries.length + " 页"}
+                onClick={() => navigation.push({ page: "book", bookKey: book.key })}
+              />
             ))}
-          </ul>
+          </GroupedList>
         ) : (
-          <p className="diary-message" role="status">
-            没有找到这位作者，换个名字试试。
-          </p>
+          <EmptyState title="没有找到这位作者">换个名字试试。</EmptyState>
         )}
       </div>
     </DiaryPage>

@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { PhoneSettingsService } from "../settings-service.ts";
 import {
@@ -57,11 +58,7 @@ export function ModelConnections({
         ],
       }}
     >
-      {error ? (
-        <p className="model-connection-error" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       <GroupedList title="默认连接" description="选择一个连接供手机 AI 调用使用。">
         <RadioCell
           title="无默认"
@@ -297,9 +294,9 @@ export function ModelConnectionEditor({
         actions={{ label: "连接操作", items: [{ label: "保存", icon: "save", form: formId }] }}
       >
         {error ? (
-          <p ref={errorElement} tabIndex={-1} className="model-connection-error" role="alert">
+          <Notice ref={errorElement} tabIndex={-1} tone="error">
             {error}
-          </p>
+          </Notice>
         ) : null}
         <form
           id={formId}

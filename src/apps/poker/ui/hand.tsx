@@ -1,3 +1,4 @@
+import { ComposerInput, SelectField } from "../../../frontend/foundation/foundation.tsx";
 import { useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { Action, Card, PokerGame } from "../domain.ts";
 import { compareCards } from "../rules/index.ts";
@@ -48,6 +49,7 @@ export function HandDock({
   write,
   submitChat,
 }: HandProps) {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [suit, setSuit] = useState(false);
   const { human, players, table, mode } = game;
   const { cards, wildcards } = selection;
@@ -77,17 +79,14 @@ export function HandDock({
             submitChat();
           }}
         >
-          <input
+          <ComposerInput
+            submitOnEnter
             autoFocus
             value={draft}
             aria-label="快捷发言"
             placeholder={mode === "paused" ? "已暂停，继续后可发送" : "对牌桌说点什么…"}
             onChange={(e) => write(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && e.nativeEvent.isComposing) {
-                e.preventDefault();
-              }
-            }}
+            ref={inputRef}
           />
           <button
             type="submit"
@@ -110,10 +109,10 @@ export function HandDock({
       <div className="poker-me-bar">
         {human === null ? (
           <div className="poker-spectate-bar">
-            <label className="poker-watch-pick">
+            <div className="poker-watch-pick">
               <SeatAvatar person={players[viewer]!} seat={viewer} badge />
               {thinking && <i className="poker-thinking" aria-label="思考中" />}
-              <select
+              <SelectField
                 value={viewer}
                 aria-label="观战视角"
                 onChange={(e) => watch(Number(e.target.value))}
@@ -123,8 +122,8 @@ export function HandDock({
                     {i + 1}座 · {p.name}
                   </option>
                 ))}
-              </select>
-            </label>
+              </SelectField>
+            </div>
             <span className="poker-count" data-single={hand.length === 1}>
               {hand.length === 1 ? "报单" : `${hand.length} 张`}
             </span>

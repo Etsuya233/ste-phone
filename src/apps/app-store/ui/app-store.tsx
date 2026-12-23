@@ -1,12 +1,16 @@
-import { SearchField } from "../../../frontend/foundation/search-field.tsx";
 import { useState, useSyncExternalStore } from "react";
 import { appCatalog } from "../../../core/launcher/catalog.ts";
 import type { AppId } from "../../../core/launcher/catalog.ts";
 import type { HomeScreenSettings } from "../../settings/public.ts";
 import { AppIcon } from "../../../frontend/system/app-icon.tsx";
-import { AppPage } from "../../../frontend/foundation/app-page.tsx";
-import { Button } from "../../../frontend/foundation/button.tsx";
-import { Alert } from "../../../frontend/foundation/alert.tsx";
+import {
+  Alert,
+  AppPage,
+  Button,
+  EmptyState,
+  ListCell,
+  SearchField,
+} from "../../../frontend/foundation/foundation.tsx";
 
 // 仅用于搜索，避免在应用简介里堆叠同义词。
 const keywords: Partial<Record<AppId, string>> = {
@@ -60,34 +64,37 @@ export function AppStore({
         <ul className="store-list" aria-label="应用列表">
           {apps.map((id) => (
             <li key={id} className="store-row">
-              <AppIcon app={id} />
-              <div className="store-details">
-                <h2>{appCatalog[id].name}</h2>
-                <p>{appCatalog[id].description}</p>
-              </div>
-              <Button
-                className="store-action"
-                aria-label={`${installed.has(id) ? "打开" : "获取"}${appCatalog[id].name}`}
-                onClick={() => {
-                  if (installed.has(id)) {
-                    onOpen(id);
-                  } else {
-                    try {
-                      homeScreen.install(id);
-                    } catch (cause) {
-                      setError((cause as Error).message);
-                    }
-                  }
-                }}
-              >
-                <span>{installed.has(id) ? "打开" : "获取"}</span>
-              </Button>
+              <ListCell
+                leading={<AppIcon app={id} />}
+                title={appCatalog[id].name}
+                subtitle={appCatalog[id].description}
+                accessory={
+                  <Button
+                    variant={installed.has(id) ? "plain" : "filled"}
+                    className="store-action"
+                    aria-label={`${installed.has(id) ? "打开" : "获取"}${appCatalog[id].name}`}
+                    onClick={() => {
+                      if (installed.has(id)) {
+                        onOpen(id);
+                      } else {
+                        try {
+                          homeScreen.install(id);
+                        } catch (cause) {
+                          setError((cause as Error).message);
+                        }
+                      }
+                    }}
+                  >
+                    {installed.has(id) ? "打开" : "获取"}
+                  </Button>
+                }
+              />
             </li>
           ))}
         </ul>
         {apps.length === 0 ? (
           <div className="store-empty">
-            <p role="status">没有找到相关应用</p>
+            <EmptyState title="没有找到相关应用" />
             <Button onClick={() => setSearch("")}>显示全部应用</Button>
           </div>
         ) : null}

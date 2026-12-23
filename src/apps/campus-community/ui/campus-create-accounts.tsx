@@ -1,7 +1,10 @@
-import { SearchField } from "../../../frontend/foundation/search-field.tsx";
-import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
+import {
+  Button,
+  Checkbox,
+  SearchField,
+  Toolbar,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import { publicCampusOwners } from "../campus-accounts.ts";
 import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
 
@@ -84,25 +87,20 @@ export function CampusCreateAccounts(props: CampusPageProps) {
           <p>没有匹配的人物。</p>
         ) : null}
         {visible.map(({ id, name }) => (
-          <label className="campus-bulk-person" key={id}>
-            <input
-              type="checkbox"
-              checked={selected.includes(id)}
-              disabled={busy || existing.has(id)}
-              onChange={(event) =>
-                setSelection(
-                  event.target.checked
-                    ? [...selected, id]
-                    : selected.filter((value) => value !== id),
-                )
-              }
-            />
-            <span>
+          <Checkbox
+            key={id}
+            checked={selected.includes(id)}
+            disabled={busy || existing.has(id)}
+            onCheckedChange={(checked) =>
+              setSelection(checked ? [...selected, id] : selected.filter((value) => value !== id))
+            }
+          >
+            <span className="campus-bulk-person">
               <strong>{name}</strong>
               {nameCounts.get(name)! > 1 ? <small className="campus-meta">身份：{id}</small> : null}
               {existing.has(id) ? <small className="campus-meta">已有账号</small> : null}
             </span>
-          </label>
+          </Checkbox>
         ))}
       </section>
     </CampusPage>

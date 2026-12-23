@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
+import { Button, EmptyState, Notice } from "../../../frontend/foundation/foundation.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
 import { GalleryGroups } from "./gallery-groups.tsx";
@@ -102,20 +102,19 @@ export function GalleryLibrary({
             }
           }}
         />
-        <div className="gallery-filters">
-          <SegmentedControl
-            label="图片来源"
-            value={filter}
-            onValueChange={setFilter}
-            options={filters}
-          />
-        </div>
+        <SegmentedControl
+          hideLabel
+          label="图片来源"
+          value={filter}
+          onValueChange={setFilter}
+          options={filters}
+        />
         {errors
           .filter(({ source }) => source !== "hub" || filter === "hub")
           .map(({ source, message }) => (
-            <p key={source} className="gallery-notice" role="alert">
+            <Notice key={source} className="gallery-notice" tone="error">
               {gallerySourceLabels[source]}：{message}
-            </p>
+            </Notice>
           ))}
         {localOnly && images.length > 0 && !loading && (
           <p className="gallery-refreshing" role="status">
@@ -130,13 +129,15 @@ export function GalleryLibrary({
         {loading && !ready ? <GallerySkeleton /> : null}
         {!loading && images.length === 0 ? (
           <div className="gallery-empty">
-            <p className="image-message" role="status">
-              {localOnly
-                ? "本机图库可用，上传第一张照片吧。"
-                : errors.length
-                  ? "暂时没有可显示的照片。"
-                  : "图库还没有图片。"}
-            </p>
+            <EmptyState
+              title={
+                localOnly
+                  ? "本机图库可用，上传第一张照片吧。"
+                  : errors.length
+                    ? "暂时没有可显示的照片。"
+                    : "图库还没有图片。"
+              }
+            />
             {filter !== "hub" || errors.length > 0 ? (
               <Button variant="filled" onClick={() => input.current!.click()}>
                 上传照片

@@ -1,6 +1,11 @@
-import { AppPage } from "../../../frontend/foundation/app-page.tsx";
+import {
+  AppPage,
+  Button,
+  EmptyState,
+  Notice,
+  SearchField,
+} from "../../../frontend/foundation/foundation.tsx";
 import { useEffect, useState } from "react";
-import { Button } from "../../../frontend/foundation/button.tsx";
 import type { NotesService, NotesSnapshot } from "../notes-service.ts";
 import { noteRoleKey, type NotesRole } from "../notes.ts";
 import { NotesChevronIcon } from "./notes-icons.tsx";
@@ -21,6 +26,7 @@ export function NotesRolesPage({
 }) {
   const [result, setResult] = useState<Awaited<ReturnType<NotesService["readRoles"]>> | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -53,6 +59,11 @@ export function NotesRolesPage({
     }
   }
 
+  const keyword = query.trim().toLocaleLowerCase();
+  const matches =
+    result?.roles.filter(({ name, id, scopeId }) =>
+      [name, id, scopeId].some((value) => value.toLocaleLowerCase().includes(keyword)),
+    ) ?? [];
   const currentRole = snapshot.data.lastRole ? noteRoleKey(snapshot.data.lastRole) : null;
   const roleNames = new Set<string>();
   const duplicateNames = new Set<string>();
@@ -72,11 +83,7 @@ export function NotesRolesPage({
         snapshot.saving ? undefined : { label: onSelected ? "备忘录" : "主屏幕", onClick: onBack }
       }
     >
-      {saveError ? (
-        <p className="notes-notice notes-notice--error" role="alert">
-          {saveError}
-        </p>
-      ) : null}
+      {saveError ? <Notice tone="error">{saveError}</Notice> : null}
       {result?.error ? (
         <div className="notes-notice" role="status">
           <p>{result.error}</p>
@@ -97,8 +104,11 @@ export function NotesRolesPage({
         </p>
       ) : null}
       {result?.roles.length ? (
+        <SearchField label="搜索角色" value={query} onChange={setQuery} />
+      ) : null}
+      {matches.length ? (
         <ul className="notes-role-list" aria-label="角色列表">
-          {result.roles.map((role) => {
+          {matches.map((role) => {
             const key = noteRoleKey(role);
             return (
               <li key={key} data-list-item>
@@ -117,9 +127,7 @@ export function NotesRolesPage({
           })}
         </ul>
       ) : result && !result.error ? (
-        <p className="notes-message" role="status">
-          暂无可选角色
-        </p>
+        <EmptyState title={keyword ? "没有匹配的角色" : "暂无可选角色"} />
       ) : null}
     </AppPage>
   );
