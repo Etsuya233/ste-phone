@@ -1,3 +1,4 @@
+import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { ComposerInput } from "../../../frontend/foundation/composer-input.tsx";
 import { useRef, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -120,7 +121,11 @@ export function WechatComposer(props: ComposerProps) {
         </div>
       </form>
       {panel !== "none" && (
-        <div className="wechat-composer-panel" data-toolbar-group>
+        <div
+          ref={backAction({ onClick: () => setPanel("none") }, "menu")}
+          className="wechat-composer-panel"
+          data-toolbar-group
+        >
           {panel === "stickers" ? (
             <WechatStickerPanel
               packs={props.packs}

@@ -1,18 +1,18 @@
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useUnlockSwipe } from "./use-unlock-swipe.ts";
-import type { DeviceModel, WallpaperSnapshot } from "../../apps/settings/public.ts";
+import type { WallpaperSnapshot } from "../../apps/settings/public.ts";
 import { StatusBar } from "../system/status-bar.tsx";
 import { useLocalTime } from "../system/use-local-time.ts";
 
 export function LockScreen({
-  deviceModel,
+  swipeToUnlock: modern,
   wallpaper,
   onUnlock,
   unlocking,
   onUnlockEnd,
 }: {
-  deviceModel: DeviceModel;
+  swipeToUnlock: boolean;
   wallpaper: WallpaperSnapshot;
   onUnlock: () => void;
   unlocking: boolean;
@@ -20,7 +20,6 @@ export function LockScreen({
 }) {
   const now = useLocalTime(true);
   const surface = useRef<HTMLDivElement>(null);
-  const modern = deviceModel === "iphone-17";
   const swipe = useUnlockSwipe(surface, modern, onUnlock);
   useLayoutEffect(() => {
     if (modern) {
@@ -66,7 +65,6 @@ export function LockScreen({
       />
       <div className="lock-screen-shade" />
       <StatusBar light active hideTime />
-      {/* Only this content follows the gesture; wallpaper and status bar stay anchored. */}
       <div className="lock-screen-content">
         <div className="lock-screen-clock">
           <time dateTime={now.toISOString()}>

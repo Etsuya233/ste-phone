@@ -3,6 +3,8 @@
 @import "./read-aloud-player.css";
 @import "./device/device.css";
 @import "./device/iphone-17.css";
+@import "./device/lumia.css";
+@import "./device/system-controls.css";
 @import "./device/lock-screen.css";
 @import "./system/system.css";
 @import "./system/app-icon.css";

@@ -1,3 +1,4 @@
+import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { type RefObject, useId, useState, useSyncExternalStore } from "react";
 import { Button, Toolbar } from "../../../frontend/foundation/foundation.tsx";
 import type { GamePageProps } from "./game-page.tsx";
@@ -88,7 +89,13 @@ export function GameComposer({
         </div>
       )}
       {open && (
-        <div id={panelId} className="games-whisper-menu" role="group" aria-label="聊天插话方式">
+        <div
+          id={panelId}
+          ref={backAction({ onClick: () => setOpen(false) }, "menu")}
+          className="games-whisper-menu"
+          role="group"
+          aria-label="聊天插话方式"
+        >
           {whispers.map(({ value, label, note }) => (
             <button
               key={value}

@@ -1,12 +1,12 @@
 import type { ExposeLayout } from "./expose-layout.ts";
 import { useEffect, useRef } from "react";
 import type { ButtonHTMLAttributes, RefObject } from "react";
-import type { DeviceModel } from "../../apps/settings/public.ts";
+import { useButtonHold } from "./use-button-hold.ts";
 import type { ScreenLock } from "./use-screen-lock.ts";
 import { useHomeSwipe } from "./use-home-swipe.ts";
 
-interface HomeControl {
-  deviceModel: DeviceModel;
+export interface HomeControl {
+  gestures: boolean;
   visible: boolean;
   sessionKey: string;
   exposeLayout: ExposeLayout;
@@ -19,96 +19,62 @@ interface HomeControl {
   onHome: () => void;
   onExpose: () => void;
 }
-type Press =
-  | { kind: "key"; key: string; consumed: boolean }
-  | {
-      kind: "pointer";
-      id: number;
-      x: number;
-      y: number;
-      scale: number;
-      consumed: boolean;
-    };
 
-/** One input owns its timers until release; model changes and hiding cancel that ownership. */
 export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLButtonElement> {
-  const latest = useRef(options);
-  latest.current = options;
-  const press = useRef<Press | null>(null);
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTap = useRef<number | null>(null);
   const suppressClick = useRef(false);
-  const clearHold = () => {
-    if (hold.current !== null) {
-      clearTimeout(hold.current);
-    }
-    hold.current = null;
-  };
-  const cancel = () => {
-    clearHold();
-    if (press.current) {
-      suppressClick.current = true;
-    }
-    press.current = null;
-  };
-  useEffect(() => {
-    cancel();
+  const clearTap = () => {
     lastTap.current = null;
-    return cancel;
-  }, [options.visible, options.deviceModel]);
+  };
   useEffect(() => {
-    // The first tap itself changes the page to Home. Keep its timestamp across that change.
-    if (options.sessionKey !== "home") {
-      cancel();
-      lastTap.current = null;
+    if (options.sessionKey !== "home" || options.lockState !== "unlocked" || !options.visible) {
+      clearTap();
     }
-  }, [options.sessionKey]);
+  }, [options.sessionKey, options.lockState, options.visible]);
   useEffect(() => {
-    const leave = () => {
-      cancel();
-      lastTap.current = null;
-    };
-    const hide = () => {
-      if (document.hidden) {
-        leave();
-      }
-    };
-    window.addEventListener("blur", leave);
-    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("blur", clearTap);
+    document.addEventListener("visibilitychange", clearTap);
     return () => {
-      window.removeEventListener("blur", leave);
-      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("blur", clearTap);
+      document.removeEventListener("visibilitychange", clearTap);
     };
   }, []);
-  useEffect(() => {
-    // Waking a held 6s Home must preserve its timer; locking cancels a pending navigation click.
-    if (options.lockState !== "unlocked") {
-      lastTap.current = null;
-    }
-    if (options.lockState === "asleep") {
-      cancel();
-    }
-  }, [options.lockState]);
-  const startClassicHold = () => {
-    const current = latest.current;
-    if (current.deviceModel !== "iphone-6s" || current.lockState === "unlocked") {
+  function press() {
+    if (suppressClick.current) {
+      suppressClick.current = false;
       return;
     }
-    if (current.lockState === "asleep") {
-      current.wake();
-    }
-    hold.current = setTimeout(() => {
-      hold.current = null;
-      if (press.current) {
-        press.current.consumed = true;
-        suppressClick.current = true;
-        latest.current.unlock();
+    const current = options;
+    if (current.lockState !== "unlocked") {
+      if (current.lockState === "asleep") {
+        current.wake();
       }
-    }, 600);
-  };
+      return;
+    }
+    if (current.editingHome) {
+      current.onFinishEditing();
+      return;
+    }
+    const now = performance.now();
+    if (lastTap.current !== null && now - lastTap.current <= 280) {
+      lastTap.current = null;
+      current.onExpose();
+    } else {
+      lastTap.current = now;
+      current.onHome();
+    }
+  }
+  const button = useButtonHold({
+    enabled: options.visible,
+    // Keep a held Home through the wake from asleep to locked.
+    sessionKey: options.sessionKey + (options.lockState === "unlocked" ? "active" : "lock"),
+    onStart: options.lockState === "asleep" ? options.wake : undefined,
+    onHold: options.lockState !== "unlocked" ? options.unlock : undefined,
+    onPress: press,
+  });
   const swipe = useHomeSwipe({
     ...options,
-    enabled: options.deviceModel === "iphone-17",
+    enabled: options.gestures,
     onUnlock: options.unlock,
     consumeClick: () => {
       suppressClick.current = true;
@@ -118,100 +84,13 @@ export function useHomeControl(options: HomeControl): ButtonHTMLAttributes<HTMLB
       suppressClick.current = false;
     },
   });
+
+  const control = options.gestures ? { ...swipe, onClick: press } : button;
   return {
-    onClick: () => {
-      if (suppressClick.current) {
-        suppressClick.current = false;
-        return;
-      }
-      const current = latest.current;
-      if (current.lockState !== "unlocked") {
-        if (current.lockState === "asleep") {
-          current.wake();
-        }
-        return;
-      }
-      if (current.editingHome) {
-        current.onFinishEditing();
-        return;
-      }
-      const now = performance.now();
-      if (lastTap.current !== null && now - lastTap.current <= 280) {
-        lastTap.current = null;
-        current.onExpose();
-      } else {
-        lastTap.current = now;
-        current.onHome();
-      }
-    },
-    onPointerDown: (event) => {
-      if (!event.isPrimary || event.button !== 0 || !latest.current.visible) {
-        return;
-      }
-      suppressClick.current = false;
-      press.current = {
-        kind: "pointer",
-        id: event.pointerId,
-        x: event.clientX,
-        y: event.clientY,
-        scale: event.currentTarget.getBoundingClientRect().width / event.currentTarget.clientWidth,
-        consumed: false,
-      };
-      event.currentTarget.setPointerCapture(event.pointerId);
-      startClassicHold();
-    },
-    onPointerMove: (event) => {
-      const current = press.current;
-      if (current?.kind !== "pointer" || current.id !== event.pointerId || current.consumed) {
-        return;
-      }
-      const horizontal = Math.abs(event.clientX - current.x) / current.scale;
-      const upward = (current.y - event.clientY) / current.scale;
-      if (horizontal > 12 || Math.abs(upward) > 12) {
-        cancel();
-      }
-    },
-    onPointerUp: (event) => {
-      const current = press.current;
-      if (current?.kind !== "pointer" || current.id !== event.pointerId) {
-        return;
-      }
-      clearHold();
-      press.current = null;
-    },
-    onPointerCancel: cancel,
-    onLostPointerCapture: cancel,
-    onKeyDown: (event) => {
-      if (event.key !== " " && event.key !== "Enter") {
-        return;
-      }
-      event.preventDefault();
-      if (event.repeat || press.current) {
-        return;
-      }
-      suppressClick.current = false;
-      press.current = { kind: "key", key: event.key, consumed: false };
-      startClassicHold();
-    },
-    onKeyUp: (event) => {
-      const current = press.current;
-      if (current?.kind !== "key" || current.key !== event.key) {
-        return;
-      }
-      event.preventDefault();
-      clearHold();
-      press.current = null;
-      if (!current.consumed) {
-        event.currentTarget.click();
-      }
-    },
-    ...(options.deviceModel === "iphone-17" ? swipe : {}),
-    onBlur: (event) => {
-      cancel();
-      lastTap.current = null;
-      if (options.deviceModel === "iphone-17") {
-        swipe.onBlur?.(event);
-      }
+    ...control,
+    onBlur: (e) => {
+      clearTap();
+      control.onBlur?.(e);
     },
   };
 }

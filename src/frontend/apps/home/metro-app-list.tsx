@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { backAction } from "../../foundation/back-action.ts";
+import { useRef, useState, type Ref } from "react";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
 import { pin, unpin, type TileLayout } from "../../../core/launcher/tiles.ts";
 import { Alert } from "../../foundation/alert.tsx";
@@ -44,7 +45,7 @@ interface ListProps extends Pick<HomeProps, "onOpen" | "onUninstall" | "active">
   installed: readonly AppId[];
   layout: TileLayout;
   save: (layout: TileLayout) => void;
-  back: () => void;
+  searchInput: Ref<HTMLInputElement>;
 }
 export function MetroAppList({
   installed,
@@ -53,7 +54,7 @@ export function MetroAppList({
   onOpen,
   onUninstall,
   active,
-  back,
+  searchInput,
 }: ListProps) {
   const [search, setSearch] = useState("");
   const [index, setIndex] = useState(false);
@@ -69,12 +70,10 @@ export function MetroAppList({
   return (
     <>
       <div className="metro-list-head">
-        <button aria-label="返回开始屏幕" onClick={back}>
-          ←
-        </button>
         <span>所有应用</span>
       </div>
       <input
+        ref={searchInput}
         type="search"
         aria-label="搜索应用"
         placeholder="搜索应用"
@@ -132,13 +131,7 @@ export function MetroAppList({
       {index && (
         <div
           className="metro-index"
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.stopPropagation();
-              e.preventDefault();
-              setIndex(false);
-            }
-          }}
+          ref={backAction({ onClick: () => setIndex(false) }, "menu")}
           onClick={() => setIndex(false)}
         >
           {[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((letter) => (

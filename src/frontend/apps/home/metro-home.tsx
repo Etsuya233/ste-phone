@@ -1,5 +1,7 @@
 import {
   useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
   useEffect,
   useRef,
   useState,
@@ -126,6 +128,7 @@ function useStartSwipe(enabled: boolean, list: boolean, showList: (list: boolean
 }
 
 export function MetroHome({
+  actions,
   homeScreen,
   apps,
   active,
@@ -174,6 +177,25 @@ export function MetroHome({
     },
     [onEditingChange],
   );
+  const searchInput = useRef<HTMLInputElement>(null);
+  const [searchFocus, requestSearch] = useState(false);
+  useImperativeHandle(
+    actions,
+    () => ({
+      search() {
+        showList(true);
+        requestSearch(true);
+      },
+    }),
+    [showList],
+  );
+  useLayoutEffect(() => {
+    if (active && list && searchFocus) {
+      searchInput.current!.focus({ preventScroll: true });
+      searchInput.current!.select();
+      requestSearch(false);
+    }
+  }, [active, list, searchFocus]);
   const root = useStartSwipe(active && !edit && !error, list, showList);
   function attempt(fn: () => void) {
     try {
@@ -259,13 +281,13 @@ export function MetroHome({
         key={active ? "visible" : "hidden"}
       >
         <MetroAppList
+          searchInput={searchInput}
           installed={installed}
           layout={layout}
           active={active && list}
           save={save}
           onOpen={onOpen}
           onUninstall={(id) => attempt(() => onUninstall(id))}
-          back={done}
         />
       </div>
       {error && (

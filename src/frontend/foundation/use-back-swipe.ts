@@ -1,3 +1,4 @@
+import { currentBack } from "./back-action.ts";
 import type { PageTransition } from "../system/presentation.ts";
 import { useLayoutEffect } from "react";
 import type { RefObject } from "react";
@@ -20,16 +21,13 @@ function availableBack(stack: HTMLElement) {
   if (
     !document.getSelection()?.isCollapsed ||
     root.activeElement?.matches(":read-write") ||
-    app.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], dialog[open]')
+    currentBack(app, "dialog") ||
+    currentBack(app, "menu")
   ) {
     return null;
   }
-  const button = stack.querySelector<HTMLButtonElement>(
-    ":scope > .navigation-entry--current .ios-nav-back:enabled",
-  );
-  return button && !button.closest("[hidden], [inert]") && button.getClientRects().length
-    ? button
-    : null;
+  const action = currentBack(stack, "page");
+  return action && !action.disabled ? action.onClick : null;
 }
 
 function ownsSwipe(target: Element, stack: HTMLElement) {
@@ -133,7 +131,7 @@ function trackSwipe(
     // Queue rebound first. A synchronous page pop replaces it; a draft guard
     // keeps the current page and receives the ordinary button action only.
     cancel();
-    back?.click();
+    back?.();
   };
   observePageSwipe(stack, signal, move, release, cancel);
 }

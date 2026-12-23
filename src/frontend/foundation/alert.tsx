@@ -1,3 +1,4 @@
+import { backAction } from "./back-action.ts";
 import { useId, useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -72,7 +73,11 @@ export function Alert({
 
   // Keep the alert in the App's coordinate space so device scaling and Expose remain intact.
   return (
-    <div className="ios-alert-overlay" onKeyDown={handleKey}>
+    <div
+      ref={backAction({ onClick: onDismiss }, "dialog")}
+      className="ios-alert-overlay"
+      onKeyDown={handleKey}
+    >
       <div
         ref={panel}
         className="ios-alert"

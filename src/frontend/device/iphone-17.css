@@ -1,7 +1,6 @@
 /* Model geometry and safe areas stay independent of the chosen system skin. */
 :host .phone-panel[data-device="iphone-17"] {
   --status-height: 62px;
-  --safe-bottom: 34px;
 }
 :host [data-device="iphone-17"] .phone-device {
   border-radius: 64px;
@@ -17,12 +16,6 @@
   box-shadow: 0 0 0 3px #030405;
   /* Limit nested backdrop sampling to the display, excluding the black metal bezel. */
   backdrop-filter: blur(0px);
-}
-/* Footer surfaces belong to their pages, including the space beneath the Home indicator. */
-:host [data-device="iphone-17"] .ios-safe-area {
-  background: transparent;
-  backdrop-filter: none;
-  mask-image: none;
 }
 :host [data-device="iphone-17"] .device-camera,
 :host [data-device="iphone-17"] .device-speaker,
@@ -64,50 +57,6 @@
   height: 13px;
   stroke-width: 2;
 }
-:host [data-device="iphone-17"] .software-home {
-  display: grid;
-  isolation: isolate;
-  position: absolute;
-  z-index: 5;
-  bottom: 0;
-  inset-inline: 0;
-  height: var(--safe-bottom);
-  place-items: center;
-  background: transparent;
-  border: 0;
-  backdrop-filter: none;
-}
-:host .phone-panel[data-device="iphone-17"] .software-home-button {
-  touch-action: none;
-  display: grid;
-  place-items: center;
-  /* Override responsive circular-Home dimensions; the whole safe area starts the gesture. */
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-:host [data-device="iphone-17"] .software-home-button span {
-  width: 134px;
-  height: 5px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--ios-ink);
-}
-:host
-  [data-device="iphone-17"]
-  :is(.phone-screen--locked, .phone-screen--unlocking)
-  .software-home-button
-  span,
-:host
-  [data-device="iphone-17"]
-  .phone-screen:has(.home-layer:not(.home-layer--covered))
-  .software-home-button
-  span,
-:host [data-device="iphone-17"] .phone-screen:has(.expose) .software-home-button span {
-  background: #fff;
-}
 :host
   [data-device="iphone-17"]:has(
     .home-layer:not(.home-layer--covered),
@@ -119,9 +68,6 @@
   .phone-close {
   color: #fff;
 }
-:host [data-device="iphone-17"].phone-panel--responsive {
-  --safe-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
-}
 :host [data-device="iphone-17"].phone-panel--responsive .phone-device,
 :host [data-device="iphone-17"].phone-panel--responsive .phone-screen {
   border-radius: 0;
@@ -131,15 +77,4 @@
   top: -4px;
   bottom: auto;
   right: 0;
-}
-/* 全屏时按键叠在内容上，热区只占右侧边距，避免拦截列表行末的选择和操作。 */
-:host [data-device="iphone-17"].phone-panel--responsive .device-power {
-  display: block;
-  z-index: 19;
-  right: 0;
-  width: 12px;
-}
-:host [data-device="iphone-17"].phone-panel--responsive .device-power::before {
-  right: 0;
-  width: 3px;
 }

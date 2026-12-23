@@ -121,27 +121,6 @@
   text-transform: uppercase;
 }
 
-/* Dark-theme responsive iPhone 6s software Home bar; locked/unlocking/asleep stay transparent. */
-:host
-  .phone-panel[data-system-style="nothing"][data-device="iphone-6s"].phone-panel--responsive
-  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
-  .software-home {
-  background: #0c0c0ee8;
-  border-top: 1px solid #26262b;
-  backdrop-filter: blur(18px);
-}
-:host
-  .phone-panel[data-system-style="nothing"][data-device="iphone-6s"].phone-panel--responsive
-  .software-home-button
-  span {
-  border-color: #b4b4be;
-}
-:host .phone-panel[data-system-style="nothing"] .software-home .software-lock {
-  color: var(--nothing-ink-soft);
-}
-:host .phone-panel[data-system-style="nothing"].phone-panel--responsive .phone-close {
-  color: var(--nothing-ink-soft);
-}
 :host [data-system-style="nothing"] .ios-safe-area {
   background: var(--ios-footer-surface);
 }

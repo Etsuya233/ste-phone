@@ -1,3 +1,4 @@
+import { backAction } from "./back-action.ts";
 import { useLayoutEffect, useRef } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
@@ -95,7 +96,12 @@ export function ActionSheet({
 
   // Keep the sheet in the App's coordinate space so device scaling and Expose remain intact.
   return (
-    <div className="ios-action-sheet-layer" onClick={handleBackdrop} onKeyDown={handleKey}>
+    <div
+      ref={backAction({ onClick: onDismiss }, "dialog")}
+      className="ios-action-sheet-layer"
+      onClick={handleBackdrop}
+      onKeyDown={handleKey}
+    >
       <div
         ref={panel}
         className="ios-action-sheet"

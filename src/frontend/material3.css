@@ -352,30 +352,6 @@
   color: #ffffff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 }
-:host
-  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
-  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
-  .software-home {
-  background: var(--md-surface-container);
-  border-top: 1px solid var(--md-outline-variant);
-  backdrop-filter: none;
-}
-:host
-  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
-  .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
-  .software-home-button
-  span {
-  border-color: var(--md-on-surface-variant);
-}
-:host
-  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
-  .software-home
-  .software-lock,
-:host
-  .phone-panel--responsive[data-system-style="material3"][data-color-scheme="dark"][data-device="iphone-6s"]
-  .phone-close {
-  color: var(--md-on-surface);
-}
 :host [data-system-style="material3"][data-color-scheme="dark"] .ios-safe-area {
   background: var(--ios-footer-surface);
 }

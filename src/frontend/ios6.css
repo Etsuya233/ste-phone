@@ -100,9 +100,9 @@
   filter: drop-shadow(0 -1px 0 #00000080);
 }
 
-/* Responsive iPhone 6s software bar in brushed silver; leave locked/sleeping transparent. */
+/* Software bar in brushed silver; leave locked/sleeping transparent. */
 :host
-  .phone-panel--responsive[data-system-style="ios6"][data-device="iphone-6s"]
+  [data-system-style="ios6"][data-controls="screen"]
   .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
   .software-home {
   background: linear-gradient(to bottom, #e5e9f0 0%, #c6cdd9 50%, #b7bfcd 51%, #cdd4df 100%);
@@ -111,7 +111,7 @@
   backdrop-filter: none;
 }
 :host
-  .phone-panel--responsive[data-system-style="ios6"][data-device="iphone-6s"]
+  [data-system-style="ios6"][data-controls="screen"]
   .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
   .software-home
   span {
@@ -120,17 +120,6 @@
     inset 0 1px 2px #00000038,
     0 1px 0 #ffffffcc;
 }
-/* Keep iPhone 17 Home indicator legible above dark TabBar or steel-blue Toolbar footers. */
-:host
-  .phone-panel[data-system-style="ios6"][data-device="iphone-17"]
-  .phone-screen:has(
-    .ios-footer:not(.ios-footer--floating) > :is(.ios-tab-bar, .ios-toolbar, .ios-action-bar)
-  )
-  .software-home-button
-  span {
-  background: #f2f6fc;
-}
-
 /* Glossy curved upper-half reflection sheen on all app icons. */
 :host [data-system-style="ios6"] .ios-icon--app {
   position: relative;

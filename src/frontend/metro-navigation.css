@@ -1,4 +1,4 @@
-/* Large titles scroll naturally with the page. Keep the original accessible back button. */
+/* Large titles scroll naturally with the page. */
 :host [data-system-style="metro"] .ios-page-large-title {
   display: block;
   margin: 6px 16px 16px;
@@ -18,24 +18,17 @@
 }
 :host [data-system-style="metro"] :is(.ios-page--large-title, .ios-page:has(> .pivot)) > .ios-nav {
   border: 0;
-  padding-inline: 10px;
-  gap: 4px;
+  padding-inline: 16px;
+  gap: 0;
   background: var(--ios-surface);
 }
-:host [data-system-style="metro"] .ios-nav .ios-button.ios-nav-back {
-  width: 44px;
-  height: 44px;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--ios-ink);
+:host
+  [data-system-style="metro"]
+  .ios-page--large-title:has(> .ios-nav .ios-nav-side--right:empty):not(:has(> .pivot)) {
+  --nav-height: 0px;
 }
-:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-nav-back-arrow {
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  width: 30px;
-  height: 30px;
-  padding: 3px;
+:host [data-system-style="metro"] .ios-page:has(> .pivot) {
+  --nav-height: 34px;
 }
 :host [data-system-style="metro"] .ios-page--large-title .ios-group {
   margin-inline: 16px;

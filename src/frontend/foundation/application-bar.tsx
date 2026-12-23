@@ -1,3 +1,4 @@
+import { backAction, outsideBackLayer } from "./back-action.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icon.tsx";
 import { Button } from "./button.tsx";
@@ -82,31 +83,26 @@ export function ApplicationBar({ label, items, toolbar, more }: PageActions) {
   const [expanded, setExpanded] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  function collapse() {
+    setExpanded(false);
+    toggle.current!.focus();
+  }
   useEffect(() => {
     if (!expanded) {
       return;
     }
     const element = bar.current!;
     const closeOutside = (event: Event) => {
-      if (!event.composedPath().includes(element)) {
+      if (outsideBackLayer(event, element)) {
         setExpanded(false);
       }
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      setExpanded(false);
-      toggle.current!.focus();
     };
     const controller = new AbortController();
     const options = { capture: true, signal: controller.signal };
     const root = element.closest<HTMLElement>(".phone-panel")!;
     root.addEventListener("pointerdown", closeOutside, options);
     root.addEventListener("focusin", closeOutside, options);
-    root.addEventListener("keydown", escape, options);
+
     return () => controller.abort();
   }, [expanded]);
 
@@ -118,7 +114,10 @@ export function ApplicationBar({ label, items, toolbar, more }: PageActions) {
       ref={bar}
       data-expanded={expanded}
     >
-      <div className="application-commands">
+      <div
+        ref={backAction(expanded ? { onClick: collapse } : undefined, "menu")}
+        className="application-commands"
+      >
         {commands.map((action) => (
           <Button
             key={action.label}

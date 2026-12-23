@@ -1,0 +1,151 @@
+/* Only controls drawn on the screen consume the application's bottom inset. */
+:host [data-controls="screen"][data-navigation="home-button"] {
+  --safe-bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+}
+:host [data-navigation="gestures"] {
+  --safe-bottom: 34px;
+}
+:host [data-navigation="gestures"].phone-panel--responsive {
+  --safe-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+}
+/* Footer surfaces belong to their pages, including the space beneath the Home indicator. */
+:host [data-navigation="gestures"] .ios-safe-area {
+  background: transparent;
+  backdrop-filter: none;
+  mask-image: none;
+}
+:host [data-navigation="gestures"] .software-home {
+  display: grid;
+  isolation: isolate;
+  position: absolute;
+  z-index: 5;
+  bottom: 0;
+  inset-inline: 0;
+  height: var(--safe-bottom);
+  place-items: center;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+}
+:host .phone-panel[data-navigation="gestures"] .software-home-button {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  /* Override responsive circular-Home dimensions; the whole safe area starts the gesture. */
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+:host [data-navigation="gestures"] .software-home-button span {
+  width: 134px;
+  height: 5px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ios-ink);
+}
+:host
+  [data-navigation="gestures"]
+  :is(.phone-screen--locked, .phone-screen--unlocking)
+  .software-home-button
+  span,
+:host
+  [data-navigation="gestures"]
+  .phone-screen:has(.home-layer:not(.home-layer--covered))
+  .software-home-button
+  span,
+:host [data-navigation="gestures"] .phone-screen:has(.expose) .software-home-button span {
+  background: #fff;
+}
+/* 全屏时按键叠在内容上，热区只占右侧边距，避免拦截列表行末的选择和操作。 */
+:host :not([data-navigation="home-button"]).phone-panel--responsive .device-power {
+  display: block;
+  z-index: 19;
+  right: 0;
+  width: 12px;
+}
+:host :not([data-navigation="home-button"]).phone-panel--responsive .device-power::before {
+  right: 0;
+  width: 3px;
+}
+
+/* Fullscreen shells without an island reserve the end of the status bar for Close. */
+:host .phone-panel--responsive:not([data-navigation="home-button"], [data-device="iphone-17"]) {
+  --status-height: 32px;
+}
+:host
+  .phone-panel--responsive:not([data-navigation="home-button"], [data-device="iphone-17"])
+  .status-bar {
+  padding-right: 46px;
+}
+:host
+  .phone-panel--responsive:not([data-navigation="home-button"], [data-device="iphone-17"])
+  .phone-close {
+  top: -6px;
+  bottom: auto;
+  right: 0;
+  color: var(--ios-ink);
+}
+:host
+  .phone-panel--responsive:not([data-navigation="home-button"]):has(
+    .status-bar--light,
+    .phone-screen--asleep,
+    .expose
+  )
+  .phone-close {
+  color: white;
+}
+:host [data-navigation="metro"][data-controls="screen"] {
+  --safe-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+:host [data-navigation="metro"] .software-home:not(:empty) {
+  display: grid;
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 0;
+  height: var(--safe-bottom);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #050505;
+}
+:host .metro-keys {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(3, 1fr);
+  color: white;
+}
+:host .metro-keys[inert] {
+  opacity: 0;
+}
+:host .metro-keys button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  color: inherit;
+}
+:host .metro-keys svg {
+  width: 25px;
+  height: 25px;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  fill: none;
+}
+:host .device-bottom .metro-keys svg {
+  width: 29px;
+  height: 29px;
+}
+:host .metro-keys button:active svg {
+  color: var(--metro-accent);
+  transform: scale(0.89);
+}
+:host .metro-keys button:focus-visible {
+  outline: 2px solid var(--metro-accent);
+  outline-offset: -4px;
+}

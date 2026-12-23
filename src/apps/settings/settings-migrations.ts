@@ -1,6 +1,7 @@
 import { validateTiles, type TileLayout } from "../../core/launcher/tiles.ts";
 import { readSessionSettings } from "./model-connections.ts";
 import {
+  deviceOptions,
   isColorScheme,
   isDisplayMode,
   isSystemStyle,
@@ -220,7 +221,10 @@ export function validateAppearance(value: unknown): void {
   if (appearance.displayMode !== undefined && !isDisplayMode(appearance.displayMode)) {
     throw new Error("不支持的显示模式");
   }
-  if (appearance.deviceModel !== "iphone-6s" && appearance.deviceModel !== "iphone-17") {
+  if (
+    appearance.deviceModel !== "auto" &&
+    !deviceOptions.some(({ value }) => value === appearance.deviceModel)
+  ) {
     throw new Error("不支持的手机外形");
   }
   if (!isSystemStyle(appearance.systemStyle)) {

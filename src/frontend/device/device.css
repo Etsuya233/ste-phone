@@ -183,9 +183,6 @@
 :host .device-island {
   display: none;
 }
-:host .phone-panel--responsive {
-  --safe-bottom: calc(50px + env(safe-area-inset-bottom, 0px));
-}
 :host .phone-panel--responsive .device-stage {
   inset: 0;
   width: 100%;
@@ -218,7 +215,7 @@
   right: 6px;
   color: #555;
 }
-:host .phone-panel--responsive .software-home {
+:host [data-controls="screen"][data-navigation="home-button"] .software-home {
   display: grid;
   position: absolute;
   z-index: 5;
@@ -232,7 +229,7 @@
   backdrop-filter: blur(20px);
   border-top: 1px solid #ffffff40;
 }
-:host .phone-panel--responsive .software-home button {
+:host [data-controls="screen"][data-navigation="home-button"] .software-home button {
   display: grid;
   place-items: center;
   width: 64px;
@@ -240,7 +237,7 @@
   border: 0;
   background: transparent;
 }
-:host .phone-panel--responsive .software-home span {
+:host [data-controls="screen"][data-navigation="home-button"] .software-home span {
   width: 23px;
   height: 23px;
   border: 1.5px solid #8e8e93;

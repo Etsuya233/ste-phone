@@ -1,3 +1,6 @@
+import { useContext } from "react";
+import { SystemPresentation } from "../system/presentation.ts";
+import { backAction, type BackAction } from "./back-action.ts";
 import type { ReactNode } from "react";
 import { Button } from "./button.tsx";
 import { Icon } from "./icon.tsx";
@@ -18,13 +21,14 @@ export function NavBar({
 }: {
   title?: string;
   center?: ReactNode;
-  back?: { label: string; onClick: () => void; disabled?: boolean };
+  back?: BackAction & { label: string };
   right?: ReactNode;
 }) {
+  const { navigation } = useContext(SystemPresentation);
   return (
-    <header className="ios-nav">
+    <header className="ios-nav" ref={backAction(back)}>
       <div className="ios-nav-side">
-        {back ? (
+        {back && !navigation.systemBack ? (
           <Button
             className="ios-nav-back"
             aria-label={back.label}

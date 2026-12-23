@@ -72,7 +72,19 @@ export interface WechatPreferences {
   setHistoryMessageLimit(limit: number): void;
 }
 
-export type DeviceModel = "iphone-6s" | "iphone-17";
+export const deviceOptions = [
+  { value: "iphone-6s", label: "iPhone 6s", detail: "经典边框与圆形按键" },
+  { value: "iphone-17", label: "iPhone 17", detail: "全面屏与灵动岛" },
+  { value: "lumia", label: "Lumia", detail: "彩色一体机身与方角屏幕" },
+] as const;
+export type DeviceModel = (typeof deviceOptions)[number]["value"];
+export type DeviceChoice = DeviceModel | "auto";
+export function resolveDeviceModel({
+  deviceModel,
+  systemStyle,
+}: Pick<AppearanceSnapshot, "deviceModel" | "systemStyle">): DeviceModel {
+  return deviceModel === "auto" ? systemThemeCatalog[systemStyle].defaultDevice : deviceModel;
+}
 export const displayModes = ["auto", "fullscreen", "device"] as const;
 export type DisplayMode = (typeof displayModes)[number];
 
@@ -117,7 +129,7 @@ export {
 };
 export interface AppearanceSnapshot {
   readonly displayMode: DisplayMode;
-  readonly deviceModel: DeviceModel;
+  readonly deviceModel: DeviceChoice;
   readonly systemStyle: SystemStyle;
   readonly colorScheme: ColorScheme;
   readonly accentColor: string | null;
@@ -126,7 +138,7 @@ export interface AppearanceSettings {
   getSnapshot(): AppearanceSnapshot;
   subscribe(listener: () => void): () => void;
   setDisplayMode(value: DisplayMode): void;
-  setDeviceModel(value: DeviceModel): void;
+  setDeviceModel(value: DeviceChoice): void;
   setSystemStyle(value: SystemStyle): void;
   setColorScheme(value: ColorScheme, style?: SystemStyle): void;
   setAccentColor(value: string, style?: SystemStyle): void;

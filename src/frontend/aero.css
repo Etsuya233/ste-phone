@@ -151,9 +151,9 @@
     0 0 10px rgba(0, 122, 184, 0.45);
 }
 
-/* Responsive iPhone 6s software bar gets crystal Aero chrome without affecting iPhone 17. */
+/* Software Home bar */
 :host
-  .phone-panel--responsive[data-device="iphone-6s"][data-system-style="aero"]
+  [data-controls="screen"][data-system-style="aero"]
   .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
   .software-home {
   background: var(--aero-glass-bar);
@@ -162,7 +162,7 @@
   backdrop-filter: blur(14px) saturate(1.5);
 }
 :host
-  .phone-panel--responsive[data-device="iphone-6s"][data-system-style="aero"]
+  [data-controls="screen"][data-system-style="aero"]
   .phone-screen:not(.phone-screen--locked, .phone-screen--unlocking, .phone-screen--asleep)
   .software-home-button
   span {

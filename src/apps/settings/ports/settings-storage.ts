@@ -1,7 +1,7 @@
 import type { TileLayout } from "../../../core/launcher/tiles.ts";
 import type {
   ColorScheme,
-  DeviceModel,
+  DeviceChoice,
   DisplayMode,
   GameAgentOptions,
   MindReaderChatMode,
@@ -20,7 +20,7 @@ import type {
 export type Wallpaper = { kind: "gradient" } | { kind: "image"; path: string };
 export interface StoredAppearance {
   readonly displayMode?: DisplayMode;
-  readonly deviceModel: DeviceModel;
+  readonly deviceModel: DeviceChoice;
   readonly systemStyle: SystemStyle;
   readonly colorSchemes?: Partial<Record<SystemStyle, ColorScheme>>;
   readonly accentColors?: Partial<Record<SystemStyle, string>>;

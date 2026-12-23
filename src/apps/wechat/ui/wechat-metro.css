@@ -119,9 +119,9 @@
   --wechat-avatar-size: 34px;
 }
 :host [data-system-style="metro"] .wechat-chat > .ios-nav {
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  gap: 8px;
-  padding-inline: 8px;
+  grid-template-columns: 0 minmax(0, 1fr) 44px;
+  gap: 0;
+  padding-inline: 16px 8px;
   border: 0;
 }
 :host [data-system-style="metro"] .wechat-chat .ios-nav h1 {

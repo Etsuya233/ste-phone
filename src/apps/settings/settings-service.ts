@@ -38,7 +38,7 @@ import type {
 export type * from "./ports/settings-storage.ts";
 export const defaultSettings: PhoneSettings = {
   version: 9,
-  appearance: { deviceModel: "iphone-6s", systemStyle: "classic" },
+  appearance: { deviceModel: "auto", systemStyle: "classic" },
   performance: defaultPerformance,
   wechatSendMode: "delayed",
   wechatHistoryMessageLimit: 100,

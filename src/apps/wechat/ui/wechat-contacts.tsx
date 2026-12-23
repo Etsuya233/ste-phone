@@ -1,3 +1,4 @@
+import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { useMemo, useRef, useState } from "react";
 import {
   Button,
@@ -70,14 +71,15 @@ export function WechatContacts({
           className="wechat-contact-index"
           role="group"
           aria-label="按首字母定位"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.stopPropagation();
-              event.preventDefault();
-              setExpanded(false);
-              index.current!.focus();
-            }
-          }}
+          ref={backAction(
+            {
+              onClick: () => {
+                setExpanded(false);
+                index.current!.focus();
+              },
+            },
+            "menu",
+          )}
         >
           {[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ#"].map((letter) => (
             <Button key={letter} disabled={!groups.has(letter)} onClick={() => jump(letter)}>

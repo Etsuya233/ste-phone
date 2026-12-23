@@ -1,3 +1,4 @@
+import { resolveDeviceModel } from "../apps/settings/public.ts";
 import type {
   WallpaperReader,
   HomeScreenSettings,
@@ -63,12 +64,15 @@ export function PhoneApp({
   const systemMotionEnabled = useSystemMotionEnabled(systemAnimations);
   const presentation = presentationFor(selectedAppearance.systemStyle);
   usePressTilt(panel, systemMotionEnabled && presentation.press === "tilt");
-  const device = deviceModels[selectedAppearance.deviceModel];
+  const deviceModel = resolveDeviceModel(selectedAppearance);
+  const device = deviceModels[deviceModel];
   const { displayMode } = selectedAppearance;
   const fullscreen =
     appFullscreen ||
     displayMode === "fullscreen" ||
     (displayMode === "auto" && responsive && layout.width <= 480);
+  const onScreen =
+    fullscreen || !device.bottomControls || presentation.navigation.placement === "screen";
   const canDrag = !fullscreen && (displayMode === "device" || draggable);
   const scale = fullscreen
     ? 1
@@ -142,7 +146,9 @@ export function PhoneApp({
         ref={panel}
         id="ste-phone-panel"
         className={`phone-panel ${fullscreen ? "phone-panel--responsive" : ""}`}
-        data-device={selectedAppearance.deviceModel}
+        data-device={deviceModel}
+        data-navigation={presentation.navigation.id}
+        data-controls={onScreen ? "screen" : "bezel"}
         data-press={presentation.press}
         data-system-style={selectedAppearance.systemStyle}
         data-color-scheme={selectedAppearance.colorScheme}
@@ -192,7 +198,8 @@ export function PhoneApp({
                   visible={open}
                   wallpaper={wallpaper}
                   homeScreen={homeScreen}
-                  deviceModel={selectedAppearance.deviceModel}
+                  deviceModel={deviceModel}
+                  onScreen={onScreen}
                   systemStyle={selectedAppearance.systemStyle}
                   apps={apps}
                   appLimit={appLimit}

@@ -3,7 +3,8 @@ import {
   systemThemeCatalog,
   type AppearanceSettings,
   type ColorScheme,
-  type DeviceModel,
+  deviceOptions,
+  type DeviceChoice,
   type DisplayMode,
   type SystemStyle,
   type ThemeAccentPreset,
@@ -23,10 +24,6 @@ const displayChoices: Choice<DisplayMode>[] = [
   { value: "auto", label: "自动", detail: "窄屏全屏显示，宽屏显示完整机身" },
   { value: "fullscreen", label: "全屏", detail: "隐藏边框，铺满当前窗口" },
   { value: "device", label: "真实手机", detail: "保留完整机身，按窗口大小等比缩放" },
-];
-const deviceChoices: Choice<DeviceModel>[] = [
-  { value: "iphone-6s", label: "iPhone 6s", detail: "经典边框与实体 Home 键" },
-  { value: "iphone-17", label: "iPhone 17", detail: "全面屏与灵动岛" },
 ];
 const systemChoices: Choice<SystemStyle>[] = [
   { value: "classic", label: "经典 iOS", detail: "简洁的平面控件与导航" },
@@ -127,6 +124,11 @@ export function AppearancePage({
   const saved = useSyncExternalStore(appearance.subscribe, appearance.getSnapshot);
   const [error, setError] = useState("");
   const currentSpec = systemThemeCatalog[saved.systemStyle];
+  const recommended = deviceOptions.find(({ value }) => value === currentSpec.defaultDevice)!;
+  const deviceChoices: Choice<DeviceChoice>[] = [
+    { value: "auto", label: "跟随系统风格", detail: "当前推荐 · " + recommended.label },
+    ...deviceOptions,
+  ];
   const hasThemeOptions = currentSpec.supportsColorScheme || Boolean(currentSpec.accents?.length);
 
   function saveSelection(save: () => void) {
@@ -144,19 +146,6 @@ export function AppearancePage({
           {error}
         </p>
       ) : null}
-      <AppearanceChoices
-        title="显示模式"
-        choices={displayChoices}
-        selected={saved.displayMode}
-        onSelect={(mode) => saveSelection(() => appearance.setDisplayMode(mode))}
-      />
-      <AppearanceChoices
-        title="手机外形"
-        description="手机外形与系统风格可以自由搭配。"
-        choices={deviceChoices}
-        selected={saved.deviceModel}
-        onSelect={(model) => saveSelection(() => appearance.setDeviceModel(model))}
-      />
       <AppearanceChoices
         title="系统风格"
         description="选择后立即应用，当前页面与应用内容保留。"
@@ -186,6 +175,19 @@ export function AppearancePage({
           ) : null}
         </GroupedList>
       ) : null}
+      <AppearanceChoices
+        title="手机外形"
+        description="可固定机身外形。导航和解锁方式始终跟随系统风格。"
+        choices={deviceChoices}
+        selected={saved.deviceModel}
+        onSelect={(model) => saveSelection(() => appearance.setDeviceModel(model))}
+      />
+      <AppearanceChoices
+        title="显示模式"
+        choices={displayChoices}
+        selected={saved.displayMode}
+        onSelect={(mode) => saveSelection(() => appearance.setDisplayMode(mode))}
+      />
     </AppPage>
   );
 }

@@ -1,3 +1,5 @@
+import type { DeviceModel } from "./public.ts";
+
 export const systemStyles = [
   "classic",
   "ios26",
@@ -30,6 +32,7 @@ export interface ThemeAccentPreset {
 
 export interface SystemThemeSpec {
   readonly id: SystemStyle;
+  readonly defaultDevice: DeviceModel;
   readonly defaultColorScheme: ColorScheme;
   readonly supportsColorScheme: boolean;
   readonly defaultAccent?: string;
@@ -59,16 +62,19 @@ export const metroAccentPresets: readonly ThemeAccentPreset[] = [
 export const systemThemeCatalog: Record<SystemStyle, SystemThemeSpec> = {
   classic: {
     id: "classic",
+    defaultDevice: "iphone-6s",
     defaultColorScheme: "light",
     supportsColorScheme: false,
   },
   ios26: {
     id: "ios26",
+    defaultDevice: "iphone-17",
     defaultColorScheme: "light",
     supportsColorScheme: false,
   },
   material3: {
     id: "material3",
+    defaultDevice: "iphone-17",
     defaultColorScheme: "light",
     supportsColorScheme: true,
     defaultAccent: "mint",
@@ -76,21 +82,25 @@ export const systemThemeCatalog: Record<SystemStyle, SystemThemeSpec> = {
   },
   ios6: {
     id: "ios6",
+    defaultDevice: "iphone-6s",
     defaultColorScheme: "light",
     supportsColorScheme: false,
   },
   aero: {
     id: "aero",
+    defaultDevice: "iphone-6s",
     defaultColorScheme: "light",
     supportsColorScheme: false,
   },
   dark: {
     id: "dark",
+    defaultDevice: "iphone-17",
     defaultColorScheme: "dark",
     supportsColorScheme: false,
   },
   metro: {
     id: "metro",
+    defaultDevice: "lumia",
     defaultColorScheme: "dark",
     supportsColorScheme: true,
     defaultAccent: "cobalt",
@@ -98,6 +108,7 @@ export const systemThemeCatalog: Record<SystemStyle, SystemThemeSpec> = {
   },
   nothing: {
     id: "nothing",
+    defaultDevice: "iphone-17",
     defaultColorScheme: "dark",
     supportsColorScheme: false,
   },

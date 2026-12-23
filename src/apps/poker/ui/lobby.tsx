@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { backAction } from "../../../frontend/foundation/back-action.ts";
+import { useState } from "react";
 import { Alert, Button, Page } from "../../../frontend/foundation/foundation.tsx";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
 import type { Person, PokerSnapshot, Rules } from "../domain.ts";
@@ -59,19 +60,10 @@ export function Lobby({
   const incomplete = ids.length < count || missingSeats.length > 0;
   const ready = !loading && !state.error && !incomplete && !!models.selected;
 
-  useEffect(() => {
-    if (editingSeat === null && !apiOpen) {
-      return;
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setEditingSeat(null);
-        setApiOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editingSeat, apiOpen]);
+  function closeSheet() {
+    setEditingSeat(null);
+    setApiOpen(false);
+  }
 
   function commitPlan(next: SavedSeatPlan) {
     setEdits({ scopeKey, plan: next });
@@ -316,6 +308,7 @@ export function Lobby({
               }}
             >
               <div
+                ref={backAction({ onClick: closeSheet }, "dialog")}
                 className="poker-sheet"
                 role="dialog"
                 aria-modal="true"

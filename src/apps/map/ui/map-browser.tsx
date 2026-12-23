@@ -1,3 +1,4 @@
+import { backAction, outsideBackLayer } from "../../../frontend/foundation/back-action.ts";
 import { useEffect, useRef, type RefObject } from "react";
 import type { MapDocument, MapFeature } from "../map.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
@@ -40,7 +41,7 @@ export function MapSearch({
     const dismiss = (event: PointerEvent) => {
       // Shadow DOM 外的监听点只能拿到宿主节点，用 composedPath 判断真实目标。
       const node = container.current;
-      if (node && !event.composedPath().includes(node)) {
+      if (node && outsideBackLayer(event, node)) {
         onClose();
       }
     };
@@ -58,7 +59,12 @@ export function MapSearch({
         }
       }}
     >
-      <div className="map-search-field" data-search-field onClick={() => inputRef.current?.focus()}>
+      <div
+        ref={backAction(open ? { onClick: onCancel } : undefined, "menu")}
+        className="map-search-field"
+        data-search-field
+        onClick={() => inputRef.current?.focus()}
+      >
         <svg className="map-search-icon" viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="7" cy="7" r="4.4" />
           <path d="m10.3 10.3 3.4 3.4" />

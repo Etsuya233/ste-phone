@@ -1,3 +1,4 @@
+import { backAction } from "../../../frontend/foundation/back-action.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Page } from "../../../frontend/foundation/foundation.tsx";
 import { AgentActivityButton } from "../../../frontend/agent/agent-history.tsx";
@@ -111,21 +112,15 @@ export function PokerTable(props: TableProps) {
     }
   }
 
-  function onKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      if (sheet) {
-        e.stopPropagation();
-        e.preventDefault();
-        setSheet(undefined);
-      } else if (ledgerMode === "expanded") {
-        e.stopPropagation();
-        e.preventDefault();
-        setLedgerMode("docked");
-      } else if (quickChat) {
-        e.stopPropagation();
-        e.preventDefault();
-        setQuickChat(false);
-      }
+  function back() {
+    if (sheet) {
+      setSheet(undefined);
+    } else if (ledgerMode === "expanded") {
+      setLedgerMode("docked");
+    } else if (quickChat) {
+      setQuickChat(false);
+    } else {
+      props.onBack();
     }
   }
 
@@ -150,7 +145,7 @@ export function PokerTable(props: TableProps) {
         className="poker-stage"
         data-foreground={playback.foreground}
         data-ledger={ledgerMode}
-        onKeyDown={onKeyDown}
+        ref={backAction({ onClick: back }, sheet ? "dialog" : "page")}
       >
         <TableHeader
           {...props}

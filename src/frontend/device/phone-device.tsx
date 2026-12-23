@@ -29,7 +29,8 @@ import type {
 import { deviceModels } from "./device-models.ts";
 import { LockScreen, SleepingScreen } from "./lock-screen.tsx";
 import { useScreenLock } from "./use-screen-lock.ts";
-import { useHomeControl } from "./use-home-control.ts";
+import { SystemControls } from "./system-controls.tsx";
+import type { DesktopActions } from "../apps/home/desktop.ts";
 import { Expose } from "./expose.tsx";
 import { createExposeLayout } from "./expose-layout.ts";
 import { emptyExposeDrag as emptyDrag, useExposeViewport } from "./use-expose-viewport.ts";
@@ -59,6 +60,7 @@ export function PhoneDevice({
   wallpaper,
   homeScreen,
   deviceModel,
+  onScreen,
   systemStyle,
   apps,
   appLimit,
@@ -78,6 +80,7 @@ export function PhoneDevice({
   wallpaper: WallpaperReader;
   homeScreen: HomeScreenSettings;
   deviceModel: DeviceModel;
+  onScreen: boolean;
   systemStyle: SystemStyle;
   apps: Record<AppId, AppDefinition>;
   appLimit: number | null;
@@ -86,7 +89,8 @@ export function PhoneDevice({
   const screen = useRef<HTMLDivElement>(null);
   const workspace = useRef<HTMLDivElement>(null);
   const motionEnabled = useSystemMotion();
-  const { desktop } = presentationFor(systemStyle);
+  const { desktop, navigation } = presentationFor(systemStyle);
+  const desktopActions = useRef<DesktopActions>(null);
   const Desktop = desktops[desktop];
   const gridDesktop = desktop === "grid";
   const lock = useScreenLock(screen, visible);
@@ -175,8 +179,9 @@ export function PhoneDevice({
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(screen.current!);
+    observer.observe(screen.current!.querySelector<HTMLElement>(".software-home")!);
     return () => observer.disconnect();
-  }, [visible, deviceModel]);
+  }, [visible, deviceModel, navigation, onScreen]);
   const completeQuit = () => {
     const removedIndex = session.recent.indexOf(quittingApp!);
     apps[quittingApp!].onQuit?.();
@@ -212,7 +217,8 @@ export function PhoneDevice({
     // Keep Home focused for a second keyboard press, and preserve input made during entry.
     const focused = (screen.current!.getRootNode() as ShadowRoot).activeElement;
     if (
-      (page === "home" && focused?.matches(".device-home, .software-home-button")) ||
+      (page === "home" &&
+        focused?.closest(".device-home, .software-home-button, .home-layer:not([inert])")) ||
       (page !== "home" && focused?.closest(".app-layer:not([hidden])"))
     ) {
       return;
@@ -343,37 +349,38 @@ export function PhoneDevice({
     }
     setExposeDrag(emptyDrag);
   };
-  const homeControl = useHomeControl({
-    workspace,
-    exposeLayout,
-    deviceModel,
-    visible,
-    sessionKey: page,
-    lockState: lock.state,
-    editingHome,
-    onFinishEditing: () => setEditingHome(false),
-    wake: lock.wake,
-    unlock: lock.unlock,
-    onHome: () => {
-      if (editingHome) {
+  const controls = (
+    <SystemControls
+      key={deviceModel + navigation.id}
+      navigation={navigation.id}
+      workspace={workspace}
+      exposeLayout={exposeLayout}
+      onScreen={onScreen}
+      visible={visible}
+      sessionKey={page}
+      lockState={lock.state}
+      editingHome={editingHome}
+      onFinishEditing={() => setEditingHome(false)}
+      wake={lock.wake}
+      unlock={lock.unlock}
+      power={lock.power}
+      onHome={() => {
         setEditingHome(false);
-      } else {
         home();
-      }
-    },
-    onExpose: () => {
-      setEditingHome(false);
-      expose();
-    },
-  });
-  const homeLabel =
-    lock.state === "unlocked"
-      ? deviceModel === "iphone-17"
-        ? "Home，上滑返回主屏幕，上滑停留查看后台；也可单击返回、双击查看后台"
-        : "Home，单击返回主屏幕，双击查看后台"
-      : deviceModel === "iphone-6s"
-        ? "Home，短按唤醒，长按解锁"
-        : "Home，向上滑动解锁";
+      }}
+      onExpose={() => {
+        setEditingHome(false);
+        expose();
+      }}
+      onSearch={() => {
+        if (transition === "leaving" || transition === "expose-home") {
+          return;
+        }
+        home();
+        desktopActions.current!.search();
+      }}
+    />
+  );
   return (
     <div className="phone-device">
       <span className="device-mute" aria-hidden="true" />
@@ -383,7 +390,7 @@ export function PhoneDevice({
         type="button"
         className="device-power"
         aria-label={lock.state === "asleep" ? "唤醒屏幕" : "锁屏"}
-        onPointerDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={lock.power}
       />
       <div
@@ -428,6 +435,7 @@ export function PhoneDevice({
             inert={page !== "home" || !interactive}
           >
             <Desktop
+              actions={desktopActions}
               apps={apps}
               wallpaperUrl={
                 selectedSettings.wallpaper.kind === "image" ? selectedSettings.url : undefined
@@ -533,7 +541,7 @@ export function PhoneDevice({
         {visible && lock.state === "asleep" ? <SleepingScreen onWake={lock.wake} /> : null}
         {visible && (lock.state === "locked" || lock.state === "unlocking") ? (
           <LockScreen
-            deviceModel={deviceModel}
+            swipeToUnlock={navigation.unlock === "swipe"}
             wallpaper={selectedSettings}
             onUnlock={lock.unlock}
             unlocking={lock.state === "unlocking"}
@@ -542,35 +550,12 @@ export function PhoneDevice({
         ) : null}
         <div
           className="software-home"
-          inert={deviceModel === "iphone-17" && lock.state === "asleep"}
+          inert={navigation.unlock === "swipe" && lock.state === "asleep"}
         >
-          {deviceModel === "iphone-6s" ? (
-            <button
-              type="button"
-              className="software-lock"
-              aria-label="锁屏"
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={lock.power}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="5" y="10" width="14" height="11" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-              </svg>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="software-home-button"
-            aria-label={homeLabel}
-            {...homeControl}
-          >
-            <span />
-          </button>
+          {onScreen && controls}
         </div>
       </div>
-      <div className="device-bottom">
-        <button type="button" className="device-home" aria-label={homeLabel} {...homeControl} />
-      </div>
+      <div className="device-bottom">{!onScreen && controls}</div>
     </div>
   );
 }

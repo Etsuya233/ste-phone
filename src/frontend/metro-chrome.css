@@ -3,9 +3,9 @@
 /* NavBar: flat canvas, 2px accent rule, left-aligned light title, sharp outlined buttons. */
 :host [data-system-style="metro"] .ios-nav,
 :host [data-system-style="metro"] .ios-nav:has(.ios-nav-actions) {
-  padding-inline: 10px;
+  padding-inline: 16px;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
-  gap: 10px;
+  gap: 0;
   background: var(--ios-bar);
   backdrop-filter: none;
   border-bottom: 2px solid var(--metro-accent);
@@ -27,18 +27,6 @@
   color: var(--metro-ink);
   font-size: 13px;
   font-weight: 600;
-}
-:host [data-system-style="metro"] .ios-nav .ios-nav-back {
-  padding-inline: 6px;
-}
-:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-icon,
-:host [data-system-style="metro"] .ios-nav .ios-nav-back-label {
-  display: none;
-}
-:host [data-system-style="metro"] .ios-nav .ios-nav-back .ios-nav-back-arrow {
-  display: inline-flex;
-  width: 20px;
-  height: 20px;
 }
 :host [data-system-style="metro"] .ios-nav-actions {
   gap: 6px;

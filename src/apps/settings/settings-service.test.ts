@@ -1,3 +1,4 @@
+import { resolveDeviceModel } from "./public.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -112,6 +113,7 @@ test("version 1 migration discards host backgrounds and external URLs while pres
     });
     assert.deepEqual(service.getState(), {
       ...defaultSettings,
+      appearance: { deviceModel: "iphone-6s", systemStyle: "classic" },
       homeLayout: legacyHomeLayout,
       wallpaper: { kind: "gradient" },
       blur: true,
@@ -215,6 +217,7 @@ test("version 2 migration preserves wallpaper and starts without connections", (
   });
   assert.deepEqual(service.getState(), {
     ...defaultSettings,
+    appearance: { deviceModel: "iphone-6s", systemStyle: "classic" },
     homeLayout: legacyHomeLayout,
     wallpaper: { kind: "image", path: image.path },
     blur: true,
@@ -787,4 +790,31 @@ test("browser and games remember their own connections independently of the defa
   service.deleteModelConnection("browser-only");
   assert.equal(service.browserModelPreference.getSnapshot(), "browser-only");
   assert.throws(() => service.browserModelPreference.select("browser-only"), /连接不存在/);
+});
+
+test("automatic devices track the theme while a fixed shell survives style changes and reload", () => {
+  let stored: PhoneSettings = structuredClone(defaultSettings);
+  const storage: SettingsStorage = {
+    ...library,
+    read: () => stored,
+    save: (value) => {
+      stored = value;
+    },
+  };
+  const settings = new PhoneSettingsService(storage).appearance;
+  const model = () => resolveDeviceModel(settings.getSnapshot());
+  assert.equal(model(), "iphone-6s");
+  settings.setSystemStyle("metro");
+  assert.equal(model(), "lumia");
+  settings.setSystemStyle("ios26");
+  assert.equal(model(), "iphone-17");
+  settings.setDeviceModel("lumia");
+  settings.setSystemStyle("classic");
+  assert.equal(
+    resolveDeviceModel(new PhoneSettingsService(storage).appearance.getSnapshot()),
+    "lumia",
+  );
+  settings.setDeviceModel("auto");
+  assert.equal(model(), "iphone-6s");
+  assert.equal(stored.appearance.deviceModel, "auto");
 });

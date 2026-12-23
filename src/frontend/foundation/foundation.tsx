@@ -12,6 +12,7 @@ export { Icon } from "./icon.tsx";
 export { Toolbar, TabBar } from "./toolbar.tsx";
 export { AppPage } from "./app-page.tsx";
 export { Page } from "./page.tsx";
+export { backAction, outsideBackLayer, type BackAction } from "./back-action.ts";
 export { NavBar, NavBarActionGroup } from "./nav-bar.tsx";
 export { SafeArea } from "./safe-area.tsx";
 export { GroupedList } from "./grouped-list.tsx";

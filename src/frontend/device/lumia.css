@@ -1,0 +1,72 @@
+/* A thin polycarbonate rim wraps the black glass. Keep the display itself square. */
+:host [data-device="lumia"]:not(.phone-panel--responsive) .phone-device {
+  --shell: var(--metro-accent, #13a6d5);
+  border-radius: 25px / 15px;
+  background:
+    linear-gradient(90deg, #0005, #fff4 1.3%, transparent 3.4% 96.6%, #0003 99%, #0007),
+    var(--shell);
+  box-shadow:
+    0 22px 72px #0007,
+    inset 0 2px 1px #fff5,
+    inset 0 -2px 2px #0006;
+}
+:host [data-device="lumia"]:not(.phone-panel--responsive) .phone-device::before {
+  content: "";
+  position: absolute;
+  inset: 5px 11px;
+  border-radius: 15px / 10px;
+  background: linear-gradient(125deg, #17181a, #050506 29%, #020203 85%, #101013);
+  box-shadow:
+    0 0 0 1px #000,
+    inset 1px 1px 1px #fff3;
+  pointer-events: none;
+}
+:host [data-device="lumia"] .device-bottom {
+  position: relative;
+}
+:host [data-device="lumia"] .device-speaker {
+  top: 23px;
+  height: 5px;
+  background: repeating-linear-gradient(90deg, #1a1b1e 0 1px, #030304 1px 3px);
+}
+:host [data-device="lumia"] .device-top::after {
+  content: "LUMIA";
+  position: absolute;
+  top: 43px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ccc;
+  font:
+    700 14px/1.2 "Segoe UI",
+    sans-serif;
+  letter-spacing: 3px;
+}
+:host [data-device="lumia"] .device-camera {
+  left: 24px;
+  top: 38px;
+  box-shadow: 18px 0 0 -2px #191a20;
+}
+:host [data-device="lumia"]:not(.phone-panel--responsive) .phone-close {
+  top: calc(43px - 22px / var(--device-scale));
+}
+:host [data-device="lumia"] .device-mute {
+  display: none;
+}
+:host [data-device="lumia"] .device-volume {
+  left: auto;
+  right: -3px;
+  top: 114px;
+  height: 48px;
+  background: linear-gradient(90deg, #16181a, #46484b);
+  border-color: #111;
+}
+:host [data-device="lumia"] .device-volume--down {
+  top: 162px;
+}
+:host [data-device="lumia"] .device-power {
+  top: 315px;
+}
+:host [data-device="lumia"] .device-power::before {
+  background: linear-gradient(90deg, #16181a, #46484b);
+  border-color: #111;
+}
