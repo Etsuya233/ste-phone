@@ -4,8 +4,9 @@ import { useState } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { visibleConversations, conversationSummary } from "../conversation-summary.ts";
 import { Button } from "../../../frontend/foundation/button.tsx";
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { ListCell, ListIcon } from "../../../frontend/foundation/list-cell.tsx";
 import type { CharacterProfile } from "../../data-source/public.ts";
 import type { WechatConversation, WechatPerson } from "../wechat.ts";
 import { PersonAvatar, type WechatPageProps } from "./wechat-page.tsx";
@@ -69,11 +70,7 @@ export function WechatHome({
       {(section) => (
         <>
           {state.loading && <p className="wechat-notice">正在读取人物…</p>}
-          {state.error && (
-            <p role="alert" className="wechat-notice">
-              {state.error}
-            </p>
-          )}
+          {state.error && <Notice tone="error">{state.error}</Notice>}
           {section === "发现" ? (
             <WechatDiscover state={state} navigation={navigation} />
           ) : !account ? (
@@ -218,16 +215,47 @@ function WechatMe({
   onOpenSettings(): void;
 }) {
   return (
-    <>
+    <div className="wechat-me">
       <PersonIdentity name={name} path={path} summary={readProfileSummary(profileText)} />
       <GroupedList>
-        <ListCell title="个人资料" onClick={onOpenProfile} />
-        <ListCell title="切换帐号" onClick={onSwitchAccount} />
-        <ListCell title="表情包" onClick={onOpenStickers} />
-        <ListCell title="设置" onClick={onOpenSettings} />
+        <ListCell
+          leading={
+            <ListIcon
+              tint="#0a84ff"
+              path="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"
+            />
+          }
+          title="个人资料"
+          onClick={onOpenProfile}
+        />
+        <ListCell
+          leading={<ListIcon tint="#30b85b" path="M4 8h16l-4-4m4 12H4l4 4" />}
+          title="切换帐号"
+          onClick={onSwitchAccount}
+        />
+        <ListCell
+          leading={
+            <ListIcon
+              tint="#ff9500"
+              path="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM8.5 9v1m7-1v1m-7.5 4q4 6 8 0"
+            />
+          }
+          title="表情包"
+          onClick={onOpenStickers}
+        />
+        <ListCell
+          leading={
+            <ListIcon
+              tint="#85858f"
+              path="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h3m4 0h11M10 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm8 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-8 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"
+            />
+          }
+          title="设置"
+          onClick={onOpenSettings}
+        />
       </GroupedList>
       <WechatSendPreferences preferences={preferences} />
-    </>
+    </div>
   );
 }
 

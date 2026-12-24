@@ -14,6 +14,7 @@
   flex-direction: column;
   max-height: calc(100% - var(--status-height));
   gap: var(--ios-space-small);
+  overflow-wrap: anywhere;
   animation: ios-action-sheet-rise 160ms ease-out;
 }
 :host .ios-action-sheet-group {
@@ -26,7 +27,8 @@
   overscroll-behavior: contain;
 }
 :host .ios-action-sheet-control {
-  overflow: hidden;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 :host .ios-action-sheet-action {
   display: block;
@@ -80,7 +82,13 @@
   }
 }
 
+:host .ios-action-sheet-group:last-child {
+  flex: none;
+}
 :host .ios-action-sheet-description {
+  max-height: 25%;
+  overflow: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 12px;
   border-radius: 12px;

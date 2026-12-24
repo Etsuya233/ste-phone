@@ -1,6 +1,21 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+
+export function ListIcon({ path, tint }: { path: string; tint: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="ios-list-icon"
+      style={{ "--icon-tint": tint } as CSSProperties}
+      viewBox="0 0 24 24"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 export function ListCell({
   title,
+  label,
   leading,
   subtitle,
   value,
@@ -13,8 +28,8 @@ export function ListCell({
   subtitle?: string;
   value?: string;
 } & (
-  | { onClick: () => void; disabled?: boolean; accessory?: never }
-  | { onClick?: never; disabled?: never; accessory?: ReactNode }
+  | { onClick: () => void; label?: string; disabled?: boolean; accessory?: never }
+  | { onClick?: never; label?: never; disabled?: never; accessory?: ReactNode }
 )) {
   const content = (
     <>
@@ -36,6 +51,8 @@ export function ListCell({
     <button
       type="button"
       className="ios-cell ios-cell--action"
+      aria-label={label}
+      aria-description={label ? subtitle : undefined}
       disabled={disabled}
       onClick={onClick}
     >

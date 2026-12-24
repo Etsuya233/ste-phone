@@ -61,6 +61,7 @@ export function SettingsApp({
       {(route, navigation) =>
         route.page === "root" ? (
           <SettingsHome
+            settings={settings}
             navigation={navigation}
             chatBackupStorage={chatBackupStorage}
             onHome={onHome}

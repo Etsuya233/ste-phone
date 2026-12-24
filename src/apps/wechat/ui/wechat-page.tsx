@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { GalleryImage } from "../../gallery/public.ts";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import type { WechatPreferences, WechatSendMode } from "../../settings/public.ts";
@@ -48,7 +49,12 @@ export function PersonAvatar({ name, path }: { name: string; path?: string }) {
     <ProfileAvatar
       className="wechat-avatar"
       path={path}
-      style={{ backgroundColor: `hsl(${hue} 40% 90%)`, color: `hsl(${hue} 42% 30%)` }}
+      style={
+        {
+          "--avatar-background": `hsl(${hue} 40% 90%)`,
+          "--avatar-color": `hsl(${hue} 42% 30%)`,
+        } as CSSProperties
+      }
     >
       {letters[0]}
     </ProfileAvatar>

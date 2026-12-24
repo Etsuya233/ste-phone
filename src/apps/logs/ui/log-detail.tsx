@@ -1,3 +1,4 @@
+import { useCopyText } from "../../../frontend/foundation/use-copy-text.ts";
 import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { useEffect, useState } from "react";
@@ -19,13 +20,11 @@ export function LogDetail({
   active: boolean;
   onBack: () => void;
 }) {
-  const [copyState, setCopyState] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ content: string } | { error: string } | null>(null);
   const status = current?.status;
   useEffect(() => {
     let cancelled = false;
     setDetail(null);
-    setCopyState(null);
     if (active && status !== "unavailable") {
       void logs.getDetails(entry.id).then(
         (content) => {
@@ -48,19 +47,10 @@ export function LogDetail({
     active && status !== "unavailable" && detail && "content" in detail
       ? detail.content
       : undefined;
-  async function copy() {
-    try {
-      if (content === undefined) {
-        return;
-      }
-      await navigator.clipboard.writeText(content);
-      setCopyState("已复制");
-    } catch {
-      setCopyState("复制失败");
-    }
-  }
+  const clipboard = useCopyText(content);
   return (
     <AppPage
+      toast={clipboard.toast}
       title="日志详情"
       back={{ label: "日志", onClick: onBack }}
       actions={{
@@ -70,7 +60,7 @@ export function LogDetail({
             label: "复制",
             icon: "copy",
             disabled: content === undefined,
-            onClick: () => void copy(),
+            onClick: () => void clipboard.copy(content!, "已复制"),
           },
         ],
       }}
@@ -95,9 +85,7 @@ export function LogDetail({
           </p>
         )}
       </section>
-      {copyState ? (
-        <Notice tone={copyState === "已复制" ? "success" : "error"}>{copyState}</Notice>
-      ) : null}
+      {clipboard.error && <Notice tone="error">{clipboard.error}</Notice>}
     </AppPage>
   );
 }

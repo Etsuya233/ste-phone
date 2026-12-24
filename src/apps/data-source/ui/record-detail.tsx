@@ -1,7 +1,8 @@
+import { useCopyText } from "../../../frontend/foundation/use-copy-text.ts";
 import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { ProfileAvatar } from "../../../frontend/images/profile-avatar.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
 import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
@@ -16,7 +17,6 @@ type DetailProps = DataPageProps & { route: Extract<Route, { page: "detail" }> }
 
 export function RecordDetail(props: DetailProps) {
   const { state, navigation, route, source, tables } = props;
-  const [copyResult, setCopyResult] = useState<string>();
   const detail = useDataRead(state, () =>
     source.browse({ ...state.context, id: route.id, table: route.table, limit: 1 }),
   );
@@ -24,17 +24,10 @@ export function RecordDetail(props: DetailProps) {
   const { hostChatId } = state;
   const person = selected?.person;
   const title = tableTitle(tables, route.table);
-  async function copyText(text: string) {
-    setCopyResult(undefined);
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyResult("已复制正文");
-    } catch (error) {
-      setCopyResult("复制失败：" + (error instanceof Error ? error.message : String(error)));
-    }
-  }
+  const clipboard = useCopyText(selected);
   return (
     <AppPage
+      toast={clipboard.toast}
       className="data-page"
       title={title + "详情"}
       back={{ label: route.back, onClick: navigation.pop }}
@@ -56,13 +49,13 @@ export function RecordDetail(props: DetailProps) {
             label: "复制",
             icon: "copy",
             disabled: !selected,
-            onClick: () => void copyText(selected!.text),
+            onClick: () => void clipboard.copy(selected!.text, "已复制正文"),
           },
         ],
       }}
     >
       <DataNotices state={state} status={detail} />
-      {copyResult && <Notice>{copyResult}</Notice>}
+      {clipboard.error && <Notice tone="error">{clipboard.error}</Notice>}
       {selected ? (
         <>
           <h2 className="data-title">

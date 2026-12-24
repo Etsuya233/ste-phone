@@ -1,3 +1,4 @@
+import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useState, useSyncExternalStore } from "react";
 import type { WechatPreferences } from "../../settings/public.ts";
 import { SegmentedControl } from "../../../frontend/foundation/segmented-control.tsx";
@@ -26,7 +27,7 @@ export function WechatSendPreferences({ preferences }: { preferences: WechatPref
           }
         }}
       />
-      {error && <p role="alert">{error}</p>}
+      {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
 }

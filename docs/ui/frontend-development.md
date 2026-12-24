@@ -50,6 +50,8 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 底部导航使用 `TabBar`，传入 `label`、`items`、`value` 和 `onSelect`。每项提供 `name` 和 `icon`，组件自动为当前项设置 `aria-current="page"`。实心图标内部需反白的细节标为 `ios-tab-icon-detail`。iOS 26 的悬浮样式由 `ios26-tab-bar.css` 统一提供。
 
+分组菜单共用 `GroupedList` 和 `ListCell`，有图标时可在 `leading` 传入 `ListIcon`。应用提供图形和色彩，主题控制外形和间距。带动态副标题的操作行可传入稳定的 `label`，读屏器会把副标题作为描述。Metro 的菜单在普通页、大标题页和 Pivot 页都使用无框大字，次要说明放在下方。iOS 26 的分隔线从正文起点向右延伸，头像等自绘前缀可在行上设置 `--separator-start`。
+
 `Switch` 使用受控 `checked` / `onCheckedChange`，`SegmentedControl` 使用受控 `value` / `onValueChange`；状态属于调用页面，不在组件内部复制或持久化。分段控件使用同组原生 radio 的键盘行为。`ListCell` 的点击行与带尾部交互控件的静态行分开使用，避免嵌套按钮。按钮默认 `type="button"`，用于表单提交时显式指定 `type="submit"`。
 
 Foundation 组件应用位于 `src/apps/foundation/ui/`，可从主屏打开，也可通过独立预览的 `?foundation=1` 快捷进入。应用共用生产组件和 CSS，自有样式只调整布局；开发预览入口仍位于 `docs/ui/`，生产代码不引用该入口。新增组件需有实际页面或明确的组件应用验收场景。
@@ -64,7 +66,7 @@ Foundation 组件应用位于 `src/apps/foundation/ui/`，可从主屏打开，�
 
 桌面布局由 `presentationFor(style).desktop` 选择，组件在 `frontend/apps/home/desktop.ts` 中登记。应用商店、应用启动和自动化统一读取 `homeScreen.getInstalled()`。图标桌面的 grid 与 Dock 仍保存完整的安装顺序，Metro 另存 `metroHome`，取消固定只改磁贴，卸载同步移除两处入口。新安装的应用可从「所有应用」固定到开始屏幕。
 
-Metro 的列表和磁贴只通过 Tilt 反馈按压，主题色保留给选中状态和磁贴本身。自绘列表按钮使用 `data-pressable`，按下时保持原有底色、文字颜色和透明度。系统按键和状态栏禁止长按选字，应用正文和输入框仍允许选择。长按键只拦截原生菜单，WebKit 需要保留 `pointerdown` 默认行为以生成短按点击。
+Metro 的列表和磁贴只通过 Tilt 反馈按压，主题色保留给选中状态和磁贴本身。自绘列表按钮使用 `data-pressable`，按下时保持原有底色、文字颜色和透明度。Tilt 只跟踪当前指针，移动达到 7 个逻辑像素或取消触摸即解除，不抢占横滑、列表滚动或磁贴编辑。系统按键和状态栏禁止长按选字，应用正文和输入框仍允许选择。长按键只拦截原生菜单，WebKit 需要保留 `pointerdown` 默认行为以生成短按点击。
 
 透视壁纸按开始屏幕可视区域等比裁剪，各磁贴显示同一画面的对应部分。`metro-home.tsx` 同步滚动位置与视差进度，`metro-start.css` 定义裁剪位置与视差幅度。关闭动画时仍补偿滚动位移，使壁纸固定在屏幕上。
 
@@ -88,7 +90,7 @@ device/lock-screen.tsx 和状态栏共用分钟校时。useUnlockSwipe 按逻辑
 
 完整机身缩放使用布局视口尺寸，键盘后的可见视口只参与窗口位置和输入避让；触控主输入设备中，输入引发的同宽布局高度收缩保留输入前高度，直到键盘收起。宽度变化后重算比例，桌面真实窗口调整仍生效。视口订阅、帧调度和键盘阶段归 `device/use-phone-viewport.ts`；输入避让先按 Page 的 scroll-padding 滚动手机内部内容，再移动机身让焦点输入框位于可见视口内。可见区域必须先由 fixed dialog 的 client rect 与 CSS top 校准到输入框所在坐标系，避免 Safari 在键盘平移后重复计算 offsetTop。切换输入框、textarea 增高、键盘收起及窗口关闭均重新测量或清除偏移，不滚动 ST 文档。
 
-`src/bootstrap/create-phone.tsx` 向外壳提供各 App 的渲染定义，外壳只管理挂载与界面生命周期，不导入各 App 内部实现。各 App 首次打开时挂载，Home 退到后台；Expose 随系统风格展示真实页面预览：经典横向卡片、iOS 26 大圆角叠放卡片或 Metro 直角大卡片，只有明确退出动画完成才卸载 App 页面。手动调低应用数量上限时，设置页和设备共用 `appsBeyondLimit` 算出最久未使用的页面，先确认退出名单再保存。dialog 关闭保留 `PhoneDevice` 和各 App 的内存会话，重开恢复原前台页，刷新 ST 结束会话。后台 App 保持 DOM，平时使用 `hidden`；Expose 只在原父节点上缩放、位移这些页面，内容 wrapper 始终按 `active` 使用 `inert` 与 `aria-hidden`。预览点击和手势由独立透明层处理，不复制 App、截取页面或改变组件 key。应用启动和后台选卡为 240ms，从前台上滑松手进入后台时保留最后一帧的位置、缩放和圆角，过渡 360ms 到选中卡片，恢复为 320ms，退出单卡为 230ms。后台应用的导航回调引用稳定，拖动按动画帧更新卡片和点击区域，屏外卡片用 content-visibility 暂停绘制。秒表使用 `performance.now()` 累计后台时间，`active` 只允许前台执行显示 RAF；状态栏关闭时停止时钟定时器。DB 滚动监听与恢复仅在前台页执行，避免隐藏容器的零尺寸污染按聊天的滚动缓存。
+`src/bootstrap/create-phone.tsx` 向外壳提供各 App 的渲染定义，外壳只管理挂载与界面生命周期，不导入各 App 内部实现。各 App 首次打开时挂载，Home 退到后台；Expose 随系统风格展示真实页面预览：经典横向卡片、iOS 26 大圆角叠放卡片或 Metro 直角大卡片，只有明确退出动画完成才卸载 App 页面。手动调低应用数量上限时，设置页和设备共用 `appsBeyondLimit` 算出最久未使用的页面，先确认退出名单再保存。dialog 关闭保留 `PhoneDevice` 和各 App 的内存会话，重开恢复原前台页，刷新 ST 结束会话。后台 App 保持 DOM，平时使用 `hidden`；Expose 只在原父节点上缩放、位移这些页面，内容 wrapper 始终按 `active` 使用 `inert` 与 `aria-hidden`。预览点击和手势由独立透明层处理，不复制 App、截取页面或改变组件 key。默认启动和后台选卡为 240ms，从前台上滑松手进入后台时保留最后一帧的位置、缩放和圆角，过渡 360ms 到选中卡片，默认恢复为 320ms，退出单卡为 230ms。iOS 26 从图标展开，启动和恢复均为 340ms。Metro 启动翻转 340ms，退出翻转 300ms，恢复时用 245ms 放大当前卡片。后台应用的导航回调引用稳定，拖动按动画帧更新卡片和点击区域，屏外卡片用 content-visibility 暂停绘制。秒表使用 `performance.now()` 累计后台时间，`active` 只允许前台执行显示 RAF；状态栏关闭时停止时钟定时器。DB 滚动监听与恢复仅在前台页执行，避免隐藏容器的零尺寸污染按聊天的滚动缓存。
 
 Metro 短按返回执行前台返回动作，按住 600ms 进入 Expose。经典风格的实体与软件 Home 单击立即返回主屏，280ms 内再次按下进入 Expose。首次返回导致的页面变化保留双击识别。手势导航使用底部 Home 条，快速上滑松手返回主屏，上滑按住时只让前台应用跟手缩放，其他应用保持隐藏，松手时才按速度和停留状态决定是否进入 Expose，下拉可撤销，12 个逻辑像素内的轻微抖动不重置停留起点，触摸区域覆盖整个底部安全区。Home 控制器集中持有长按、上滑停留、指针与键盘归属，关闭、页面变化、切机型、失焦、指针取消及卸载均取消未完成操作，进入锁屏时清除双击记录；经典 Home 从黑屏唤醒到锁屏可保留同一次 Home 长按计时。已触发长按或手势后抑制迟到 click，避免再次导航。
 
@@ -106,7 +108,9 @@ Metro 短按返回执行前台返回动作，按住 600ms 进入 Expose。经典
 
 Core 在 `src/core/ai/public.ts` 声明绑定连接快照的 `createStream` 契约。生产传输在 `src/infrastructure/host/ai-transport.ts` 分开处理宿主 CSRF 头与上游参数。Pi 通过每次调用的 `options.sessionId` 传递会话归属。请求日志保留模型输入和错误原文，排查问题时注意上游可能回显凭据。
 
-Foundation Alert 在当前 App 的页面坐标内绘制遮罩、圆角半透明面板与底部分隔操作，不使用跨出手机屏幕的顶层 dialog。连接测试用 Alert 展示流式进度、成功回复及失败重试，底层 Page 设为 inert；仅前台 Alert 获取焦点，Tab/Shift+Tab 留在操作区，Escape 关闭弹窗且不关闭外层手机。关闭后恢复测试按钮焦点；Home 与关闭手机保留弹窗和调用，回前台再聚焦。正文超长时面板内滚动，操作按钮始终可达，减少动态效果时停用加载动画。
+短暂成功反馈由 `Page` 或 `AppPage` 的 `toast` 属性接收。当有新事件时传入新的 `{ message }` 对象，提示显示在底栏上方，两秒后消失。错误使用 `Notice tone="error"` 留在页面内。复制场景用 `useCopyText(source)` 处理连续点击、来源变化和迟到结果，来源应使用稳定的记录或文本。
+
+Foundation Alert 在当前 App 的页面坐标内绘制遮罩、面板与操作区，不使用跨出手机屏幕的顶层 dialog。连接测试用 Alert 展示流式进度、成功回复及失败重试，底层 Page 设为 inert；仅前台 Alert 获取焦点，Tab/Shift+Tab 留在操作区，Escape 关闭弹窗且不关闭外层手机。关闭后恢复测试按钮焦点；Home 与关闭手机保留弹窗和调用，回前台再聚焦。正文超长时面板内滚动，操作按钮始终可达，减少动态效果时停用加载动画。
 
 独立预览在 `docs/ui/preview-wallpapers.ts` 使用 IndexedDB 的 Blob 存储和自增 ID，localStorage 只保存稳定 ID 与设置。启动时从 Blob 重建会话 object URL，图片 URL 不写入持久配置，不使用安全上下文限定的 randomUUID。对象 URL 生命周期覆盖 Home、Expose 和 dialog 关闭，页面真正卸载时统一回收；BFCache 暂存时保持可用。预览资源和生产接线互相隔离。壁纸位于独立背景层，Blur 只作用于该层。
 

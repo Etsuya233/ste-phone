@@ -11,12 +11,63 @@ async function swipe(page: Page, from: number, to: number) {
   await page.mouse.up();
 }
 
+// Exercise a real Pivot panel as well as the conventional bottom-tab layout.
+// A large-title-only override used to leave this menu with bordered fallback rows.
+async function checkProfileMenu(page: Page, metro: boolean) {
+  const current = page.locator(".pivot [aria-current]");
+  if (metro) {
+    await current.press("ArrowLeft");
+  } else {
+    await page.getByRole("button", { name: "我", exact: true }).tap();
+  }
+  const row = page.getByRole("button", { name: "切换帐号", exact: true });
+  await row.waitFor();
+  const metrics = await row.evaluate((node) => {
+    const group = getComputedStyle(node.parentElement!);
+    const title = node.querySelector(".ios-cell-title")!;
+    return {
+      border: group.borderTopWidth,
+      background: group.backgroundColor,
+      radius: parseFloat(group.borderRadius),
+      font: parseFloat(getComputedStyle(title).fontSize),
+      arrow: getComputedStyle(node.querySelector(".ios-cell-chevron")!).display,
+      separator: parseFloat(getComputedStyle(node, "::before").left),
+      indent: title.getBoundingClientRect().left - node.getBoundingClientRect().left,
+      height: node.clientHeight,
+    };
+  });
+  assert.equal(metrics.border, "0px");
+  if (!metro) {
+    assert(metrics.radius >= 20 && metrics.height >= 44 && metrics.height <= 54);
+    assert.notEqual(metrics.arrow, "none");
+    assert(Math.abs(metrics.separator - metrics.indent) < 1);
+    return;
+  }
+  assert.equal(metrics.background, "rgba(0, 0, 0, 0)");
+  assert.equal(metrics.arrow, "none");
+  assert(metrics.font >= 21 && metrics.indent === 0);
+  await row.scrollIntoViewIfNeeded();
+  const rect = (await row.boundingBox())!;
+  const y = rect.y + rect.height / 2;
+  await page.mouse.move(rect.x + 45, y);
+  await page.mouse.down();
+  assert(await row.evaluate((node) => node.hasAttribute("data-tilting")));
+  await page.mouse.move(rect.x + 75, y, { steps: 3 });
+  assert(!(await row.evaluate((node) => node.hasAttribute("data-tilting"))));
+  await page.mouse.move(rect.x + 45, y);
+  await page.mouse.up();
+  await page.locator(".pivot-preview").waitFor({ state: "detached" });
+  assert.equal(await current.innerText(), "我");
+  await current.press("ArrowRight");
+}
+
 async function checkPivot(page: Page) {
   const bar = page.locator(".application-bar");
   const toggle = bar.getByRole("button", { name: "更多操作" });
   const content = page.locator(".ios-page:has(> .pivot) > .ios-page-content");
   const current = page.locator(".pivot [aria-current]");
   assert.equal(await current.innerText(), "聊天");
+  await checkProfileMenu(page, true);
   await toggle.tap();
   await bar.getByRole("button", { name: "切换帐号" }).waitFor();
   await checkScrollBounds(content);
@@ -145,7 +196,27 @@ async function checkStandardPages(page: Page, open: OpenPreview) {
   await open(page, "logs=1&logs-test=demo");
   await bar.getByRole("button", { name: "清除全部" }).waitFor();
   await page.locator(".logs-row").first().tap();
-  await bar.getByRole("button", { name: "复制" }).waitFor();
+  const copy = bar.getByRole("button", { name: "复制" });
+  // Do not touch the host clipboard. The second write exercises the persistent failure path.
+  await page.evaluate(() => {
+    let writes = 0;
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          if (writes++) {
+            throw new Error("clipboard unavailable");
+          }
+        },
+      },
+    });
+  });
+  await copy.tap();
+  const toast = page.locator(".ios-toast");
+  await toast.waitFor();
+  assert.equal(await toast.textContent(), "已复制");
+  await toast.waitFor({ state: "detached" });
+  await copy.tap();
+  await page.getByRole("alert").filter({ hasText: "clipboard unavailable" }).waitFor();
   await checkScrollBounds(page.locator(".ios-page-content:has(.logs-detail)"));
 
   await open(page, "data-source=1&data-state=related");
@@ -497,4 +568,5 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   assert.equal(await page.locator(".wechat-tabs [aria-current]").innerText(), "通讯录");
   assert.equal(await search.inputValue(), "小蓝");
   assert.equal(await page.locator(".pivot, .application-bar").count(), 0);
+  await checkProfileMenu(page, false);
 }

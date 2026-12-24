@@ -1,5 +1,5 @@
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { ListCell, ListIcon } from "../../../frontend/foundation/list-cell.tsx";
 import type { WechatPageProps } from "./wechat-page.tsx";
 
 /** 发现始终可达；刷新后来源无法识别时，保存空间只按稳定标识提供只读入口。 */
@@ -11,7 +11,16 @@ export function WechatDiscover({
   const savedScopes = Object.keys(state.data.moments ?? {});
   return scopeId ? (
     <GroupedList>
-      <ListCell title="朋友圈" onClick={() => navigation.push({ page: "moments", scopeId })} />
+      <ListCell
+        leading={
+          <ListIcon
+            tint="#28b96e"
+            path="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM8 3.5l5 6.5m7-3-8 2M21 15l-5-6m0 11-2-8M4 17l8-2M3 9l6 6"
+          />
+        }
+        title="朋友圈"
+        onClick={() => navigation.push({ page: "moments", scopeId })}
+      />
     </GroupedList>
   ) : savedScopes.length ? (
     <GroupedList

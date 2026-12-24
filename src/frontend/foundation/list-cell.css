@@ -50,3 +50,17 @@
   opacity: var(--ios-disabled-opacity);
   cursor: default;
 }
+:host .ios-list-icon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  padding: 5px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-row-surface));
+  color: var(--ios-blue);
+  border-radius: min(var(--ios-control-radius), 15px);
+}

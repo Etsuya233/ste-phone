@@ -4,7 +4,10 @@ const editor =
 // Horizontal scrollers keep the entire gesture, even at their first and last item.
 export function canSwipePage(target: Element, page: Element) {
   if (
-    target.closest(editor + ', [role="slider"], [draggable="true"], iframe, canvas, .ol-viewport')
+    target.closest(
+      editor +
+        ', [role="slider"], label:has(input), .ios-segmented, [draggable="true"], iframe, canvas, .ol-viewport',
+    )
   ) {
     return false;
   }

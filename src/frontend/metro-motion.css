@@ -143,6 +143,14 @@
   }
 }
 
+/* Keep the Start plane still while individual tiles turn. Resuming expands the live card,
+   without replaying the entrance of every row. */
+:host [data-system-style="metro"] .home-layer--covered {
+  transform: none;
+}
+:host [data-system-style="metro"][data-system-animations="on"] .app-layer--resuming {
+  transition: transform 245ms cubic-bezier(0.15, 0.77, 0.25, 1);
+}
 :host [data-system-style="metro"][data-system-animations="on"] .app-layer--entering {
   transform-origin: left center;
   animation: phone-turn-in 340ms cubic-bezier(0.17, 0.78, 0.24, 1) both;
@@ -152,6 +160,9 @@
   .system-workspace:not([data-home-drag])
   .app-layer--leaving {
   transform-origin: left center;
+  transition:
+    transform 300ms cubic-bezier(0.55, 0.05, 0.8, 0.45),
+    opacity 110ms 180ms ease-in;
   transform: perspective(1200px) rotateY(-90deg);
   border-radius: 0;
 }
@@ -176,15 +187,7 @@
     transform 135ms ease-out,
     opacity 100ms ease-out;
 }
-:host
-  .phone-panel[data-press="tilt"][data-system-animations="on"]
-  :is(
-    .home-app:enabled,
-    .ios-button:enabled,
-    .ios-cell--action:enabled,
-    [data-pressable]:enabled,
-    .ios-radio-choice:has(input:enabled)
-  ):active {
+:host .phone-panel[data-press="tilt"][data-system-animations="on"] [data-tilting] {
   scale: 1;
   transform: perspective(460px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
     scale(0.97);

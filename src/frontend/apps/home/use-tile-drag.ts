@@ -90,6 +90,8 @@ export function useTileDrag({ layout, editing, grid, active, select, save }: Dra
         return;
       }
       if (!armed) {
+        // 鼠标拖动后回到同一块磁贴仍会收到 click。
+        suppress.current = true;
         return finish();
       }
       if (!draft) {

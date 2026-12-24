@@ -32,26 +32,24 @@
   overflow: hidden;
   background: var(--ios-muted-fill);
 }
-:host .settings-row-icon {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  padding: 5px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  background: color-mix(in srgb, var(--ios-blue) 12%, var(--ios-row-surface));
-  color: var(--ios-blue);
-  border-radius: min(var(--ios-control-radius), 15px);
+:host .settings-home .ios-cell-subtitle {
+  display: none;
 }
-:host [data-system-style="metro"] .settings-row-icon {
-  width: 34px;
-  height: 34px;
-  padding: 6px;
-  background: var(--ios-blue);
-  color: var(--ios-on-accent);
+:host [data-system-style="metro"] .settings-home .ios-cell-subtitle {
+  display: block;
+}
+:host [data-system-style="metro"] .settings-home .ios-list-icon {
+  display: none;
+}
+:host [data-system-style="metro"] .settings-home .ios-group {
+  margin-block: 0;
+}
+:host [data-system-style="metro"] .appearance-accents {
+  padding-inline: 0;
+  border-top: 0;
+}
+:host [data-system-style="ios26"] .settings-home .ios-group {
+  margin-block: 20px;
 }
 :host .wallpaper-thumbnail:focus-visible {
   outline: var(--ios-focus-width) solid var(--ios-blue);

@@ -1,0 +1,48 @@
+:host [data-system-style="ios26"] .wechat-me .wechat-identity {
+  margin: 14px 16px 0;
+  border-radius: 22px;
+  padding: 16px;
+}
+:host [data-system-style="ios26"] .wechat-me .ios-group {
+  margin-block: 20px;
+}
+:host [data-system-style="ios26"] .wechat-me .wechat-send-preferences {
+  padding: 0;
+}
+:host [data-system-style="ios26"] .wechat-me .ios-segmented {
+  padding-block: 0 16px;
+}
+:host [data-system-style="ios26"] .wechat-me .ios-segmented legend {
+  padding-inline: 16px;
+}
+:host [data-system-style="ios26"] :is(.wechat-identity, .wechat-row) > .wechat-avatar,
+:host [data-system-style="ios26"] .wechat-contacts .ios-cell > .wechat-avatar {
+  border-radius: 50%;
+}
+:host [data-system-style="ios26"] .wechat-contacts .ios-cell {
+  --separator-start: 68px;
+}
+:host [data-system-style="ios26"] .wechat-contacts .ios-cell-chevron {
+  display: none;
+}
+:host [data-system-style="ios26"] .wechat-rows {
+  background: var(--ios-row-surface);
+}
+:host [data-system-style="ios26"] .wechat-row {
+  position: relative;
+  padding-inline: 16px;
+  border: 0;
+}
+:host [data-system-style="ios26"] .wechat-row + .wechat-row::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 68px;
+  border-top: var(--ios-hairline) solid var(--wechat-feed-line);
+  transform: scaleY(0.6);
+}
+:host [data-system-style="ios26"] .wechat-row--conversation + .wechat-row--conversation::before {
+  left: 76px;
+}
+:host [data-system-style="ios26"] .wechat-conversation-heading strong {
+  font-weight: 600;
+}

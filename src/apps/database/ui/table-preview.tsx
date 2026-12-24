@@ -1,3 +1,4 @@
+import { useCopyText } from "../../../frontend/foundation/use-copy-text.ts";
 import { useEffect, useState } from "react";
 import { Button } from "../../../frontend/foundation/button.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
@@ -19,7 +20,7 @@ export function TablePreview({
 }) {
   const sql = `SELECT * FROM ${quoteIdentifier(name)} LIMIT 50;`;
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [copy, setCopy] = useState("");
+  const clipboard = useCopyText(sql);
   useEffect(() => {
     let active = true;
     void database.query(sql).then(
@@ -38,27 +39,27 @@ export function TablePreview({
       active = false;
     };
   }, [database, sql]);
-  async function copySql() {
-    try {
-      await navigator.clipboard.writeText(sql);
-      setCopy("查询已复制");
-    } catch (error) {
-      setCopy(`复制失败，${String(error)}`);
-    }
-  }
   return (
     <AppPage
+      toast={clipboard.toast}
       title="数据预览"
       back={{ label: "结构", onClick: onBack }}
       actions={{
         label: "预览操作",
-        items: [{ label: "复制 SQL", icon: "copy", onClick: () => void copySql() }],
+        items: [
+          {
+            label: "复制 SQL",
+            icon: "copy",
+            onClick: () => void clipboard.copy(sql, "查询已复制"),
+          },
+        ],
       }}
     >
       <div className="database-heading">
         <strong>{name}</strong>
-        <p role="status">{copy || "只读快照 · 最多 50 行"}</p>
+        <p>只读快照 · 最多 50 行</p>
       </div>
+      {clipboard.error && <Notice tone="error">{clipboard.error}</Notice>}
       {!preview ? (
         <p role="status" className="database-empty">
           正在查询…
@@ -66,14 +67,21 @@ export function TablePreview({
       ) : "error" in preview ? (
         <Notice tone="error">{preview.error}</Notice>
       ) : (
-        <DatabaseResults result={preview.result} />
+        <DatabaseResults copy={clipboard.copy} result={preview.result} />
       )}
     </AppPage>
   );
 }
 
-export function DatabaseResults({ result, stale }: { result: QueryResult; stale?: boolean }) {
-  const [copy, setCopy] = useState<string | null>(null);
+export function DatabaseResults({
+  result,
+  stale,
+  copy,
+}: {
+  result: QueryResult;
+  stale?: boolean;
+  copy: (text: string, message: string) => Promise<void>;
+}) {
   return (
     <div className="database-results">
       <div className="database-result-caption">
@@ -83,22 +91,15 @@ export function DatabaseResults({ result, stale }: { result: QueryResult; stale?
         </p>
         <Button
           onClick={() => {
-            void navigator.clipboard
-              .writeText(JSON.stringify({ columns: result.columns, rows: result.rows }, null, 2))
-              .then(
-                () => setCopy("已复制 JSON"),
-                (error: unknown) => setCopy(`复制失败：${String(error)}`),
-              );
+            void copy(
+              JSON.stringify({ columns: result.columns, rows: result.rows }, null, 2),
+              "已复制 JSON",
+            );
           }}
         >
           复制 JSON
         </Button>
       </div>
-      {copy && (
-        <p className="database-result-hint" role="status">
-          {copy}
-        </p>
-      )}
       {stale !== undefined && (
         <p className="database-result-hint">
           {stale ? "来源已更新，请重新执行。" : "上次成功执行的结果"}

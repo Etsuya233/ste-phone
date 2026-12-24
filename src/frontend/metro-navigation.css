@@ -30,33 +30,6 @@
 :host [data-system-style="metro"] .ios-page:has(> .pivot) {
   --nav-height: 34px;
 }
-:host [data-system-style="metro"] .ios-page--large-title .ios-group {
-  margin-inline: 16px;
-}
-:host [data-system-style="metro"] .ios-page--large-title .ios-group-rows {
-  border: 0;
-  background: transparent;
-}
-:host [data-system-style="metro"] .ios-page--large-title .ios-cell {
-  padding-inline: 0;
-  border: 0;
-}
-:host [data-system-style="metro"] .ios-page--large-title .ios-cell--action .ios-cell-title {
-  font-weight: 300;
-  font-size: 23px;
-}
-:host [data-system-style="metro"] .ios-page--large-title .ios-cell-chevron {
-  display: none;
-}
-:host
-  [data-system-style="metro"]
-  .ios-page--large-title
-  .ios-cell:has(.ios-radio-choice input:checked) {
-  border-left: 0;
-  background: transparent;
-  color: var(--metro-accent-ink);
-}
-
 /* Pivot has its own fixed row. Its track may extend past the screen, never the scroll viewport. */
 :host .ios-page:has(> .pivot) {
   --pivot-height: clamp(68px, 21cqw, 88px);

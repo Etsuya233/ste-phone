@@ -1,3 +1,4 @@
+import { useCopyText } from "../../../frontend/foundation/use-copy-text.ts";
 import { TextAreaField } from "../../../frontend/foundation/text-area-field.tsx";
 import { EmptyState } from "../../../frontend/foundation/empty-state.tsx";
 import { Notice } from "../../../frontend/foundation/notice.tsx";
@@ -63,6 +64,7 @@ function DatabasePage({
   const state = useSyncExternalStore(database.subscribe, database.getState);
   const { editor } = state;
   const tab = route.object ? "objects" : editor.tab;
+  const clipboard = useCopyText(tab === "sql" ? editor.result : null);
   const container = useRef<HTMLDivElement>(null);
 
   const selected = state.schema?.objects.find((object) => object.name === route.object);
@@ -107,6 +109,7 @@ function DatabasePage({
   return (
     <div ref={container} className="database-app">
       <AppPage
+        toast={clipboard.toast}
         className="database-page"
         title={route.object ? "对象结构" : "Fake DBeaver"}
         back={
@@ -261,8 +264,13 @@ function DatabasePage({
                 </Button>
               </div>
             </div>
+            {clipboard.error && <Notice tone="error">{clipboard.error}</Notice>}
             {editor.result ? (
-              <DatabaseResults result={editor.result} stale={editor.resultStale} />
+              <DatabaseResults
+                copy={clipboard.copy}
+                result={editor.result}
+                stale={editor.resultStale}
+              />
             ) : (
               <EmptyState title="执行后在这里查看结果。" />
             )}

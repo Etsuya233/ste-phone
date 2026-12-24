@@ -58,13 +58,15 @@ export function WechatMessageBubble({
     onMenu(menu.current!);
   }
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "mouse" && event.button !== 0) {
+    if (!event.isPrimary || event.button !== 0) {
+      clearLongPress();
+      suppressClick.current = true;
       return;
     }
     pointerStart.current = { x: event.clientX, y: event.clientY };
     selectionBeforePress.current = !!window.getSelection()?.toString();
     suppressClick.current = false;
-    if (kind === "sticker" || event.target === menu.current) {
+    if (selectionBeforePress.current || kind === "sticker" || event.target === menu.current) {
       return;
     }
     clearLongPress();
@@ -83,6 +85,8 @@ export function WechatMessageBubble({
       return;
     }
     if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > TAP_SLOP) {
+      // 拖出再回到起点仍属于同一次拖动，不能激活气泡或内部按钮。
+      suppressClick.current = true;
       clearLongPress();
     }
   }
@@ -140,6 +144,7 @@ export function WechatMessageBubble({
       onPointerMove={handlePointerMove}
       onPointerUp={clearLongPress}
       onPointerCancel={() => {
+        suppressClick.current = true;
         clearLongPress();
         pointerStart.current = null;
       }}

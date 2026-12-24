@@ -18,7 +18,7 @@ export { backAction, outsideBackLayer, type BackAction } from "./back-action.ts"
 export { NavBar, NavBarActionGroup } from "./nav-bar.tsx";
 export { SafeArea } from "./safe-area.tsx";
 export { GroupedList } from "./grouped-list.tsx";
-export { ListCell } from "./list-cell.tsx";
+export { ListCell, ListIcon } from "./list-cell.tsx";
 export { Switch } from "./switch.tsx";
 export { SegmentedControl } from "./segmented-control.tsx";
 

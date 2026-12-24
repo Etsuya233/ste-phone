@@ -61,3 +61,36 @@
   span:last-child {
   visibility: hidden;
 }
+
+/* Launch from the icon, but resume from the retained card's actual pose. A gesture
+   can supply a shorter home duration, so leave the transform clock on the layer. */
+:host [data-system-style="ios26"][data-system-animations="on"] .app-layer--entering {
+  overflow: hidden;
+  animation: ios26-app-open 340ms cubic-bezier(0.19, 0.85, 0.25, 1) both;
+}
+@keyframes ios26-app-open {
+  from {
+    transform: scale(0.14);
+    border-radius: 100px;
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    border-radius: 0;
+    opacity: 1;
+  }
+}
+:host [data-system-style="ios26"][data-system-animations="on"] .app-layer--leaving {
+  transition:
+    transform var(--home-duration, 320ms) cubic-bezier(0.32, 0.03, 0.24, 1),
+    border-radius 240ms ease,
+    opacity 155ms 130ms ease-in;
+}
+:host [data-system-style="ios26"][data-system-animations="on"] .app-layer--resuming {
+  transition:
+    transform 340ms cubic-bezier(0.2, 0.86, 0.24, 1),
+    border-radius 315ms ease-out;
+}

@@ -1,61 +1,105 @@
+import { useSyncExternalStore } from "react";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { GroupedList } from "../../../frontend/foundation/grouped-list.tsx";
-import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
+import { ListCell, ListIcon } from "../../../frontend/foundation/list-cell.tsx";
 import type { Navigation } from "../../../frontend/foundation/navigation-stack.tsx";
 import type { ChatBackupStorage } from "../chat-backup.ts";
+import { systemThemeCatalog } from "../public.ts";
+import type { PhoneSettingsService } from "../settings-service.ts";
 import type { SettingsRoute } from "./settings-app.tsx";
 
 export function SettingsHome({
+  settings,
   navigation,
   chatBackupStorage,
   onHome,
 }: {
+  settings: PhoneSettingsService;
   navigation: Navigation<SettingsRoute>;
   chatBackupStorage?: ChatBackupStorage;
   onHome: () => void;
 }) {
+  const saved = useSyncExternalStore(settings.subscribe, settings.getState);
+  const appearance = settings.appearance.getSnapshot();
+  const accent = systemThemeCatalog[appearance.systemStyle].accents?.find(
+    ({ id }) => id === appearance.accentColor,
+  );
+  const { systemAnimations, appLimit } = saved.performance;
+  const model = saved.modelConnections.find(({ id }) => id === saved.defaultModelConnectionId);
+  const providers = { openai: "OpenAI", elevenlabs: "ElevenLabs", "ste-voice": "STE Voice" };
+
+  function link(
+    title: string,
+    icon: keyof typeof icons,
+    tint: string,
+    detail: string,
+    route: SettingsRoute,
+  ) {
+    return (
+      <ListCell
+        leading={<ListIcon path={icons[icon]} tint={tint} />}
+        title={title}
+        label={title}
+        subtitle={detail}
+        onClick={() => navigation.push(route)}
+      />
+    );
+  }
   return (
-    <AppPage title="设置" largeTitle="设置" back={{ label: "主屏幕", onClick: onHome }}>
+    <AppPage
+      className="settings-home"
+      title="设置"
+      largeTitle="设置"
+      back={{ label: "主屏幕", onClick: onHome }}
+    >
       <GroupedList>
-        <ListCell
-          leading={<SettingsIcon name="appearance" />}
-          title="外观"
-          onClick={() => navigation.push({ page: "appearance" })}
-        />
-        <ListCell
-          leading={<SettingsIcon name="performance" />}
-          title="性能"
-          onClick={() => navigation.push({ page: "performance" })}
-        />
-        <ListCell
-          leading={<SettingsIcon name="wallpaper" />}
-          title="壁纸"
-          onClick={() => navigation.push({ page: "wallpapers" })}
-        />
+        {link(
+          "外观",
+          "appearance",
+          "#007aff",
+          [appearance.colorScheme === "dark" ? "深色" : "浅色", accent?.label]
+            .filter(Boolean)
+            .join(" · "),
+          { page: "appearance" },
+        )}
+        {link(
+          "性能",
+          "performance",
+          "#34b759",
+          [
+            systemAnimations ? "动画已开启" : "动画已关闭",
+            appLimit === null ? "应用数量不限" : "最多 " + appLimit + " 个应用",
+          ].join(" · "),
+          { page: "performance" },
+        )}
+        {link(
+          "壁纸",
+          "wallpaper",
+          "#00afc7",
+          (saved.wallpaper.kind === "gradient" ? "默认渐变" : "自定义图片") +
+            (saved.blur ? " · 模糊" : ""),
+          { page: "wallpapers" },
+        )}
       </GroupedList>
       <GroupedList>
-        <ListCell
-          leading={<SettingsIcon name="model" />}
-          title="模型连接"
-          onClick={() => navigation.push({ page: "connections" })}
-        />
-        <ListCell
-          leading={<SettingsIcon name="speech" />}
-          title="语音连接"
-          onClick={() => navigation.push({ page: "speech" })}
-        />
-        <ListCell
-          leading={<SettingsIcon name="plug" />}
-          title="ST 接入"
-          onClick={() => navigation.push({ page: "phone-context" })}
-        />
-        {chatBackupStorage && (
-          <ListCell
-            leading={<SettingsIcon name="data" />}
-            title="聊天数据"
-            onClick={() => navigation.push({ page: "chat-data", storage: chatBackupStorage })}
-          />
+        {link("模型连接", "model", "#5856d6", model?.name ?? "未选择默认连接", {
+          page: "connections",
+        })}
+        {link(
+          "语音连接",
+          "speech",
+          "#ff375f",
+          settings.getSpeechConnection()
+            ? providers[saved.speechProvider ?? "openai"]
+            : "未配置语音服务",
+          { page: "speech" },
         )}
+        {link("ST 接入", "plug", "#ff9500", "当前聊天的宏绑定", { page: "phone-context" })}
+        {chatBackupStorage &&
+          link("聊天数据", "data", "#81818a", "导出与恢复备份", {
+            page: "chat-data",
+            storage: chatBackupStorage,
+          })}
       </GroupedList>
     </AppPage>
   );
@@ -71,11 +115,3 @@ const icons = {
   plug: "M8 3v5m8-5v5M5 8h14v3a7 7 0 0 1-14 0zM12 18v4",
   data: "M4 7a8 3 0 1 0 16 0 8 3 0 1 0-16 0v10a8 3 0 0 0 16 0V7m-16 5a8 3 0 0 0 16 0",
 };
-
-function SettingsIcon({ name }: { name: keyof typeof icons }) {
-  return (
-    <svg aria-hidden="true" className="settings-row-icon" viewBox="0 0 24 24">
-      <path d={icons[name]} />
-    </svg>
-  );
-}

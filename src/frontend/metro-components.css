@@ -2,7 +2,7 @@
 
 /* GroupedList & ListCell: accent headers, crisp flat rows, tilt-only press feedback. */
 :host [data-system-style="metro"] .ios-group {
-  margin: 20px 12px;
+  margin: 16px;
 }
 :host [data-system-style="metro"] .ios-group-title {
   margin: 0 0 8px;
@@ -18,23 +18,42 @@
   font-size: 12px;
 }
 :host [data-system-style="metro"] .ios-group-rows {
-  border: 1px solid var(--ios-line);
-  border-radius: 0;
-  background: var(--ios-row-surface);
+  border: 0;
+  background: transparent;
 }
 :host [data-system-style="metro"] .ios-cell {
   min-height: 50px;
-  padding: 12px 14px;
-  border-radius: 0;
-  color: var(--ios-ink);
-  font-weight: 400;
+  padding: 8px 0;
+  border: 0;
 }
-:host [data-system-style="metro"] .ios-cell + .ios-cell {
-  border-top: 1px solid var(--ios-line);
+:host [data-system-style="metro"] .ios-cell--action {
+  min-height: 54px;
 }
-:host [data-system-style="metro"] .ios-cell-subtitle,
-:host [data-system-style="metro"] .ios-cell-value {
-  color: var(--ios-secondary-ink);
+:host [data-system-style="metro"] .ios-cell .ios-switch {
+  padding: 0;
+}
+:host [data-system-style="metro"] .ios-cell-copy {
+  gap: 1px;
+}
+:host [data-system-style="metro"] .ios-cell--action .ios-cell-title {
+  font: 300 clamp(21px, 6.25cqw, 24px)/1.24 var(--ios-font);
+}
+:host [data-system-style="metro"] .ios-cell-chevron {
+  display: none;
+}
+:host [data-system-style="metro"] .ios-cell-subtitle {
+  font-size: 14px;
+  line-height: 1.35;
+}
+:host [data-system-style="metro"] .ios-radio-choice {
+  font: 350 19px/1.3 var(--ios-font);
+}
+:host
+  [data-system-style="metro"]
+  .ios-group-rows
+  > :is(.ios-text-field, .ios-select-field, .ios-segmented),
+:host [data-system-style="metro"] .ios-group-rows > form > .ios-text-field {
+  padding-inline: 0;
 }
 :host
   [data-system-style="metro"]
@@ -43,8 +62,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 :host [data-system-style="metro"] .ios-cell:has(.ios-radio-choice input:checked) {
-  border-left: 4px solid var(--metro-accent);
-  background: var(--metro-surface-alt);
+  color: var(--metro-accent-ink);
 }
 :host [data-system-style="metro"] .ios-radio-check {
   color: var(--metro-accent-ink);
@@ -162,7 +180,7 @@
 
 /* SegmentedControl: stark 2px frame with solid accent active segment. */
 :host [data-system-style="metro"] .ios-segmented {
-  padding: 12px 14px;
+  padding: 12px 16px;
 }
 :host [data-system-style="metro"] .ios-segmented legend {
   margin-bottom: 8px;
@@ -199,7 +217,7 @@
   padding: 10px 14px;
 }
 :host [data-system-style="metro"] .ios-text-field + .ios-text-field {
-  border-top: 1px solid var(--ios-line);
+  border-top: 0;
 }
 :host [data-system-style="metro"] .ios-text-field-label {
   margin-bottom: 6px;

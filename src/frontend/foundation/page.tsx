@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { SafeArea } from "./safe-area.tsx";
 
 // 用布局尺寸避开机身缩放。只改变滚动层的留白，底栏本身始终按内容排版。
@@ -29,6 +29,7 @@ function observeFooter(footer: HTMLElement) {
 export function Page({
   children,
   contentRef,
+  toast,
   navBar,
   largeTitle,
   titleAccessory,
@@ -42,6 +43,7 @@ export function Page({
 }: {
   children: ReactNode;
   contentRef?: Ref<HTMLDivElement>;
+  toast?: { message: string };
   navBar?: ReactNode;
   largeTitle?: string;
   titleAccessory?: ReactNode;
@@ -72,6 +74,7 @@ export function Page({
         )}
         {children}
       </div>
+      {toast && <Toast notice={toast} />}
       {footer ? (
         <footer ref={observeFooter} className={`ios-footer ios-footer--${footerLayout}`}>
           {footer}
@@ -79,5 +82,19 @@ export function Page({
       ) : null}
       {!footer || footerLayout === "floating" ? <SafeArea /> : null}
     </section>
+  );
+}
+
+// Keep transient feedback outside the scroller. Identical consecutive messages restart the timer.
+function Toast({ notice }: { notice: { message: string } }) {
+  const [expired, setExpired] = useState<typeof notice>();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setExpired(notice), 2000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  return expired === notice ? null : (
+    <div role="status" className="ios-toast">
+      {notice.message}
+    </div>
   );
 }

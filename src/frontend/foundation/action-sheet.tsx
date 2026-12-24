@@ -124,6 +124,7 @@ export function ActionSheet({
             <button
               type="button"
               key={action.label}
+              data-pressable
               className={`ios-action-sheet-action${action.destructive ? " ios-action-sheet-action--destructive" : ""}`}
               disabled={action.disabled}
               onClick={() => choose(action)}

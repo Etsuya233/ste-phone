@@ -47,7 +47,12 @@ export function Alert({
   }, [active]);
   useLayoutEffect(() => {
     if (active) {
-      panel.current!.querySelector<HTMLButtonElement>("button")!.focus();
+      const buttons = panel.current!.querySelectorAll<HTMLButtonElement>("button");
+      // 避免连续按 Enter 直接执行删除。忙碌状态仍需要一个键盘焦点。
+      const preferred = [...buttons].find(
+        (button) => !button.matches('[data-destructive], [aria-disabled="true"]'),
+      );
+      (preferred ?? buttons[0]!).focus();
     }
   }, [active, title]);
 
