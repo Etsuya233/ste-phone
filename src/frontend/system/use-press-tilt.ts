@@ -12,7 +12,9 @@ export function usePressTilt(panel: RefObject<HTMLElement | null>, enabled: bool
       if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
         return;
       }
-      const target = event.target.closest<HTMLElement>("button:enabled");
+      const target = event.target.closest<HTMLElement>(
+        "button:enabled, .ios-radio-choice:has(input:enabled)",
+      );
       if (!target) {
         return;
       }

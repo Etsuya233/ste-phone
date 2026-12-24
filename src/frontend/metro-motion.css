@@ -171,14 +171,20 @@
 
 :host
   .phone-panel[data-press="tilt"][data-system-animations="on"]
-  :is(.home-app, .ios-button, .ios-cell--action, [data-pressable]) {
+  :is(.home-app, .ios-button, .ios-cell--action, [data-pressable], .ios-radio-choice) {
   transition:
     transform 135ms ease-out,
     opacity 100ms ease-out;
 }
 :host
   .phone-panel[data-press="tilt"][data-system-animations="on"]
-  :is(.home-app, .ios-button, .ios-cell--action, [data-pressable]):enabled:active {
+  :is(
+    .home-app:enabled,
+    .ios-button:enabled,
+    .ios-cell--action:enabled,
+    [data-pressable]:enabled,
+    .ios-radio-choice:has(input:enabled)
+  ):active {
   scale: 1;
   transform: perspective(460px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
     scale(0.97);

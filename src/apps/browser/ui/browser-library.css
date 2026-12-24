@@ -156,6 +156,9 @@
   text-align: left;
 }
 
+:host [data-system-style="metro"] .browser-work:active {
+  background: var(--browser-card);
+}
 :host .browser-work:active {
   background: var(--ios-row-active);
 }

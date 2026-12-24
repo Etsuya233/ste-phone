@@ -51,6 +51,7 @@ function ProfileFieldRow({ field }: { field: ProfileField }) {
     <button
       type="button"
       className={layout}
+      data-pressable
       aria-expanded={expanded}
       onClick={() => setExpanded(!expanded)}
     >

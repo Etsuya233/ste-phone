@@ -113,6 +113,3 @@
   > span:first-child {
   color: var(--metro-accent-ink);
 }
-:host [data-system-style="metro"] .appearance-page .ios-radio-choice:active {
-  background: var(--metro-focus-bg);
-}

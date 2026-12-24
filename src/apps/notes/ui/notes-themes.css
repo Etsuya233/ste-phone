@@ -66,12 +66,10 @@
 }
 :host [data-system-style="metro"] .notes-app :is(.notes-role-row, .notes-entry) {
   padding: 12px 0;
+  transform: none;
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--metro-line);
-}
-:host [data-system-style="metro"] .notes-app :is(.notes-role-row, .notes-entry):active {
-  background: var(--metro-focus-bg);
 }
 :host
   [data-system-style="metro"]

@@ -84,7 +84,7 @@
   color: var(--metro-muted);
   background: var(--metro-surface-alt);
 }
-:host .metro-apps button:active,
+:host .metro-apps button:not([data-pressable]):active,
 :host .metro-links button:active {
   opacity: 0.55;
 }

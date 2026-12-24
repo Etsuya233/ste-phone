@@ -23,6 +23,9 @@
   flex-direction: column;
   transform: translateX(var(--drag, 0px));
 }
+:host .metro-board {
+  container-type: size;
+}
 :host .metro-apps {
   transform: translateX(calc(100% + var(--drag, 0px)));
 }
@@ -49,7 +52,8 @@
   }
 }
 :host .metro-scroll {
-  padding: 10px;
+  --grid-inset: 10px;
+  padding: var(--grid-inset);
   container-type: inline-size;
 }
 :host .metro-grid {
@@ -84,6 +88,7 @@
   height: 100%;
   overflow: hidden;
   touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
   background: var(--tile-color, var(--metro-accent));
   color: var(--tile-ink, var(--metro-on-accent));
 }
@@ -94,15 +99,31 @@
 :host .metro-start .metro-tile:focus-visible {
   outline-offset: -4px;
 }
-:host .metro-start[data-motion="false"] .metro-grid {
-  --scroll: 0px;
-}
-:host .metro-grid[data-wallpaper="true"] .metro-slot .metro-tile {
+:host .metro-grid[data-wallpaper="true"] .metro-tile {
   color: white;
+  background: transparent;
+  overflow: clip;
+}
+/* The board sets the viewport height, the scroller sets the grid width. Each tile
+   clips the same centered cover image, regardless of the number of rows. */
+:host .metro-grid[data-wallpaper="true"] .metro-tile::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 100cqw;
+  height: calc(100cqh + var(--wallpaper-travel, 0px));
+  left: calc(-1 * var(--step) * var(--x));
+  top: calc(
+    -1 * var(--step) * var(--y) - var(--grid-inset) + var(--wallpaper-scroll) -
+      var(--wallpaper-travel, 0px) * var(--wallpaper-progress)
+  );
   background: var(--picture, var(--ios-wallpaper));
-  background-size: 100cqw max(180cqw, calc(var(--step) * var(--rows)));
-  background-position: calc(-1 * var(--step) * var(--x))
-    calc(-1 * var(--step) * var(--y) + var(--scroll, 0px));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+:host .metro-start[data-motion="true"] .metro-grid {
+  --wallpaper-travel: 12cqh;
 }
 :host .metro-grid[data-wallpaper="true"] .metro-face {
   background:

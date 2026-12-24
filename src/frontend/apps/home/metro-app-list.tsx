@@ -100,7 +100,12 @@ export function MetroAppList({
               const label = pinned ? "取消固定" : "固定到开始屏幕";
               return (
                 <div key={id} className="metro-list-row">
-                  <button data-app={id} aria-label={`打开${name}`} onClick={(e) => onOpen(e, id)}>
+                  <button
+                    data-pressable
+                    data-app={id}
+                    aria-label={`打开${name}`}
+                    onClick={(e) => onOpen(e, id)}
+                  >
                     <MetroGlyph app={id} />
                     {name}
                   </button>

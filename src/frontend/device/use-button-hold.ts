@@ -76,6 +76,8 @@ export function useButtonHold(options: Hold): ButtonHTMLAttributes<HTMLButtonEle
       }
       suppressClick.current = false;
     },
+    // Cancel the menu only. Canceling pointerdown would also drop WebKit's short tap.
+    onContextMenu: (event) => event.preventDefault(),
     onPointerDown: (event) => {
       if (!event.isPrimary || event.button !== 0 || !options.enabled || press.current) {
         return;

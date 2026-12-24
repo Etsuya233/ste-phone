@@ -85,11 +85,33 @@ async function checkWechatFields(page: Page, open: OpenPreview) {
   assert.equal(await form.getByRole("textbox", { name: "群说明" }).inputValue(), "第一行\n第二行");
 }
 
+async function openModelConnectionsWithTilt(page: Page) {
+  const row = page.getByRole("button", { name: "模型连接", exact: true });
+  await page.locator(".app-layer--entering").waitFor({ state: "detached" });
+  await row.scrollIntoViewIfNeeded();
+  const rect = await row.boundingBox();
+  assert(rect);
+  const appearance = () =>
+    row.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return [css.backgroundColor, css.color, css.opacity];
+    });
+  const normal = await appearance();
+  await page.mouse.move(rect.x + 16, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await row.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  assert.deepEqual(await appearance(), normal);
+  assert.notEqual(await row.evaluate((el) => getComputedStyle(el).transform), "none");
+  await page.mouse.up();
+}
+
 async function checkStandardPages(page: Page, open: OpenPreview) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const bar = page.locator(".application-bar:visible");
   await open(page, "settings=1");
-  await button("模型连接").tap();
+  await openModelConnectionsWithTilt(page);
   await button("添加模型连接").tap();
   await bar.getByRole("button", { name: "保存" }).tap();
   await page.getByRole("alert").filter({ hasText: "请填写连接名称" }).waitFor();
@@ -210,6 +232,57 @@ async function checkStart(page: Page, open: OpenPreview) {
   );
 }
 
+async function checkWallpaper(page: Page) {
+  const board = page.locator(".metro-scroll");
+  const sample = async (end: boolean) =>
+    board.evaluate(async (el, end) => {
+      el.scrollTop = end ? el.scrollHeight : 0;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const viewport = el.getBoundingClientRect();
+      const tiles = Array.from(el.querySelectorAll(".metro-tile"), (tile) => {
+        const image = getComputedStyle(tile, "::before");
+        const box = tile.getBoundingClientRect();
+        return {
+          x: box.left - viewport.left + parseFloat(image.left),
+          y: box.top - viewport.top + parseFloat(image.top),
+          height: parseFloat(image.height),
+          size: image.backgroundSize,
+        };
+      });
+      return { tiles, height: el.clientHeight, scroll: el.scrollTop };
+    }, end);
+  await page.setViewportSize({ width: 320, height: 440 });
+  await page.getByRole("button", { name: "开始屏幕设置" }).tap();
+  await page.getByRole("button", { name: "4 列" }).tap();
+  await page.getByRole("button", { name: "完成", exact: true }).tap();
+  await board.evaluate(async (el) => {
+    await Promise.all(
+      Array.from(el.querySelectorAll(".metro-slot")).flatMap((slot) =>
+        slot.getAnimations().map((animation) => animation.finished),
+      ),
+    );
+  });
+  const top = await sample(false);
+  const bottom = await sample(true);
+  assert(bottom.scroll > 0);
+  for (const frame of [top, bottom]) {
+    const first = frame.tiles[0]!;
+    assert(first.height >= frame.height && first.height < frame.height * 1.2);
+    for (const tile of frame.tiles) {
+      assert(tile.size.startsWith("cover"));
+      assert(Math.abs(tile.x - first.x) < 1 && Math.abs(tile.y - first.y) < 1);
+      assert(tile.y < 1 && tile.y + tile.height >= frame.height - 1);
+    }
+  }
+  assert(bottom.tiles[0]!.y < top.tiles[0]!.y);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator('.metro-start[data-motion="false"]').waitFor();
+  const fixed = await sample(true);
+  assert(Math.abs(fixed.tiles[0]!.y - (await sample(false)).tiles[0]!.y) < 1);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 320, height: 568 });
+}
+
 async function checkLock(page: Page) {
   const chat = page.locator(".wechat-composer textarea");
   await page.locator(".device-power").tap();
@@ -238,12 +311,45 @@ async function checkLock(page: Page) {
   assert(await chat.evaluate((el) => el.matches(":focus")));
 }
 
+async function checkLumiaHold(page: Page) {
+  const back = page.locator("[data-system-back]");
+  for (const part of [
+    back,
+    page.locator(".phone-screen > .status-bar"),
+    page.locator(".device-bottom"),
+  ]) {
+    assert.equal(
+      await part.evaluate(
+        (el) =>
+          getComputedStyle(el).userSelect ||
+          getComputedStyle(el).getPropertyValue("-webkit-user-select"),
+      ),
+      "none",
+    );
+  }
+  const box = await back.boundingBox();
+  assert(box);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  assert(
+    await back.evaluate(
+      (el) => !el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+    ),
+  );
+  await page.locator(".expose").waitFor();
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => window.getSelection()?.toString()), "");
+  await page.locator(".expose-preview").first().tap();
+  await page.locator(".expose").waitFor({ state: "detached" });
+}
+
 async function checkNavigation(page: Page) {
   const back = page.locator("[data-system-back]");
   const radio = (name: string) => page.getByRole("radio", { name, exact: true });
   assert.equal(await page.locator(".ios-nav-back:visible").count(), 0);
   await radio("真实手机").check();
   await page.locator(".device-bottom .metro-keys").waitFor();
+  await checkLumiaHold(page);
   assert.equal(await page.locator(".software-home").evaluate((el) => el.clientHeight), 0);
   await radio("iPhone 17").check();
   await page.locator(".software-home .metro-keys").waitFor();
@@ -367,6 +473,7 @@ export async function checkMetro(page: Page, open: OpenPreview) {
   await checkWechatFields(page, open);
   await checkStandardPages(page, open);
   await checkStart(page, open);
+  await checkWallpaper(page);
   await open(page, "wechat=1&wechat-test=long");
   await checkPivot(page);
 

@@ -31,9 +31,6 @@
   border: 0;
   padding: 10px 16px;
 }
-:host [data-system-style="metro"] .wechat-row:active {
-  background: var(--metro-focus-bg);
-}
 :host [data-system-style="metro"] .wechat-row--conversation + .wechat-row--conversation::before {
   display: none;
 }

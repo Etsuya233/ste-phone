@@ -64,6 +64,10 @@ Foundation 组件应用位于 `src/apps/foundation/ui/`，可从主屏打开，�
 
 桌面布局由 `presentationFor(style).desktop` 选择，组件在 `frontend/apps/home/desktop.ts` 中登记。应用商店、应用启动和自动化统一读取 `homeScreen.getInstalled()`。图标桌面的 grid 与 Dock 仍保存完整的安装顺序，Metro 另存 `metroHome`，取消固定只改磁贴，卸载同步移除两处入口。新安装的应用可从「所有应用」固定到开始屏幕。
 
+Metro 的列表和磁贴只通过 Tilt 反馈按压，主题色保留给选中状态和磁贴本身。自绘列表按钮使用 `data-pressable`，按下时保持原有底色、文字颜色和透明度。系统按键和状态栏禁止长按选字，应用正文和输入框仍允许选择。长按键只拦截原生菜单，WebKit 需要保留 `pointerdown` 默认行为以生成短按点击。
+
+透视壁纸按开始屏幕可视区域等比裁剪，各磁贴显示同一画面的对应部分。`metro-home.tsx` 同步滚动位置与视差进度，`metro-start.css` 定义裁剪位置与视差幅度。关闭动画时仍补偿滚动位移，使壁纸固定在屏幕上。
+
 应用可通过 `AppDefinition.homeContent` 发布只读预览，接线位于 `bootstrap/home-content.ts`。桌面决定预览的尺寸、排版、动画和订阅时机。切换聊天时先清空预览，核对宿主聊天与稳定空间身份后再显示内容。预览不能启动应用、触发模型或扫描图库。Metro 小磁贴只显示图标，锁屏、后台和应用列表暂停内容订阅，关闭系统动画或开启减少动态效果时保留实时更新并停止轮播。
 
 ## 手机会话与设置

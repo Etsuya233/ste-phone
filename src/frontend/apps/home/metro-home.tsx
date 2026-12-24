@@ -127,6 +127,38 @@ function useStartSwipe(enabled: boolean, list: boolean, showList: (list: boolean
   return root;
 }
 
+// 磁贴共用同一张视口大小的壁纸。滚动时抵消磁贴位移，只有视差部分随进度移动。
+function useTileWallpaper(enabled: boolean) {
+  const scroll = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    const viewport = scroll.current!;
+    function sync() {
+      const distance = viewport.scrollHeight - viewport.clientHeight;
+      const top = viewport.scrollTop;
+      // 滚动范围很小时只移动壁纸的中间一段，避免壁纸跑得比磁贴快。
+      const range = Math.max(distance, viewport.clientHeight / 2);
+      const progress =
+        range > 0 ? Math.max(0, Math.min(1, 0.5 + (top - distance / 2) / range)) : 0.5;
+      viewport.style.setProperty("--wallpaper-scroll", top + "px");
+      viewport.style.setProperty("--wallpaper-progress", String(progress));
+    }
+    sync();
+    // 切换列数、移动磁贴和展开编辑栏都可以改变滚动范围，不一定触发 scroll。
+    const observer = new ResizeObserver(sync);
+    observer.observe(viewport);
+    observer.observe(viewport.querySelector(".metro-grid")!);
+    viewport.addEventListener("scroll", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", sync);
+    };
+  }, [enabled]);
+  return scroll;
+}
+
 export function MetroHome({
   actions,
   homeScreen,
@@ -150,6 +182,7 @@ export function MetroHome({
   const [visible, setVisible] = useState(!document.hidden);
   const live = active && visible && !list;
   const motion = useSystemMotion();
+  const scroll = useTileWallpaper(layout.wallpaper);
 
   useEffect(() => {
     const change = () => setVisible(!document.hidden);
@@ -233,17 +266,7 @@ export function MetroHome({
       }}
     >
       <div className="metro-board" inert={list} aria-hidden={list}>
-        <div
-          className="metro-scroll"
-          onScroll={(e) => {
-            if (layout.wallpaper && motion) {
-              e.currentTarget.style.setProperty(
-                "--scroll",
-                e.currentTarget.scrollTop * 0.72 + "px",
-              );
-            }
-          }}
-        >
+        <div className="metro-scroll" ref={scroll}>
           <MetroGrid
             layout={layout}
             tile={tile}

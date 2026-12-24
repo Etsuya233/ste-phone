@@ -1,6 +1,6 @@
 /* Windows Phone 8 Metro grouped lists, buttons, toggle switches, segments, and inputs. */
 
-/* GroupedList & ListCell: accent headers, crisp flat rows, solid accent press flood. */
+/* GroupedList & ListCell: accent headers, crisp flat rows, tilt-only press feedback. */
 :host [data-system-style="metro"] .ios-group {
   margin: 20px 12px;
 }
@@ -36,15 +36,11 @@
 :host [data-system-style="metro"] .ios-cell-value {
   color: var(--ios-secondary-ink);
 }
-:host [data-system-style="metro"] .ios-cell--action:active:not(:disabled) {
-  background: var(--metro-accent);
-  color: var(--metro-on-accent);
-}
 :host
   [data-system-style="metro"]
-  .ios-cell--action:active:not(:disabled)
-  :is(.ios-cell-subtitle, .ios-cell-value, .ios-cell-chevron) {
-  color: var(--metro-on-accent);
+  :is(.ios-cell--action, .ios-radio-choice, [data-pressable]:not(.ios-button)) {
+  --ios-row-active: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 :host [data-system-style="metro"] .ios-cell:has(.ios-radio-choice input:checked) {
   border-left: 4px solid var(--metro-accent);

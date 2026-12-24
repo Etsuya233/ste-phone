@@ -139,6 +139,3 @@
 :host [data-system-style="metro"] .logs-meta {
   font-size: 12px;
 }
-:host [data-system-style="metro"] .logs-row:active {
-  background: var(--metro-focus-bg);
-}

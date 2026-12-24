@@ -168,6 +168,23 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: #050505;
 }
+/* Keep native long-press selection confined to app content, including on WebKit. */
+:host
+  :is(
+    .device-top,
+    .device-bottom,
+    .device-power,
+    .phone-close,
+    .software-home,
+    .metro-keys,
+    .metro-keys button,
+    .status-bar,
+    .expose
+  ) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 :host .metro-keys {
   display: grid;
   width: 100%;
@@ -185,11 +202,10 @@
   background: none;
   padding: 0;
   touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   color: inherit;
 }
 :host .metro-keys svg {
+  pointer-events: none;
   width: 25px;
   height: 25px;
   stroke: currentColor;
