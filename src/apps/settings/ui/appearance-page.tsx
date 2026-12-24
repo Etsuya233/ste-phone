@@ -2,12 +2,12 @@ import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useId, useState, useSyncExternalStore } from "react";
 import {
   systemThemeCatalog,
+  systemChoices,
   type AppearanceSettings,
   type ColorScheme,
   deviceOptions,
   type DeviceChoice,
   type DisplayMode,
-  type SystemStyle,
   type ThemeAccentPreset,
 } from "../public.ts";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
@@ -26,16 +26,7 @@ const displayChoices: Choice<DisplayMode>[] = [
   { value: "fullscreen", label: "全屏", detail: "隐藏边框，铺满当前窗口" },
   { value: "device", label: "真实手机", detail: "保留完整机身，按窗口大小等比缩放" },
 ];
-const systemChoices: Choice<SystemStyle>[] = [
-  { value: "classic", label: "经典 iOS", detail: "简洁的平面控件与导航" },
-  { value: "ios26", label: "iOS 26", detail: "圆润分组与玻璃质感" },
-  { value: "material3", label: "Material 3", detail: "柔和色阶、胶囊控件，支持浅深与主题色" },
-  { value: "ios6", label: "iOS 6", detail: "拟物竖纹底板、立体光泽控件与玻璃托架" },
-  { value: "aero", label: "Frutiger Aero", detail: "通透琉璃玻璃、水漾光泽与晶莹控件" },
-  { value: "dark", label: "深空暗黑", detail: "OLED 纯黑层次、暗色磨砂与护眼对比" },
-  { value: "metro", label: "Metro", detail: "大字横滑导航、翻页动画与底部操作栏" },
-  { value: "nothing", label: "Nothing", detail: "哑光石墨点阵、单色圆形图标与机械红点缀" },
-];
+
 const colorSchemeOptions: readonly { value: ColorScheme; label: string }[] = [
   { value: "light", label: "浅色" },
   { value: "dark", label: "深色" },

@@ -14,3 +14,47 @@
   background: var(--ios-row-surface);
   border-block: var(--ios-hairline) solid var(--ios-line);
 }
+
+/* Only adjacent rows participate. A nested accessory or a custom panel keeps its own layout. */
+:host
+  :is(
+    [data-system-style="classic"],
+    [data-system-style="ios26"],
+    [data-system-style="material3"],
+    [data-system-style="metro"]
+  )
+  .ios-group-rows {
+  & > :is(.ios-cell, .ios-switch, .ios-checkbox, .ios-text-field, .ios-range-field) {
+    position: relative;
+    padding-inline: var(--list-row-inset, var(--ios-space-large));
+    border-block-start: 0;
+    & + :is(.ios-cell, .ios-switch, .ios-checkbox, .ios-text-field, .ios-range-field)::before {
+      content: var(--list-divider-content, none);
+      position: absolute;
+      top: 0;
+      inset-inline: var(--separator-start, var(--list-divider-inset, 0px))
+        var(--list-divider-inset, 0px);
+      height: var(--ios-hairline);
+      background: var(--ios-line);
+      pointer-events: none;
+    }
+  }
+  & > :is(.ios-cell, .ios-switch, .ios-checkbox) {
+    min-height: var(--list-row-height, var(--control-size));
+    font-size: var(--list-row-font, var(--ios-body-size));
+    line-height: 1.35;
+  }
+  & > .ios-switch,
+  & > .ios-cell:has(.ios-switch, .ios-radio-choice) {
+    padding-block: 0;
+  }
+  & > .ios-cell .ios-radio-choice:has(.ios-cell-subtitle) {
+    padding-block: var(--list-detail-padding, 9px);
+  }
+  & > .ios-cell .ios-switch {
+    padding: 0;
+  }
+}
+:host [data-system-style="classic"] {
+  --list-divider-content: "";
+}

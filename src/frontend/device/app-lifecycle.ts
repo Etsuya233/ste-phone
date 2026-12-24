@@ -1,3 +1,4 @@
+import type { SystemStyle } from "../../apps/settings/public.ts";
 import { createContext, type ReactNode } from "react";
 import type { HomeContent } from "../../core/launcher/home-content.ts";
 import type { AppId } from "../../core/launcher/catalog.ts";
@@ -27,3 +28,8 @@ export const AppLimitPreview = createContext<((limit: number | null) => string[]
 
 /** 前台页面临时使用完整可见区域，离开时释放，不改动全局外观偏好。 */
 export const AppFullscreen = createContext<((enabled: boolean) => void) | null>(null);
+
+export const ThemePreview = createContext<{
+  system: SystemStyle;
+  select: (style: SystemStyle | null) => void;
+} | null>(null);

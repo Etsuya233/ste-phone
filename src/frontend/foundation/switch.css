@@ -61,8 +61,10 @@
   outline-offset: var(--ios-focus-offset);
 }
 :host .ios-switch--disabled {
-  opacity: var(--ios-disabled-opacity);
   cursor: default;
+}
+:host .ios-switch--disabled > span {
+  opacity: var(--ios-disabled-opacity);
 }
 @media (prefers-reduced-motion: reduce) {
   :host .ios-switch-track,

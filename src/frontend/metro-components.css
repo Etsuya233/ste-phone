@@ -2,12 +2,15 @@
 
 /* GroupedList & ListCell: accent headers, crisp flat rows, tilt-only press feedback. */
 :host [data-system-style="metro"] .ios-group {
-  margin: 16px;
+  --list-row-inset: 0px;
+  --list-row-height: 52px;
+  --list-row-font: 18px;
+  margin: var(--ios-group-gap) 16px;
 }
 :host [data-system-style="metro"] .ios-group-title {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   color: var(--metro-accent-ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -15,7 +18,7 @@
 :host [data-system-style="metro"] .ios-group-description {
   margin: 8px 0 0;
   color: var(--ios-secondary-ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 :host [data-system-style="metro"] .ios-group-rows {
   border: 0;
@@ -26,17 +29,14 @@
   padding: 8px 0;
   border: 0;
 }
-:host [data-system-style="metro"] .ios-cell--action {
-  min-height: 54px;
-}
 :host [data-system-style="metro"] .ios-cell .ios-switch {
   padding: 0;
 }
 :host [data-system-style="metro"] .ios-cell-copy {
-  gap: 1px;
+  gap: 3px;
 }
 :host [data-system-style="metro"] .ios-cell--action .ios-cell-title {
-  font: 300 clamp(21px, 6.25cqw, 24px)/1.24 var(--ios-font);
+  font: 400 var(--list-row-font, 18px)/1.35 var(--ios-font);
 }
 :host [data-system-style="metro"] .ios-cell-chevron {
   display: none;
@@ -46,7 +46,7 @@
   line-height: 1.35;
 }
 :host [data-system-style="metro"] .ios-radio-choice {
-  font: 350 19px/1.3 var(--ios-font);
+  font: 400 var(--list-row-font, 18px)/1.35 var(--ios-font);
 }
 :host
   [data-system-style="metro"]
@@ -235,7 +235,7 @@
   border-radius: 0;
   background: var(--metro-canvas);
   color: var(--metro-ink);
-  font-size: 15px;
+  font-size: 16px;
 }
 :host [data-system-style="metro"] .ios-select-field select option {
   background: var(--metro-canvas);

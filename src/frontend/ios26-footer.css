@@ -34,6 +34,17 @@
 :host [data-system-style="ios26"] .ios-composer :is(textarea, input) {
   background: transparent;
 }
+:host [data-system-style="ios26"] .ios-footer > .ios-composer > .ios-composer-input {
+  border: 0;
+}
+:host [data-system-style="ios26"] .ios-footer--floating > .ios-composer {
+  border-radius: 28px;
+}
+:host [data-system-style="ios26"] .ios-composer > .ios-button--filled:disabled {
+  color: var(--ios-secondary-ink);
+  background: var(--ios-muted-fill);
+  opacity: 1;
+}
 /* 可滚动的空隙留给内容层。只给按钮、操作组和非空计数绘制各自的玻璃。 */
 :host [data-system-style="ios26"] .ios-toolbar--tools {
   min-height: var(--control-size);

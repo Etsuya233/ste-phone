@@ -41,3 +41,26 @@
   width: 26px;
   height: 26px;
 }
+
+/* A floating composer owns its surface. Attached forms keep their app layout. */
+:host .ios-footer--floating > .ios-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ios-space-small);
+  margin: var(--ios-space-tiny) var(--ios-space-medium);
+  padding: var(--ios-space-small);
+  background: var(--ios-row-surface);
+  border-radius: min(var(--ios-control-radius), 20px);
+  box-shadow: 0 2px 12px #0002;
+}
+:host .ios-footer--floating > .ios-composer > .ios-composer-input {
+  background: transparent;
+  border: 0;
+}
+:host .ios-footer--floating > .ios-composer:has(> .ios-composer-input:focus-visible) {
+  outline: var(--ios-focus-width) solid var(--ios-blue);
+  outline-offset: calc(-1 * var(--ios-focus-width));
+}
+:host .ios-footer--floating > .ios-composer > .ios-composer-input:focus-visible {
+  outline: none;
+}

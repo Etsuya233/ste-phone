@@ -1,4 +1,4 @@
-import { resolveDeviceModel } from "../apps/settings/public.ts";
+import { resolveDeviceModel, type SystemStyle } from "../apps/settings/public.ts";
 import type {
   WallpaperReader,
   HomeScreenSettings,
@@ -6,7 +6,7 @@ import type {
   PerformanceSettings,
 } from "../apps/settings/public.ts";
 import type { AppDefinition } from "./device/app-lifecycle.ts";
-import { AppFullscreen } from "./device/app-lifecycle.ts";
+import { AppFullscreen, ThemePreview } from "./device/app-lifecycle.ts";
 import type { AppId } from "./device/app-session.ts";
 import { useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent } from "react";
@@ -62,7 +62,11 @@ export function PhoneApp({
     performance.getSnapshot,
   );
   const systemMotionEnabled = useSystemMotionEnabled(systemAnimations);
-  const presentation = presentationFor(selectedAppearance.systemStyle);
+  const [preview, select] = useState<SystemStyle | null>(null);
+  const system = selectedAppearance.systemStyle;
+  const style = preview ?? system;
+  const colors = preview ? appearance.themeColors(style) : selectedAppearance;
+  const presentation = presentationFor(style);
   usePressTilt(panel, systemMotionEnabled && presentation.press === "tilt");
   const deviceModel = resolveDeviceModel(selectedAppearance);
   const device = deviceModels[deviceModel];
@@ -150,9 +154,9 @@ export function PhoneApp({
         data-navigation={presentation.navigation.id}
         data-controls={onScreen ? "screen" : "bezel"}
         data-press={presentation.press}
-        data-system-style={selectedAppearance.systemStyle}
-        data-color-scheme={selectedAppearance.colorScheme}
-        data-accent={selectedAppearance.accentColor ?? undefined}
+        data-system-style={style}
+        data-color-scheme={colors.colorScheme}
+        data-accent={colors.accentColor ?? undefined}
         data-system-animations={systemMotionEnabled ? "on" : "off"}
         aria-label="小手机"
         style={
@@ -194,26 +198,28 @@ export function PhoneApp({
             </button>
             <SystemPresentation value={presentation}>
               <AppFullscreen.Provider value={setAppFullscreen}>
-                <PhoneDevice
-                  visible={open}
-                  wallpaper={wallpaper}
-                  homeScreen={homeScreen}
-                  deviceModel={deviceModel}
-                  onScreen={onScreen}
-                  apps={apps}
-                  appLimit={appLimit}
-                  initialApp={initialApp}
-                  scale={scale}
-                  draggable={canDrag}
-                  onPointerDown={startDrag}
-                  onPointerMove={moveDrag}
-                  onPointerUp={() => {
-                    drag.current = null;
-                  }}
-                  onLostPointerCapture={() => {
-                    drag.current = null;
-                  }}
-                />
+                <ThemePreview value={{ system, select }}>
+                  <PhoneDevice
+                    visible={open}
+                    wallpaper={wallpaper}
+                    homeScreen={homeScreen}
+                    deviceModel={deviceModel}
+                    onScreen={onScreen}
+                    apps={apps}
+                    appLimit={appLimit}
+                    initialApp={initialApp}
+                    scale={scale}
+                    draggable={canDrag}
+                    onPointerDown={startDrag}
+                    onPointerMove={moveDrag}
+                    onPointerUp={() => {
+                      drag.current = null;
+                    }}
+                    onLostPointerCapture={() => {
+                      drag.current = null;
+                    }}
+                  />
+                </ThemePreview>
               </AppFullscreen.Provider>
             </SystemPresentation>
           </div>

@@ -6,7 +6,7 @@ export function GroupedList({
   children,
 }: {
   title?: string;
-  description?: string;
+  description?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();

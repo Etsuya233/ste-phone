@@ -12,20 +12,20 @@
 }
 :host [data-system-style="metro"] .ios-nav h1 {
   color: var(--ios-ink);
-  font-size: 22px;
+  font-size: clamp(22px, 7cqw, 26px);
   font-weight: 300;
   letter-spacing: -0.01em;
   text-align: start;
 }
 :host [data-system-style="metro"] .ios-nav .ios-button {
-  min-height: 32px;
+  min-height: 38px;
   min-width: 34px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 2px solid var(--metro-frame);
   border-radius: 0;
   background: var(--metro-canvas);
   color: var(--metro-ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 :host [data-system-style="metro"] .ios-nav-actions {
@@ -99,13 +99,13 @@
   [data-system-style="metro"]
   .ios-text-field-controls
   > .ios-button:not(.ios-button--filled, .ios-button--danger) {
-  min-height: 36px;
+  min-height: 40px;
   padding-inline: 12px;
   border: 2px solid var(--metro-frame);
   border-radius: 0;
   background: var(--metro-canvas);
   color: var(--metro-ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 :host [data-system-style="metro"] .ios-toolbar .ios-button--danger {
@@ -119,4 +119,19 @@
   background: var(--metro-accent);
   color: var(--metro-on-accent);
   opacity: 1;
+}
+
+:host [data-system-style="metro"] .ios-footer--floating > .ios-composer {
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--metro-canvas);
+  border: 2px solid var(--metro-border);
+}
+:host [data-system-style="metro"] .ios-footer--floating > .ios-composer:focus-within {
+  border-color: var(--metro-accent);
+  background: var(--metro-focus-bg);
+}
+:host [data-system-style="metro"] .ios-footer--floating > .ios-composer > .ios-composer-input {
+  border: 0;
+  background: transparent;
 }

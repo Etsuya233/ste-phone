@@ -1,31 +1,152 @@
-:host .foundation-app-footer output,
-:host .foundation-button-result {
+:host .foundation-app-footer output {
   font-size: 14px;
   color: var(--ios-secondary-ink);
-}
-:host .foundation-button-result {
-  display: block;
-  padding: 0 var(--ios-space-large) var(--ios-space-medium);
 }
 :host [data-app="foundation"] .ios-footer--floating {
   background: transparent;
   backdrop-filter: none;
-}
-:host .foundation-composer {
-  margin: 2px 12px;
-  padding: 6px;
-  display: flex;
-  background: var(--ios-row-surface);
-  box-shadow: 0 2px 12px #0002;
-  border-radius: min(var(--ios-control-radius), 20px);
 }
 :host .foundation-app-buttons {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--ios-space-small);
-  padding: var(--ios-space-medium);
+  padding: var(--ios-space-medium) var(--list-row-inset, var(--ios-space-medium));
 }
 :host .foundation-app-buttons .ios-button {
   padding-inline: 10px;
+}
+
+:host .foundation-gallery {
+  margin: var(--ios-space-large);
+  color: var(--ios-secondary-ink);
+}
+:host .foundation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ios-space-large) var(--ios-space-medium);
+  margin-top: var(--ios-space-medium);
+}
+:host .foundation-grid .foundation-tile {
+  display: grid;
+  gap: var(--ios-space-small);
+  padding: 0;
+  color: var(--ios-ink);
+  text-align: left;
+  align-content: start;
+}
+:host .foundation-tile svg {
+  width: 100%;
+  height: clamp(76px, 24cqw, 110px);
+  padding: var(--ios-space-medium);
+  border-radius: var(--ios-alert-radius);
+  color: var(--ios-blue);
+  fill: currentColor;
+  background: color-mix(in srgb, currentColor 12%, var(--ios-row-surface));
+}
+:host .foundation-tile:nth-child(2) svg {
+  color: var(--ios-start-ink);
+}
+:host .foundation-tile:nth-child(3) svg {
+  color: var(--data-icon-mark);
+}
+:host .foundation-tile:nth-child(4) svg {
+  color: var(--ios-red);
+}
+:host .foundation-tile:nth-child(5) svg {
+  color: var(--games-icon-button);
+}
+:host .foundation-tile:nth-child(6) svg {
+  color: var(--database-icon-ring);
+}
+:host .foundation-tile:nth-child(7) svg {
+  color: var(--logs-icon-mark);
+}
+
+:host .foundation-themes {
+  position: absolute;
+  inset: 0 0 auto;
+  padding-top: var(--status-height);
+  height: calc(var(--status-height) + 44px);
+  background: var(--ios-surface);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+  align-items: center;
+  padding-inline: var(--ios-space-medium);
+  color: var(--ios-ink);
+  border-bottom: var(--ios-hairline) solid var(--ios-line);
+}
+:host .foundation-themes + .navigation-stack {
+  top: calc(var(--status-height) + 44px);
+}
+:host .foundation-themes + .navigation-stack > .navigation-entry {
+  --status-height: 0px;
+}
+:host .foundation-themes :is(button, select) {
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  font: inherit;
+  background: transparent;
+  color: var(--ios-blue);
+}
+:host .foundation-themes select {
+  text-align: center;
+  color: var(--ios-ink);
+  background: var(--ios-row-surface);
+  border-radius: var(--ios-control-radius);
+  height: 32px;
+  padding-inline: var(--ios-space-small);
+  font-size: 14px;
+}
+:host .foundation-themes button {
+  font-size: 26px;
+  line-height: 1;
+}
+:host .foundation-themes button:last-child {
+  font-size: 14px;
+  min-width: 44px;
+}
+:host .foundation-themes button:disabled {
+  color: var(--ios-secondary-ink);
+}
+:host .foundation-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ios-space-medium);
+  padding: var(--ios-space-large);
+}
+:host .foundation-chat span {
+  align-self: center;
+  font-size: var(--ios-caption-size);
+  color: var(--ios-secondary-ink);
+}
+:host .foundation-chat p {
+  align-self: flex-start;
+  max-width: 80%;
+  margin: 0;
+  padding: 10px 14px;
+  line-height: 1.45;
+  border-radius: min(20px, var(--ios-control-radius));
+  background: var(--ios-row-surface);
+  border: var(--ios-hairline) solid var(--ios-line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:host .foundation-chat p[data-own="true"] {
+  align-self: flex-end;
+  background: var(--ios-blue);
+  color: var(--ios-on-accent);
+  border-color: transparent;
+}
+:host .foundation-story {
+  padding: var(--ios-space-large);
+  line-height: 1.7;
+}
+:host .foundation-story small {
+  color: var(--ios-secondary-ink);
+}
+:host .foundation-story h2 {
+  line-height: 1.3;
+  margin-block: var(--ios-space-medium);
 }

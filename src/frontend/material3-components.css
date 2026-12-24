@@ -27,7 +27,8 @@
   backdrop-filter: none;
 }
 :host [data-system-style="material3"] .ios-group {
-  margin-inline: 12px;
+  --list-row-height: 56px;
+  margin-inline: 16px;
 }
 :host [data-system-style="material3"] .ios-group-rows {
   display: grid;
@@ -51,7 +52,7 @@
 }
 :host [data-system-style="material3"] .ios-group-title,
 :host [data-system-style="material3"] .ios-group-description {
-  margin-inline: 12px;
+  margin-inline: var(--ios-space-large);
 }
 :host [data-system-style="material3"] .ios-group-title {
   margin-bottom: 8px;
@@ -81,6 +82,7 @@
 :host [data-system-style="material3"] .ios-button--filled:disabled {
   background-color: var(--md-surface-container-highest);
   color: var(--md-on-surface-variant);
+  opacity: 1;
 }
 @media (hover: hover) {
   :host
@@ -102,10 +104,10 @@
   opacity: 1;
 }
 :host [data-system-style="material3"] .ios-text-field {
-  padding-block: 10px 6px;
+  padding-block: 12px 8px;
 }
 :host [data-system-style="material3"] .ios-text-field-label {
-  padding-inline: 8px;
+  padding-inline: 0;
 }
 :host
   [data-system-style="material3"]
@@ -115,6 +117,9 @@
   border-radius: var(--md-shape-small);
   background-color: transparent;
   color: var(--ios-ink);
+}
+:host [data-system-style="material3"] .ios-text-field :is(input, textarea, select) {
+  padding-inline: 0;
 }
 :host [data-system-style="material3"] .ios-select-field select option {
   background: var(--md-surface-container);
@@ -334,4 +339,15 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+:host [data-system-style="material3"] .ios-footer--floating > .ios-composer {
+  background: var(--md-surface-container-high);
+  border-radius: 28px;
+  box-shadow: none;
+  padding-inline-start: var(--ios-space-large);
+}
+:host [data-system-style="material3"] .ios-footer--floating > .ios-composer > .ios-composer-input {
+  background: transparent;
+  padding-inline: 0;
 }

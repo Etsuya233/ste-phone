@@ -16,7 +16,11 @@
   --ios-secondary-ink: #67676d;
   --ios-accessory-ink: #c5c5c7;
   --ios-control-radius: 24px;
-  --ios-group-gap: 28px;
+  --ios-group-gap: 24px;
+  --list-row-height: 50px;
+  --list-detail-padding: 14px;
+  --list-divider-content: "";
+  --list-divider-inset: 16px;
   --ios-bar: #f2f2f7cc;
   --ios-bar-blur: 24px;
   --ios-footer-blur: 16px;
@@ -142,27 +146,20 @@
   padding: 10px 16px;
   line-height: 1.3;
 }
-:host [data-system-style="ios26"] .ios-cell:has(.ios-switch, .ios-radio-choice) {
-  padding-block: 5px;
+:host [data-system-style="ios26"] .ios-group-rows > .ios-cell:has(.ios-cell-subtitle) {
+  --list-row-height: 72px;
+}
+:host
+  [data-system-style="ios26"]
+  .ios-group-rows
+  > .ios-cell:has(.ios-cell-subtitle):not(:has(.ios-radio-choice)) {
+  padding-block: var(--list-detail-padding);
 }
 :host [data-system-style="ios26"] .ios-cell-copy {
   gap: 3px;
 }
 :host [data-system-style="ios26"] .ios-cell-subtitle {
   font-size: 14px;
-}
-:host [data-system-style="ios26"] .ios-cell + .ios-cell {
-  border-top: 0;
-}
-:host [data-system-style="ios26"] .ios-cell + .ios-cell::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  inset-inline: var(--separator-start, 16px) 0;
-  height: 1px;
-  transform: scaleY(0.6);
-  transform-origin: top;
-  background: var(--ios-line);
 }
 :host [data-system-style="ios26"] .ios-cell:has(> .ios-list-icon) {
   --separator-start: 58px;

@@ -16,6 +16,10 @@ Shadow DOM 内部仍会继承宿主节点的可继承属性。ST 的全局文字
 
 基础组件位于 `src/frontend/foundation/`，每个组件的 TSX 与 CSS 分文件存放，`foundation.tsx` 仅显式导出，`foundation.css` 汇总样式。页面使用组件提供的视觉，自己的 CSS 只调整布局。颜色、字体、间距、控件尺寸统一读取 `tokens.css`。
 
+经典 iOS、iOS 26、Metro 和 Material 3 的分组行由 `foundation/grouped-list.css` 统一管理。列表项、独立开关、复选框、表单字段和滑块作为分组的直接子节点时共用行边距。内嵌开关不重复增加边距。主题用 `--list-row-inset`、`--list-row-height`、`--list-row-font` 控制布局和字号。经典 iOS 和 iOS 26 通过 `--list-divider-content` 启用相邻行分隔线，带图标的行可用 `--separator-start` 对齐文字。Metro 用留白区分行，Material 3 用分块间距。业务页面不需要为这些行另加分隔线。
+
+悬浮输入栏将 `Toolbar variant="composer"` 放在 `Page` 的浮动底栏，直接包含 `ComposerInput` 和发送按钮。外层负责背景、轮廓和键盘焦点，文本区透明且不重复描边。独立输入框仍有自己的边框。
+
 Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思考、工具调用和旁白，内层用 `AgentThinking` 和 `AgentToolCall` 展开单步详情。`AgentPayload` 负责参数和结果的排版与复制。当前对话页用 `agentTranscript` 从 Pi 消息生成展示内容，按调用 ID 配对工具和结果，不单独存储步骤。
 
 字体按界面分工：手机外壳使用 Inter 并优先使用 Apple 平台字体；日记界面使用 Noto Serif SC 衬线体，正文与署名使用 LXGW WenKai 手写体。首次打开手机时加载 Inter，首次使用日记或图乐园时加载衬线体和手写体。字体由 `use-phone-fonts.ts` 通过 Google Fonts 与 jsDelivr 声明，不打包字体文件；字体网络请求不阻塞手机使用，加载失败时回退到 Georgia、楷体或本机衬线字体。资料搜索只展示 Placeholder，并保留 `aria-label`，聚焦时不显示 outline。资料首页的来源信息在连接正常时收起，异常时展开。展开后用静态 `ListCell` 显示来源字段。

@@ -45,7 +45,7 @@ async function checkProfileMenu(page: Page, metro: boolean) {
   }
   assert.equal(metrics.background, "rgba(0, 0, 0, 0)");
   assert.equal(metrics.arrow, "none");
-  assert(metrics.font >= 21 && metrics.indent === 0);
+  assert(metrics.font === 18 && metrics.indent === 0);
   await row.scrollIntoViewIfNeeded();
   const rect = (await row.boundingBox())!;
   const y = rect.y + rect.height / 2;

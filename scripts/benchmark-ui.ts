@@ -11,7 +11,7 @@ import { checkMetro } from "./check-metro.ts";
 import { checkWechatMoments } from "./check-wechat-moments.ts";
 import { checkProtectedActions } from "./check-protected-actions.ts";
 import { checkOverlayBars, checkPokerChat, checkScrollBounds } from "./check-page-layout.ts";
-import { checkUtilityApps } from "./check-utility-apps.ts";
+import { checkFoundationThemes, checkUtilityApps } from "./check-utility-apps.ts";
 
 // Count function calls in the preview bundle only. No instrumentation ships to ST.
 const countBubbles: Plugin = {
@@ -322,6 +322,9 @@ try {
     await checkStandardApps(page);
   }
   await checkMetro(page, open);
+  if (!process.argv.includes("--metro")) {
+    await checkFoundationThemes(page, open);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

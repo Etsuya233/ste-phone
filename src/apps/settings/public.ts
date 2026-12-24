@@ -103,6 +103,7 @@ import {
   resolveThemeAccent,
   resolveThemeColorScheme,
   systemStyles,
+  systemChoices,
   systemThemeCatalog,
   type ColorScheme,
   type SystemStyle,
@@ -121,6 +122,7 @@ export {
   resolveThemeAccent,
   resolveThemeColorScheme,
   systemStyles,
+  systemChoices,
   systemThemeCatalog,
   type ColorScheme,
   type SystemStyle,
@@ -136,6 +138,7 @@ export interface AppearanceSnapshot {
 }
 export interface AppearanceSettings {
   getSnapshot(): AppearanceSnapshot;
+  themeColors(style: SystemStyle): Pick<AppearanceSnapshot, "colorScheme" | "accentColor">;
   subscribe(listener: () => void): () => void;
   setDisplayMode(value: DisplayMode): void;
   setDeviceModel(value: DeviceChoice): void;

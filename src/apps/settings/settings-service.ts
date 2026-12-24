@@ -63,6 +63,10 @@ export class PhoneSettingsService {
   private appearanceSnapshot!: AppearanceSnapshot;
   readonly appearance: AppearanceSettings = {
     getSnapshot: () => this.appearanceSnapshot,
+    themeColors: (style) => ({
+      colorScheme: resolveThemeColorScheme(style, this.state.appearance.colorSchemes),
+      accentColor: resolveThemeAccent(style, this.state.appearance.accentColors),
+    }),
     subscribe: (listener) => this.subscribe(listener),
     setDisplayMode: (displayMode) => this.saveAppearance({ displayMode }),
     setDeviceModel: (deviceModel) => this.saveAppearance({ deviceModel }),
@@ -267,15 +271,8 @@ export class PhoneSettingsService {
   }
   private updateSnapshots() {
     // 外观订阅不随壁纸或模型编辑产生新快照。
-    const {
-      displayMode = "auto",
-      deviceModel,
-      systemStyle,
-      colorSchemes,
-      accentColors,
-    } = this.state.appearance;
-    const colorScheme = resolveThemeColorScheme(systemStyle, colorSchemes);
-    const accentColor = resolveThemeAccent(systemStyle, accentColors);
+    const { displayMode = "auto", deviceModel, systemStyle } = this.state.appearance;
+    const { colorScheme, accentColor } = this.appearance.themeColors(systemStyle);
     if (
       this.appearanceSnapshot?.displayMode !== displayMode ||
       this.appearanceSnapshot.deviceModel !== deviceModel ||
