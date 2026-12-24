@@ -225,6 +225,7 @@ test("三人或四人开局建齐私有会话，每人只获得自己的手牌�
   assert.equal(agent(2), undefined);
   for (const r of requests) {
     const [first] = inputs(r);
+    assert.match(first.time, /^\d{2}:\d{2}:\d{2}$/);
     assert.equal(first.seat, r.seat);
     assert.equal(first.profile, players[r.seat]!.profileText + "-1");
     assert.deepEqual(first.hand, game().table.hands[r.seat]);
@@ -327,6 +328,7 @@ test("轮到本席沉默或只发言会得到私下提醒，成功出牌后同�
   last(2).reply();
   await setImmediate();
   assert.equal(inputs(last(2)).at(-1).type, "reminder");
+  assert.match(inputs(last(2)).at(-1).time, /^\d{2}:\d{2}:\d{2}$/);
   last(2).reply(["say", { text: "我来" }]);
   await setImmediate();
   assert.equal(inputs(last(2)).at(-1).type, "reminder");
@@ -338,7 +340,11 @@ test("轮到本席沉默或只发言会得到私下提醒，成功出牌后同�
   await setImmediate();
   const [summary, full, error] = results(last(2)).slice(-3);
   assert.equal(error!.isError, true);
+  const failure = JSON.parse(contentText(error!.content));
+  assert.match(failure.time, /^\d{2}:\d{2}:\d{2}$/);
+  assert.match(failure.error, /自由出牌/);
   const list = JSON.parse(contentText(summary!.content));
+  assert.match(list.time, /^\d{2}:\d{2}:\d{2}$/);
   assert.equal(list.canSkip, false);
   const single = list.summary.find((s: { handType: string }) => s.handType === "单张");
   assert.deepEqual(single, { handType: "单张", count: 1, example: { cards: ["♦4"] } });
@@ -729,9 +735,9 @@ test("调试输入按大厅座次完整展示重建记录、房规、实体牌�
   const cards = ["♠3", "小王"];
   const play = { handType: "对子", cards, wildcards: { 小王: "♦3" }, seat: 0 };
   const events = [
-    { seq: 1, seat: 0, type: "say", text: "我先来" },
-    { seq: 2, ...play, type: "play_cards", remaining: 15, next: 1 },
-    { seq: 3, seat: 1, type: "skip_turn", cleared: false, next: 2 },
+    { time: "20:31:05", seq: 1, seat: 0, type: "say", text: "我先来" },
+    { time: "20:31:05", seq: 2, ...play, type: "play_cards", remaining: 15, next: 1 },
+    { time: "20:31:05", seq: 3, seat: 1, type: "skip_turn", cleared: false, next: 2 },
   ];
   const text = record({ ...opening, turn: 2, turnId: 3, target: play, events });
   for (const fact of [
@@ -748,6 +754,94 @@ test("调试输入按大厅座次完整展示重建记录、房规、实体牌�
   for (const event of events) {
     assert.ok(text.includes(record(event)));
   }
-  assert.match(record({ type: "reminder", turn: 0, turnId: 9 }), /轮到 1 座，机会 #9/);
+  assert.match(
+    record({ time: "20:31:05", type: "reminder", turn: 0, turnId: 9 }),
+    /轮到 1 座，机会 #9/,
+  );
   assert.match(record({ ...events[2], cleared: true }), /清台/);
+});
+
+test("非出牌席全部空闲才计时，随机只叫醒一席，沉默后重新等待，发言沿用广播", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: new Date(2026, 0, 1, 20, 31, 5) });
+  const { last, requests, game, agent, service } = await fixture(t, { ...setup, human: null });
+  const tick = async (ms: number) => {
+    t.mock.timers.tick(ms);
+    await setImmediate();
+  };
+  last(0).reply();
+  await tick(0);
+  await tick(20000);
+  assert.equal(requests.length, 3);
+  last(1).reply();
+  await tick(0);
+  await tick(14999);
+  assert.equal(requests.length, 3);
+  await tick(1);
+  assert.equal(requests.length, 4);
+  assert.deepEqual(inputs(last(1)).at(-1), { type: "idle", time: "20:31:40" });
+  assert.equal(agent(2).peekQueuedMessages().length, 0);
+  assert.deepEqual(game().table.events, []);
+  await tick(20000);
+  assert.equal(requests.length, 4);
+  last(1).reply();
+  await tick(0);
+  await tick(15000);
+  assert.equal(requests.length, 5);
+  last(1).reply(["say", { text: "还在想？" }]);
+  await tick(0);
+  const [event] = game().table.events;
+  assert.equal(event!.time, "20:32:15");
+  assert.deepEqual(inputs(last(0)).at(-1), event);
+  const own = agent(1).state.messages.find((m) => m.role === "toolResult")!;
+  assert.ok(own.role === "toolResult");
+  assert.deepEqual(JSON.parse(contentText(own.content)), event);
+  assert.equal(game().table.turnId, 0);
+  assert.equal(agent(2).peekQueuedMessages().length, 1);
+  last(0).reply();
+  await tick(0);
+  service.stopSeat(2);
+  await tick(30000);
+  assert.equal(requests.length, 6);
+});
+
+test("真人离开牌桌、发言、暂停和换桌都会取消旧计时，停止的席位不参与抽选", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { service, requests, last, say } = await fixture(t);
+  const wait = async (ms: number) => {
+    t.mock.timers.tick(ms);
+    await setImmediate();
+  };
+  last(0).reply();
+  last(1).reply();
+  await wait(0);
+  await wait(20000);
+  service.setTableVisible(true);
+  await wait(10000);
+  service.setTableVisible(false);
+  await wait(20000);
+  assert.equal(requests.length, 2);
+  service.setTableVisible(true);
+  await wait(10000);
+  say("我再想想");
+  await wait(0);
+  assert.equal(requests.length, 4);
+  last(0).reply();
+  last(1).reply();
+  await wait(0);
+  await wait(10000);
+  assert.equal(requests.length, 4);
+  service.pause();
+  await wait(20000);
+  assert.equal(requests.length, 4);
+  service.stopSeat(1);
+  service.resume();
+  await wait(15000);
+  assert.equal(requests.length, 5);
+  assert.equal(inputs(last(0)).at(-1).type, "idle");
+  last(0).reply();
+  await wait(0);
+  service.start(setup);
+  await wait(20000);
+  assert.equal(requests.length, 7);
+  assert.equal(service.getSnapshot().seats[0]!.queued, 0);
 });

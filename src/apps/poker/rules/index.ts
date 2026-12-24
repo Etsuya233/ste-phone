@@ -1,3 +1,4 @@
+import { localTime } from "../domain.ts";
 import type { Action, Card, Play, Rules, Table } from "../domain.ts";
 import { beats, compareCards, evaluate, jokers, ordinaryCards } from "./hands.ts";
 
@@ -134,11 +135,15 @@ export function applyAction(table: Table, seat: number, turnId: number, action: 
     throw new Error("座位不存在");
   }
   const seq = table.events.length + 1;
+  const time = localTime();
   if (action.type === "say") {
     if (!action.text.trim()) {
       throw new Error("发言不能为空");
     }
-    return { ...table, events: [...table.events, { seq, seat, type: "say", text: action.text }] };
+    return {
+      ...table,
+      events: [...table.events, { seq, seat, time, type: "say", text: action.text }],
+    };
   }
   if (turnId !== table.turnId || seat !== table.turn) {
     throw new Error("出牌机会已改变或尚未轮到你");
@@ -154,7 +159,7 @@ export function applyAction(table: Table, seat: number, turnId: number, action: 
       turn: next,
       turnId: seq,
       target: cleared ? null : table.target,
-      events: [...table.events, { seq, seat, type: "skip_turn", next, cleared }],
+      events: [...table.events, { seq, seat, time, type: "skip_turn", next, cleared }],
     };
   }
   const play = checkPlay(table, seat, action);
@@ -169,7 +174,7 @@ export function applyAction(table: Table, seat: number, turnId: number, action: 
     target: { seat, ...play },
     events: [
       ...table.events,
-      { seq, seat, type: "play_cards", ...play, remaining: hand.length, next },
+      { seq, seat, time, type: "play_cards", ...play, remaining: hand.length, next },
     ],
   };
 }

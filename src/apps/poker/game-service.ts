@@ -11,6 +11,7 @@ import {
   watchModels,
   type PokerDependencies,
 } from "./game-data.ts";
+import { IdleWakeup } from "./idle.ts";
 import { applyAction, deal } from "./rules/index.ts";
 
 function active(game?: PokerGame) {
@@ -28,6 +29,8 @@ export class PokerService {
   #source?: ReturnType<typeof tableSource>;
   #profiles: readonly CharacterProfile[] = [];
   #sessions: (SeatSession | null)[] = [];
+  readonly #idle = new IdleWakeup();
+  #tableVisible = false;
   #sequence = 0;
   #opened = false;
 
@@ -78,8 +81,19 @@ export class PokerService {
     const next = { ...this.#snapshot, ...fields };
     next.seats = this.#sessions.map((s) => s?.status(active(next.game)) ?? null);
     this.#snapshot = next;
+    this.#idle.sync(next, this.#tableVisible, this.#wakeIdle);
     this.#listeners.forEach((listener) => listener());
   }
+
+  setTableVisible(visible: boolean) {
+    this.#tableVisible = visible;
+    this.#idle.sync(this.#snapshot, visible, this.#wakeIdle);
+  }
+
+  #wakeIdle = (seat: number) => {
+    this.#sessions[seat]!.agent.steer(input({ type: "idle" }));
+    this.#advance(this.#snapshot.game!);
+  };
 
   open() {
     this.#opened = true;

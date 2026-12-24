@@ -41,8 +41,12 @@ export type Action =
   | { type: "play_cards"; cards: Card[]; wildcards?: Wildcards }
   | { type: "skip_turn" };
 
+export function localTime(timestamp = Date.now()) {
+  return new Date(timestamp).toTimeString().slice(0, 8);
+}
+
 /** 只放全桌可见的事实。过牌清台也在同一条记录里完成。 */
-export type TableEvent = { seq: number; seat: number } & (
+export type TableEvent = { seq: number; seat: number; time: string } & (
   | { type: "say"; text: string }
   | ({ type: "play_cards"; remaining: number; next: number | null } & Play)
   | { type: "skip_turn"; next: number; cleared: boolean }

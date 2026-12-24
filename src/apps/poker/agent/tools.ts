@@ -2,6 +2,7 @@ import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { Type } from "typebox";
 import {
   handTypes,
+  localTime,
   type Action,
   type HandType,
   type Play,
@@ -25,7 +26,8 @@ const filter = Type.Object(
   strict,
 );
 
-function result(details: object) {
+function result(value: object) {
+  const details = "time" in value ? value : { ...value, time: localTime() };
   return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
 }
 

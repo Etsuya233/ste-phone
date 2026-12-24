@@ -74,12 +74,15 @@ for (const count of [3, 4]) {
   });
 }
 
-test("开局聊天保留原文与出牌机会，先手不能过牌，替代的 ♦4 不能代替实体", () => {
+test("开局聊天保留原文与出牌机会，先手不能过牌，替代的 ♦4 不能代替实体", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 0, 1, 9, 8, 7) });
   const table = board([["♦4", "♣4", "大王"], ["♦5"], ["♦6"]], { requireDiamondFour: true });
   const saved = structuredClone(table);
   const chat = applyAction(table, 2, 34, { type: "say", text: " 先出？ " });
   assert.equal(chat.turnId, 0);
-  assert.deepEqual(chat.events, [{ seq: 1, type: "say", seat: 2, text: " 先出？ " }]);
+  assert.deepEqual(chat.events, [
+    { time: "09:08:07", seq: 1, type: "say", seat: 2, text: " 先出？ " },
+  ]);
   assert.throws(() => applyAction(chat, 1, 0, { type: "say", text: "  " }), /不能为空/);
   assert.throws(() => applyAction(chat, 1, 0, { type: "play_cards", cards: ["♦5"] }), /轮到/);
   assert.throws(() => pass(chat), /自由出牌/);
@@ -97,7 +100,8 @@ test("开局聊天保留原文与出牌机会，先手不能过牌，替代的 �
 });
 
 for (const reentry of [false, true]) {
-  test(`过牌后${reentry ? "可" : "不可"}再入，清台后恢复全员资格，旧出牌机会失效`, () => {
+  test(`过牌后${reentry ? "可" : "不可"}再入，清台后恢复全员资格，旧出牌机会失效`, (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 0, 1, 9, 8, 7) });
     let table = board([["♦4", "♥5"], ["♦5"], ["♦6", "♦7", "♦8"], ["♠4"]], { reentry });
     table = pass(play(table, ["♦4"]));
     const oldTurn = table.turnId;
@@ -114,6 +118,7 @@ for (const reentry of [false, true]) {
     assert.deepEqual(table.events.at(-1), {
       type: "skip_turn",
       seat: reentry ? 1 : 0,
+      time: "09:08:07",
       seq: reentry ? 7 : 6,
       cleared: true,
       next: 2,
@@ -137,7 +142,8 @@ test("不可再入时成功跟牌也要跳过已过的下家", () => {
   assert.equal(pass(table).turn, 0);
 });
 
-test("最后一手同步锁定赢家，无下一席，不再接受聊天、出牌、过牌或返回提示", () => {
+test("最后一手同步锁定赢家，无下一席，不再接受聊天、出牌、过牌或返回提示", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date(2026, 0, 1, 9, 8, 7) });
   const table = board([["♦8", "小王"], ["♣8"], ["♦6"]]);
   const cards = ["♦8", "小王"];
   const wildcards = { 小王: "♣8" };
@@ -148,6 +154,7 @@ test("最后一手同步锁定赢家，无下一席，不再接受聊天、出�
   assert.equal(end.turn, null);
   assert.deepEqual(end.events, [
     {
+      time: "09:08:07",
       seq: 1,
       seat: 0,
       type: "play_cards",

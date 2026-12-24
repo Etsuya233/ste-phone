@@ -27,6 +27,7 @@ test("连续出牌和插话时，画面里的手牌随出牌动作扣除且不�
 test("只保留本轮各席最近一手和后续过牌，聊天、再入和下一轮互不干扰", () => {
   const events: TableEvent[] = [
     {
+      time: "12:00:00",
       seq: 1,
       type: "play_cards",
       seat: 0,
@@ -35,8 +36,9 @@ test("只保留本轮各席最近一手和后续过牌，聊天、再入和下�
       remaining: 17,
       next: 1,
     },
-    { seq: 2, type: "skip_turn", seat: 1, next: 2, cleared: false },
+    { time: "12:00:00", seq: 2, type: "skip_turn", seat: 1, next: 2, cleared: false },
     {
+      time: "12:00:00",
       seq: 3,
       type: "play_cards",
       seat: 2,
@@ -45,9 +47,10 @@ test("只保留本轮各席最近一手和后续过牌，聊天、再入和下�
       remaining: 16,
       next: 0,
     },
-    { seq: 4, type: "skip_turn", seat: 0, next: 1, cleared: false },
-    { seq: 5, type: "say", seat: 0, text: "你要不要？" },
+    { time: "12:00:00", seq: 4, type: "skip_turn", seat: 0, next: 1, cleared: false },
+    { time: "12:00:00", seq: 5, type: "say", seat: 0, text: "你要不要？" },
     {
+      time: "12:00:00",
       seq: 6,
       type: "play_cards",
       seat: 1,
@@ -56,10 +59,11 @@ test("只保留本轮各席最近一手和后续过牌，聊天、再入和下�
       remaining: 16,
       next: 2,
     },
-    { seq: 7, type: "skip_turn", seat: 2, next: 0, cleared: false },
-    { seq: 8, type: "skip_turn", seat: 0, next: 1, cleared: true },
-    { seq: 9, type: "say", seat: 1, text: "我接着出" },
+    { time: "12:00:00", seq: 7, type: "skip_turn", seat: 2, next: 0, cleared: false },
+    { time: "12:00:00", seq: 8, type: "skip_turn", seat: 0, next: 1, cleared: true },
+    { time: "12:00:00", seq: 9, type: "say", seat: 1, text: "我接着出" },
     {
+      time: "12:00:00",
       seq: 10,
       type: "play_cards",
       seat: 1,
@@ -134,6 +138,7 @@ test("实时选牌预览能准确提示首手 ♦4、压牌结果与非法组合
 test("牌桌展示上下文能返回被压掉的上一手，并在清台后保留上一轮参考", () => {
   const events: TableEvent[] = [
     {
+      time: "12:00:00",
       seq: 1,
       type: "play_cards",
       seat: 0,
@@ -143,6 +148,7 @@ test("牌桌展示上下文能返回被压掉的上一手，并在清台后保�
       next: 1,
     },
     {
+      time: "12:00:00",
       seq: 2,
       type: "play_cards",
       seat: 1,
@@ -151,9 +157,10 @@ test("牌桌展示上下文能返回被压掉的上一手，并在清台后保�
       remaining: 12,
       next: 2,
     },
-    { seq: 3, type: "skip_turn", seat: 2, next: 0, cleared: false },
-    { seq: 4, type: "skip_turn", seat: 0, next: 1, cleared: true },
+    { time: "12:00:00", seq: 3, type: "skip_turn", seat: 2, next: 0, cleared: false },
+    { time: "12:00:00", seq: 4, type: "skip_turn", seat: 0, next: 1, cleared: true },
     {
+      time: "12:00:00",
       seq: 5,
       type: "play_cards",
       seat: 1,
@@ -189,6 +196,7 @@ test("牌桌展示上下文能返回被压掉的上一手，并在清台后保�
 test("可滚动牌堆按出牌组织条目，把紧随其后的过牌和清台合并附注", () => {
   const events: TableEvent[] = [
     {
+      time: "12:00:00",
       seq: 1,
       type: "play_cards",
       seat: 0,
@@ -197,9 +205,10 @@ test("可滚动牌堆按出牌组织条目，把紧随其后的过牌和清台�
       remaining: 12,
       next: 1,
     },
-    { seq: 2, type: "say", seat: 1, text: "先让一手" },
-    { seq: 3, type: "skip_turn", seat: 1, next: 2, cleared: false },
+    { time: "12:00:00", seq: 2, type: "say", seat: 1, text: "先让一手" },
+    { time: "12:00:00", seq: 3, type: "skip_turn", seat: 1, next: 2, cleared: false },
     {
+      time: "12:00:00",
       seq: 4,
       type: "play_cards",
       seat: 2,
@@ -208,9 +217,10 @@ test("可滚动牌堆按出牌组织条目，把紧随其后的过牌和清台�
       remaining: 12,
       next: 0,
     },
-    { seq: 5, type: "skip_turn", seat: 0, next: 1, cleared: false },
-    { seq: 6, type: "skip_turn", seat: 1, next: 2, cleared: true },
+    { time: "12:00:00", seq: 5, type: "skip_turn", seat: 0, next: 1, cleared: false },
+    { time: "12:00:00", seq: 6, type: "skip_turn", seat: 1, next: 2, cleared: true },
     {
+      time: "12:00:00",
       seq: 7,
       type: "play_cards",
       seat: 2,

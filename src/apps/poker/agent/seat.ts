@@ -4,7 +4,7 @@ import { createCompletionModel } from "../../../core/ai/model.ts";
 import type { AiTransport, StreamFn } from "../../../core/ai/public.ts";
 import { continueGame, type ModelSource } from "../../game-center/public.ts";
 import type { Action, PokerGame, SeatStatus, TableEvent } from "../domain.ts";
-import { input, instructions, opening, seenTurn } from "./protocol.ts";
+import { input, instructions, opening, seenTurn, timedToolError } from "./protocol.ts";
 import { gameTools } from "./tools.ts";
 
 interface SeatOwner extends ModelSource {
@@ -146,11 +146,15 @@ export class SeatSession {
         },
       });
       const { maxTokens } = this.#owner.modelPreference.getAgentOptions();
-      return send(model, context, {
-        ...options,
-        maxTokens: maxTokens ?? undefined,
-        maxRetries: 0,
-      });
+      return send(
+        model,
+        { ...context, messages: context.messages.map(timedToolError) },
+        {
+          ...options,
+          maxTokens: maxTokens ?? undefined,
+          maxRetries: 0,
+        },
+      );
     };
   }
 
