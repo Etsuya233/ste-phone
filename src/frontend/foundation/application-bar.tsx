@@ -66,7 +66,7 @@ export function ActionToolbar({
   );
 }
 
-export function actionButtons(items: readonly PageAction[], tabBar = false) {
+export function actionButtons(items: readonly PageAction[]) {
   return items.map((action) => (
     <Button
       key={action.label}
@@ -81,16 +81,7 @@ export function actionButtons(items: readonly PageAction[], tabBar = false) {
       form={action.form}
       onClick={action.onClick}
     >
-      {tabBar ? (
-        <>
-          <Icon className="ios-tab-icon">
-            <svg viewBox="0 0 24 24">
-              <path fill="none" stroke="currentColor" strokeWidth="2" d={symbols[action.icon]} />
-            </svg>
-          </Icon>
-          <span>{action.label}</span>
-        </>
-      ) : action.navIcon ? (
+      {action.navIcon ? (
         <Icon>
           <svg viewBox="0 0 24 24">
             <path d={symbols[action.icon]} />

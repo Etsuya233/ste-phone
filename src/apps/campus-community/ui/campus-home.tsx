@@ -24,6 +24,7 @@ export function CampusHome(props: CampusPageProps) {
     {
       label: "发布",
       icon: "write",
+      navIcon: true,
       disabled: !account || !writable,
       onClick: () => navigation.push({ page: "compose" }),
     },
@@ -32,6 +33,7 @@ export function CampusHome(props: CampusPageProps) {
     commands.push({
       label: "AI 发帖",
       icon: "sparkle",
+      navIcon: true,
       disabled: !writable,
       onClick: () => navigation.push({ page: "generate", postId: null }),
     });
@@ -54,7 +56,6 @@ export function CampusHome(props: CampusPageProps) {
       }}
       tabs={{
         appName: "Twitter",
-        actionsInTabBar: true,
         label: "Twitter",
         className: "campus-tab-bar",
         items: tabs,

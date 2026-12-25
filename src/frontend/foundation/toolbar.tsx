@@ -37,8 +37,7 @@ export function TabBar<T extends string>({
   value,
   onSelect,
   className = "",
-  children,
-}: Tabs<T> & { children?: ReactNode }) {
+}: Tabs<T>) {
   return (
     <nav className={`ios-tab-bar ${className}`} aria-label={label}>
       {items.map(({ name, icon }) => (
@@ -51,7 +50,6 @@ export function TabBar<T extends string>({
           <span>{name}</span>
         </Button>
       ))}
-      {children}
     </nav>
   );
 }

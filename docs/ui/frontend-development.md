@@ -32,7 +32,7 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 默认 `layout="scroll"` 让内容层铺满屏幕。文字、图片可以滚到栏后，首尾内容和聚焦目标停在可操作范围内。搜索框放进 `NavBar` 的 `center` 插槽替代标题。固定在列表上方的筛选器需计入滚动定位的顶部避让高度。内部自行滚动的浏览器、日记书架使用 `layout="viewport"`。照片和地图使用 `layout="immersive"`，在 iOS 26 下画面延伸至栏后，浮动控件仍按 `--page-top` 和 `--page-bottom` 避让。
 
-工具栏使用 `footer={<Toolbar>…</Toolbar>}`。专用页面需要随主题切换为 Metro 操作栏时，使用 `ActionToolbar` 声明按钮，其他主题通过子函数把按钮放入 `Toolbar`。多栏目页可设置 `tabs.actionsInTabBar`，将操作与底部栏目排在同一行，Metro 仍使用独立操作栏。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。
+工具栏使用 `footer={<Toolbar>…</Toolbar>}`。专用页面需要随主题切换为 Metro 操作栏时，使用 `ActionToolbar` 声明按钮，其他主题通过子函数把按钮放入 `Toolbar`。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。
 
 整行主操作使用 `variant="action"`，输入表单使用 `variant="composer"`。有多组独立控件时使用 `variant="grouped"`，在各组容器上加 `data-toolbar-group`。iOS 26 由 `ios26-footer.css` 统一绘制玻璃背景和底部渐隐，渐隐区域允许触摸滚动。
 

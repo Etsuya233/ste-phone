@@ -277,7 +277,15 @@ async function checkList(page: Page, query: string, selector: string) {
 async function checkTwitter(page: Page) {
   await open(page, "twitter=1");
   const feed = page.locator(".campus-page > .ios-page-content");
-  await page.locator(".ios-tab-bar").getByRole("button", { name: "AI 发帖" }).waitFor();
+  const actions = page.locator(".campus-page .ios-nav-actions");
+  for (const name of ["发布", "AI 发帖"]) {
+    await actions.getByRole("button", { name, exact: true }).locator("svg").waitFor();
+  }
+  assert.deepEqual(await page.locator(".campus-tab-bar button").allTextContents(), [
+    "首页",
+    "关注",
+    "我",
+  ]);
   assert.equal(await feed.getByRole("button", { name: /切换/ }).count(), 0);
   await page.getByRole("button", { name: "查看 1,001 条评论" }).waitFor();
   // 只检查 backdrop-filter 无法发现玻璃后方的滚动内容被裁掉。

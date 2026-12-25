@@ -20,7 +20,7 @@ type AppPageProps<T extends string> = Omit<
   actions?: PageActions;
 } & (
     | {
-        tabs: Tabs<T> & { appName: string; actionsInTabBar?: boolean };
+        tabs: Tabs<T> & { appName: string };
         footer?: never;
         children: ReactNode | ((value: T) => ReactNode);
       }
@@ -65,13 +65,7 @@ export function AppPage<T extends string>({
   ) : (
     actions?.toolbar?.render(actionButtons(actions.toolbar.items))
   );
-  const tabActions = tabs && !pivot && tabs.actionsInTabBar && actions;
-  const bottom =
-    tabs && !pivot ? (
-      <TabBar {...tabs}>{tabActions && actionButtons(tabActions.items, true)}</TabBar>
-    ) : (
-      footer
-    );
+  const bottom = tabs && !pivot ? <TabBar {...tabs} /> : footer;
   return (
     <Page
       {...props}
@@ -83,7 +77,7 @@ export function AppPage<T extends string>({
             title={pivot ? pivot.appName : title}
             back={back}
             right={
-              actions && !tabActions && !appBar && actions.items.length > 0 ? (
+              actions && !appBar && actions.items.length > 0 ? (
                 <NavigationActions {...actions} />
               ) : undefined
             }
