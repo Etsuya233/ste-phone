@@ -1,5 +1,6 @@
 @import "./model-connections.css";
 @import "./appearance-page.css";
+@import "./tile-appearance.css";
 
 :host [data-app="settings"] .ios-group {
   margin-block: 16px;

@@ -15,6 +15,7 @@ import type { ModelConnection } from "../model-connections.ts";
 import type { TestModelConnection } from "../model-connection-test.ts";
 import { ModelConnections, ModelConnectionEditor } from "./model-connections.tsx";
 
+import { TileAppearancePage } from "./tile-appearance-page.tsx";
 import { AppearancePage } from "./appearance-page.tsx";
 import { PerformancePage } from "./performance-page.tsx";
 import { SpeechSettingsPage } from "../../voice-playground/public.ts";
@@ -27,6 +28,7 @@ import { ChatDataPage } from "./chat-data-page.tsx";
 export type SettingsRoute =
   | { page: "root" }
   | { page: "appearance" }
+  | { page: "tiles" }
   | { page: "performance" }
   | { page: "wallpapers" }
   | { page: "preview"; wallpaper: Wallpaper }
@@ -71,7 +73,13 @@ export function SettingsApp({
         ) : route.page === "phone-context" ? (
           renderPhoneContext({ active: active && navigation.current, onBack: navigation.pop })
         ) : route.page === "appearance" ? (
-          <AppearancePage appearance={settings.appearance} onBack={navigation.pop} />
+          <AppearancePage
+            appearance={settings.appearance}
+            onTiles={() => navigation.push({ page: "tiles" })}
+            onBack={navigation.pop}
+          />
+        ) : route.page === "tiles" ? (
+          <TileAppearancePage settings={settings} onBack={navigation.pop} />
         ) : route.page === "performance" ? (
           <PerformancePage
             performance={settings.performance}

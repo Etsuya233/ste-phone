@@ -34,8 +34,16 @@ function createSnapshot({ homeLayout, metroHome }: PhoneSettings) {
   });
   const installed = Object.freeze([...classic.grid, ...classic.dock]);
   const layout = metroHome ?? defaultTiles(installed);
+  const { appearance } = layout;
   const tiles = Object.freeze({
     ...layout,
+    ...(appearance && {
+      appearance: Object.freeze({
+        ...appearance,
+        icon: Object.freeze({ ...appearance.icon }),
+        text: Object.freeze({ ...appearance.text }),
+      }),
+    }),
     tiles: Object.freeze(layout.tiles.map((t) => Object.freeze({ ...t }))),
   });
   return { classic, installed, tiles, homeLayout, metroHome };

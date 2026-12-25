@@ -1,3 +1,4 @@
+import { ListCell } from "../../../frontend/foundation/list-cell.tsx";
 import { Notice } from "../../../frontend/foundation/notice.tsx";
 import { useId, useState, useSyncExternalStore } from "react";
 import {
@@ -108,9 +109,11 @@ function AccentColorPicker({
 
 export function AppearancePage({
   appearance,
+  onTiles,
   onBack,
 }: {
   appearance: AppearanceSettings;
+  onTiles: () => void;
   onBack: () => void;
 }) {
   const saved = useSyncExternalStore(appearance.subscribe, appearance.getSnapshot);
@@ -155,6 +158,9 @@ export function AppearancePage({
               onValueChange={(scheme) => saveSelection(() => appearance.setColorScheme(scheme))}
             />
           ) : null}
+          {saved.systemStyle === "metro" && (
+            <ListCell title="瓷砖外观" subtitle="透视壁纸、主题色强度和阴影" onClick={onTiles} />
+          )}
           {currentSpec.accents?.length ? (
             <AccentColorPicker
               presets={currentSpec.accents}

@@ -1,3 +1,4 @@
+import { clearTiles } from "../../core/launcher/tile-appearance.ts";
 import { pack, pin, place, unpin } from "../../core/launcher/tiles.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -259,6 +260,38 @@ test("Start preserves gaps, displaces collisions and repacks both densities with
       assert.equal(next.tiles.length, moved.tiles.length);
     }
   }
+});
+
+test("Start preserves independent tile shadows across layout changes and reloads", () => {
+  const storage = storageWith();
+  const home = new PhoneSettingsService(storage).homeScreen;
+  const legacy = { ...home.getTiles(), wallpaper: true };
+  home.saveTiles(legacy);
+  const restored = new PhoneSettingsService(storage).homeScreen;
+  assert.deepEqual(restored.getTiles(), legacy);
+  const appearance = {
+    ...clearTiles,
+    icon: { ...clearTiles.icon, x: -6, color: "#104aff" },
+    text: { ...clearTiles.text, enabled: false },
+  };
+  restored.saveTiles({ ...legacy, appearance });
+  restored.saveTiles({ ...pack(restored.getTiles(), 6), wallpaper: false });
+  const saved = new PhoneSettingsService(storage).homeScreen.getTiles();
+  assert.equal(saved.wallpaper, false);
+  assert.deepEqual(saved.appearance, appearance);
+  assert.ok(Object.isFrozen(saved.appearance.icon));
+  for (const invalid of [
+    { tint: 101 },
+    { shade: -1 },
+    { icon: { ...appearance.icon, blur: 21 } },
+    { text: { ...appearance.text, color: "red" } },
+  ]) {
+    assert.throws(
+      () => restored.saveTiles({ ...saved, appearance: { ...appearance, ...invalid } }),
+      /磁贴外观/,
+    );
+  }
+  assert.deepEqual(restored.getTiles(), saved);
 });
 
 test("Start rejects corrupt geometry and restores only pins still installed", () => {

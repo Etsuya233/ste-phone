@@ -76,6 +76,22 @@ export function MetroFace({ tile, source, active, turns }: FaceProps) {
   );
   return (
     <span className="metro-face" ref={element} aria-hidden="true">
+      <MetroFaceContent tile={tile} item={item} index={index} />
+    </span>
+  );
+}
+
+export function MetroFaceContent({
+  tile,
+  item,
+  index,
+}: {
+  tile: Tile;
+  item?: HomeItem;
+  index?: number;
+}) {
+  return (
+    <>
       {item ? (
         <span key={index} className={item.image ? "metro-photo" : "metro-preview"}>
           {item.image && <img src={item.image} alt="" draggable={false} />}
@@ -96,6 +112,6 @@ export function MetroFace({ tile, source, active, turns }: FaceProps) {
           {appCatalog[tile.app].name}
         </span>
       )}
-    </span>
+    </>
   );
 }

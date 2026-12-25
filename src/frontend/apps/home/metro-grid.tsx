@@ -1,33 +1,11 @@
 import { useRef, useLayoutEffect, type CSSProperties, type KeyboardEvent } from "react";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
-import {
-  place,
-  unpin,
-  rows,
-  tileSizes,
-  type Tile,
-  type TileLayout,
-} from "../../../core/launcher/tiles.ts";
-import { metroAccentPresets } from "../../../apps/settings/public.ts";
+import { place, unpin, rows, type Tile, type TileLayout } from "../../../core/launcher/tiles.ts";
 import type { HomeProps } from "./desktop.ts";
 import { useTileDrag } from "./use-tile-drag.ts";
 import { useSystemMotion } from "../../system/system-motion.tsx";
 import { MetroFace, useTileTurns } from "./metro-face.tsx";
-
-function tileStyle(tile: Tile) {
-  const accent = metroAccentPresets.find((p) => p.id === tile.accent);
-  const [w, h] = tileSizes[tile.size];
-  return {
-    "--x": tile.x,
-    "--y": tile.y,
-    "--w": w,
-    "--h": h,
-    "--row-delay": Math.min(6, tile.y) * 16 + "ms",
-    "--tile-color": accent?.swatch,
-    "--tile-ink": accent ? (accent.swatchInk ?? "#fff") : undefined,
-  } as CSSProperties;
-}
-
+import { tileStyle, tileAppearanceStyle } from "./metro-appearance.ts";
 function keyMove(
   e: KeyboardEvent,
   tile: Tile,
@@ -158,6 +136,7 @@ export function MetroGrid({
       data-wallpaper={layout.wallpaper}
       style={
         {
+          ...tileAppearanceStyle(layout.appearance),
           "--rows": drag.preview
             ? Math.max(rows(layout.tiles), rows(display.tiles))
             : rows(layout.tiles),

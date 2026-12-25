@@ -1,3 +1,4 @@
+import { validateTileAppearance, type TileAppearance } from "./tile-appearance.ts";
 import type { AppId } from "./catalog.ts";
 
 export const tileSizes = { small: [1, 1], medium: [2, 2], wide: [4, 2] } as const;
@@ -13,6 +14,7 @@ export interface Tile {
 export interface TileLayout {
   readonly columns: 4 | 6;
   readonly wallpaper: boolean;
+  readonly appearance?: TileAppearance;
   readonly tiles: readonly Tile[];
 }
 
@@ -112,6 +114,9 @@ export function validateTiles(layout: TileLayout, accents: readonly string[]) {
     !Array.isArray(layout.tiles)
   ) {
     throw new Error("磁贴布局无效");
+  }
+  if (layout.appearance !== undefined) {
+    validateTileAppearance(layout.appearance);
   }
   const seen: Tile[] = [];
   for (const t of layout.tiles as readonly Tile[]) {

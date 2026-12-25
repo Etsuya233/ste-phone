@@ -1,0 +1,26 @@
+:host .tile-preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--metro-canvas);
+  padding-block: 6px;
+}
+:host .tile-appearance .tile-sample {
+  container-type: size;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 3;
+  margin-inline: auto;
+  --columns: 6;
+  --rows: 2;
+  --grid-inset: 0px;
+  --wallpaper-scroll: 0px;
+  --wallpaper-progress: 0;
+}
+:host .tile-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  gap: 6px;
+  margin-top: 12px;
+}
