@@ -32,7 +32,7 @@ Agent 对话组件位于 `src/frontend/agent/`。`AgentRun` 收起连续的思�
 
 默认 `layout="scroll"` 让内容层铺满屏幕。文字、图片可以滚到栏后，首尾内容和聚焦目标停在可操作范围内。搜索框放进 `NavBar` 的 `center` 插槽替代标题。固定在列表上方的筛选器需计入滚动定位的顶部避让高度。内部自行滚动的浏览器、日记书架使用 `layout="viewport"`。照片和地图使用 `layout="immersive"`，在 iOS 26 下画面延伸至栏后，浮动控件仍按 `--page-top` 和 `--page-bottom` 避让。
 
-工具栏使用 `footer={<Toolbar>…</Toolbar>}`。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。
+工具栏使用 `footer={<Toolbar>…</Toolbar>}`。专用页面需要随主题切换为 Metro 操作栏时，使用 `ActionToolbar` 声明按钮，其他主题通过子函数把按钮放入 `Toolbar`。多栏目页可设置 `tabs.actionsInTabBar`，将操作与底部栏目排在同一行，Metro 仍使用独立操作栏。iOS 26 下，直接放入的按钮和非空 `output` 计数各自悬浮。相关按钮放入带有 `role="group"` 和 `aria-label` 的容器，共用一块玻璃，组间空白可滚动。播放器等连续控件使用 `variant="panel"`。日记书架的分页直接放入 `footer`，保留原有页点和页码。
 
 整行主操作使用 `variant="action"`，输入表单使用 `variant="composer"`。有多组独立控件时使用 `variant="grouped"`，在各组容器上加 `data-toolbar-group`。iOS 26 由 `ios26-footer.css` 统一绘制玻璃背景和底部渐隐，渐隐区域允许触摸滚动。
 
@@ -82,7 +82,7 @@ Metro 的列表和磁贴只通过 Tilt 反馈按压，主题色保留给选中�
 
 在 `system/presentation.ts` 通过 `switcher`、`lockClock` 和 `indicators` 分别选择后台布局、锁屏时钟和状态栏图标。机型负责屏幕尺寸与灵动岛避让。应用自绘深色背景时，在 `Page` 或 `AppPage` 声明 `lightStatusBar`。只有前台栈顶页面能改变外层状态栏和同排按键，卡片内状态栏按各自的页面独立取色。应用内的导航按钮配色仍由应用维护。
 
-在 `system/presentation.ts` 为主题选用导航方式，声明按键位置、是否提供系统返回和解锁方式。新导航在 `device/system-controls.tsx` 登记组件。仅在完整机身支持下边框按键时使用机身按键，手势条始终位于屏内。屏内控件在 `device/system-controls.css` 声明底部安全区，应用底栏和后台预览统一避让。Metro 系统三键与应用操作栏独立，开始回到磁贴，搜索调用桌面提供的应用搜索入口。
+在 `system/presentation.ts` 为主题选用导航方式，声明按键位置、是否提供系统返回和解锁方式。新导航在 `device/system-controls.tsx` 登记组件。仅在完整机身支持下边框按键时使用机身按键，手势条始终位于屏内。屏内控件在 `device/system-controls.css` 声明底部安全区，应用底栏和后台预览统一避让。Metro 系统三键与应用操作栏独立，开始键从应用回到上次的桌面页，在桌面再按一次回到磁贴。两侧滚动容器保持挂载，磁贴编辑状态独立于当前页。搜索键调用桌面提供的应用搜索入口。
 
 Material 3 的颜色和形状角色集中于 `src/frontend/material3.css`，通过 Foundation token 映射给现有页面；共享控件的形状、布局和交互状态由 `src/frontend/material3-components.css` 定义。分组的直接子项各自绘制填充表面，内侧小圆角、外侧大圆角，避免把一项中的输入和操作按钮拆成多个卡片。普通模式以填充色和文字强调标记键盘焦点，系统强制配色模式使用系统焦点轮廓。Material 3 后台沿用横向卡片布局，卡片尺寸、拖动、点击区域共用 `ExposeLayout.arrangement`。所有风格沿用同一套控件语义与事件处理，外观设置数据继续使用现有版本。
 

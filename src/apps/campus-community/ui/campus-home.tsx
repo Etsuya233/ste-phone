@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { PageAction } from "../../../frontend/foundation/application-bar.tsx";
 import { AppPage } from "../../../frontend/foundation/app-page.tsx";
 import { CampusFeed, type CampusTab } from "./campus-feed.tsx";
 import { FollowingIcon, HomeIcon, PersonIcon } from "./campus-icons.tsx";
@@ -19,6 +20,22 @@ export function CampusHome(props: CampusPageProps) {
   const top = useRef<HTMLDivElement>(null);
   const account = state.data.accounts.find((item) => item.id === state.data.activeAccountId);
   const writable = state.scopeKey !== null && state.phase === "idle";
+  const commands: PageAction[] = [
+    {
+      label: "发布",
+      icon: "write",
+      disabled: !account || !writable,
+      onClick: () => navigation.push({ page: "compose" }),
+    },
+  ];
+  if (tab === "首页") {
+    commands.push({
+      label: "AI 发帖",
+      icon: "sparkle",
+      disabled: !writable,
+      onClick: () => navigation.push({ page: "generate", postId: null }),
+    });
+  }
   useEffect(() => {
     const scroller = top.current?.closest(".ios-page-content");
     if (scroller instanceof HTMLElement) {
@@ -33,19 +50,11 @@ export function CampusHome(props: CampusPageProps) {
       back={{ label: "主屏幕", onClick: onHome }}
       actions={{
         label: "帖子操作",
-        items: [
-          {
-            label: "发布",
-            icon: "write",
-            variant: "filled",
-            className: "campus-nav-publish",
-            disabled: !account || !writable,
-            onClick: () => navigation.push({ page: "compose" }),
-          },
-        ],
+        items: commands,
       }}
       tabs={{
         appName: "Twitter",
+        actionsInTabBar: true,
         label: "Twitter",
         className: "campus-tab-bar",
         items: tabs,

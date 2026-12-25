@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useImperativeHandle,
   useLayoutEffect,
   useEffect,
@@ -12,6 +11,7 @@ import { type AppId } from "../../../core/launcher/catalog.ts";
 import { pack, place, type Tile, type TileLayout } from "../../../core/launcher/tiles.ts";
 import { metroAccentPresets } from "../../../apps/settings/public.ts";
 import { MetroGrid } from "./metro-grid.tsx";
+import { backAction } from "../../foundation/back-action.ts";
 import { Alert } from "../../foundation/alert.tsx";
 import { bindPivotSwipe } from "../../foundation/pivot-swipe.ts";
 import { useSystemMotion } from "../../system/system-motion.tsx";
@@ -175,10 +175,8 @@ export function MetroHome({
 
   const [selected, setSelected] = useState<AppId | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [inList, setList] = useState(false);
-  const list = editing && inList;
-  const edit = editing && !inList;
-  const tile = edit ? layout.tiles.find((t) => t.app === selected) : undefined;
+  const [list, setList] = useState(false);
+  const tile = editing ? layout.tiles.find((t) => t.app === selected) : undefined;
   const [visible, setVisible] = useState(!document.hidden);
   const live = active && visible && !list;
   const motion = useSystemMotion();
@@ -203,24 +201,21 @@ export function MetroHome({
   function done() {
     onEditingChange(false);
   }
-  const showList = useCallback(
-    (open: boolean) => {
-      setList(open);
-      onEditingChange(open);
-    },
-    [onEditingChange],
-  );
   const searchInput = useRef<HTMLInputElement>(null);
   const [searchFocus, requestSearch] = useState(false);
   useImperativeHandle(
     actions,
     () => ({
+      start() {
+        setList(false);
+      },
       search() {
-        showList(true);
+        onEditingChange(false);
+        setList(true);
         requestSearch(true);
       },
     }),
-    [showList],
+    [onEditingChange],
   );
   useLayoutEffect(() => {
     if (active && list && searchFocus) {
@@ -229,7 +224,7 @@ export function MetroHome({
       requestSearch(false);
     }
   }, [active, list, searchFocus]);
-  const root = useStartSwipe(active && !edit && !error, list, showList);
+  const root = useStartSwipe(active && !editing && !error, list, setList);
   function attempt(fn: () => void) {
     try {
       fn();
@@ -245,7 +240,7 @@ export function MetroHome({
       className="home-screen metro-start"
       ref={root}
       data-list={list}
-      data-edit={edit}
+      data-edit={editing}
       data-motion={motion}
       style={
         {
@@ -254,14 +249,15 @@ export function MetroHome({
         } as CSSProperties
       }
       onKeyDown={(e) => {
-        if (editing && e.key === "Escape" && !error) {
+        if ((editing || list) && e.key === "Escape" && !error) {
           e.preventDefault();
           e.stopPropagation();
+          setList(false);
           done();
         } else if (!editing && e.key === "ArrowLeft") {
-          showList(true);
+          setList(true);
         } else if (list && e.key === "ArrowRight" && !(e.target instanceof HTMLInputElement)) {
-          done();
+          setList(false);
         }
       }}
     >
@@ -270,7 +266,7 @@ export function MetroHome({
           <MetroGrid
             layout={layout}
             tile={tile}
-            edit={edit}
+            edit={editing}
             active={live}
             apps={apps}
             onOpen={onOpen}
@@ -282,12 +278,17 @@ export function MetroHome({
             <button aria-label="开始屏幕设置" onClick={() => select()}>
               •••
             </button>
-            <button onClick={() => showList(true)}>
+            <button
+              onClick={() => {
+                done();
+                setList(true);
+              }}
+            >
               所有应用 <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
-        {edit && (
+        {editing && (
           <TileSettings
             tile={tile}
             layout={layout}
@@ -301,7 +302,7 @@ export function MetroHome({
         className="metro-apps"
         inert={!list}
         aria-hidden={!list}
-        key={active ? "visible" : "hidden"}
+        ref={backAction(list ? { onClick: () => setList(false) } : undefined)}
       >
         <MetroAppList
           searchInput={searchInput}

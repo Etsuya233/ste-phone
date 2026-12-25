@@ -363,6 +363,9 @@ export function PhoneDevice({
       unlock={lock.unlock}
       power={lock.power}
       onHome={() => {
+        if (page === "home") {
+          desktopActions.current?.start();
+        }
         setEditingHome(false);
         home();
       }}

@@ -1,7 +1,8 @@
 import { Button, ComposerInput, Toolbar } from "../../../frontend/foundation/foundation.tsx";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 export function CampusReplyForm({
+  generate,
   input,
   replyName,
   busy,
@@ -11,6 +12,7 @@ export function CampusReplyForm({
   onCancel,
   onSend,
 }: {
+  generate: ReactNode;
   input: RefObject<HTMLTextAreaElement | null>;
   replyName: string | null;
   busy: boolean;
@@ -44,6 +46,7 @@ export function CampusReplyForm({
         </div>
       ) : null}
       <div className="campus-row">
+        {generate}
         <ComposerInput
           submitOnEnter
           ref={input}

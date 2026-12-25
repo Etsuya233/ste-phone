@@ -7,6 +7,7 @@ import { MetroHome } from "./metro-home.tsx";
 
 export const desktops = { grid: Home, tiles: MetroHome };
 export interface DesktopActions {
+  start(): void;
   search(): void;
 }
 export interface HomeProps {

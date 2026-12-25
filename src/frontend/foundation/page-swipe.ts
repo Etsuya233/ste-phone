@@ -6,7 +6,7 @@ export function canSwipePage(target: Element, page: Element) {
   if (
     target.closest(
       editor +
-        ', [role="slider"], label:has(input), .ios-segmented, [draggable="true"], iframe, canvas, .ol-viewport',
+        ', [role="slider"], label:has(input), .ios-segmented, [draggable="true"], iframe, canvas, [data-zoomed], .ol-viewport',
     )
   ) {
     return false;

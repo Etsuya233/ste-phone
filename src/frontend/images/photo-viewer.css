@@ -44,10 +44,10 @@
   font-size: 30px;
   line-height: 1;
 }
-:host .gallery-viewer-track[data-zoomed] {
+:host .gallery-viewer-track:has(.gallery-viewer-media[data-zoomed]) {
   overflow-x: hidden;
 }
-:host .gallery-viewer-track[data-zoomed] .gallery-viewer-media {
+:host .gallery-viewer-media[data-zoomed] {
   cursor: grab;
   touch-action: none;
 }

@@ -73,6 +73,10 @@ async function buildPreview() {
 async function open(page: Page, query: string) {
   await page.goto("http://localhost/?responsive=1&" + query);
   await page.locator(".phone-launcher").click();
+  // 独立预览的外观面板与设置页有同名按钮，验收只操作手机本身。
+  await page
+    .locator(".preview-appearance")
+    .evaluateAll((nodes) => nodes.forEach((node) => node.setAttribute("hidden", "")));
 }
 
 async function checkDisplayModes(page: Page) {
@@ -273,6 +277,8 @@ async function checkList(page: Page, query: string, selector: string) {
 async function checkTwitter(page: Page) {
   await open(page, "twitter=1");
   const feed = page.locator(".campus-page > .ios-page-content");
+  await page.locator(".ios-tab-bar").getByRole("button", { name: "AI 发帖" }).waitFor();
+  assert.equal(await feed.getByRole("button", { name: /切换/ }).count(), 0);
   await page.getByRole("button", { name: "查看 1,001 条评论" }).waitFor();
   // 只检查 backdrop-filter 无法发现玻璃后方的滚动内容被裁掉。
   assert(
@@ -288,7 +294,7 @@ async function checkTwitter(page: Page) {
   await page.getByRole("button", { name: "取消点赞，1,201 个赞" }).waitFor();
   await page.getByRole("button", { name: "查看 1,001 条评论" }).click();
   await page.getByRole("heading", { name: "评论 1,001" }).waitFor();
-  await page.getByRole("button", { name: "生成评论" }).click();
+  await page.locator(".ios-footer").getByRole("button", { name: "AI 评论" }).click();
   await page.getByText("1,001 条评论", { exact: true }).waitFor();
 }
 

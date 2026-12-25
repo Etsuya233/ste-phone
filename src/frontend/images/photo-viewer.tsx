@@ -35,7 +35,6 @@ export function PhotoViewer({
   const track = useRef<HTMLDivElement>(null);
   const alignedWidth = useRef(0);
   const [index, setIndex] = useState(initialIndex);
-  const [zoomed, setZoomed] = useState(false);
   const [details, setDetails] = useState(false);
   const indexRef = useRef(initialIndex);
   indexRef.current = index;
@@ -90,9 +89,6 @@ export function PhotoViewer({
       Math.max(0, Math.round(element.scrollLeft / element.clientWidth)),
     );
     indexRef.current = nearest;
-    if (nearest !== index) {
-      setZoomed(false);
-    }
     setIndex((previous) => (previous === nearest ? previous : nearest));
   }
 
@@ -133,14 +129,11 @@ export function PhotoViewer({
       layout="immersive"
       className="gallery-viewer-page"
       footer={
-        <Toolbar variant="panel" className="gallery-viewer-controls">
-          {images.length > 1 && (
+        images.length > 1 && (
+          <Toolbar variant="panel" className="gallery-viewer-controls">
             <Button aria-label="上一张" disabled={!index} onClick={() => goTo(index - 1, "auto")}>
               ‹
             </Button>
-          )}
-          <Button onClick={() => setZoomed(!zoomed)}>{zoomed ? "还原" : "放大"}</Button>
-          {images.length > 1 && (
             <Button
               aria-label="下一张"
               disabled={index === images.length - 1}
@@ -148,8 +141,8 @@ export function PhotoViewer({
             >
               ›
             </Button>
-          )}
-        </Toolbar>
+          </Toolbar>
+        )
       }
       navBar={
         <NavBar
@@ -176,7 +169,6 @@ export function PhotoViewer({
         role="region"
         aria-label="原图浏览"
         onScroll={handleScroll}
-        data-zoomed={zoomed || undefined}
       >
         {first > 0 ? <div aria-hidden="true" style={{ flex: `0 0 ${first * 100}%` }} /> : null}
         {images.slice(first, end).map((image, localIndex) => {
@@ -193,8 +185,6 @@ export function PhotoViewer({
                     key={position}
                     imagePath={image.imagePath}
                     description={image.description ?? "图片"}
-                    zoomed={zoomed}
-                    onZoom={setZoomed}
                   />
                 ) : (
                   <GalleryPhoto path={image.imagePath} mode="neighbor" alt="" />

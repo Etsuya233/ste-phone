@@ -23,6 +23,11 @@
 :host [data-system-style="metro"] .ios-group-rows {
   border: 0;
   background: transparent;
+  & > .ios-cell {
+    --list-row-inset: 16px;
+    margin-inline: -16px;
+    width: calc(100% + 32px);
+  }
 }
 :host [data-system-style="metro"] .ios-cell {
   min-height: 50px;
@@ -265,7 +270,9 @@
 }
 
 @media (hover: hover) {
-  :host [data-system-style="metro"] .ios-cell--action:hover:not(:disabled, :active) {
+  :host
+    [data-system-style="metro"]
+    :is(.ios-cell--action:not(:disabled), .ios-radio-choice:has(input:enabled)):hover:not(:active) {
     background: var(--metro-hover);
   }
   :host

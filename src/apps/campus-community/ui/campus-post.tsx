@@ -1,10 +1,12 @@
-import { ActionSheet, Alert, Button } from "../../../frontend/foundation/foundation.tsx";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { actionButtons, type PageAction } from "../../../frontend/foundation/application-bar.tsx";
+import { SystemPresentation } from "../../../frontend/system/presentation.ts";
+import { ActionSheet, Alert, Toolbar } from "../../../frontend/foundation/foundation.tsx";
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CampusReplyDrafts } from "../campus-reply-drafts.ts";
 import { createCampusId, type CampusPost } from "../campus-domain.ts";
 import { campusPostCounts, formatCampusCount } from "../campus-display.ts";
 import { CampusComments } from "./campus-comments.tsx";
-import { MoreIcon, SparkleIcon } from "./campus-icons.tsx";
+import { MoreIcon } from "./campus-icons.tsx";
 import { CampusPage, type CampusPageProps } from "./campus-page.tsx";
 import { CampusPostCard } from "./campus-post-card.tsx";
 import { CampusReplyForm } from "./campus-reply-form.tsx";
@@ -41,6 +43,13 @@ function CampusDiscussion(
   const draft = useSyncExternalStore(drafts.subscribe, () => drafts.read(current, post.id));
   const { target } = draft;
   const busy = state.phase !== "idle";
+  const appBar = useContext(SystemPresentation).actions === "application";
+  const generate: PageAction = {
+    label: "AI 评论",
+    icon: "sparkle",
+    disabled: busy,
+    onClick: () => navigation.push({ page: "generate", postId: post.id }),
+  };
   const isOwner = current === post.authorId;
   const selected = post.comments.find(({ id }) => id === target);
   const invalid = target !== null && (!selected || selected.deleted);
@@ -114,6 +123,7 @@ function CampusDiscussion(
           actions={{
             label: "帖子操作",
             items: [
+              ...(appBar ? [generate] : []),
               {
                 label: "帖子操作",
                 icon: "list",
@@ -129,6 +139,7 @@ function CampusDiscussion(
           footer={
             current ? (
               <CampusReplyForm
+                generate={!appBar && actionButtons([generate])}
                 input={replyInput}
                 replyName={replyName}
                 busy={busy}
@@ -155,23 +166,15 @@ function CampusDiscussion(
                   return saved;
                 }}
               />
-            ) : undefined
+            ) : appBar ? undefined : (
+              <Toolbar>{actionButtons([generate])}</Toolbar>
+            )
           }
         >
           <CampusPostCard {...props} detail post={post} now={now} />
           <section className="campus-section campus-discussion" aria-label="讨论" ref={comments}>
             <div className="campus-comments-heading">
               <h2>评论 {formatCampusCount(commentCount)}</h2>
-              <Button
-                className="campus-ai-button"
-                disabled={busy}
-                onClick={() => navigation.push({ page: "generate", postId: post.id })}
-              >
-                <span className="campus-button-icon">
-                  <SparkleIcon />
-                </span>
-                生成评论
-              </Button>
             </div>
             <CampusComments
               post={post}

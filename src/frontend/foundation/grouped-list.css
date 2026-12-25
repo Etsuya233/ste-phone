@@ -58,3 +58,18 @@
 :host [data-system-style="classic"] {
   --list-divider-content: "";
 }
+
+/* 将行内留白交给单选标签，独立的详情按钮仍有自己的点击区域。 */
+:host [data-system-style] .ios-group-rows > .ios-cell:has(.ios-radio-choice) {
+  padding-inline-start: 0;
+  &:not(:has(.ios-cell-accessory)) {
+    padding-inline-end: 0;
+  }
+  & .ios-radio-choice {
+    padding-inline-start: var(--list-row-inset, var(--ios-space-large));
+    min-height: var(--list-row-height, var(--control-size));
+  }
+  &:not(:has(.ios-cell-accessory)) .ios-radio-choice {
+    padding-inline-end: var(--list-row-inset, var(--ios-space-large));
+  }
+}

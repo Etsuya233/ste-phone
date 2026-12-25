@@ -45,7 +45,7 @@ async function checkProfileMenu(page: Page, metro: boolean) {
   }
   assert.equal(metrics.background, "rgba(0, 0, 0, 0)");
   assert.equal(metrics.arrow, "none");
-  assert(metrics.font === 18 && metrics.indent === 0);
+  assert(metrics.font === 18 && metrics.indent === 16);
   await row.scrollIntoViewIfNeeded();
   const rect = (await row.boundingBox())!;
   const y = rect.y + rect.height / 2;
@@ -239,6 +239,8 @@ async function checkStandardPages(page: Page, open: OpenPreview) {
   await page.locator(".notes-entry").first().waitFor();
   await bar.getByRole("button", { name: "新建", exact: true }).tap();
   await button("完成").waitFor();
+  await bar.getByRole("button", { name: "插入图片" }).waitFor();
+  await bar.getByRole("button", { name: "AI 写作" }).waitFor();
 }
 
 async function checkStart(page: Page, open: OpenPreview) {
@@ -285,8 +287,8 @@ async function checkStart(page: Page, open: OpenPreview) {
   await button("打开微信").tap();
   await page.locator(".wechat-row--conversation").first().waitFor();
   await button("开始").tap();
-  await button("所有应用").tap();
-  await search.fill("微信");
+  await search.waitFor();
+  assert.equal(await search.inputValue(), "微信");
   await button("固定到开始屏幕微信").tap();
   await page.locator("[data-system-back]").tap();
   await button("打开微信").waitFor();

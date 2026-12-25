@@ -6,13 +6,18 @@
   --campus-ink: var(--ios-ink);
   --campus-muted: var(--ios-secondary-ink);
   --campus-accent: var(--ios-blue);
-  --campus-paper: var(--ios-row-surface);
+  --campus-paper: var(--ios-surface);
   --campus-panel: var(--ios-muted-fill);
   --campus-line: var(--ios-line);
   --campus-note: color-mix(in srgb, var(--campus-accent) 12%, var(--campus-paper));
   --campus-like: #f91880;
   --ios-page-bg: var(--campus-paper);
   color: var(--campus-ink);
+}
+
+:host :is([data-system-style="classic"], [data-system-style="ios26"]) .campus-page {
+  --ios-surface: #fff;
+  --ios-bar: #ffffffd9;
 }
 
 :host .campus-row {

@@ -1,3 +1,4 @@
+import { ActionToolbar } from "../../../frontend/foundation/application-bar.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -130,22 +131,43 @@ export function BrowserPreview({
       }
       footer={
         fullscreen ? null : (
-          <Toolbar className="browser-preview-actions">
-            <Button variant="filled" className="browser-preview-action" onClick={onChat}>
-              <BrowserChatIcon />
-              <span>创作对话</span>
-            </Button>
-            <div role="group" aria-label="作品管理">
-              <Button className="browser-preview-action" onClick={onSource}>
-                <BrowserCodeIcon />
-                <span>源码</span>
-              </Button>
-              <Button className="browser-preview-action" onClick={onVersions}>
-                <BrowserHistoryIcon />
-                <span>版本</span>
-              </Button>
-            </div>
-          </Toolbar>
+          <ActionToolbar
+            label="作品操作"
+            items={[
+              {
+                label: "创作对话",
+                icon: "chat",
+                variant: "filled",
+                className: "browser-preview-action",
+                onClick: onChat,
+                leading: <BrowserChatIcon />,
+              },
+              {
+                label: "源码",
+                icon: "code",
+                className: "browser-preview-action",
+                onClick: onSource,
+                leading: <BrowserCodeIcon />,
+              },
+              {
+                label: "版本",
+                icon: "history",
+                className: "browser-preview-action",
+                onClick: onVersions,
+                leading: <BrowserHistoryIcon />,
+              },
+            ]}
+          >
+            {([chat, source, versions]) => (
+              <Toolbar className="browser-preview-actions">
+                {chat}
+                <div role="group" aria-label="作品管理">
+                  {source}
+                  {versions}
+                </div>
+              </Toolbar>
+            )}
+          </ActionToolbar>
         )
       }
     >

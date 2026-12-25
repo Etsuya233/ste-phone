@@ -1,5 +1,5 @@
 import { backAction } from "../../foundation/back-action.ts";
-import { useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { appCatalog, type AppId } from "../../../core/launcher/catalog.ts";
 import { pin, unpin, type TileLayout } from "../../../core/launcher/tiles.ts";
 import { Alert } from "../../foundation/alert.tsx";
@@ -61,6 +61,13 @@ export function MetroAppList({
   const [remove, setRemove] = useState<AppId | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const sections = groups(installed, search);
+  // 切出时保留筛选和滚动位置，关闭临时菜单与卸载确认。
+  useEffect(() => {
+    if (!active) {
+      setIndex(false);
+      setRemove(null);
+    }
+  }, [active]);
   function jump(letter: string) {
     setIndex(false);
     const target = list.current!.querySelector<HTMLButtonElement>(`[data-letter="${letter}"]`)!;

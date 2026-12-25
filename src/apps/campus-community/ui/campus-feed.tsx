@@ -3,7 +3,6 @@ import { Button } from "../../../frontend/foundation/button.tsx";
 import { PageList } from "../../../frontend/foundation/page-list.tsx";
 import type { CampusAccount } from "../campus-domain.ts";
 import { AccountAvatar } from "./campus-avatar.tsx";
-import { SparkleIcon } from "./campus-icons.tsx";
 import type { CampusPageProps } from "./campus-page.tsx";
 import { CampusPostCard } from "./campus-post-card.tsx";
 
@@ -24,7 +23,6 @@ export function CampusFeed({
   const top = useRef<HTMLDivElement>(null);
   const savedBatchId = state.lastSaved?.batchId;
   const revealedBatchId = state.revealedBatchId;
-  const writable = state.scopeKey !== null && state.phase === "idle";
   const posts =
     tab === "关注"
       ? state.data.posts.filter((post) => account?.following.includes(post.authorId))
@@ -62,24 +60,6 @@ export function CampusFeed({
 
   return (
     <div ref={top}>
-      <div className="campus-feed-header">
-        <CampusIdentity
-          account={account}
-          onClick={() => navigation.push({ page: "switch-account" })}
-        />
-        {tab === "首页" ? (
-          <Button
-            className="campus-ai-button"
-            disabled={!writable}
-            onClick={() => navigation.push({ page: "generate", postId: null })}
-          >
-            <span className="campus-button-icon">
-              <SparkleIcon />
-            </span>
-            AI 发帖
-          </Button>
-        ) : null}
-      </div>
       {!account && state.scopeKey !== null ? (
         <section className="campus-section campus-welcome">
           <h2>选择一个账号</h2>
@@ -97,14 +77,7 @@ export function CampusFeed({
           </div>
         </section>
       ) : null}
-      {!posts.length ? (
-        <CampusEmptyFeed
-          tab={tab}
-          account={account}
-          state={state}
-          onGenerate={() => navigation.push({ page: "generate", postId: null })}
-        />
-      ) : null}
+      {!posts.length ? <CampusEmptyFeed tab={tab} account={account} /> : null}
       <PageList items={posts.toReversed()} estimate={208} label={tab} revealId={highlightPostId}>
         {(post) => (
           <CampusPostCard
@@ -122,28 +95,6 @@ export function CampusFeed({
   );
 }
 
-function CampusIdentity({
-  account,
-  onClick,
-}: {
-  account: CampusAccount | undefined;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className="campus-identity" onClick={onClick}>
-      {account ? (
-        <AccountAvatar account={account} size="small" />
-      ) : (
-        <span className="campus-avatar campus-avatar--small" aria-hidden="true">
-          ?
-        </span>
-      )}
-      <span>{account ? account.nickname : "选择账号"}</span>
-      <span className="campus-identity-hint">切换</span>
-    </button>
-  );
-}
-
 function samePerson(left: CampusAccount, right: CampusAccount): boolean {
   if (left.id === right.id) {
     return true;
@@ -157,17 +108,7 @@ function samePerson(left: CampusAccount, right: CampusAccount): boolean {
   return false;
 }
 
-function CampusEmptyFeed({
-  tab,
-  account,
-  state,
-  onGenerate,
-}: {
-  tab: CampusTab;
-  account: CampusAccount | undefined;
-  state: CampusPageProps["state"];
-  onGenerate: () => void;
-}) {
+function CampusEmptyFeed({ tab, account }: { tab: CampusTab; account: CampusAccount | undefined }) {
   if (tab === "关注") {
     return (
       <p className="campus-section campus-meta">
@@ -179,13 +120,6 @@ function CampusEmptyFeed({
     <section className="campus-section campus-welcome">
       <h2>首页还没有帖子</h2>
       <p>可以让 AI 先发一批，或者自己发布第一条。</p>
-      <Button
-        variant="filled"
-        disabled={state.scopeKey === null || state.phase !== "idle"}
-        onClick={onGenerate}
-      >
-        让 AI 发一批帖子
-      </Button>
     </section>
   );
 }

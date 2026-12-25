@@ -1,10 +1,15 @@
 import { backAction, outsideBackLayer } from "./back-action.ts";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SystemPresentation } from "../system/presentation.ts";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icon.tsx";
 import { Button } from "./button.tsx";
 import { NavBarActionGroup } from "./nav-bar.tsx";
 
 const symbols = {
+  image: "M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M15 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0",
+  chat: "M3 4h18v13H10l-6 4v-4H3zM7 9h10M7 12h7",
+  code: "M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18",
+  history: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l4 2",
   play: "M6 4l13 8-13 8z",
   stop: "M5 5h14v14H5z",
   send: "M2 3l20 9-20 9 3-9zM5 12h17",
@@ -27,8 +32,10 @@ export type PageAction = {
   icon: keyof typeof symbols;
   disabled?: boolean;
   busy?: boolean;
+  expanded?: boolean;
   // Compact navigation bars can use the app's own glyph or short label.
   navContent?: ReactNode;
+  leading?: ReactNode;
   navIcon?: boolean;
   variant?: "filled" | "plain" | "danger";
   className?: string;
@@ -42,7 +49,24 @@ export interface PageActions {
   more?: readonly { label: string; disabled?: boolean; onClick(): void }[];
 }
 
-export function actionButtons(items: readonly PageAction[]) {
+export function ActionToolbar({
+  label,
+  items,
+  children,
+}: {
+  label: string;
+  items: readonly PageAction[];
+  children: (buttons: ReactNode[]) => ReactNode;
+}) {
+  const style = useContext(SystemPresentation);
+  return style.actions === "application" ? (
+    <ApplicationBar label={label} items={items} />
+  ) : (
+    children(actionButtons(items))
+  );
+}
+
+export function actionButtons(items: readonly PageAction[], tabBar = false) {
   return items.map((action) => (
     <Button
       key={action.label}
@@ -51,19 +75,32 @@ export function actionButtons(items: readonly PageAction[]) {
       className={action.className}
       variant={action.variant}
       aria-busy={action.busy}
+      aria-expanded={action.expanded}
       disabled={action.disabled}
       type={action.form ? "submit" : "button"}
       form={action.form}
       onClick={action.onClick}
     >
-      {action.navIcon ? (
+      {tabBar ? (
+        <>
+          <Icon className="ios-tab-icon">
+            <svg viewBox="0 0 24 24">
+              <path fill="none" stroke="currentColor" strokeWidth="2" d={symbols[action.icon]} />
+            </svg>
+          </Icon>
+          <span>{action.label}</span>
+        </>
+      ) : action.navIcon ? (
         <Icon>
           <svg viewBox="0 0 24 24">
             <path d={symbols[action.icon]} />
           </svg>
         </Icon>
       ) : (
-        (action.navContent ?? action.label)
+        <>
+          {action.leading}
+          {action.navContent ?? action.label}
+        </>
       )}
     </Button>
   ));
@@ -124,6 +161,7 @@ export function ApplicationBar({ label, items, toolbar, more }: PageActions) {
             aria-label={action.label}
             title={action.label}
             aria-busy={action.busy}
+            aria-expanded={action.expanded}
             disabled={action.disabled}
             type={action.form ? "submit" : "button"}
             form={action.form}

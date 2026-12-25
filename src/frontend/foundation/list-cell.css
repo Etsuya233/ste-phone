@@ -64,3 +64,14 @@
   color: var(--ios-blue);
   border-radius: min(var(--ios-control-radius), 15px);
 }
+
+@media (hover: hover) {
+  :host
+    :is([data-system-style="classic"], [data-system-style="ios26"], [data-system-style="ios6"])
+    .ios-cell--action:hover:not(:disabled, :active),
+  :host
+    [data-system-style]:not([data-system-style="metro"])
+    .ios-radio-choice:has(input:enabled):hover:not(:active) {
+    background: color-mix(in srgb, var(--ios-ink) 6%, transparent);
+  }
+}

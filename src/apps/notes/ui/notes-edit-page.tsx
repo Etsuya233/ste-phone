@@ -1,3 +1,4 @@
+import { ActionToolbar, type PageAction } from "../../../frontend/foundation/application-bar.tsx";
 import { Toolbar } from "../../../frontend/foundation/toolbar.tsx";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { AppId } from "../../../core/launcher/catalog.ts";
@@ -103,6 +104,41 @@ export function NotesEditPage({
     });
   }
 
+  const tools: PageAction[] = [
+    {
+      label: "插入图片",
+      icon: "image",
+      className: "notes-edit-tool",
+      disabled: readonly,
+      onClick: pickImage,
+      leading: <NotesImageIcon />,
+    },
+    {
+      label: "AI 写作",
+      icon: "sparkle",
+      className: "notes-edit-tool",
+      disabled: readonly,
+      expanded: showWriting,
+      leading: <NotesSparkleIcon />,
+      onClick: () => {
+        if (!showWriting) {
+          body.current!.parentElement!.scrollTop = 0;
+        }
+        setShowWriting(!showWriting);
+      },
+    },
+  ];
+  if (draft.persisted) {
+    tools.push({
+      label: "删除",
+      icon: "clear",
+      variant: "danger",
+      className: "notes-edit-delete",
+      disabled: readonly,
+      onClick: () => setConfirmation("delete"),
+      leading: <NotesTrashIcon />,
+    });
+  }
   const alert = confirmation ? confirmations[confirmation] : null;
   return (
     <>
@@ -121,39 +157,17 @@ export function NotesEditPage({
           />
         }
         footer={
-          <Toolbar className="notes-edit-footer">
-            <div className="notes-edit-tools" role="group" aria-label="备忘录编辑">
-              <Button className="notes-edit-tool" disabled={readonly} onClick={pickImage}>
-                <NotesImageIcon />
-                插入图片
-              </Button>
-              <Button
-                className="notes-edit-tool"
-                disabled={readonly}
-                aria-expanded={showWriting}
-                onClick={() => {
-                  if (!showWriting) {
-                    body.current!.parentElement!.scrollTop = 0;
-                  }
-                  setShowWriting(!showWriting);
-                }}
-              >
-                <NotesSparkleIcon />
-                AI 写作
-              </Button>
-            </div>
-            {draft.persisted ? (
-              <Button
-                variant="danger"
-                className="notes-edit-delete"
-                disabled={readonly}
-                onClick={() => setConfirmation("delete")}
-              >
-                <NotesTrashIcon />
-                删除
-              </Button>
-            ) : null}
-          </Toolbar>
+          <ActionToolbar label="备忘录编辑" items={tools}>
+            {([image, writing, remove]) => (
+              <Toolbar className="notes-edit-footer">
+                <div className="notes-edit-tools" role="group" aria-label="备忘录编辑">
+                  {image}
+                  {writing}
+                </div>
+                {remove}
+              </Toolbar>
+            )}
+          </ActionToolbar>
         }
       >
         <div className="notes-edit-body" ref={body}>
